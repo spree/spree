@@ -8,9 +8,13 @@ import { sellerClient } from '../api-client'
 export function useOrder(orderId: string) {
   return useQuery({
     queryKey: useResourceKey('seller-order', orderId),
-    // The shares of the basket's payment are expand-gated, and the payment
-    // card is what reads them.
-    queryFn: () => sellerClient().orders.get(orderId, { expand: ['payment_splits'] }),
+    // The shares of the basket's payment and the buyer's checkout answers are
+    // expand-gated; the payment and checkout details cards read them, and the
+    // item lists read what the buyer wrote on each line.
+    queryFn: () =>
+      sellerClient().orders.get(orderId, {
+        expand: ['payment_splits', 'custom_fields', 'items.custom_fields'],
+      }),
     enabled: !!orderId,
   })
 }
@@ -49,8 +53,10 @@ export function useOrderMutation<TParams, TResult = Order>(
   return useMutation({
     mutationFn,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: buildKey('seller-order', orderId) })
-      queryClient.invalidateQueries({ queryKey: buildKey('seller-orders') })
+      void queryClient.invalidateQueries({ queryKey: buildKey('seller-orders') })
+      // Awaited, so a note card closes onto the saved note: closed any sooner,
+      // a first note's card would vanish until the order was refetched.
+      return queryClient.invalidateQueries({ queryKey: buildKey('seller-order', orderId) })
     },
     onError: (error) => {
       toastManager.add({

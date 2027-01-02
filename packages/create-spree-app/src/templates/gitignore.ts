@@ -24,6 +24,10 @@ apps/dashboard/.tanstack
 server/log
 server/tmp
 server/storage
+# Secrets never belong in an image layer or an exported build cache.
+.env*
 server/.env*
+server/config/master.key
+server/config/credentials/*.key
 `
 }

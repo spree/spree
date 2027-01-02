@@ -1,3 +1,4 @@
+import type { CountryCode } from '@spree/core'
 import { describe, expect, it } from 'vitest'
 import { resolveAddressCountryCode } from './address-form-dialog'
 
@@ -13,13 +14,15 @@ describe('resolveAddressCountryCode', () => {
   })
 
   it('treats a blank stored country as missing', () => {
-    expect(resolveAddressCountryCode({ country_code: '' }, 'FR')).toBe('FR')
+    expect(resolveAddressCountryCode({ country_code: '' as CountryCode }, 'FR')).toBe('FR')
     expect(resolveAddressCountryCode({ country_code: null }, 'FR')).toBe('FR')
   })
 
   it('stays unset when neither the address nor the store has a country', () => {
     expect(resolveAddressCountryCode(null, null)).toBeUndefined()
     expect(resolveAddressCountryCode(undefined, undefined)).toBeUndefined()
-    expect(resolveAddressCountryCode({ country_code: '' }, '')).toBeUndefined()
+    expect(
+      resolveAddressCountryCode({ country_code: '' as CountryCode }, '' as CountryCode),
+    ).toBeUndefined()
   })
 })

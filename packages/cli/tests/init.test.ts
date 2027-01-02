@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { storefrontWholesaleChannel, updateStorefrontEnv } from '../src/commands/init'
+import { updateStorefrontEnv } from '../src/commands/init'
 
 const tempDirs: string[] = []
 
@@ -70,42 +70,5 @@ describe('updateStorefrontEnv', () => {
   it('does nothing when .env.local does not exist', () => {
     const dir = makeTempDir()
     expect(() => updateStorefrontEnv(dir, 'pk_test')).not.toThrow()
-  })
-
-  it('does not touch the wholesale channel opt-in', () => {
-    const dir = makeProjectWithStorefrontEnv(
-      'SPREE_PUBLISHABLE_KEY=pk_old\nSPREE_WHOLESALE_CHANNEL=wholesale\n',
-    )
-
-    updateStorefrontEnv(dir, 'pk_default')
-
-    const content = readStorefrontEnv(dir)
-    expect(content).toContain('SPREE_PUBLISHABLE_KEY=pk_default')
-    expect(content).toContain('SPREE_WHOLESALE_CHANNEL=wholesale')
-  })
-})
-
-describe('storefrontWholesaleChannel', () => {
-  it('returns the channel code when SPREE_WHOLESALE_CHANNEL has a value', () => {
-    const dir = makeProjectWithStorefrontEnv('SPREE_WHOLESALE_CHANNEL=wholesale\n')
-    expect(storefrontWholesaleChannel(dir)).toBe('wholesale')
-  })
-
-  it('returns null when the variable is empty, commented, or absent', () => {
-    expect(
-      storefrontWholesaleChannel(makeProjectWithStorefrontEnv('SPREE_WHOLESALE_CHANNEL=\n')),
-    ).toBeNull()
-    expect(
-      storefrontWholesaleChannel(
-        makeProjectWithStorefrontEnv('# SPREE_WHOLESALE_CHANNEL=wholesale\n'),
-      ),
-    ).toBeNull()
-    expect(
-      storefrontWholesaleChannel(makeProjectWithStorefrontEnv('SPREE_PUBLISHABLE_KEY=pk_x\n')),
-    ).toBeNull()
-  })
-
-  it('returns null when .env.local does not exist', () => {
-    expect(storefrontWholesaleChannel(makeTempDir())).toBeNull()
   })
 })

@@ -14,7 +14,7 @@ RSpec.describe Spree::MaintenanceTasks::Cancel do
 
   after { Spree.maintenance_tasks.delete('CancelSpecTask') }
 
-  let(:run) { create(:maintenance_task_run, task_name: 'CancelSpecTask', status: status) }
+  let(:run) { Spree::MaintenanceTaskRun.create!(initiated_via: 'api', task_name: 'CancelSpecTask', status: status) }
 
   context 'while the runner is working' do
     let(:status) { 'running' }

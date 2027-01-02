@@ -16,6 +16,34 @@ module Spree
       # `{ system:, external_id: }` and name itself.
       DEFAULT_EXTERNAL_SYSTEM = 'import'.freeze
 
+      # The file could not be fetched for a reason on the other end of the
+      # wire: the host refused, reset or timed out the connection, its name did
+      # not resolve, its certificate was bad, or it answered with an error
+      # status (a 404, a 500, a rate limit). A host that is down now may be
+      # back in a minute, so the fetch is retried; once the attempts run out
+      # the media is simply not imported, as with a blocked address, rather
+      # than raised as an error nobody can fix.
+      class FetchFailed < StandardError; end
+
+      # What the remote host can fail with while it is being fetched. Only the
+      # fetch itself is guarded: the same classes raised while the download is
+      # written to disk or attached (a full disk is an Errno too) are this
+      # server's problem and propagate.
+      #
+      # SsrfFilter::UnresolvedHostname is an SsrfFilter::Error, but it means
+      # the name did not resolve right now, not that it points somewhere
+      # forbidden, so it is retried rather than discarded with the rest.
+      FETCH_ERRORS = [
+        SocketError, Timeout::Error, OpenSSL::SSL::SSLError, SystemCallError, EOFError,
+        Net::HTTPBadResponse, Net::ProtocolError, SsrfFilter::UnresolvedHostname
+      ].freeze
+
+      retry_on(FetchFailed, wait: :polynomially_longer, attempts: Spree::Config.images_save_from_url_job_attempts.to_i) do |job, error|
+        Rails.logger.warn(
+          "[Spree::Images::SaveFromUrlJob] Gave up fetching #{job.arguments[2].to_s.strip}: #{error.message}"
+        )
+      end
+
       # @param external_id [String, Hash, Array, nil] the identities the source
       #   systems know this media by — a bare id, a `{ system:, external_id: }`
       #   hash, or a list of them when several systems name the same asset.
@@ -27,13 +55,6 @@ module Spree
       # @return [void]
       def perform(viewable_id, viewable_type, external_url, external_id = nil, position = nil, link_variant_id = nil)
         viewable = viewable_type.safe_constantize.find(viewable_id)
-
-        # The viewable's own store, not the current one: a job runs outside a
-        # request, where `Spree::Current.store` answers with the default store
-        # and would file every store's external-url definition on that one.
-        Spree::Media.ensure_custom_field_definition_exists!(
-          Spree::Media::EXTERNAL_URL_CUSTOM_FIELD_KEY, store: store_for(viewable)
-        )
 
         external_url = external_url.strip
         references = external_references_from(external_id)
@@ -56,7 +77,7 @@ module Spree
           return
         end
 
-        download_and_attach_image(external_url, image)
+        image = download_and_attach_image(external_url, image, viewable, position)
         record_external_references(image, references)
         link_to_variant(image, link_variant_id)
       rescue ActiveStorage::IntegrityError => e
@@ -65,19 +86,74 @@ module Spree
 
       private
 
-      # Mirrors how Spree::Media picks its own store: the viewable's, or its
-      # product's for a variant.
+      # Variants that share a picture enqueue a job each. The one that gets the
+      # lock first saves it and the others find it here, instead of each adding
+      # a copy to the gallery. The download stays outside the lock.
       #
-      # @return [Spree::Store]
-      def store_for(viewable)
-        viewable.try(:store) || viewable.try(:product)&.store || Spree::Store.default
+      # @return [Spree::Media] the saved media, this job's or the one it found
+      def download_and_attach_image(external_url, image, viewable, position)
+        download(external_url) do |file, filename|
+          viewable.with_lock do
+            saved = image_scope(viewable).with_external_url(external_url).first if image.new_record?
+            if saved
+              saved.update!(position: position) if position.present?
+              next saved
+            end
+
+            image.attachment.attach(io: file, filename: filename)
+            image.external_url = external_url
+            image.save!
+            image
+          end
+        end
       end
 
-      def download_and_attach_image(external_url, image)
+      # Yields the downloaded file, which is gone once the block returns, and
+      # the name it has in the URL.
+      def download(external_url)
         max_size = Spree::Config.max_image_download_size
         streamed_body = nil
 
-        response = SsrfFilter.get(
+        response = fetch(external_url) do |fetched|
+          # Every hop calls back, redirects included; their bodies are not the
+          # file, but are drained here within the limit, since Net::HTTP would
+          # otherwise read one whole into memory. An error status is refused
+          # before its body is read, so a large error page is not mistaken for
+          # an oversized image.
+          next read_within(fetched, max_size, keep: false) if redirect?(fetched)
+
+          raise_fetch_failed(external_url, fetched) unless success?(fetched)
+
+          streamed_body = read_within(fetched, max_size)
+        end
+
+        # A fetch that did not stream (a test double, say) is checked here,
+        # then read whole and held to the same limit.
+        raise_fetch_failed(external_url, response) unless success?(response)
+
+        body = streamed_body || response.body
+        raise_too_large(max_size) if body.bytesize > max_size
+
+        uri = URI.parse(external_url)
+        filename = File.basename(uri.path)
+        tempfile = Tempfile.new(['spree_image', File.extname(uri.path)], binmode: true)
+
+        begin
+          tempfile.write(body)
+          tempfile.rewind
+
+          yield tempfile, filename
+        ensure
+          tempfile.close
+          tempfile.unlink
+        end
+      end
+
+      # Fetches the URL through the SSRF filter, turning anything the remote
+      # end fails with into FetchFailed so it is retried. Addresses the filter
+      # blocks still raise their own SsrfFilter::Error and are discarded.
+      def fetch(external_url, &)
+        SsrfFilter.get(
           external_url,
           headers: {
             'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
@@ -90,41 +166,37 @@ module Spree
           http_options: {
             read_timeout: 60,
             open_timeout: 30
-          }
-        ) { |fetched| streamed_body = read_within(fetched, max_size) }
+          },
+          &
+        )
+      rescue *FETCH_ERRORS => e
+        raise FetchFailed, "#{e.class}: #{e.message}"
+      end
 
-        # A fetch that did not stream (a test double, say) is read whole and
-        # held to the same limit.
-        body = streamed_body || response.body
-        raise_too_large(max_size) if body.bytesize > max_size
+      def success?(response)
+        response.code.to_s.start_with?('2')
+      end
 
-        uri = URI.parse(external_url)
-        filename = File.basename(uri.path)
-        tempfile = Tempfile.new(['spree_image', File.extname(uri.path)], binmode: true)
+      def redirect?(response)
+        response.code.to_s.start_with?('3')
+      end
 
-        begin
-          tempfile.write(body)
-          tempfile.rewind
-
-          image.attachment.attach(io: tempfile, filename: filename)
-          image.external_url = external_url
-          image.save!
-        ensure
-          tempfile.close
-          tempfile.unlink
-        end
+      def raise_fetch_failed(external_url, response)
+        raise FetchFailed, "#{external_url} responded with HTTP #{response.code}"
       end
 
       # Reads the body as it arrives and stops at the limit, so an oversized
       # or endless response is refused mid-stream rather than held in memory
       # first; a declared length over the limit is refused before any of it.
-      def read_within(response, max_size)
+      def read_within(response, max_size, keep: true)
         raise_too_large(max_size) if response['Content-Length'].to_i > max_size
 
         buffer = +''
+        size = 0
         response.read_body do |chunk|
-          buffer << chunk
-          raise_too_large(max_size) if buffer.bytesize > max_size
+          size += chunk.bytesize
+          raise_too_large(max_size) if size > max_size
+          buffer << chunk if keep
         end
         buffer
       end

@@ -4,7 +4,7 @@ module Spree
   module Api
     module V3
       # Customer-facing view of a return. No timestamps, no internal notes,
-      # no staff attribution — see the serializer rules in CLAUDE.md.
+      # no staff attribution — see the serializer rules in spree/AGENTS.md.
       class ReturnSerializer < BaseSerializer
         typelize number: :string,
                  status: [:string, enum: Spree::Return.statuses, enum_type_name: 'ReturnStatus'],

@@ -1,18 +1,20 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::Companies::TaxIdentifiersController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:company) { create(:company, store: store) }
+  let!(:company) { Spree::Company.create!(name: 'Acme Corp 1', store: store) }
   let(:vat_number) { eu_vat_number(0) }
 
   before { request.headers.merge!(headers) }
 
   describe 'GET #index' do
     it 'lists the business registrations' do
-      create(:tax_identifier, owner: company, kind: 'eu_vat', value: vat_number)
+      Spree::TaxIdentifier.create!(owner: company, kind: 'eu_vat', value: vat_number)
 
       get :index, params: { company_id: company.prefixed_id }, as: :json
 
@@ -24,7 +26,10 @@ RSpec.describe Spree::Api::V3::Admin::Companies::TaxIdentifiersController, type:
     end
 
     it '404s under another store company' do
-      get :index, params: { company_id: create(:company, store: create(:store)).prefixed_id }, as: :json
+      get :index, params: { company_id: Spree::Company.create!(
+        name: 'Acme Corp 2',
+        store: spree_stores(:other)
+      ).prefixed_id }, as: :json
 
       expect(response).to have_http_status(:not_found)
     end
@@ -43,11 +48,11 @@ RSpec.describe Spree::Api::V3::Admin::Companies::TaxIdentifiersController, type:
 
     it 'takes effect on a sale for that business' do
       company_vat_number = eu_vat_number(1)
-      create(:tax_identifier, owner: company, kind: 'eu_vat', value: company_vat_number)
-      customer = create(:customer)
-      create(:company_membership, company: company, customer: customer)
-      create(:tax_identifier, owner: customer, kind: 'eu_vat', value: eu_vat_number(2))
-      cart = create(:cart, store: store, customer: customer, company: company)
+      Spree::TaxIdentifier.create!(owner: company, kind: 'eu_vat', value: company_vat_number)
+      customer = spree_customers(:jane)
+      Spree::CompanyMembership.create!(company: company, customer: customer)
+      Spree::TaxIdentifier.create!(owner: customer, kind: 'eu_vat', value: eu_vat_number(2))
+      cart = spree_carts(:empty).tap { |cart| cart.update!(customer: customer, company: company) }
 
       expect(cart.resolved_tax_identifier.value).to eq(company_vat_number)
     end
@@ -55,7 +60,7 @@ RSpec.describe Spree::Api::V3::Admin::Companies::TaxIdentifiersController, type:
     # The division's purchases read their registration through the legal
     # entity; the division itself holds none.
     it 'refuses a registration on a division node' do
-      division = create(:company, store: store, kind: 'division', parent: company)
+      division = Spree::Company.create!(name: 'Acme Corp 3', store: store, kind: 'division', parent: company)
 
       post :create, params: { company_id: division.prefixed_id, kind: 'eu_vat', value: vat_number }, as: :json
 
@@ -63,7 +68,7 @@ RSpec.describe Spree::Api::V3::Admin::Companies::TaxIdentifiersController, type:
     end
 
     it 'holds one registration per kind' do
-      create(:tax_identifier, owner: company, kind: 'eu_vat')
+      Spree::TaxIdentifier.create!(value: 'DE100000049', owner: company, kind: 'eu_vat')
 
       post :create, params: { company_id: company.prefixed_id, kind: 'eu_vat',
                               value: eu_vat_number(1) }, as: :json
@@ -96,7 +101,7 @@ RSpec.describe Spree::Api::V3::Admin::Companies::TaxIdentifiersController, type:
   describe 'PATCH #update' do
     it 'corrects the number' do
       corrected_vat_number = eu_vat_number(1)
-      identifier = create(:tax_identifier, owner: company, kind: 'eu_vat', value: vat_number)
+      identifier = Spree::TaxIdentifier.create!(owner: company, kind: 'eu_vat', value: vat_number)
 
       patch :update, params: { company_id: company.prefixed_id, id: identifier.prefixed_id,
                                value: corrected_vat_number }, as: :json
@@ -108,7 +113,7 @@ RSpec.describe Spree::Api::V3::Admin::Companies::TaxIdentifiersController, type:
 
   describe 'DELETE #destroy' do
     it 'removes the registration' do
-      identifier = create(:tax_identifier, owner: company, kind: 'eu_vat')
+      identifier = Spree::TaxIdentifier.create!(value: 'DE100000065', owner: company, kind: 'eu_vat')
 
       delete :destroy, params: { company_id: company.prefixed_id, id: identifier.prefixed_id }, as: :json
 
@@ -119,7 +124,7 @@ RSpec.describe Spree::Api::V3::Admin::Companies::TaxIdentifiersController, type:
 
   describe 'POST #validate' do
     it 'reports when no validator is installed for the kind' do
-      identifier = create(:tax_identifier, owner: company, kind: 'eu_vat')
+      identifier = Spree::TaxIdentifier.create!(value: 'DE100000073', owner: company, kind: 'eu_vat')
 
       post :validate, params: { company_id: company.prefixed_id, id: identifier.prefixed_id }, as: :json
 

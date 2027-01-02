@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Reporting::Counters do
+  use_record_fixtures
+
   let(:store) { @default_store }
 
   def evaluate(**options)
@@ -15,7 +17,7 @@ RSpec.describe Spree::Reporting::Counters do
     )
     expect(results['out_of_stock_items'].link).to eq(
       'resource' => 'inventory',
-      'filters' => [{ 'field' => 'stock_status', 'operator' => 'in', 'value' => 'out_of_stock' }]
+      'filters' => [{ 'field' => 'stock_status', 'operator' => 'in', 'value' => 'out_of_stock_overall' }]
     )
     expect(results['orders_to_fulfill'].nav).to eq('orders')
     expect(results['orders_to_fulfill'].link).to eq(
@@ -46,9 +48,19 @@ RSpec.describe Spree::Reporting::Counters do
   end
 
   context 'with orders' do
-    let!(:ready_order) { create(:order_ready_to_ship, store: store) }
-    let!(:balance_due_order) do
-      create(:completed_order_with_totals, store: store, payment_status: 'authorized', fulfillment_status: 'fulfilled')
+    without_record_fixtures
+
+    let!(:ready_order) { place_order(payment_status: 'paid', fulfillment_status: 'unfulfilled') }
+    let!(:balance_due_order) { place_order(payment_status: 'authorized', fulfillment_status: 'fulfilled') }
+
+    def place_order(**attributes)
+      Spree::Order.create!(
+        store: store,
+        email: 'buyer@example.com',
+        status: 'placed',
+        completed_at: Time.current,
+        **attributes
+      )
     end
 
     it 'counts orders to fulfill and payments to collect' do
@@ -58,8 +70,8 @@ RSpec.describe Spree::Reporting::Counters do
     end
 
     it 'narrows order counts to a channel' do
-      channel = create(:channel, store: store)
-      create(:order_ready_to_ship, store: store, channel: channel)
+      channel = Spree::Channel.create!(name: 'Channel 1', code: 'channel-1', store: store)
+      place_order(channel: channel, payment_status: 'paid', fulfillment_status: 'unfulfilled')
 
       results = evaluate(channel: channel)
       expect(results['orders_to_fulfill'].value).to eq(1)
@@ -68,7 +80,12 @@ RSpec.describe Spree::Reporting::Counters do
   end
 
   context 'with post-sale records' do
-    let!(:open_return) { create(:return) }
+    let!(:open_return) do
+      order = spree_orders(:shipped)
+      item = order.fulfillment_items.first
+      line = Spree::ReturnLineItem.new(fulfillment_item: item, line_item: item.line_item, variant: item.variant, quantity: 1)
+      Spree::Return.create!(order: order, store: store, stock_location: spree_stock_locations(:warehouse), return_line_items: [line])
+    end
 
     it 'counts everything still in flight, and names the nav entry it badges' do
       result = evaluate['open_returns']
@@ -100,8 +117,13 @@ RSpec.describe Spree::Reporting::Counters do
   end
 
   context 'with stock levels' do
-    let!(:low_stock_product) { create(:product, store: store) }
-    let!(:out_of_stock_product) { create(:product, store: store) }
+    without_record_fixtures
+
+    let!(:location) do
+      Spree::StockLocation.create!(name: 'Warehouse', country_code: 'US', state_code: 'NY', propagate_all_variants: true)
+    end
+    let!(:low_stock_product) { create_product(name: 'Product 1', sku: 'PRODUCT-1', store: store) }
+    let!(:out_of_stock_product) { create_product(name: 'Product 2', sku: 'PRODUCT-2', store: store) }
     let(:low_stock_level) { low_stock_product.default_variant.stock_levels.first }
 
     before { low_stock_level.update!(count_on_hand: 3) }
@@ -137,21 +159,42 @@ RSpec.describe Spree::Reporting::Counters do
     it 'links each count to the Inventory page filtered to exactly those rows' do
       expect(evaluate['low_stock_items'].link).to eq(
         'resource' => 'inventory',
-        'filters' => [{ 'field' => 'stock_status', 'operator' => 'in', 'value' => 'low_stock' }]
+        'filters' => [{ 'field' => 'stock_status', 'operator' => 'in', 'value' => 'low_stock_overall' }]
       )
     end
 
-    # The filter the link carries and the counter must return the same rows.
+    # The filter the link carries must list exactly the variants counted.
     it 'agrees with the Inventory page filter it links to' do
       Spree::Current.store = store
       results = evaluate
 
-      expect(Spree::StockLevel.for_store(store).with_stock_status('low_stock').count).
+      expect(Spree::StockLevel.for_store(store).with_stock_status('low_stock_overall').distinct.count(:variant_id)).
         to eq(results['low_stock_items'].value)
-      expect(Spree::StockLevel.for_store(store).with_stock_status('out_of_stock').count).
+      expect(Spree::StockLevel.for_store(store).with_stock_status('out_of_stock_overall').distinct.count(:variant_id)).
         to eq(results['out_of_stock_items'].value)
     ensure
       Spree::Current.store = nil
+    end
+
+    context 'when a variant is stocked at another location' do
+      let(:second_location) { create_stock_location(name: 'Location 1') }
+
+      before do
+        second_location.stock_level_or_create(out_of_stock_product.default_variant).update_columns(count_on_hand: 40)
+        second_location.stock_level_or_create(low_stock_product.default_variant).update_columns(count_on_hand: 40)
+      end
+
+      it 'counts neither as out of stock nor as low, since it can still be sold' do
+        results = evaluate
+        expect(results['out_of_stock_items'].value).to eq(0)
+        expect(results['low_stock_items'].value).to eq(0)
+      end
+    end
+
+    it 'counts each variant once, however many locations hold none of it' do
+      create_stock_location(name: 'Location 2').stock_level_or_create(out_of_stock_product.default_variant)
+
+      expect(evaluate['out_of_stock_items'].value).to eq(1)
     end
   end
 end

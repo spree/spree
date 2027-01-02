@@ -3,13 +3,13 @@ module Spree
     # @deprecated Setting a quantity is a one-item upsert. Call
     #   Spree::Carts::UpsertItems so the change passes the same
     #   'carts.upsert_items.validate' hook every other item mutation does.
-    #   Removed in Spree 6.1.
+    #   Removed in Spree 6.3.
     class SetQuantity
       prepend Spree::ServiceModule::Base
 
       def call(cart: nil, order: nil, line_item: nil, quantity: nil)
         Spree::Deprecation.warn(
-          'Spree::Carts::SetQuantity is deprecated and will be removed in Spree 6.1. ' \
+          'Spree::Carts::SetQuantity is deprecated and will be removed in Spree 6.3. ' \
           'Use Spree::Carts::UpsertItems (quantity is set, not added) instead.'
         )
         owner = cart || order
@@ -20,7 +20,7 @@ module Spree
         workflow = (cart_owned ? Spree.cart_upsert_items_workflow : Spree.order_upsert_items_workflow).new
         result = workflow.call(
           **(cart_owned ? { cart: owner } : { order: owner }),
-          items: [{ variant_id: line_item.variant_id, quantity: quantity }]
+          items: [{ line_item_id: line_item.id, quantity: quantity }]
         )
 
         return failure(line_item, result.error) if result.failure?

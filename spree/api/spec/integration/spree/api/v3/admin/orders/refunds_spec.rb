@@ -3,11 +3,13 @@
 require 'swagger_helper'
 
 RSpec.describe 'Admin Order Refunds API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Admin'
 
-  let!(:order) { create(:order_ready_to_ship, store: store) }
+  let!(:order) { spree_orders(:ready_to_ship) }
   let!(:payment) { order.payments.first }
-  let!(:refund_reason) { create(:refund_reason) }
+  let!(:refund_reason) { Spree::RefundReason.create!(name: 'Refund for return 1') }
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
 
   path '/api/v3/admin/orders/{order_id}/refunds' do
@@ -48,7 +50,8 @@ RSpec.describe 'Admin Order Refunds API', type: :request, swagger_doc: 'api-refe
       consumes 'application/json'
       produces 'application/json'
       security [api_key: [], bearer_auth: []]
-      description 'Creates a refund for a payment on the order. The refund is automatically processed via the payment gateway.'
+      description 'Creates a refund for a payment on the order. The refund is automatically processed via the payment gateway. ' \
+                  'To pay back a return, name it as `originator_id`: the refund is linked to it and the return is marked refunded.'
       admin_scope :write, :refunds
 
       admin_sdk_example 'order-refunds/create'
@@ -67,7 +70,16 @@ RSpec.describe 'Admin Order Refunds API', type: :request, swagger_doc: 'api-refe
         run_test! do |response|
           data = JSON.parse(response.body)
           expect(data['amount']).to eq('5.00')
+          expect(data['status']).to eq('completed')
+          expect(data).to have_key('failure_reason')
         end
+      end
+
+      response '422', 'amount missing' do
+        let(:'x-spree-api-key') { secret_api_key.plaintext_token }
+        let(:body) { { payment_id: payment.prefixed_id } }
+
+        run_test!
       end
     end
   end

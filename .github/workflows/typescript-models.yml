@@ -1,0 +1,92 @@
+name: TypeScript models
+
+# Called by ci.yml, which runs this suite only when relevant files changed.
+# Rails migrates a database and fills it with records, and the models of
+# @spree/server/db read the same records.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  records:
+    name: 'Read records Rails built'
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: mirror.gcr.io/library/postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DB: postgres
+      DB_HOST: localhost
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      PGPASSWORD: postgres
+      RAILS_VERSION: '~> 8.1.0'
+      BUNDLE_JOBS: 4
+      BUNDLE_RETRY: 3
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '4.0'
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: 26
+          cache: pnpm
+
+      - name: Read runner image
+        id: runner-image
+        run: echo "os=$ImageOS" >> "$GITHUB_OUTPUT"
+
+      - name: Restore gem cache
+        uses: actions/cache/restore@v6
+        with:
+          path: vendor/bundle
+          key: gems-${{ runner.os }}-${{ steps.runner-image.outputs.os }}-ruby4.0-postgres-${{ hashFiles('spree/**/*.gemspec', 'spree/**/Gemfile') }}
+          restore-keys: |
+            gems-${{ runner.os }}-${{ steps.runner-image.outputs.os }}-ruby4.0-postgres-
+
+      - name: Install libvips
+        uses: awalsh128/cache-apt-pkgs-action@v1
+        with:
+          packages: libvips42t64
+          version: 1
+
+      - name: Install dependencies
+        run: |
+          for directory in spree spree/core; do
+            (cd "$directory" \
+              && bundle config set --local path ${{ github.workspace }}/vendor/bundle \
+              && bundle install)
+          done
+          pnpm install --frozen-lockfile
+
+      - name: Setup test app
+        working-directory: spree/core
+        run: bundle exec --gemfile=${{ github.workspace }}/spree/Gemfile rake test_app
+
+      - name: Build records
+        working-directory: spree/core
+        env:
+          RAILS_ENV: test
+        run: bundle exec ruby -r ./spec/dummy/config/environment spec/typescript_models/build_records.rb "$RUNNER_TEMP/records.json"
+
+      - name: Read them through the TypeScript models
+        run: |
+          pnpm --filter @spree/core build
+          TYPESCRIPT_MODELS_RECORDS="$RUNNER_TEMP/records.json" pnpm --filter @spree/server test:integration

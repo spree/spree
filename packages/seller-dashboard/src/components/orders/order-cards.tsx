@@ -1,112 +1,47 @@
-import { isZeroMoney } from '@spree/core'
-import {
-  AddressFormDialog,
-  formatMoney,
-  formatStoreDateTime,
-  isPositiveMoney,
-  useMoneyLocale,
-} from '@spree/dashboard-core'
+import { AddressFormDialog, formatStoreDateTime, SummaryRow } from '@spree/dashboard-core'
 import {
   AddressBlock,
   Button,
   Card,
-  CardAction,
+  CardContent,
   CardHeader,
+  CardSection,
+  CardSections,
   CardTitle,
-  cn,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
+  CurrencyLabel,
   Separator,
 } from '@spree/dashboard-ui'
-import { EllipsisVerticalIcon, PencilIcon } from '@spree/dashboard-ui/icons'
+import { PencilIcon } from '@spree/dashboard-ui/icons'
 import type { Order, OrderAddressParams } from '@spree/seller-sdk'
-import { type ReactNode, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { sellerClient } from '../../api-client'
 import { useOrderMutation } from '../../hooks/use-order'
 import { useStoreTimezone } from '../../hooks/use-store-timezone'
 
-function SummaryRow({
-  label,
-  value,
-  bold,
-  danger,
-  highlight,
-}: {
-  label: string
-  value: ReactNode
-  bold?: boolean
-  danger?: boolean
-  highlight?: boolean
-}) {
-  return (
-    <div
-      className={cn('flex items-center justify-between px-5 py-2.5', highlight && 'bg-accent/50')}
-    >
-      <span className="text-sm">{label}</span>
-      <span
-        className={cn('text-sm tabular-nums', bold && 'font-bold', danger && 'text-destructive')}
-      >
-        {value}
-      </span>
-    </div>
-  )
-}
-
-// The marketplace's zone, not the browser's: a seller trading away from the
-// marketplace would otherwise see an order fall on the wrong day.
-function formatDate(iso: string | null | undefined, timezone: string) {
-  if (!iso) return '—'
-
-  return formatStoreDateTime(iso, timezone)
-}
+type AddressType = 'shipping_address' | 'billing_address'
 
 /**
- * What the sale came to, and what has been paid against it.
- *
- * The same rows the operator sees on their own order page, so a seller
- * reconciling a payout is reading the same arithmetic — a row appears only
- * when it carries a figure, which is why a simple order shows three lines and
- * a discounted, taxed, shipped one shows eight.
- *
- * The items themselves are listed on the parcels above rather than repeated
- * here: what a seller needs from a line is which parcel it travels in.
+ * When the order was placed or canceled, and its currency. Dates are in the
+ * marketplace's time zone, not the browser's: a seller trading away from the
+ * marketplace would otherwise see an order fall on the wrong day.
  */
-export function OrderSummaryCard({ order }: { order: Order }) {
+export function OrderDetailsCard({ order }: { order: Order }) {
   const { t } = useTranslation()
-  const locale = useMoneyLocale()
-  const money = (amount: string | null) => formatMoney(amount, order.currency, locale)
   const timezone = useStoreTimezone()
-
-  const outstanding = isPositiveMoney(order.amount_due)
-  const placed = Boolean(order.completed_at)
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{t('orders.summary.title')}</CardTitle>
+        <CardTitle>{t('orders.details.title')}</CardTitle>
       </CardHeader>
-
-      <div className="py-1">
-        <SummaryRow
-          label={t('orders.summary.created_at')}
-          value={formatDate(order.created_at, timezone)}
-        />
-        {order.completed_at && (
-          <SummaryRow
-            label={t('orders.summary.completed_at')}
-            value={formatDate(order.completed_at, timezone)}
-          />
-        )}
-
-        {order.canceled_at && (
+      <CardContent className="flex flex-col">
+        {/* Keyed on the status: a resumed order keeps its cancellation date. */}
+        {order.status === 'canceled' && order.canceled_at && (
           <>
-            <Separator />
             <SummaryRow
               label={t('orders.summary.canceled_at')}
-              value={formatDate(order.canceled_at, timezone)}
+              value={formatStoreDateTime(order.canceled_at, timezone)}
             />
             {order.cancel_reason_name && (
               <SummaryRow
@@ -117,107 +52,24 @@ export function OrderSummaryCard({ order }: { order: Order }) {
             {order.cancel_note && (
               <SummaryRow label={t('orders.summary.cancel_note')} value={order.cancel_note} />
             )}
-          </>
-        )}
-
-        <Separator />
-
-        <SummaryRow label={t('orders.summary.currency')} value={order.currency} />
-
-        <Separator />
-
-        <SummaryRow label={t('orders.summary.subtotal')} value={money(order.item_total)} />
-
-        {isPositiveMoney(order.delivery_total) && (
-          <SummaryRow label={t('orders.summary.shipping')} value={money(order.delivery_total)} />
-        )}
-
-        {!isZeroMoney(order.discount_total) && (
-          <SummaryRow label={t('orders.summary.promotions')} value={money(order.discount_total)} />
-        )}
-
-        {!isZeroMoney(order.adjustment_total) && (
-          <SummaryRow
-            label={t('orders.summary.adjustments')}
-            value={money(order.adjustment_total)}
-          />
-        )}
-
-        {isPositiveMoney(order.included_tax_total) && (
-          <SummaryRow
-            label={t('orders.summary.tax_included')}
-            value={money(order.included_tax_total)}
-          />
-        )}
-
-        {/* Shown on a placed order even at zero, so "no tax was charged" reads
-            as an answer rather than a missing row. */}
-        {(isPositiveMoney(order.additional_tax_total) ||
-          (placed && isZeroMoney(order.included_tax_total))) && (
-          <SummaryRow
-            label={t('orders.summary.tax_additional')}
-            value={money(order.additional_tax_total)}
-          />
-        )}
-
-        <Separator />
-
-        <SummaryRow label={t('orders.summary.total')} value={money(order.total)} bold />
-
-        {/* What the marketplace charged the seller on this sale. Below the
-            order total because it is not part of what the buyer paid — it is
-            billed to the seller separately.
-
-            Always qualified as a marketplace fee, never a bare "fee":
-            Spree::Fee is a buyer-facing charge (handling, gift wrap, COD)
-            that does roll into the order total, and a bare "total fee" beside
-            an order would reasonably be taken for that.
-
-            The tax is its own row because the seller reclaims it as input
-            tax, and that has to be attributable to the sale that produced
-            it.
-
-            Shown on every placed order, including one whose fee came to
-            zero: a zero-rated or exempt rate is an answer the seller needs,
-            and every order here is a seller's by definition. */}
-        {placed && (
-          <>
             <Separator />
-
-            <SummaryRow
-              label={t('orders.summary.commission_fee')}
-              value={money(order.commission_amount_total)}
-            />
-
-            {isPositiveMoney(order.commission_tax_total) && (
-              <SummaryRow
-                label={t('orders.summary.commission_tax')}
-                value={money(order.commission_tax_total)}
-              />
-            )}
-
-            <SummaryRow
-              label={t('orders.summary.commission_total')}
-              value={money(order.commission_total)}
-              bold
-            />
           </>
         )}
-
-        <Separator />
-
         <SummaryRow
-          label={t('orders.summary.payment_total')}
-          value={money(order.payment_total)}
-          highlight
+          label={t('admin.fields.created_at.label')}
+          value={formatStoreDateTime(order.created_at, timezone)}
         />
+        {order.completed_at && (
+          <SummaryRow
+            label={t('admin.fields.completed_at.label')}
+            value={formatStoreDateTime(order.completed_at, timezone)}
+          />
+        )}
         <SummaryRow
-          label={t('orders.summary.outstanding_balance')}
-          value={money(order.amount_due)}
-          highlight
-          danger={outstanding}
+          label={t('admin.fields.currency.label')}
+          value={<CurrencyLabel code={order.currency} />}
         />
-      </div>
+      </CardContent>
     </Card>
   )
 }
@@ -235,47 +87,50 @@ export function OrderSummaryCard({ order }: { order: Order }) {
  */
 export function OrderCustomerCard({ order }: { order: Order }) {
   const { t } = useTranslation()
-  const [editing, setEditing] = useState<'shipping_address' | 'billing_address' | null>(null)
+  const [editing, setEditing] = useState<AddressType | null>(null)
 
   const save = useOrderMutation(order.id, (params: { type: string; address: OrderAddressParams }) =>
     sellerClient().orders.address(order.id, { [params.type]: params.address }),
   )
 
-  const editable = !order.canceled_at
+  const editButton = (type: AddressType, label: string) =>
+    !order.canceled_at && (
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-sm"
+        onClick={() => setEditing(type)}
+        aria-label={label}
+      >
+        <PencilIcon className="size-4" />
+      </Button>
+    )
 
   return (
     <>
       <Card>
         <CardHeader>
           <CardTitle>{t('orders.customer.title')}</CardTitle>
-          {editable && (
-            <CardAction>
-              <DropdownMenu>
-                <DropdownMenuTrigger
-                  render={
-                    <Button variant="ghost" size="icon-xs" aria-label={t('common.actions')}>
-                      <EllipsisVerticalIcon className="size-4" />
-                    </Button>
-                  }
-                />
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem onClick={() => setEditing('shipping_address')}>
-                    <PencilIcon className="size-4" />
-                    {t('orders.address_edit.shipping_title')}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => setEditing('billing_address')}>
-                    <PencilIcon className="size-4" />
-                    {t('orders.address_edit.billing_title')}
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </CardAction>
-          )}
         </CardHeader>
-        <div className="flex flex-col gap-4 px-6 pb-6">
-          <AddressBlock title={t('orders.shipping_address')} address={order.shipping_address} />
-          <AddressBlock title={t('orders.billing_address')} address={order.billing_address} />
-        </div>
+        <CardSections>
+          <CardSection
+            title={t('orders.shipping_address')}
+            action={editButton('shipping_address', t('orders.address_edit.shipping_title'))}
+          >
+            <AddressBlock address={order.shipping_address} />
+          </CardSection>
+          <CardSection
+            title={t('orders.billing_address')}
+            action={editButton('billing_address', t('orders.address_edit.billing_title'))}
+          >
+            <AddressBlock
+              address={order.shipping_eq_billing_address ? null : order.billing_address}
+              emptyText={
+                order.shipping_eq_billing_address ? t('orders.billing_same_as_shipping') : undefined
+              }
+            />
+          </CardSection>
+        </CardSections>
       </Card>
 
       {/* Mounted only while open, so the form seeds from the address as it is

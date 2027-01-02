@@ -34,12 +34,25 @@ module Spree
             # record in this store.
             class ConflictingReference < StandardError; end
 
+            # Raised when the system an external id belongs to refuses it,
+            # through a validator on Spree.validators.external_references. No
+            # other record is in the way, so it is not a conflict.
+            class InvalidReference < StandardError; end
+
             included do
               before_action :update_instead_when_external_id_known, only: :create
 
               rescue_from ConflictingReference do |error|
                 render_error(
                   code: 'conflicting_external_reference',
+                  message: error.message,
+                  status: :unprocessable_content
+                )
+              end
+
+              rescue_from InvalidReference do |error|
+                render_error(
+                  code: 'invalid_external_reference',
                   message: error.message,
                   status: :unprocessable_content
                 )
@@ -69,18 +82,30 @@ module Spree
             # +normalize_upsert_params!+ is where such a controller reconciles
             # them, and where one prepares state its update path expects; the
             # default is a no-op.
+            #
+            # This runs before the before_actions a controller declares
+            # itself, and rendering here ends the request before they would
+            # run. A controller that checks a permission in one of them
+            # repeats the check in +authorize_upsert!+.
             def update_instead_when_external_id_known
               existing = find_by_external_reference_params
               return if existing.blank?
 
               @resource = existing
               authorize_resource!(@resource, :update)
-              # This runs before a nested controller's own parent check, and
-              # rendering here ends the request before it would run.
               authorize_parent!(@parent) if @parent.present?
+              authorize_upsert!
+              return if performed?
+
               normalize_upsert_params!
               update
             end
+
+            # Refuses an upsert this caller may not make, by rendering or
+            # raising, with +@resource+ set to the record it would update.
+            # A no-op unless the controller guards its create or update with
+            # a before_action of its own.
+            def authorize_upsert!; end
 
             # Rewrites create-shaped keys into the ones this controller's
             # +update+ accepts. A no-op unless the two actions disagree.
@@ -155,11 +180,20 @@ module Spree
               # the serializer's read fetches the fresh rows.
               resource.assign_external_references(external_reference_params)
             rescue ActiveRecord::RecordInvalid => e
+              message = e.record.errors.full_messages.to_sentence
+
               # The key already names a different record in this store. The
               # resource itself is written by now, so this reports what could
               # not be recorded rather than pretending the write failed.
-              raise Spree::Api::V3::Admin::Concerns::ExternalReferences::ConflictingReference,
-                    e.record.errors.full_messages.to_sentence
+              raise Spree::Api::V3::Admin::Concerns::ExternalReferences::ConflictingReference, message if taken_reference?(e.record)
+
+              # Anything else is the reference itself refused, such as by a
+              # registered validator, on whichever attribute it names.
+              raise Spree::Api::V3::Admin::Concerns::ExternalReferences::InvalidReference, message
+            end
+
+            def taken_reference?(reference)
+              reference.errors.details.values_at(:external_id, :resource_id).flatten.compact.any? { |detail| detail[:error] == :taken }
             end
           end
         end

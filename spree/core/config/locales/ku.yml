@@ -192,6 +192,10 @@ ku:
           attributes:
             origin:
               must_be_origin_only: divê bingehek be (şema û hostê) bê rê, lêpirsîn an perçe
+        spree/cart:
+          attributes:
+            company:
+              not_active: hîn ji bo kirînê nehatiye çalakkirin
         spree/credit_card:
           attributes:
             base:
@@ -413,8 +417,26 @@ ku:
         excluding_tax: "%{name}%{amount}"
         including_tax: "%{name}%{amount} (Di Bihayê de Tê de Ye)"
     adjustments_deleted: Sererastkirin Hatin Jêbirin
+    agent_payments:
+      amount_exceeds_owed: Dayîn ji mîqdara ku ji bo vê selikê maye zêdetir e.
+      purchase_not_payable: Ajanên AI nikarin heqê vê selikê bidin. Kiryar dikare li ser rûpela dayîna dikanê bide.
     all: All
     amount: Amount
+    api_key_mailer:
+      secret_key_created:
+        action: Kilîtên API kontrol bike
+        created_at_label: Hat afirandin
+        created_by_label: Afirîner
+        greeting: Silav %{name},
+        heading: Kilîta Admin API ya nû li %{store_name}
+        ip_address_label: Navnîşana IP
+        key_label: Kilît
+        message: '%{creator_name} li %{store_name} kilîteke Admin API ya nû bi navê "%{key_name}" afirand.'
+        message_without_creator: Li %{store_name} kilîteke Admin API ya nû bi navê "%{key_name}" hat afirandin.
+        name_label: Nav
+        scopes_label: Destûr
+        subject: Li %{store_name} kilîteke Admin API ya nû hat afirandin
+        warning: Heke tu vê kilîtê nas nakî, niha betal bike û ji kesê ku ew afirandiye bipirse. Dibe ku hesabê wî hatibe xeterekirin.
     api_key_no_current_key: Tu mifteya API ev daxwaz piştrast nekir
     api_key_scopes_immutable: piştî çêkirina mifteyê nayê guhertin; mifteyek nû bi qadên ku hewce ne çêbike û vê betal bike
     availability: berdestî
@@ -431,12 +453,18 @@ ku:
       delivery_unavailable: "%{li_name} nikare bo navnîşana hilbijartî bê gihandin"
       discontinued: "%{li_name} hat rakirin ji ber ku rawestiyabû"
       out_of_stock: "%{li_name} hat rakirin ji ber ku temam bûbû"
+    cart_total_changed: Kom a selika te guherî. Berî dayînê kontrol bike.
     categories: Categories
     category: Category
     channel: Kanala firotinê
     channels: Kanalên firotinê
     checkout: Checkout
     checkout_requirements:
+      company_activation_required: Ji bo dayîna fermanan li vê firoşgehê hesabekî çalak ê pargîdaniyê pêwîst e
+      company_selection_required: Hilbijêrin ku ev ferman ji bo kîjan pargîdaniyê ye
+      custom_field_invalid: "%{label} ne derbasdar e"
+      custom_field_required: "%{label} pêwîst e"
+      email_confirmation_required: Ji bo berdewamkirinê navnîşana e-nameya xwe piştrast bike
       email_required: Navnîşana e-nameyê pêwîst e
       line_items_required: Herî kêm tiştek li selika xwe zêde bike
       payment_required: Rêbazek tediyeyê zêde bike
@@ -444,6 +472,26 @@ ku:
     city: Town / City
     color_code: Koda Rengê
     company: Company
+    company_closed: Ev şîrket êdî nikare agahiyên xwe yên bacê li vê firotgehê biguherîne.
+    company_invitation_accepted: Ev vexwendin jixwe hatiye qebûlkirin. Ji bo berdewamkirinê têkevin hesabê xwe.
+    company_invitation_account_exists: jixwe hesabek heye. Ji bo qebûlkirina vê vexwendinê têkevin wî hesabî an şîfreya wî ji nû ve saz bikin
+    company_invitation_expired: Dema vê vexwendinê derbas bûye. Yeke nû bixwazin.
+    company_invitation_revoked: Ev vexwendin hatiye vekişandin.
+    company_member_already_member: jixwe endamê vê şîrketê ye
+    company_member_last_manager: Ev endam kesê dawî ye ku dikare endamên şîrketê bi rê ve bibe. Pêşî vê rolê bidin kesekî din.
+    company_member_not_permitted: Hûn êdî nikarin vî endamî biguherînin.
+    company_member_tree_changed: Dema ku ev guhertin dihat tomarkirin şîrket hat veguhastin. Dîsa biceribînin.
+    company_not_legal_entity: Beşek agahiyên bacê yên xwe nîne. Yên şîrketa ku ew girêdayî ye derbas dibin.
+    company_registration:
+      already_registered: We berê pargîdaniyek li vê firoşgehê tomar kiriye
+      disabled: Ev firoşgeh tomarkirina pargîdaniyan qebûl nake
+      invalid_registration: Bersivên tomarkirinê divê herî zêde %{count} qad bin, bi nivîsa heta %{length} tîpan, hejmar an nirxên erê/na
+    company_role_cannot_be_deleted: Ev rol hîn jî ji aliyê endam an vexwendinan ve tê bikaranîn û nayê jêbirin
+    company_role_name_cannot_be_changed: ji bo rolên Rêveber û Kiryar ên ku her şîrket hene nayê guhertin
+    company_role_not_grantable: Hûn nikarin roleke bi destûrên ku we nînin bidin
+    company_role_not_in_company: divê yek ji rolên vê şîrketê be
+    company_role_permissions_invalid: 'ne destûrên şîrketê ne: %{keys}'
+    company_tree_changed: Dema ku ev guhertin dihat tomarkirin guhertineke din ev şîrket veguhastin. Dîsa biceribînin.
     compare_at_amount: Mîqdara berawirdkirinê
     compare_at_price: Bihayê berawirdkirinê
     complete: complete
@@ -470,6 +518,8 @@ ku:
     default_stock_location_name: Cihê firotgeyê
     default_wishlist_name: Lîsteya Xwestekan
     delivery: Delivery
+    delivery_option_changed: Vebijarka radestkirinê, bihayê wê an tevahî guherî. Berî dayînê tevahiya nû kontrol bike
+    delivery_rate_unavailable: Ev vebijarka radestkirinê êdî nayê pêşkêşkirin. Selikê ji nû ve bixwîne û yek ji bihayên wê yên radestkirinê hilbijêre
     depth: Depth
     description: Description
     destination: Destination
@@ -487,6 +537,7 @@ ku:
         no_matching_market: Ev koda kûponê di bazara we de ne maqbûl e.
         wrong_country: Ev koda kûponê li welatê te ne maqûl e
     email: Email
+    email_confirmation_required: Ji bo berdewamkirinê navnîşana e-nameya xwe piştrast bike
     error: error
     error_user_destroy_with_orders: Bikarhênerê ku bi siparîşan ve girêdayî ye nayê jêbirin
     error_user_does_not_have_any_store_credits: Bikarhêner tu krediya firotgeyê ya berdest nîn e
@@ -498,6 +549,8 @@ ku:
         invalid_order_routing_strategy: stratejiyek qeydkirî ya rêvebirina siparîşan nîn e
         store_association_can_not_be_changed: Girêdana firotgeyê nayê guhertin
         store_is_already_set: Firotge berê hatiye danîn
+        text_filter_on_non_text: "%{filter}: %{predicate} nivîsê berhev dike, û %{attribute} ne nivîs e. eq, not_eq, gt, gteq, lt, lteq an in bi kar bîne."
+        unknown_row_attribute: ji aliyê cureyê %{type} ve nayê qebûlkirin
     expired: Qediyaye
     export_mailer:
       export_done:
@@ -531,6 +584,7 @@ ku:
     in_stock: Di Embarê de
     internal_note: Têbîniya Hundirîn
     inventory: Inventory
+    invitation_email_mismatch: Ev vexwendin ji navnîşaneke e-nameyê ya din re hat şandin.
     invitation_mailer:
       greeting: Silav %{user_name},
       invitation_accepted:
@@ -540,6 +594,9 @@ ku:
         body: "%{inviter_name} tu vexwendî ku beşdarî %{resource_name} bibî"
         link_description: 'Ji bo qebûlkirina vê vexwendinê, ji kerema xwe lînka jêrîn bitikîne:'
         subject: Vexwendin ji bo beşdarbûna %{resource_name}
+    invitation_not_pending: Ev vexwendin êdî ne li bendê ye.
+    invitation_role_not_grantable: Kesê ku ev vexwendin şandiye êdî nikare rola wê bide.
+    invitation_tree_changed: Dema ku ev vexwendin dihat qebûlkirin şîrket hat veguhastin. Dîsa biceribînin.
     iso: ISO Alpha-2
     item: Item
     items_cannot_be_shipped: We are unable to ship the selected items to your shipping address. Please choose another shipping address.
@@ -575,6 +632,8 @@ ku:
     options: Options
     or: or
     order: Order
+    order_change_fee_gone: Xerc, berhem an şandina ku ev guhertin nav dike êdî ne di fermanê de ye. Guhertinê betal bike û ji nû ve çêke.
+    order_change_update_fee_empty: Nav, mîqdar an cureyekî nû bide xercê.
     order_routing:
       strategies:
         legacy: Kevneşopî
@@ -718,6 +777,15 @@ ku:
     tags: Etîket
     tax: Tax
     tax_category: Tax Category
+    tax_exemption_certificate_document_locked: ji aliyê şirketê ve hatiye şandin û nayê guhertin. Belgeyeke nû lê zêde bike
+    tax_exemption_certificate_limit_reached: Jixwe %{limit} bawernameyên vê şirketê li benda nirxandinê ne. Yekê vekişînin an li benda biryara firoşgehê bimînin.
+    tax_exemption_certificate_not_withdrawable: Ev bawername êdî nayê vekişandin.
+    tax_identifier_kinds:
+      au_abn: Hejmara Karsaziyê ya Awustralyayê (ABN)
+      ch_vat: KDV ya Swîsreyê
+      eu_vat: KDV ya YE
+      gb_vat: KDV ya Brîtanyayê
+      us_ein: EIN ya DYA
     terms_of_service: Mercên Karûbarê
     there_are_no_items_for_this_order: There are no items for this order. Please add an item to the order to continue.
     total: Total

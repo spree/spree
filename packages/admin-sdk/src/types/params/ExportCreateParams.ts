@@ -4,7 +4,7 @@ export type ExportCreateParams = {
   /**
    * Which dataset to export, as its shorthand: `products`, `orders`, `customers`,
    * `product_translations`, `gift_cards`, `coupon_codes`, `newsletter_subscribers`,
-   * `price_list_prices`, `purchase_orders`, or a type an extension registers.
+   * `price_list_prices`, `purchase_orders`, `invoices`, `carts`, or a type an extension registers.
    */
   type: string
   /**
@@ -13,8 +13,9 @@ export type ExportCreateParams = {
    */
   record_selection?: 'filtered' | 'all'
   /**
-   * Absolute URL of your admin exports view; the export-done email uses it as the download button
-   * target. Only honored when it matches one of the store's allowed origins.
+   * Absolute URL of the page the export-done email links to, with `?export=<id>` appended. Only
+   * honored when it matches one of the store's allowed origins; otherwise the email links to the
+   * dashboard, which downloads the file.
    */
   results_url?: string
   /**

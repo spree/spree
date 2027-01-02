@@ -69,7 +69,9 @@ export function CustomerPrivacyCard({ customer }: { customer: Customer }) {
   async function handleAnonymize() {
     const confirmed = await confirm({
       title: t('admin.customers.privacy.anonymize_confirm_title'),
-      message: t('admin.customers.privacy.anonymize_confirm_message'),
+      message: t('admin.customers.privacy.anonymize_confirm_message', {
+        name: customer.full_name.trim() || customer.email,
+      }),
       variant: 'destructive',
       confirmLabel: t('admin.customers.privacy.anonymize'),
     })
@@ -85,7 +87,7 @@ export function CustomerPrivacyCard({ customer }: { customer: Customer }) {
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         {customer.email_marketing_consent_updated_at && (
-          <p className="text-sm text-muted-foreground">
+          <p className="text-base text-muted-foreground">
             {t('admin.customers.privacy.consent_updated', {
               date: formatStoreDateTime(customer.email_marketing_consent_updated_at, timezone),
             })}
@@ -93,7 +95,7 @@ export function CustomerPrivacyCard({ customer }: { customer: Customer }) {
         )}
 
         {anonymized && (
-          <p className="text-sm text-muted-foreground">
+          <p className="text-base text-muted-foreground">
             {t('admin.customers.privacy.already_anonymized', {
               date: formatStoreDateTime(customer.anonymized_at as string, timezone),
             })}

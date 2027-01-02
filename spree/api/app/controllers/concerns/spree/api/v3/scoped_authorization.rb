@@ -28,8 +28,13 @@ module Spree
         end
 
         class_methods do
-          def scoped_resource(name)
+          # `also:` names further resources the action needs, for an endpoint
+          # that writes across two permissions — applying a customer's store
+          # credit to an order spends the credit and changes the order, so it
+          # needs both keys.
+          def scoped_resource(name, also: nil)
             self._scoped_resource = name.to_sym
+            self._also_scoped_resources = Array(also).map(&:to_sym)
             self._scope_check_skipped = false
           end
 
@@ -56,6 +61,7 @@ module Spree
 
         included do
           class_attribute :_scoped_resource, instance_accessor: false
+          class_attribute :_also_scoped_resources, instance_accessor: false, default: []
           class_attribute :_scope_check_skipped, instance_accessor: false, default: false
           class_attribute :_scope_check_skipped_actions, instance_accessor: false
           class_attribute :_scope_check_skip_jwt_only, instance_accessor: false, default: false
@@ -122,8 +128,8 @@ module Spree
           # or `skip_scope_check!`.
           raise MissingScopedResource, self.class unless resource
 
-          required = "#{action_kind}_#{resource}"
-          return if current_api_key.has_scope?(required)
+          required = required_permissions(resource).find { |key| !current_api_key.has_scope?(key) }
+          return unless required
 
           render_error(
             code: Spree::Api::V3::ErrorHandler::ERROR_CODES[:access_denied],
@@ -145,14 +151,25 @@ module Spree
           raise MissingScopedResource, self.class unless resource
 
           ability = current_ability
-          return unless ability.respond_to?(:permission_keys)
-
-          required = "#{action_kind}_#{resource}"
           # Scope names outside the catalog (the exports/imports `:all`
           # fallback, host-registered types) defer to CanCanCan's `authorize!`
           # — the caller stays gated per subject, just not by key.
-          return unless Spree.permissions.key?(required)
-          return if staff_permission_keys.include?(required)
+          required = required_permissions(resource).select { |key| Spree.permissions.key?(key) }
+
+          # A custom ability without catalog keys leaves the staffer's own
+          # authority to CanCanCan, but a delegated credential is still held
+          # to its grant: the person consented to part of their authority, and
+          # CanCanCan only ever sees the whole of it.
+          unless ability.respond_to?(:permission_keys)
+            granted = delegated_permission_keys
+            missing = granted && required.find { |key| granted.exclude?(key) }
+            return render_missing_permission(missing) if missing
+
+            return
+          end
+
+          required = required.find { |key| staff_permission_keys.exclude?(key) }
+          return unless required
 
           Rails.logger.info do
             "[Spree] Access denied: user=#{current_user.id} required=#{required} " \
@@ -201,6 +218,12 @@ module Spree
           self.class._scoped_resource
         end
 
+        # The keys this action needs: one for the declared resource, plus one
+        # per `also:` resource, each of the same kind.
+        def required_permissions(resource)
+          [resource, *self.class._also_scoped_resources].map { |name| "#{action_kind}_#{name}" }
+        end
+
         # Maps the action to the scope kind. Consults the controller's
         # `read_actions` (ResourceController's overridable list) when defined,
         # so declaring a custom read-only action once — e.g. `types` — fixes
@@ -228,7 +251,14 @@ module Spree
           return current_api_key.has_scope?(key) if scope_limited_principal?
 
           ability = current_ability
-          return true unless ability.respond_to?(:permission_keys)
+          # A custom ability without catalog keys leaves the staffer's own
+          # authority to CanCanCan, but a delegated credential still narrows
+          # it: the grant is checked on its own, or an OAuth token approved for
+          # `read_reports` would pass every member check its owner could.
+          unless ability.respond_to?(:permission_keys)
+            granted = delegated_permission_keys
+            return granted.nil? || granted.include?(key.to_s)
+          end
 
           staff_permission_keys.include?(key.to_s)
         end

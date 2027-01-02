@@ -1,24 +1,42 @@
 ---
 title: Testing
-description: Test the Brands feature — running the generated backend specs, unit-testing the dashboard logic you wrote, and one Playwright pass through the browser.
+description: Test the size guides feature — running the generated backend specs, unit-testing the dashboard logic you wrote, and one Playwright pass through the browser.
 ---
 
 Most of the backend is generated, so most of the testing worth doing is on the code you wrote yourself — which is mostly in the dashboard. This chapter covers the backend briefly, spends longer on the dashboard, and ends with one browser pass proving the layers are actually connected.
 
 ## The backend
 
-Your project arrives with a fully configured testing environment for backend testing. The generator wrote all the files needed for running API tests:
+Your project arrives with a fully configured testing environment for backend testing. The generator wrote specs for both APIs, and an Admin API integration spec that also documents the endpoints:
 
 ```text
-server/spec/controllers/spree/api/v3/store/brands_controller_spec.rb
-server/spec/controllers/spree/api/v3/admin/brands_controller_spec.rb
+server/spec/controllers/spree/api/v3/store/size_guides_controller_spec.rb
+server/spec/controllers/spree/api/v3/admin/size_guides_controller_spec.rb
+server/spec/integration/admin/size_guides_spec.rb
 ```
 
-You can now run them, a directory or a single file at a time:
+The one piece of backend behavior you wrote by hand is the association, so give it a spec of its own:
+
+```ruby server/spec/models/spree/size_guide_spec.rb
+RSpec.describe Spree::SizeGuide, type: :model do
+  let(:store) { @default_store }
+
+  it 'leaves its products in place when it is deleted' do
+    size_guide = create(:size_guide, store: store)
+    product = create(:product, store: store, size_guide: size_guide)
+
+    size_guide.destroy!
+
+    expect(product.reload.size_guide).to be_nil
+  end
+end
+```
+
+Run them a directory or a single file at a time:
 
 ```bash
 spree test spec/controllers/spree/api/v3/
-spree test spec/models/spree/brand_spec.rb
+spree test spec/models/spree/size_guide_spec.rb
 ```
 
 ## The dashboard
@@ -31,66 +49,91 @@ cd apps/dashboard && pnpm test
 
 ### What is worth a unit test
 
-Not components. Rendering a card to assert it shows a brand name tests React, not your feature, and breaks every time the markup moves. Test the **logic between the UI and the API** — the parts with decisions in them.
+Not components. Rendering a card to assert it shows a size guide's name tests React, not your feature, and breaks every time the markup moves. Test the **logic between the UI and the API** — the parts with decisions in them.
 
-Query keys are the clearest example. Every key must be scoped to the current store, or one store's rows leak into another after a switch. That is a rule a test can hold you to:
+The size guides client from step 2 is the clearest example. Whether a filter reaches the API inside `q[...]` decides whether search works, and when it goes wrong the API does not fail: it ignores the filter and returns every size guide. Nothing on screen tells you, so a test has to. Give the client a `fetch` that records each URL instead of sending it:
 
-```ts apps/dashboard/src/brands/client.test.ts
-import { withStoreScope } from '@spree/dashboard'
-import { QueryClient } from '@tanstack/react-query'
+```ts apps/dashboard/src/hooks/use-size-guides.test.ts
+import { createAdminClient } from '@spree/admin-sdk'
 import { describe, expect, it } from 'vitest'
-import { brandInvalidations } from './client'
+import { sizeGuides } from './use-size-guides'
 
-const STORE = 'store_abc123'
+// A client whose requests are recorded instead of sent.
+function recordingClient(urls: string[]) {
+  return createAdminClient({
+    baseUrl: 'https://api.example.com',
+    fetch: async (input) => {
+      urls.push(String(input))
+      return Response.json({ data: [], meta: {} })
+    },
+  }).extend(sizeGuides)
+}
 
-describe('brand cache invalidation', () => {
-  it('refreshes the brand list without touching another store', () => {
-    const client = new QueryClient()
-    client.setQueryData(withStoreScope(['brands'], STORE), [])
-    client.setQueryData(withStoreScope(['brands'], 'store_other'), [])
+describe('sizeGuides.list', () => {
+  it('sends filters inside q, where the API reads them', async () => {
+    const urls: string[] = []
+    await recordingClient(urls).sizeGuides.list({ name_cont: 'tops', id_in: ['sg_UkLWZg9DAJ'] })
 
-    for (const key of brandInvalidations()) {
-      client.invalidateQueries({ queryKey: withStoreScope(key, STORE) })
-    }
+    const query = new URL(urls[0]).searchParams
+    expect(query.get('q[name_cont]')).toBe('tops')
+    expect(query.getAll('q[id_in][]')).toEqual(['sg_UkLWZg9DAJ'])
+  })
 
-    const stale = client.getQueryCache().getAll().filter((q) => q.state.isInvalidated)
-    expect(stale).toHaveLength(1)
+  it('keeps paging and sorting at the top level', async () => {
+    const urls: string[] = []
+    await recordingClient(urls).sizeGuides.list({ page: 2, sort: '-name' })
+
+    const query = new URL(urls[0]).searchParams
+    expect(query.get('page')).toBe('2')
+    expect(query.get('sort')).toBe('-name')
   })
 })
 ```
 
-Driving a real `QueryClient` means the assertion goes through TanStack's own prefix matching rather than a hand-rolled key comparison — so it stays true if the matching rules change.
-
-The same applies to anything else with a decision in it: a function mapping form values to an API payload, a permission predicate deciding whether a nav entry shows, a filter translating table state into Ransack params. Each is a pure function, each is a two-line test.
+The same applies to anything else with a decision in it: a query key that must be scoped to the current store (build it with `useResourceKey`, so one store's rows never show in another after a switch), a function mapping form values to an API payload, a permission predicate deciding whether a nav entry shows. Each is a pure function, each is a short test.
 
 ### What is not worth a unit test
 
 - **Components.** Asserting a card renders text is testing React.
-- **`BrandsClient.list` itself.** It is a one-line wrapper around `adminClient.request`. A test would mock the thing it wraps and assert the mock was called — proving nothing about whether the endpoint exists.
+- **That the endpoint answers.** The test above checks the request your code builds, not the response. Mocking a response and asserting on it proves nothing about whether `/size_guides` exists.
 - **Anything the compiler already catches.** A wrong prop type is a build failure, not a test case.
 
-That second one is worth dwelling on: the question "does `/brands` actually return brands" cannot be answered by a unit test at all. It needs the real API, which is the next section.
+That second point is worth dwelling on: the question "does `/size_guides` actually return size guides" cannot be answered by a unit test at all. It needs the real API, which is the next section.
 
 ## End to end, through the browser
 
-Everything above tests a layer in isolation. One Playwright spec proves the layers are actually connected — a brand created through the Admin API reaches the dashboard screen you built:
+Everything above tests a layer in isolation. One Playwright spec proves the layers are actually connected — a size guide created through the Admin API reaches the dashboard screen you built:
 
-```ts apps/dashboard/e2e/brands.spec.ts
+```ts apps/dashboard/e2e/size-guides.spec.ts
 import { expect, test } from '@playwright/test'
-import { createBrand, login } from './helpers'
 
-test('a brand appears on the brands screen', async ({ page }) => {
-  const name = `Wilson ${Date.now()}`
-  await createBrand({ name, slug: `wilson-${Date.now()}` })
+// An admin account in your store, such as the one create-spree-app printed.
+const email = process.env.E2E_ADMIN_EMAIL!
+const password = process.env.E2E_ADMIN_PASSWORD!
 
-  await login(page)
-  await page.getByRole('link', { name: /brands/i }).click()
+test('a size guide appears on the size guides screen', async ({ page }) => {
+  // Signing in through the API also signs the browser in: the dashboard
+  // picks up the session cookie this request sets.
+  const login = await page.request.post('/api/v3/admin/auth/login', { data: { email, password } })
+  const { token } = await login.json()
+
+  const name = `Men's tops ${Date.now()}`
+  const created = await page.request.post('/api/v3/admin/size_guides', {
+    headers: { Authorization: `Bearer ${token}` },
+    data: { name, slug: `mens-tops-${Date.now()}`, content: 'S: chest 36–38 in' },
+  })
+  expect(created.ok()).toBe(true)
+
+  // The dashboard redirects to the current store's home, /:storeId.
+  await page.goto('/')
+  await expect(page).toHaveURL(/\/store_/)
+  await page.goto(`${new URL(page.url()).pathname}/size-guides`)
 
   await expect(page.getByRole('cell', { name })).toBeVisible()
 })
 ```
 
-Navigating from the sidebar rather than calling `page.goto('/brands')` keeps the spec honest about the real path, which is store-scoped (`/:storeId/brands`) and would otherwise have to be hardcoded.
+The page path is store-scoped (`/:storeId/size-guides`), which is why the spec reads the store from the URL the dashboard redirects to instead of hardcoding it.
 
 Once you add a create form, replace the API call with the form itself — filling it and asserting the new row is the stronger test, because it covers the write path too.
 
@@ -99,13 +142,15 @@ Two conventions matter here:
 - **Drive the UI, assert on the UI.** Fill labels, click buttons, check visible text. Avoid waiting on API responses — `expect(...).toBeVisible()` polls until the condition holds, which covers nearly every case and keeps the test from breaking when the API shape changes.
 - **Suffix names with `Date.now()`.** Specs share a database, and a fixed name collides with whatever an earlier run left behind.
 
+Run it with `E2E_ADMIN_EMAIL=… E2E_ADMIN_PASSWORD=… pnpm test:e2e` from `apps/dashboard`, with the API running (`spree dev`).
+
 ## What to run before you push
 
 Run what you changed, not everything:
 
 ```bash
-spree test spec/models/spree/brand_spec.rb   # the backend
-cd apps/dashboard && pnpm test                # the dashboard
+spree test spec/models/spree/size_guide_spec.rb   # the backend
+cd apps/dashboard && pnpm test                     # the dashboard
 ```
 
 Keep the full suite and the end-to-end pass for continuous integration, where waiting costs you nothing.
@@ -116,7 +161,7 @@ You have built one feature through every layer of Spree:
 
 - A model with a Store API and an Admin API, generated in one command
 - A dashboard screen giving staff a place to manage it
-- Storefront pages rendering it through typed SDK calls
+- A storefront product page showing it through typed SDK calls
 - Lifecycle events other systems react to
 - Tests at each layer, plus one pass across all of them
 

@@ -1,15 +1,25 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Exports::PurchaseOrders, type: :model do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:user) { create(:admin_user) }
-  let(:supplier) { create(:supplier, store: store, name: 'Acme Wholesale') }
-  let(:destination) { create(:stock_location, store: store, name: 'Brooklyn') }
-  let(:product) { create(:product, name: 'Denim Shirt', store: store) }
-  let(:variant) { create(:variant, product: product, sku: 'DENIM-M') }
+  let(:user) { spree_admin_users(:admin) }
+  let(:supplier) do
+    Spree::Supplier.create!(
+      contact_name: 'Dana Okafor',
+      email: 'supplier1@example.com',
+      phone: '555-0100',
+      store: store,
+      name: 'Acme Wholesale'
+    )
+  end
+  let(:destination) { create_stock_location(store: store, name: 'Brooklyn') }
+  let(:product) { spree_products(:shirt).tap { |product| product.update!(name: 'Denim Shirt') } }
+  let(:variant) { create_variant(product: product, sku: 'DENIM-M') }
 
   let!(:purchase_order) do
-    create(:purchase_order, store: store, supplier: supplier, destination_location: destination, quantity: 0).tap do |order|
+    Spree::PurchaseOrder.create!(store: store, supplier: supplier, destination_location: destination).tap do |order|
       order.items.create!(variant: variant, quantity_ordered: 24, quantity_received: 20, quantity_rejected: 2, unit_cost: 12.5)
       order.update!(reference: 'ACME-0042', expected_at: Date.new(2026, 10, 1), cancel_by: Date.new(2026, 10, 15))
     end
@@ -40,7 +50,7 @@ RSpec.describe Spree::Exports::PurchaseOrders, type: :model do
     end
 
     it 'writes every line of an order as its own row, under the same number' do
-      other_variant = create(:variant, product: product, sku: 'DENIM-L')
+      other_variant = create_variant(product: product, sku: 'DENIM-L')
       purchase_order.items.create!(variant: other_variant, quantity_ordered: 6, unit_cost: 13)
 
       export = build_export
@@ -55,7 +65,8 @@ RSpec.describe Spree::Exports::PurchaseOrders, type: :model do
     end
 
     it 'narrows to the orders a filter names' do
-      other = create(:purchase_order, store: store)
+      other = Spree::PurchaseOrder.create!(store: store, supplier: supplier, destination_location: destination)
+      other.items.create!(variant: variant, quantity_ordered: 10, unit_cost: 12.5)
 
       export = build_export(search_params: { number_eq: other.number }, record_selection: 'filtered')
       export.save!

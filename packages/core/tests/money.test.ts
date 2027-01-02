@@ -3,10 +3,12 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
   CURRENCY_EXPONENTS,
+  type CurrencyCode,
   compareMoney,
   decimalPlaces,
   formatMoney,
   fractionToPercent,
+  fromMinorUnits,
   isDecimalString,
   isPositiveMoney,
   isZeroMoney,
@@ -18,6 +20,7 @@ import {
   shiftDecimalPoint,
   subtractMoney,
   sumMoney,
+  toMinorUnits,
 } from '../src'
 
 describe('money helpers', () => {
@@ -34,9 +37,9 @@ describe('money helpers', () => {
   it('knows each currency’s decimals', () => {
     expect([
       decimalPlaces('USD'),
-      decimalPlaces('jpy'),
+      decimalPlaces('jpy' as CurrencyCode),
       decimalPlaces('KWD'),
-      decimalPlaces('ZZZ'),
+      decimalPlaces('ZZZ' as CurrencyCode),
     ]).toEqual([2, 0, 3, 2])
   })
 
@@ -55,6 +58,17 @@ describe('money helpers', () => {
     expect(multiplyMoney('19.999', 3, 'USD')).toBe('59.997')
     expect(multiplyMoney('5', 2, 'USD')).toBe('10.00')
     expect(negateMoney('0.00')).toBe('0.00')
+  })
+
+  it('takes a currency read at run time, which may be missing', () => {
+    const read = (value: string | undefined): string | undefined => value
+
+    expect(sumMoney(['1', '2'], read('usd'))).toBe('3.00')
+    expect(sumMoney(['1', '2'], read(undefined))).toBe('3')
+    expect(subtractMoney('5', '1', read('JPY'))).toBe('4')
+    expect(subtractMoney('5', '1', read(undefined))).toBe('4')
+    expect(multiplyMoney('5', 2, read('KWD'))).toBe('10.000')
+    expect(multiplyMoney('5', 2, read(undefined))).toBe('10')
   })
 
   it('subtracts and multiplies exactly', () => {
@@ -96,7 +110,7 @@ describe('money helpers', () => {
   })
 
   it('formats without throwing on an unknown currency or locale', () => {
-    expect(formatMoney('10', '', 'en')).toBe('')
+    expect(formatMoney('10', '' as CurrencyCode, 'en')).toBe('')
     expect(formatMoney('10', 'USD', 'en_US')).toBe(formatMoney('10', 'USD'))
     expect(formatMoney('-0.001', 'USD', 'en')).toBe('$0.00')
     expect(formatMoney('-0.005', 'USD', 'en')).toBe('-$0.01')
@@ -154,5 +168,42 @@ describe('prorateMoney', () => {
     expect(prorateMoney('10.00', 2, 3, 'USD')).toBe('6.67')
     expect(prorateMoney('10.00', 3, 3, 'USD')).toBe('10.00')
     expect(prorateMoney('1000', 1, 3, 'JPY')).toBe('333')
+  })
+})
+
+describe('toMinorUnits', () => {
+  it("counts in the currency's smallest unit", () => {
+    expect(toMinorUnits('25.00', 'USD')).toBe(2500)
+    expect(toMinorUnits('25', 'USD')).toBe(2500)
+    expect(toMinorUnits('2500', 'JPY')).toBe(2500)
+    expect(toMinorUnits('1.234', 'KWD')).toBe(1234)
+    expect(toMinorUnits('-3.10', 'EUR')).toBe(-310)
+  })
+
+  it("rounds decimals past the currency's half away from zero", () => {
+    expect(toMinorUnits('0.125', 'USD')).toBe(13)
+    expect(toMinorUnits('0.1249', 'USD')).toBe(12)
+    expect(toMinorUnits('-0.125', 'USD')).toBe(-13)
+  })
+
+  it('answers null for what it cannot count exactly', () => {
+    expect(toMinorUnits('cheap', 'USD')).toBeNull()
+    expect(toMinorUnits('1e3', 'USD')).toBeNull()
+    expect(toMinorUnits('99999999999999999', 'USD')).toBeNull()
+  })
+})
+
+describe('fromMinorUnits', () => {
+  it('writes the decimal string the API reads', () => {
+    expect(fromMinorUnits(2500, 'USD')).toBe('25.00')
+    expect(fromMinorUnits('7', 'USD')).toBe('0.07')
+    expect(fromMinorUnits(2500, 'JPY')).toBe('2500')
+    expect(fromMinorUnits(-310, 'EUR')).toBe('-3.10')
+  })
+
+  it('answers null for anything but whole units', () => {
+    expect(fromMinorUnits(25.5, 'USD')).toBeNull()
+    expect(fromMinorUnits('25.5', 'USD')).toBeNull()
+    expect(fromMinorUnits(Number.MAX_SAFE_INTEGER + 2, 'USD')).toBeNull()
   })
 })

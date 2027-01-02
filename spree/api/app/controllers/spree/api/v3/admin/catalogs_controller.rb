@@ -85,7 +85,8 @@ module Spree
               )
             end
 
-            render json: { added_count: @resource.import_products_from_price_list }
+            added = @resource.import_products_from_price_list
+            render json: Spree.api.admin_product_membership_result_serializer.new({ added_count: added }).to_h
           end
 
           # POST /api/v3/admin/catalogs/:id/assign
@@ -168,10 +169,16 @@ module Spree
             # Resolved here rather than in the workflow: each audience goes
             # through the store AND through what this caller may see, so a
             # nested write cannot reach one the dedicated endpoint could not.
-            if permitted.key?(:assignments)
+            # A caller who may not read customers is sent no audience, so the
+            # empty one its form saves back leaves the audience alone rather
+            # than clearing it. An audience it may not see stays assigned,
+            # judged as each row is withdrawn rather than from a list read
+            # earlier, since withdrawing one by id answers not found.
+            if permitted.key?(:assignments) && (params[:assignments].present? || holds_permission?('read_customers'))
               permitted[:assignables] = requested_assignables
-              permitted.delete(:assignments)
+              permitted[:retain_assignable] = method(:hidden_from_caller?) if @resource&.persisted?
             end
+            permitted.delete(:assignments)
 
             permitted
           end
@@ -203,7 +210,15 @@ module Spree
             end
           end
 
+          def hidden_from_caller?(assignable)
+            current_ability.cannot?(:show, assignable)
+          end
+
+          # The audience is companies and customer groups, which are customer
+          # data: managing products alone does not reach them.
           def resolve_assignable(type, id)
+            raise CanCan::AccessDenied, 'Missing permission: read_customers' unless holds_permission?('read_customers')
+
             scope_builder = ASSIGNABLE_SCOPES[type.to_s]
             raise ActiveRecord::RecordNotFound if scope_builder.nil?
 

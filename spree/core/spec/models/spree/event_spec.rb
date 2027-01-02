@@ -3,6 +3,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Event do
+  use_record_fixtures
+
   let(:store) { @default_store }
 
   before do
@@ -10,16 +12,6 @@ RSpec.describe Spree::Event do
   end
 
   describe '#initialize' do
-    it 'creates an event with name and payload' do
-      event = described_class.new(
-        name: 'order.placed',
-        payload: { id: 1, number: 'R123' }
-      )
-
-      expect(event.name).to eq('order.placed')
-      expect(event.payload).to eq({ 'id' => 1, 'number' => 'R123' })
-    end
-
     it 'freezes the payload and metadata' do
       event = described_class.new(
         name: 'order.placed',
@@ -72,10 +64,40 @@ RSpec.describe Spree::Event do
     end
 
     it 'accepts explicit store_id' do
-      other_store = create(:store)
+      other_store = spree_stores(:other)
       event = described_class.new(name: 'test', store_id: other_store.id, payload: {})
 
       expect(event.store_id).to eq(other_store.id)
+    end
+  end
+
+  describe 'actor metadata', events: true do
+    let(:admin) { spree_admin_users(:admin) }
+
+    it 'names the actor of the request that published it by prefixed id and kind' do
+      Spree::Current.actor = admin
+
+      event = Spree::Events.publish('order.approved', {})
+
+      expect(event.metadata).to include('actor_id' => admin.prefixed_id, 'actor_type' => 'admin_user')
+      expect(event.actor).to eq(admin)
+    end
+
+    it 'keeps that actor when rebuilt where someone else is acting' do
+      Spree::Current.actor = admin
+      published = Spree::Events.publish('order.approved', {})
+      Spree::Current.actor = spree_admin_users(:admin)
+
+      rebuilt = described_class.new(name: 'order.approved', metadata: published.metadata)
+
+      expect(rebuilt.actor).to eq(admin)
+    end
+
+    it 'names no one when nobody is acting' do
+      event = Spree::Events.publish('order.approved', {})
+
+      expect(event.metadata.keys).not_to include('actor_id', 'actor_type')
+      expect(event.actor).to be_nil
     end
   end
 

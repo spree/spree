@@ -1,13 +1,16 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { CurrencyCode, LocaleCode, ORDER_FULFILLMENT_STATUSES, ORDER_PAYMENT_STATUSES } from '@spree/sdk-core';
 import { AddressSchema } from './Address';
 import { AppliedPromotionSchema } from './AppliedPromotion';
 import { CustomFieldSchema } from './CustomField';
+import { DiscountSchema } from './Discount';
 import { FeeSchema } from './Fee';
 import { FulfillmentSchema } from './Fulfillment';
 import { GiftCardSchema } from './GiftCard';
 import { LineItemSchema } from './LineItem';
 import { MarketSchema } from './Market';
+import { OrderBuyerSchema } from './OrderBuyer';
 import { PaymentSchema } from './Payment';
 
 export const OrderSchema = z.object({
@@ -20,18 +23,20 @@ export const OrderSchema = z.object({
   channel_id: z.string().nullable(),
   company_id: z.string().nullable(),
   company_name: z.string().nullable(),
+  buyer: OrderBuyerSchema.nullable().optional(),
   po_document_filename: z.string().nullable(),
   po_document_byte_size: z.number().nullable(),
+  pricing_access: z.string().nullable().optional(),
   number: z.string(),
   email: z.string(),
   customer_note: z.string().nullable(),
   po_number: z.string().nullable(),
-  currency: z.string(),
-  locale: z.string().nullable(),
+  currency: z.enum(Object.values(CurrencyCode) as [CurrencyCode, ...CurrencyCode[]]),
+  locale: z.enum(Object.values(LocaleCode) as [LocaleCode, ...LocaleCode[]]).nullable(),
   total_quantity: z.number(),
   coupon_code: z.string().nullable(),
-  fulfillment_status: z.string().nullable(),
-  payment_status: z.string().nullable(),
+  fulfillment_status: z.enum(ORDER_FULFILLMENT_STATUSES).nullable(),
+  payment_status: z.enum(ORDER_PAYMENT_STATUSES).nullable(),
   completed_at: z.string().nullable(),
   item_total: z.string().nullable(),
   display_item_total: z.string().nullable(),
@@ -60,6 +65,7 @@ export const OrderSchema = z.object({
   adjustment_total: z.string().nullable(),
   display_adjustment_total: z.string().nullable(),
   discounts: z.array(AppliedPromotionSchema),
+  manual_discounts: z.array(DiscountSchema),
   fees: z.array(FeeSchema),
   items: z.array(LineItemSchema),
   fulfillments: z.array(FulfillmentSchema),

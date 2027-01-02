@@ -3,9 +3,24 @@
 require 'swagger_helper'
 
 RSpec.describe 'Admin Claims API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Admin'
 
-  let!(:record) { create(:claim, order: create(:shipped_order, store: store)) }
+  def create_claim(**attributes)
+    line_item = spree_orders(:shipped).line_items.first
+    Spree::Claim.create!(
+      order: spree_orders(:shipped), store: store, memo: 'Arrived with a cracked screen',
+      claim_line_items: [
+        Spree::ClaimLineItem.new(
+          line_item: line_item, variant: line_item.variant, quantity: 1, refund_amount: line_item.price, description: 'Screen is cracked'
+        )
+      ],
+      **attributes
+    )
+  end
+
+  let!(:record) { create_claim }
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
   let(:'x-spree-api-key') { secret_api_key.plaintext_token }
   let(:order) { record.order }
@@ -81,7 +96,7 @@ RSpec.describe 'Admin Claims API', type: :request, swagger_doc: 'api-reference/a
       request_body_for
 
       response '201', 'claim opened' do
-        let(:order) { create(:shipped_order, store: store) }
+        let(:order) { spree_orders(:other_shipped) }
         let(:body) do
           {
             memo: 'Arrived cracked',
@@ -119,7 +134,7 @@ RSpec.describe 'Admin Claims API', type: :request, swagger_doc: 'api-reference/a
 
       response '200', 'claim updated' do
         let(:id) { record.prefixed_id }
-        let(:reason) { create(:claim_reason, store: store) }
+        let(:reason) { Spree::ClaimReason.create!(name: 'Arrived damaged', store: store) }
         let(:body) { { memo: 'Customer sent photos', reason_id: reason.prefixed_id } }
 
         schema '$ref' => '#/components/schemas/Claim'
@@ -127,6 +142,32 @@ RSpec.describe 'Admin Claims API', type: :request, swagger_doc: 'api-reference/a
         run_test! do |response|
           expect(JSON.parse(response.body)['memo']).to eq('Customer sent photos')
           expect(record.reload.reason).to eq(reason)
+        end
+      end
+    end
+  end
+
+  path '/api/v3/admin/orders/{order_id}/claims/{id}/approve' do
+    patch 'Approve a claim' do
+      tags 'Orders'
+      admin_sdk_example 'order-claims/approve'
+      produces 'application/json'
+      security [api_key: [], bearer_auth: []]
+      description 'Accepts an open claim, the step before resolving it with a refund, a replacement or both. Only an open claim can be approved; deny it to turn it down.'
+      admin_scope :write, :orders
+
+      parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
+      parameter name: :Authorization, in: :header, type: :string, required: true
+      parameter name: :order_id, in: :path, type: :string, required: true, description: 'Order prefixed ID'
+      parameter name: :id, in: :path, type: :string, required: true, description: 'Claim prefixed ID'
+
+      response '200', 'claim approved' do
+        let(:id) { record.prefixed_id }
+
+        schema '$ref' => '#/components/schemas/Claim'
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)['status']).to eq('approved')
         end
       end
     end
@@ -150,7 +191,7 @@ RSpec.describe 'Admin Claims API', type: :request, swagger_doc: 'api-reference/a
       request_body_for
 
       response '200', 'claim resolved' do
-        let!(:record) { create(:approved_claim, order: create(:shipped_order, store: store)) }
+        let!(:record) { create_claim(status: 'approved', approved_at: Time.current) }
         let(:id) { record.prefixed_id }
         let(:body) { { resolution: 'refund', refund_method: 'store_credit' } }
 
@@ -164,7 +205,7 @@ RSpec.describe 'Admin Claims API', type: :request, swagger_doc: 'api-reference/a
       end
 
       response '422', 'unknown resolution' do
-        let!(:record) { create(:approved_claim, order: create(:shipped_order, store: store)) }
+        let!(:record) { create_claim(status: 'approved', approved_at: Time.current) }
         let(:id) { record.prefixed_id }
         let(:body) { { resolution: 'apologize' } }
 

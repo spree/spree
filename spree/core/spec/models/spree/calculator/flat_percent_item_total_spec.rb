@@ -1,8 +1,10 @@
 require 'spec_helper'
 
 describe Spree::Calculator::FlatPercentItemTotal, type: :model do
+  use_record_fixtures
+
   let(:calculator) { Spree::Calculator::FlatPercentItemTotal.new }
-  let(:order) { create(:order) }
+  let(:order) { spree_orders(:empty) }
 
   before { allow(calculator).to receive_messages preferred_flat_percent: 10 }
 

@@ -22,11 +22,36 @@ module Spree
           invalid_oauth_state: 'invalid_oauth_state',
           current_password_invalid: 'current_password_invalid',
           password_reset_token_invalid: 'password_reset_token_invalid',
+          email_confirmation_token_invalid: 'email_confirmation_token_invalid',
+          email_confirmation_required: 'email_confirmation_required',
           redirect_url_not_allowed: 'redirect_url_not_allowed',
 
           # Resource errors
           record_not_found: 'record_not_found',
           resource_invalid: 'resource_invalid',
+
+          # The company named in X-Spree-Company: not one this customer may buy
+          # for, or one that may not trade now
+          company_not_permitted: 'company_not_permitted',
+          company_not_active: 'company_not_active',
+
+          # Tax details sent for a division, or for a denied or closed company
+          company_not_legal_entity: 'company_not_legal_entity',
+          company_closed: 'company_closed',
+
+          # The company has as many certificates waiting as it may, or this one
+          # can no longer be taken back
+          tax_exemption_certificate_limit_reached: 'tax_exemption_certificate_limit_reached',
+          tax_exemption_certificate_not_withdrawable: 'tax_exemption_certificate_not_withdrawable',
+
+          # The store does not let customers register companies
+          company_registration_disabled: 'company_registration_disabled',
+
+          # Company invitation errors: a real token that can no longer be
+          # accepted, by the invitation's status
+          company_invitation_accepted: 'company_invitation_accepted',
+          company_invitation_revoked: 'company_invitation_revoked',
+          company_invitation_expired: 'company_invitation_expired',
 
           # Channel errors
           channel_mismatch: 'channel_mismatch',
@@ -38,6 +63,8 @@ module Spree
           cart_empty: 'cart_empty',
           cart_invalid_state: 'cart_invalid_state',
           cart_already_updated: 'cart_already_updated',
+          # The total moved before payment was asked for; ask again once the buyer saw it
+          cart_changed: 'cart_changed',
           cart_cannot_complete: 'cart_cannot_complete',
 
           # Order errors
@@ -63,7 +90,10 @@ module Spree
           # Payment errors
           payment_failed: 'payment_failed',
           payment_processing_error: 'payment_processing_error',
+          payment_returned: 'payment_returned',
           gateway_error: 'gateway_error',
+          agent_payment_test_unsupported: 'agent_payment_test_unsupported',
+          agent_instrument_not_accepted: 'agent_instrument_not_accepted',
 
           # Gift card errors
           gift_card_not_found: 'gift_card_not_found',
@@ -79,24 +109,36 @@ module Spree
           # Export errors
           export_not_ready: 'export_not_ready',
 
+          # Product feed errors
+          feed_not_ready: 'feed_not_ready',
+
           # Email template errors
           email_template_stale: 'email_template_stale',
           email_template_invalid: 'email_template_invalid',
           email_template_no_sample: 'email_template_no_sample',
+
+          # Seller payout errors
+          payout_provider_changed: 'payout_provider_changed',
 
           # Rate limiting errors
           rate_limit_exceeded: 'rate_limit_exceeded',
 
           # Idempotency errors
           idempotency_key_reused: 'idempotency_key_reused',
+          idempotency_key_in_progress: 'idempotency_key_in_progress',
 
           # Request errors
           request_too_large: 'request_too_large',
+          # The path names an API version this release no longer serves (v1, v2).
+          api_version_removed: 'api_version_removed',
 
           # Tax engine errors — the same two codes the completion workflow
           # reports, so a client sees one vocabulary wherever tax failed.
           tax_provider_unavailable: 'tax_provider_unavailable',
           tax_calculation_refused: 'tax_calculation_refused',
+
+          # The store's pricing provider could not confirm a price
+          provider_unavailable: 'provider_unavailable',
 
           # General errors
           processing_error: 'processing_error',
@@ -108,7 +150,9 @@ module Spree
           rescue_from ActiveRecord::RecordNotFound, with: :handle_record_not_found
           rescue_from CanCan::AccessDenied, with: :handle_access_denied
           rescue_from Spree::Storefront::AccessDenied, with: :handle_access_denied
+          rescue_from Spree::Storefront::SignInRequired, with: :handle_sign_in_required
           rescue_from Spree::Core::GatewayError, with: :handle_gateway_error
+          rescue_from Spree::AgentPayments::InstrumentNotAccepted, with: :handle_agent_instrument_not_accepted
           # The backstop for every path that prices tax. Cart updates and
           # completion answer for themselves, with a message shaped to what the
           # customer was doing; anything else — adding an item, changing a
@@ -118,16 +162,20 @@ module Spree
           rescue_from ActionController::ParameterMissing, with: :handle_parameter_missing
           rescue_from ActiveRecord::RecordInvalid, with: :handle_record_invalid
           rescue_from Spree::Preferences::InvalidPreferences, with: :handle_invalid_preferences
+          rescue_from Spree::RansackableAttributes::InvalidFilter, with: :handle_invalid_filter
           rescue_from ActiveRecord::RecordNotSaved, with: :handle_record_not_saved
           rescue_from ArgumentError, with: :handle_argument_error
           rescue_from ActionDispatch::Http::Parameters::ParseError, with: :handle_parse_error
           rescue_from ActiveSupport::MessageVerifier::InvalidSignature, with: :handle_invalid_signature
+          rescue_from Spree::RefreshToken::CredentialsChanged, with: :handle_credentials_changed
         end
 
         protected
 
         # Main error rendering method with Stripe-style structure
         def render_error(code:, message:, status:, details: nil)
+          message = I18n.t('spree.api.errors.request_failed') if message.blank?
+
           error_response = {
             error: {
               code: code,
@@ -136,6 +184,14 @@ module Spree
           }
 
           error_response[:error][:details] = details if details.present?
+
+          # Another request held the cart for the moment: a retry with the
+          # same Idempotency-Key must run again, not read this back.
+          detail_code = details[:code] if details.is_a?(Hash)
+          if respond_to?(:skip_idempotent_response_storage!, true) &&
+             [code, detail_code].any? { |c| Spree::Api::V3::Idempotent::RETRYABLE_ERROR_CODES.include?(c.to_s) }
+            skip_idempotent_response_storage!
+          end
 
           render json: error_response, status: status
         end
@@ -171,7 +227,13 @@ module Spree
 
         # Convenience method for service result errors
         def render_service_error(error, code: ERROR_CODES[:processing_error], status: :unprocessable_content)
-          if error.is_a?(ActiveModel::Errors)
+          if error.is_a?(Spree::ServiceModule::ResultError) && [Symbol, ActiveModel::Errors].any? { |type| error.value.is_a?(type) }
+            error = error.value
+          end
+
+          if error.is_a?(Spree::ServiceModule::ResultError) && error.value.is_a?(Hash)
+            render_failure_hash(error.value, code: code, status: status)
+          elsif error.is_a?(ActiveModel::Errors)
             render_validation_error(error, code: code)
           elsif error.is_a?(String)
             render_error(code: code, message: error, status: status)
@@ -185,8 +247,28 @@ module Spree
           end
         end
 
-        # Renders a failed workflow or service result. A tax engine failure the
-        # workflow caught itself (so it could roll the cart back) answers as
+        # A workflow failure that names its reason in a hash (`failure(cart, code:,
+        # errors:)`) reads as its messages; printed whole it reached clients as a
+        # Ruby hash. The endpoint's own code stays the response code, so clients
+        # keyed on it are unaffected, and the hash's reason goes in the details.
+        #
+        # @param failure [Hash]
+        def render_failure_hash(failure, code:, status:)
+          failure = failure.to_h.symbolize_keys
+          messages = Array(failure[:errors]).filter_map do |entry|
+            entry.is_a?(Hash) ? (entry[:message] || entry['message']).presence : entry.to_s.presence
+          end
+
+          # A failure naming only its reason reads as that reason, translated
+          # the way a bare symbol failure is.
+          message = failure[:message].presence || messages.join(', ').presence
+          message ||= I18n.t("spree.#{failure[:code]}", default: failure[:code].to_s.humanize) if failure[:code].present?
+
+          render_error(code: code, message: message, status: status, details: failure.except(:message))
+        end
+
+        # Renders a failed workflow or service result. A pricing or tax failure
+        # the workflow caught itself (so it could roll the cart back) answers as
         # handle_tax_provider_error would have: 503 for an outage, the one
         # status the SDK retries, and 422 for a refusal. Anything else is
         # rendered with +code+.
@@ -195,8 +277,8 @@ module Spree
         # @param code [String] the error code for any other failure
         def render_result_failure(result, code:)
           case result.error.code
-          when ERROR_CODES[:tax_provider_unavailable]
-            render_error(code: ERROR_CODES[:tax_provider_unavailable], message: result.error.to_s, status: :service_unavailable)
+          when ERROR_CODES[:tax_provider_unavailable], ERROR_CODES[:provider_unavailable]
+            render_error(code: result.error.code, message: result.error.to_s, status: :service_unavailable)
           when ERROR_CODES[:tax_calculation_refused]
             render_error(code: ERROR_CODES[:tax_calculation_refused], message: result.error.to_s, status: :unprocessable_content)
           else
@@ -226,6 +308,10 @@ module Spree
             message: message,
             status: :not_found
           )
+        end
+
+        def handle_sign_in_required(_exception)
+          render_error(code: ERROR_CODES[:authentication_required], message: authentication_required_message, status: :unauthorized)
         end
 
         def handle_access_denied(exception)
@@ -264,8 +350,13 @@ module Spree
           render_error(
             code: ERROR_CODES[:gateway_error],
             message: exception.message,
-            status: :unprocessable_content
+            status: :unprocessable_content,
+            details: ({ code: 'payment_in_progress' } if exception.is_a?(Spree::Core::PaymentInProgressError))
           )
+        end
+
+        def handle_agent_instrument_not_accepted(exception)
+          render_error(code: ERROR_CODES[:agent_instrument_not_accepted], message: exception.message, status: :unprocessable_content)
         end
 
         # Refused and unavailable are different instructions to the customer, so
@@ -287,8 +378,13 @@ module Spree
           )
         end
 
+        # A missing parameter, a failed validation and an unparseable body are
+        # the request's fault, and the response already tells the client what
+        # to fix. They are not reported to the error tracker: that is the API
+        # working as designed, and reporting it buries real faults under every
+        # typo, rejected email or probe. Gateway and tax engine failures are
+        # still reported.
         def handle_parameter_missing(exception)
-          Rails.error.report(exception, context: error_context, source: 'spree.api.v3')
           render_error(
             code: ERROR_CODES[:parameter_missing],
             message: exception.message,
@@ -296,8 +392,8 @@ module Spree
           )
         end
 
+        # Not reported, like a missing parameter.
         def handle_record_invalid(exception)
-          Rails.error.report(exception, context: error_context, source: 'spree.api.v3')
           render_validation_error(exception.record.errors)
         end
 
@@ -309,6 +405,16 @@ module Spree
             message: exception.message,
             status: :unprocessable_content,
             details: exception.failures.group_by { |failure| failure[:pointer] }.transform_values { |failures| failures.pluck(:message) }
+          )
+        end
+
+        # Not reported: a filter that cannot run is the client's mistake.
+        def handle_invalid_filter(exception)
+          render_error(
+            code: ERROR_CODES[:parameter_invalid],
+            message: exception.message,
+            status: :unprocessable_content,
+            details: { "q[#{exception.filter}]" => [exception.message] }
           )
         end
 
@@ -332,6 +438,11 @@ module Spree
 
         # A `signed_id` that was tampered with, or has expired (they last a
         # day), is a bad parameter rather than a server fault.
+        def handle_credentials_changed(_exception)
+          render_error(code: ERROR_CODES[:authentication_failed], message: 'Your password changed while you were signing in. Sign in again.',
+                       status: :unauthorized)
+        end
+
         def handle_invalid_signature(_exception)
           render_error(
             code: ERROR_CODES[:parameter_invalid],
@@ -340,8 +451,8 @@ module Spree
           )
         end
 
+        # Not reported: a body that is not valid JSON is the client's mistake.
         def handle_parse_error(exception)
-          Rails.error.report(exception, context: error_context, source: 'spree.api.v3')
           message = exception.respond_to?(:original_message) ? exception.original_message : exception.message
           render_error(
             code: ERROR_CODES[:invalid_request],
@@ -414,7 +525,17 @@ module Spree
                     model_name&.humanize || 'record'
                   end
 
-          I18n.t('spree.api.record_not_found', model: label)
+          key = raw_id_lookup?(exception) ? 'spree.api.record_not_found_raw_id' : 'spree.api.record_not_found'
+          I18n.t(key, model: label)
+        end
+
+        # Whether the caller sent a database number where a prefixed ID was
+        # expected. Spree's prefixed ID lookups record the value on the error
+        # as the caller sent it, a String; Rails' `find` records an Integer
+        # when it was decoded from a prefixed ID. Lookups by slug, code or
+        # number record nothing, so a numeric slug never gets the hint.
+        def raw_id_lookup?(exception)
+          exception.id.is_a?(String) && exception.id.match?(/\A\d+\z/)
         end
 
         # Extract clean model name from exception

@@ -1,11 +1,16 @@
 import type { Order, Return, ReturnLineItem } from '@spree/admin-sdk'
-import { RETURN_STATUSES, subsetOf } from '@spree/core'
+import { type CurrencyCode, RETURN_STATUSES, subsetOf } from '@spree/core'
 import {
   currencyParts,
   formatAmount,
+  holdsPermission,
   isPositiveMoney,
+  postSaleItemRow,
+  returnAwaitsGoods,
   returnOwesNothing,
   returnRefundSummary,
+  Subject,
+  unitsToReceive,
   useMetadataSheet,
   useMoneyLocale,
   usePermissions,
@@ -25,10 +30,16 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  FulfillmentItemList,
   hasMetadata,
   type RefundMethod,
+  type ReturnReceiptItem,
   ReturnReceiveDialog,
   ReturnRefundDialog,
+  Section,
+  SectionActions,
+  SectionHeader,
+  SectionTitle,
   StatusBadge,
   useConfirm,
 } from '@spree/dashboard-ui'
@@ -47,14 +58,16 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useOrderReturns, useReturnActions } from '../../hooks/use-returns'
 import { variantLabel } from '../../lib/variant-label'
+import { CustomFieldsMenuItem, useCustomFieldsSheet } from './custom-fields/custom-fields-sheet'
 import { ShippingDocuments } from './orders/shipping-documents'
 import { ShippingLabelRow } from './orders/shipping-label-row'
 import { CreateReturnDialog, fulfilledUnits } from './post-sale-create-dialogs'
+import { useProductLink } from './variant-link'
 
 // Statuses that still offer an action; refunded and canceled are done and
 // would render a menu button that opens onto nothing.
 const RETURN_ACTIONABLE = subsetOf(RETURN_STATUSES, ['requested', 'approved', 'received'])
-// Once goods have arrived the return can only be refunded.
+// Once goods have arrived the return can no longer be canceled.
 const RETURN_CANCELABLE = subsetOf(RETURN_STATUSES, ['requested', 'approved'])
 const RETURN_RECEIVED = subsetOf(RETURN_STATUSES, ['received', 'refunded'])
 
@@ -64,181 +77,227 @@ const RETURN_RECEIVED = subsetOf(RETURN_STATUSES, ['received', 'refunded'])
  * receiving records what actually arrived, refunding picks where the money
  * goes.
  */
-export function OrderReturnsCard({ order }: { order: Order }) {
+export function OrderReturnsCard({
+  order,
+  creating,
+  onCreatingChange,
+}: {
+  order: Order
+  /** Whether the create dialog is open. Held by the caller, which offers it while there are none. */
+  creating: boolean
+  onCreatingChange: (creating: boolean) => void
+}) {
+  const productLink = useProductLink()
   const orderId = order.id
   const { t } = useTranslation()
   const confirm = useConfirm()
-  const { data } = useOrderReturns(orderId)
+  const { data, isError } = useOrderReturns(orderId)
   const { create, approve, receive, refund, cancel, buyLabel, refundLabel, deleteLabel } =
     useReturnActions(orderId)
   // Paying the customer back is the refunds permission's, not the orders
   // one's: the API refuses a refund without it, so the action is not offered.
-  const { permissionKeys } = usePermissions()
+  const { permissions, permissionKeys } = usePermissions()
   const canRefund = permissionKeys.includes('write_refunds')
+  // Return labels are fulfillment records: a return leaves them out for a
+  // caller who may not read those, and changing one needs that permission.
+  const canChangeLabels = holdsPermission(
+    permissionKeys,
+    'write_fulfillments',
+    permissions.can('create', Subject.ShippingLabel),
+  )
 
-  const [creating, setCreating] = useState(false)
   const [receiving, setReceiving] = useState<Return | null>(null)
   const [refunding, setRefunding] = useState<Return | null>(null)
   const metadataSheet = useMetadataSheet()
 
   const returns = data?.data ?? []
+  const customFieldsSheet = useCustomFieldsSheet('return', { enabled: returns.length > 0 })
   const canCreate = fulfilledUnits(order).length > 0
 
   return (
     <>
-      <Card variant="container">
-        <CardHeader>
-          <CardTitle>
-            <RotateCcwIcon className="size-4" />
-            {t('admin.pages.orders.detail.section_returns')}
-            {returns.length > 0 && <Badge variant="outline">{returns.length}</Badge>}
-          </CardTitle>
-          <CardAction>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={!canCreate}
-              title={canCreate ? undefined : t('admin.pages.orders.detail.returns.empty_no_units')}
-              onClick={() => setCreating(true)}
-            >
-              <PlusIcon className="size-4" />
-              {t('admin.pages.orders.detail.returns.actions.create')}
-            </Button>
-          </CardAction>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          {returns.length === 0 && (
-            <p className="text-sm text-muted-foreground">
-              {canCreate
-                ? t('admin.pages.orders.detail.returns.empty')
-                : t('admin.pages.orders.detail.returns.empty_no_units')}
-            </p>
-          )}
-          {returns.map((returnRecord) => (
-            <Card key={returnRecord.id} variant="nested">
-              <CardHeader>
-                <CardTitle className="text-sm font-medium">
-                  <StatusBadge status={returnRecord.status} />
-                  <span className="text-sm font-medium">{returnRecord.number}</span>
-                </CardTitle>
+      {(returns.length > 0 || isError) && (
+        <Section>
+          <SectionHeader>
+            <SectionTitle>
+              <RotateCcwIcon className="size-4" />
+              {t('admin.pages.orders.detail.section_returns')}
+              {returns.length > 0 && <Badge variant="outline">{returns.length}</Badge>}
+            </SectionTitle>
+            <SectionActions>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={!canCreate}
+                title={
+                  canCreate ? undefined : t('admin.pages.orders.detail.returns.empty_no_units')
+                }
+                onClick={() => onCreatingChange(true)}
+              >
+                <PlusIcon className="size-4" />
+                {t('admin.pages.orders.detail.returns.actions.create')}
+              </Button>
+            </SectionActions>
+          </SectionHeader>
+          <div className="flex flex-col gap-4">
+            {returns.length === 0 && (
+              <p role="alert" className="text-base text-destructive">
+                {t('admin.errors.failed_to_load')}
+              </p>
+            )}
+            {returns.map((returnRecord) => (
+              <Card key={returnRecord.id}>
+                <CardHeader>
+                  <CardTitle className="text-base font-medium">
+                    <StatusBadge status={returnRecord.status} />
+                    <span className="text-base font-medium">{returnRecord.number}</span>
+                  </CardTitle>
 
-                {(RETURN_ACTIONABLE.includes(returnRecord.status) ||
-                  hasMetadata(returnRecord.metadata)) && (
-                  <CardAction>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon-xs">
-                          <EllipsisVerticalIcon className="size-4" />
-                          <span className="sr-only">{t('admin.actions.actions_menu')}</span>
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        {returnRecord.status === 'requested' && (
-                          <DropdownMenuItem onClick={() => approve.mutate(returnRecord.id)}>
-                            <CheckCircleIcon className="size-4" />
-                            {t('admin.pages.orders.detail.returns.actions.approve')}
-                          </DropdownMenuItem>
-                        )}
-                        {returnRecord.status === 'approved' && (
-                          <DropdownMenuItem onClick={() => setReceiving(returnRecord)}>
-                            <PackageCheckIcon className="size-4" />
-                            {t('admin.pages.orders.detail.returns.actions.receive')}
-                          </DropdownMenuItem>
-                        )}
-                        {returnRecord.status === 'received' && canRefund && (
-                          <DropdownMenuItem onClick={() => setRefunding(returnRecord)}>
-                            {returnOwesNothing(returnRecord.refundable_total) ? (
-                              <>
-                                <ClipboardCheckIcon className="size-4" />
-                                {t('admin.pages.orders.detail.returns.actions.complete')}
-                              </>
-                            ) : (
-                              <>
-                                <BanknoteIcon className="size-4" />
-                                {t('admin.pages.orders.detail.returns.actions.refund')}
-                              </>
-                            )}
-                          </DropdownMenuItem>
-                        )}
-                        <ViewMetadataMenuItem
-                          metadata={returnRecord.metadata}
-                          externalReferences={returnRecord.external_references}
-                          onClick={() =>
-                            metadataSheet.show(
-                              returnRecord.metadata,
-                              returnRecord.number,
-                              returnRecord.external_references,
-                            )
-                          }
-                        />
-                        {RETURN_CANCELABLE.includes(returnRecord.status) && (
-                          <>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem
-                              variant="destructive"
-                              onClick={async () => {
-                                if (
-                                  await confirm({
-                                    message: t('admin.pages.orders.detail.returns.confirm.cancel'),
-                                    variant: 'destructive',
-                                    confirmLabel: t(
-                                      'admin.pages.orders.detail.returns.confirm.cancel_confirm',
-                                    ),
-                                    cancelLabel: t(
-                                      'admin.pages.orders.detail.returns.confirm.cancel_dismiss',
-                                    ),
-                                  })
-                                ) {
-                                  cancel.mutate({ returnId: returnRecord.id })
-                                }
-                              }}
-                            >
-                              <XCircleIcon className="size-4" />
-                              {t('admin.actions.cancel')}
+                  {(RETURN_ACTIONABLE.includes(returnRecord.status) ||
+                    hasMetadata(returnRecord.metadata) ||
+                    customFieldsSheet.available) && (
+                    <CardAction>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon-xs">
+                            <EllipsisVerticalIcon className="size-4" />
+                            <span className="sr-only">{t('admin.actions.actions_menu')}</span>
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          {returnRecord.status === 'requested' && (
+                            <DropdownMenuItem onClick={() => approve.mutate(returnRecord.id)}>
+                              <CheckCircleIcon className="size-4" />
+                              {t('admin.pages.orders.detail.returns.actions.approve')}
                             </DropdownMenuItem>
-                          </>
-                        )}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </CardAction>
+                          )}
+                          {returnAwaitsGoods(returnRecord) && (
+                            <DropdownMenuItem onClick={() => setReceiving(returnRecord)}>
+                              <PackageCheckIcon className="size-4" />
+                              {t('admin.pages.orders.detail.returns.actions.receive')}
+                            </DropdownMenuItem>
+                          )}
+                          {returnRecord.status === 'received' && canRefund && (
+                            <DropdownMenuItem onClick={() => setRefunding(returnRecord)}>
+                              {returnOwesNothing(returnRecord.refundable_total) ? (
+                                <>
+                                  <ClipboardCheckIcon className="size-4" />
+                                  {t('admin.pages.orders.detail.returns.actions.complete')}
+                                </>
+                              ) : (
+                                <>
+                                  <BanknoteIcon className="size-4" />
+                                  {t('admin.pages.orders.detail.returns.actions.refund')}
+                                </>
+                              )}
+                            </DropdownMenuItem>
+                          )}
+                          <CustomFieldsMenuItem
+                            sheet={customFieldsSheet}
+                            id={returnRecord.id}
+                            name={returnRecord.number}
+                          />
+                          <ViewMetadataMenuItem
+                            metadata={returnRecord.metadata}
+                            externalReferences={returnRecord.external_references}
+                            onClick={() =>
+                              metadataSheet.show(
+                                returnRecord.metadata,
+                                returnRecord.number,
+                                returnRecord.external_references,
+                              )
+                            }
+                          />
+                          {RETURN_CANCELABLE.includes(returnRecord.status) && (
+                            <>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem
+                                variant="destructive"
+                                onClick={async () => {
+                                  if (
+                                    await confirm({
+                                      message: t(
+                                        'admin.pages.orders.detail.returns.confirm.cancel',
+                                        {
+                                          number: returnRecord.number,
+                                        },
+                                      ),
+                                      variant: 'destructive',
+                                      confirmLabel: t(
+                                        'admin.pages.orders.detail.returns.confirm.cancel_confirm',
+                                      ),
+                                      cancelLabel: t(
+                                        'admin.pages.orders.detail.returns.confirm.cancel_dismiss',
+                                      ),
+                                    })
+                                  ) {
+                                    cancel.mutate({ returnId: returnRecord.id })
+                                  }
+                                }}
+                              >
+                                <XCircleIcon className="size-4" />
+                                {t('admin.actions.cancel')}
+                              </DropdownMenuItem>
+                            </>
+                          )}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </CardAction>
+                  )}
+                </CardHeader>
+
+                {returnRecord.labels && (
+                  <ReturnLabel
+                    returnRecord={returnRecord}
+                    onBuy={
+                      canChangeLabels
+                        ? () => buyLabel.mutate({ returnId: returnRecord.id })
+                        : undefined
+                    }
+                    onRefund={
+                      canChangeLabels
+                        ? (labelId) => refundLabel.mutate({ returnId: returnRecord.id, labelId })
+                        : undefined
+                    }
+                    onDelete={
+                      canChangeLabels
+                        ? (labelId) => deleteLabel.mutate({ returnId: returnRecord.id, labelId })
+                        : undefined
+                    }
+                    isBuying={buyLabel.isPending}
+                    isRefunding={refundLabel.isPending}
+                  />
                 )}
-              </CardHeader>
 
-              <ReturnLabel
-                returnRecord={returnRecord}
-                onBuy={() => buyLabel.mutate({ returnId: returnRecord.id })}
-                onRefund={(labelId) => refundLabel.mutate({ returnId: returnRecord.id, labelId })}
-                onDelete={(labelId) => deleteLabel.mutate({ returnId: returnRecord.id, labelId })}
-                isBuying={buyLabel.isPending}
-                isRefunding={refundLabel.isPending}
-              />
-
-              <CardContent className="flex flex-col gap-1.5">
-                {(returnRecord.return_line_items ?? []).map((line) => (
-                  <ReturnLineRow key={line.id} line={line} status={returnRecord.status} />
-                ))}
+                <FulfillmentItemList
+                  productLink={productLink}
+                  rows={(returnRecord.return_line_items ?? []).map((line) => ({
+                    ...postSaleItemRow(line.id, line, order.items ?? []),
+                    badges: <ReturnLineBadges line={line} status={returnRecord.status} />,
+                  }))}
+                />
                 {returnRecord.stock_location?.name && (
-                  <p className="text-sm text-muted-foreground">
+                  <CardContent className="py-3 text-muted-foreground">
                     {t('admin.pages.orders.detail.returns.returning_to', {
                       name: returnRecord.stock_location.name,
                     })}
-                  </p>
+                  </CardContent>
                 )}
-              </CardContent>
 
-              <RefundSummaryFooter returnRecord={returnRecord} currency={order.currency} />
-            </Card>
-          ))}
-        </CardContent>
-      </Card>
+                <RefundSummaryFooter returnRecord={returnRecord} currency={order.currency} />
+              </Card>
+            ))}
+          </div>
+        </Section>
+      )}
 
       {creating && (
         <CreateReturnDialog
           order={order}
-          onClose={() => setCreating(false)}
+          onClose={() => onCreatingChange(false)}
           onSubmit={(params) => {
             create.mutate(params)
-            setCreating(false)
+            onCreatingChange(false)
           }}
         />
       )}
@@ -267,6 +326,7 @@ export function OrderReturnsCard({ order }: { order: Order }) {
       )}
 
       {metadataSheet.sheet}
+      {customFieldsSheet.sheet}
     </>
   )
 }
@@ -290,9 +350,10 @@ function ReturnLabel({
   isRefunding,
 }: {
   returnRecord: Return
-  onBuy: () => void
-  onRefund: (labelId: string) => void
-  onDelete: (labelId: string) => void
+  /** Left out, with the others, when the caller may not change labels. */
+  onBuy?: () => void
+  onRefund?: (labelId: string) => void
+  onDelete?: (labelId: string) => void
   isBuying: boolean
   isRefunding: boolean
 }) {
@@ -300,7 +361,7 @@ function ReturnLabel({
   const confirm = useConfirm()
 
   const activeLabel = (returnRecord.labels ?? []).find((label) => label.status !== 'refunded')
-  const canBuy = !activeLabel && RETURN_LABEL_STATUSES.includes(returnRecord.status)
+  const canBuy = !activeLabel && !!onBuy && RETURN_LABEL_STATUSES.includes(returnRecord.status)
 
   if (activeLabel) {
     return (
@@ -308,8 +369,8 @@ function ReturnLabel({
         <ShippingLabelRow
           label={activeLabel}
           isRefunding={isRefunding}
-          onRefund={() => onRefund(activeLabel.id)}
-          onDelete={() => onDelete(activeLabel.id)}
+          onRefund={onRefund && (() => onRefund(activeLabel.id))}
+          onDelete={onDelete && (() => onDelete(activeLabel.id))}
         />
         <ShippingDocuments documents={returnRecord.documents} />
       </>
@@ -319,7 +380,7 @@ function ReturnLabel({
   if (!canBuy) return null
 
   return (
-    <CardContent className="flex items-center justify-between border-b border-border-subtle py-3 text-sm">
+    <CardContent className="mx-4 px-0 flex items-center justify-between border-b border-border-subtle py-3.5 text-base">
       <span className="text-muted-foreground">
         {t('admin.pages.orders.detail.returns.no_label')}
       </span>
@@ -337,7 +398,7 @@ function ReturnLabel({
               confirmLabel: t('admin.pages.orders.detail.returns.buy_label'),
             })
           ) {
-            onBuy()
+            onBuy?.()
           }
         }}
       >
@@ -353,14 +414,14 @@ function RefundSummaryFooter({
   currency,
 }: {
   returnRecord: Return
-  currency: string
+  currency: CurrencyCode
 }) {
   const { t } = useTranslation()
   const moneyLocale = useMoneyLocale()
   const summary = returnRefundSummary(returnRecord, currency, moneyLocale)
 
   return (
-    <CardFooter className="justify-between text-sm">
+    <CardFooter className="justify-between text-base">
       <span className="text-muted-foreground">
         {summary.kind === 'owed'
           ? t('admin.pages.orders.detail.returns.refund_total')
@@ -378,36 +439,35 @@ function RefundSummaryFooter({
   )
 }
 
-function ReturnLineRow({ line, status }: { line: ReturnLineItem; status: string }) {
+/** What arrived back against a line, once the return has been received. */
+function ReturnLineBadges({ line, status }: { line: ReturnLineItem; status: string }) {
   const { t } = useTranslation()
-  const received = RETURN_RECEIVED.includes(status)
+  if (!RETURN_RECEIVED.includes(status)) return null
+
+  const unresellable = line.received_quantity - line.resellable_quantity
 
   return (
-    <div className="flex items-center justify-between text-sm">
-      <span className="truncate">{variantLabel(line.variant, line.variant_id)}</span>
-      <span className="flex items-center gap-2 text-muted-foreground">
-        {received && line.received_quantity !== line.quantity && (
-          <Badge variant="outline">
-            {t('admin.pages.orders.detail.returns.received_of', {
-              received: line.received_quantity,
-              requested: line.quantity,
-            })}
-          </Badge>
-        )}
-        {received && !line.resellable && (
-          <Badge variant="outline">{t('admin.pages.orders.detail.returns.not_resellable')}</Badge>
-        )}
-        <span>×{line.quantity}</span>
-      </span>
-    </div>
+    <>
+      <Badge variant="outline">
+        {t('admin.pages.orders.detail.returns.received_of', {
+          received: line.received_quantity,
+          requested: line.quantity,
+        })}
+      </Badge>
+      {unresellable > 0 && (
+        <Badge variant="outline">
+          {t('admin.pages.orders.detail.returns.not_resellable_count', { count: unresellable })}
+        </Badge>
+      )}
+    </>
   )
 }
 
 /**
  * Partial and damaged receipt is the normal case, so the dialog opens with
  * every line editable rather than hiding that behind an "advanced" toggle.
+ * Lines whose every unit has arrived are left out.
  */
-
 function ReceiveDialog({
   returnRecord,
   onClose,
@@ -415,17 +475,17 @@ function ReceiveDialog({
 }: {
   returnRecord: Return
   onClose: () => void
-  onSubmit: (
-    items: Array<{ return_line_item_id: string; quantity: number; resellable: boolean }>,
-  ) => void
+  onSubmit: (items: ReturnReceiptItem[]) => void
 }) {
   return (
     <ReturnReceiveDialog
-      lines={(returnRecord.return_line_items ?? []).map((line) => ({
-        id: line.id,
-        label: variantLabel(line.variant, line.variant_id),
-        quantity: line.quantity,
-      }))}
+      lines={(returnRecord.return_line_items ?? [])
+        .filter((line) => unitsToReceive(line) > 0)
+        .map((line) => ({
+          id: line.id,
+          label: variantLabel(line.variant, line.variant_id),
+          quantity: unitsToReceive(line),
+        }))}
       onClose={onClose}
       onSubmit={onSubmit}
     />
@@ -439,7 +499,7 @@ function RefundDialog({
   onSubmit,
 }: {
   returnRecord: Return
-  currency: string
+  currency: CurrencyCode
   onClose: () => void
   onSubmit: (params: { refundMethod: RefundMethod; amount?: string }) => void
 }) {

@@ -8,10 +8,15 @@ module Spree
     has_prefix_id :ch
 
     include Spree::SingleStoreResource
-    include Spree::HasCustomFields
     include Spree::Metadata
     include Spree::OrderRouting::HasStrategyPreference
     include Spree::Channel::Gating
+
+    # What product feeds regenerate on (docs/plans/6.2-product-feeds.md): a
+    # feed lists the default channel's catalog. No webhook endpoint receives
+    # them.
+    publishes_lifecycle_events
+    publishes_events :created, :updated, :deleted, webhook: false
 
     # Empty -> falls back to the Store-level preference.
     preference :order_routing_strategy, :string, default: nil,
@@ -23,6 +28,10 @@ module Spree
     has_many :order_routing_rules, class_name: 'Spree::OrderRoutingRule', dependent: :destroy
     has_many :publications, class_name: 'Spree::ProductPublication', dependent: :destroy
     has_many :products, through: :publications, class_name: 'Spree::Product'
+    has_many :category_publications, class_name: 'Spree::CategoryPublication', dependent: :destroy, inverse_of: :channel
+    has_many :categories, through: :category_publications, class_name: 'Spree::Category'
+    has_many :collection_publications, class_name: 'Spree::CollectionPublication', dependent: :destroy, inverse_of: :channel
+    has_many :collections, through: :collection_publications, class_name: 'Spree::Collection'
     # When set, only the default catalog's products are visible on this
     # channel; unset means all publications.
     belongs_to :default_catalog, class_name: 'Spree::Catalog', optional: true
@@ -31,9 +40,14 @@ module Spree
     # location serves this channel (docs/plans/6.0-channel-delivery.md).
     has_many :channel_stock_locations, class_name: 'Spree::ChannelStockLocation',
              dependent: :destroy, inverse_of: :channel
-    has_many :stock_locations, through: :channel_stock_locations, class_name: 'Spree::StockLocation'
+    has_many :stock_locations, through: :channel_stock_locations, class_name: 'Spree::StockLocation',
+             dependent: :destroy
 
     attribute :active, :boolean, default: true
+    # Set when creating a channel to give it a publishable API key of its own,
+    # server-side unless told otherwise.
+    attribute :create_publishable_api_key, :boolean, default: false
+    attribute :publishable_api_key_server_side, :boolean, default: true
 
     # HTTP headers arrive as ASCII-8BIT; +parameterize+ raises on those.
     normalizes :code, with: ->(value) { value.to_s.dup.force_encoding(Encoding::UTF_8).parameterize.presence }
@@ -55,6 +69,8 @@ module Spree
     # clear every binding before this guard could see them.
     before_destroy :ensure_no_active_bound_api_keys, prepend: true
     after_create :ensure_default_order_routing_rules
+    after_create -> { ensure_publishable_api_key(server_side: publishable_api_key_server_side, notify_admins: true) },
+                 if: :create_publishable_api_key
 
     scope :active, -> { where(active: true) }
     scope :default, -> { where(default: true) }
@@ -62,76 +78,124 @@ module Spree
     self.whitelisted_ransackable_attributes = %w[name code active default store_id]
     search_by :name
 
-    # Publishes the given products on every channel in the current scope
-    # (`store.channels.where(id: ids).add_products(product_ids)`), touching
-    # and reindexing each product once rather than once per channel.
+    # Publishes records of one kind (products, categories or collections) on
+    # every channel in the current scope
+    # (`store.channels.where(id: ids).publish_records(Spree::Category, category_ids)`),
+    # refreshing each record once rather than once per channel. Re-publishing
+    # keeps an existing window unless a new one is given.
+    # @param model_class [Class<Spree::ChannelPublishable>]
+    # @param record_ids [Array<Integer>, Integer]
+    # @param published_at [Time, nil] when the publications go live; nil means immediately
+    # @param unpublished_at [Time, nil] when the publications come down; nil means never
+    # @param publish_events [Boolean] false to tell nobody, as a backfill does
+    # @return [Integer] the number of publications created or updated
+    def self.publish_records(model_class, record_ids, published_at: nil, unpublished_at: nil, publish_events: true)
+      record_ids = Array(record_ids).map(&:to_s).uniq
+      channels = all.to_a
+      return 0 if record_ids.empty? || channels.empty?
+
+      reflection = model_class.reflect_on_association(model_class.publications_association)
+      count = channels.sum do |channel|
+        channel.send(:upsert_publication_rows, reflection.klass, reflection.foreign_key.to_sym, record_ids, published_at, unpublished_at)
+      end
+      channel_ids = channels.map(&:id)
+      announce_publications(reflection.klass.where(channel_id: channel_ids, reflection.foreign_key => record_ids), channel_ids, publish_events)
+      model_class.refresh_after_publishing(record_ids)
+      channels.each(&:touch)
+      count
+    end
+
+    # Unpublishes records of one kind from every channel in the current scope.
+    # @param model_class [Class<Spree::ChannelPublishable>]
+    # @param record_ids [Array<Integer>, Integer]
+    # @return [Integer] the number of publications destroyed
+    def self.unpublish_records(model_class, record_ids)
+      record_ids = Array(record_ids).map(&:to_s).uniq
+      channels = all.to_a
+      return 0 if record_ids.empty? || channels.empty?
+
+      reflection = model_class.reflect_on_association(model_class.publications_association)
+      removed = reflection.klass.includes(reflection.inverse_of.name, :channel).
+                where(channel_id: channels.map(&:id), reflection.foreign_key => record_ids).destroy_all
+      model_class.refresh_after_publishing(record_ids)
+      emptied_channel_ids = removed.map(&:channel_id).uniq
+      channels.select { |channel| emptied_channel_ids.include?(channel.id) }.each(&:touch)
+      removed.size
+    end
+
+    # The bulk upsert skips the publication callbacks, so a job announces the
+    # rows once the caller's transaction commits: an event carries its
+    # record's whole payload, too much to build per row in a request. Without
+    # events they are recorded as announced: a backfill tells nobody.
+    def self.announce_publications(publications, channel_ids, publish_events)
+      if publish_events
+        ActiveRecord.after_all_transactions_commit { Spree::Publications::AnnounceJob.perform_later(publications.klass.name, channel_ids) }
+      else
+        publications.published.update_all(announced: true)
+        publications.not_published.update_all(announced: false)
+      end
+    end
+    private_class_method :announce_publications
+
+    # Publishes the given products on every channel in the current scope.
     # @param product_ids [Array<Integer>, Integer]
     # @return [Integer] the number of ProductPublications created or updated
     def self.add_products(product_ids)
-      product_ids = Array(product_ids).map(&:to_s).uniq
-      channels = all.to_a
-      return 0 if product_ids.empty? || channels.empty?
-
-      count = channels.sum { |channel| channel.send(:upsert_publications, product_ids) }
-      refresh_products(product_ids)
-      channels.each(&:touch)
-      count
+      publish_records(Spree::Product, product_ids)
     end
 
     # Unpublishes the given products from every channel in the current scope.
     # @param product_ids [Array<Integer>, Integer]
     # @return [Integer] the number of ProductPublications destroyed
     def self.remove_products(product_ids)
-      product_ids = Array(product_ids).map(&:to_s).uniq
-      channels = all.to_a
-      return 0 if product_ids.empty? || channels.empty?
-
-      removed = Spree::ProductPublication.includes(:product).where(channel_id: channels.map(&:id), product_id: product_ids).destroy_all
-      refresh_products(product_ids)
-      emptied_channel_ids = removed.map(&:channel_id).uniq
-      channels.select { |channel| emptied_channel_ids.include?(channel.id) }.each(&:touch)
-      removed.size
+      unpublish_records(Spree::Product, product_ids)
     end
 
     # @param product_ids [Array<String>]
     # @return [void]
     def self.refresh_products(product_ids)
-      products = Spree::Product.where(id: product_ids)
-      products.touch_all
-      # `to_a` once: `touch_all` does not load the relation, so iterating it
-      # afterwards would re-run the query.
-      products.to_a.each(&:enqueue_search_index)
+      Spree::Product.refresh_after_publishing(product_ids)
     end
 
-    # Publishes the given products on this channel by creating/upserting ProductPublications.
-    # Optionally sets the publication window; if not given, the products will be published immediately
-    # with no end date.
+    # Publishes records of one kind on this channel, with an optional window.
+    # @see .publish_records
+    def publish_records(model_class, record_ids, published_at: nil, unpublished_at: nil, publish_events: true)
+      self.class.where(id: id).publish_records(model_class, record_ids, published_at: published_at, unpublished_at: unpublished_at,
+                                                                        publish_events: publish_events)
+    end
+
+    # The channel's active publishable API key, created when it has none.
+    # @param server_side [Boolean] false for a key that is published in a browser
+    # @param notify_admins [Boolean] whether the store's admins hear of a new server-side key
+    # @return [Spree::ApiKey]
+    def ensure_publishable_api_key(server_side: true, notify_admins: false)
+      api_keys.active.publishable.find_by(server_side: server_side) ||
+        api_keys.create!(store: store, name: Spree::ApiKey.free_name(store, name), key_type: 'publishable', server_side: server_side,
+                         skip_admin_notification: !notify_admins)
+    end
+
+    # Unpublishes records of one kind from this channel.
+    # @see .unpublish_records
+    def unpublish_records(model_class, record_ids)
+      self.class.where(id: id).unpublish_records(model_class, record_ids)
+    end
+
+    # Publishes the given products on this channel. Optionally sets the
+    # publication window; if not given, the products will be published
+    # immediately with no end date.
     # @param product_ids [Array<Integer>, Integer] the IDs of the products to publish on this channel
     # @param published_at [Time, nil] when the publications go live; nil means immediately
     # @param unpublished_at [Time, nil] when the publications come down; nil means never
     # @return [Integer] the number of ProductPublications created or updated
     def add_products(product_ids, published_at: nil, unpublished_at: nil)
-      product_ids = Array(product_ids).map(&:to_s).uniq
-      return 0 if product_ids.empty?
-
-      count = upsert_publications(product_ids, published_at: published_at, unpublished_at: unpublished_at)
-      self.class.refresh_products(product_ids)
-      touch
-      count
+      publish_records(Spree::Product, product_ids, published_at: published_at, unpublished_at: unpublished_at)
     end
 
     # Unpublishes the given products from this channel.
     # @param product_ids [Array<Integer>, Integer] the IDs of the products to unpublish
     # @return [Integer] the number of ProductPublications destroyed
     def remove_products(product_ids)
-      product_ids = Array(product_ids).map(&:to_s).uniq
-      return 0 if product_ids.empty?
-
-      count = publications.includes(:product).where(product_id: product_ids).destroy_all.size
-
-      self.class.refresh_products(product_ids)
-      touch if count.positive?
-      count
+      unpublish_records(Spree::Product, product_ids)
     end
 
     # @return [Boolean]
@@ -167,7 +231,7 @@ module Spree
 
     private
 
-    def upsert_publications(product_ids, published_at: nil, unpublished_at: nil)
+    def upsert_publication_rows(publication_class, foreign_key, record_ids, published_at, unpublished_at)
       now = Time.current
       # Only include window columns in the upsert payload when the caller
       # explicitly passed a value. Leaving them out keeps existing
@@ -175,11 +239,11 @@ module Spree
       # :update+ + +update_only+ would rewrite scheduled +published_at+ /
       # +unpublished_at+ to NULL whenever the bulk action re-runs without
       # dates.
-      base = { channel_id: id, created_at: now, updated_at: now }
+      base = { channel_id: id, announced: false, created_at: now, updated_at: now }
       base[:published_at] = published_at unless published_at.nil?
       base[:unpublished_at] = unpublished_at unless unpublished_at.nil?
 
-      records_to_upsert = product_ids.map { |product_id| base.merge(product_id: product_id) }
+      records_to_upsert = record_ids.map { |record_id| base.merge(foreign_key => record_id) }
 
       # Only update the window columns the caller passed. When neither was
       # passed, treat re-publish as a no-op (+on_duplicate: :skip+ → MySQL
@@ -194,9 +258,9 @@ module Spree
              end
       # MySQL infers the conflict target from the table's unique constraints
       # and rejects an explicit +unique_by+; PostgreSQL/SQLite require it.
-      opts[:unique_by] = %i[product_id channel_id] unless mysql_adapter?
+      opts[:unique_by] = [foreign_key, :channel_id] unless mysql_adapter?
 
-      Spree::ProductPublication.upsert_all(records_to_upsert, **opts)
+      publication_class.upsert_all(records_to_upsert, **opts)
       records_to_upsert.size
     end
 

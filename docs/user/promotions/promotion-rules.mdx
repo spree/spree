@@ -3,40 +3,131 @@ title: "Promotion Rules"
 description: "Learn how to use promotion rules in Spree Commerce."
 ---
 
-Promotion rules define the conditions that must be met for a promotion to be applied. Spree gives you full control over when a promotion should be eligible - whether it’s based on the order total, customer group, specific products, or a user’s login status.
+Promotion rules decide which orders a promotion applies to. You can limit it by customer, by what is in the order, by how much is spent, or by where the customer buys. A promotion with no rules is for everyone, on any order.
 
-Each promotion can have multiple rules, and you can choose whether all rules must match (match all) or any rule must match (match any).
+To add one, open the promotion and click **Add rule** on the **Rules** card. The rules are grouped the same way as on this page. Rules added by an extension are listed under **Other**.
 
-## Rule Match Policies
+## Combining Rules
 
-At the top of the Rules section in the promotion editor, you’ll see the Match Policy toggle:
+Once a promotion has rules, the **Rules** card lets you choose how they work together:
 
-- **Match all** - All rules must be satisfied for the promotion to apply.
-- **Match any** - Only one rule needs to be satisfied.
+- **All rules must match** - An order qualifies only when it meets every rule.
+- **Any rule may match** - One rule is enough.
 
-This gives you flexibility to fine-tune how strict or lenient the promotion conditions should be.
+## Customers
 
-## Available Promotion Rules
+### Customers
 
-Below is a list of all rule types currently supported in Spree, along with when and why you might use them.
+Applies only to the customers you choose.
 
-### Item Total
+This is useful for:
 
-Applies the promotion only if the order total meets a specific threshold. Free gifts added by a promotion do not count toward the total.
+- VIP offers
+- Manually targeting customers (e.g. after support tickets, outreach)
+
+### Customer groups
+
+Limits the promotion to customers belonging to the customer groups you choose.
+
+Perfect for:
+
+- Promotions for individual trade buyers
+- Segment-specific campaigns (e.g., “Early Access” or “Loyal Customers”)
+
+Customer groups are created under [<u>Customers → Groups</u>](/user/customers/customer-groups).
+
+### Signed-in customers
+
+Applies only when the customer is signed in to their account.
+
+Use this to:
+
+- Encourage account creation
+- Hide promotions from guest checkout users
+
+### First order
+
+Applies only if the promotion is being used on a customer’s first-ever order.
+
+Great for:
+
+- Welcome offers
+- Signup conversion boosts
+
+### One use per customer
+
+Restricts the promotion so that each customer can only use it once.
+
+Helps prevent abuse and maintain exclusivity.
+
+## Products
+
+### Products
+
+Limits the promotion to orders that include one or more specific products (variants).
+
+Perfect for:
+
+- Targeted discounts on select SKUs
+- Bundling or cross-sell offers
+
+Choose **None of these products** to keep products out of the promotion instead. They stay at full price, and the rest of the order is still discounted. The promotion only refuses an order made up entirely of excluded products.
+
+### Categories
+
+Applies when the order includes products from the categories you choose, or from their subcategories.
+
+Ideal for:
+
+- Category-wide promotions (e.g., “25% off all shoes”)
+- Clearing out one part of your range
+
+Choose **None of these categories** to keep a category out of the promotion, for example “20% off everything except Sale”. Products in the category and its subcategories stay at full price.
+
+### Collections
+
+Applies when the order includes products from the collections you choose.
+
+Ideal for:
+
+- Seasonal or campaign-specific collections
+
+Choose **None of these collections** to keep a collection out of the promotion. Its products stay at full price, and the rest of the order is still discounted.
+
+### Product tags
+
+Applies when the order includes products with specific tags. Pick the tags in the rule, or type a new one.
+
+Ideal for:
+
+- Discounts on a tagged group of products (e.g., “15% off everything tagged `outlet`”)
+- Campaigns that change often, without creating a collection for each one
+
+When the discount applies to **Each eligible item**, only the tagged products are discounted.
+
+- **Any of these tags** — the order needs a product with at least one of the tags.
+- **All of these tags** — the order needs a product with each tag. They can be different products.
+- **None of these tags** — tagged products stay at full price, and the rest of the order is still discounted.
+
+### Product options
+
+Triggers when products in the cart have a specific option value (e.g., color, size, material).
+
+Use cases:
+
+- Color-specific clearance sales
+- Size-limited inventory promos
+
+## Order
+
+### Item total
+
+Applies the promotion only if the order total meets a specific threshold. Free gifts added by a promotion, and products the promotion excludes, do not count toward the total.
 
 Use this when:
 
 - Offering discounts above a certain spend (e.g. \$50+ orders)
 - Creating tiered incentives for larger carts
-
-### Country
-
-Limits the promotion to customers whose shipping address is in a specific country.
-
-Useful for:
-
-- International promotions
-- Localized campaigns (e.g., “Free shipping in the US”)
 
 ### Currency
 
@@ -47,84 +138,41 @@ Use this if:
 - You're running different promotions in different markets
 - You want to avoid coupon misuse across regional stores
 
-### Product(s)
+## Where They Buy
 
-Limits the promotion to orders that include one or more specific products (variants).
+### Sales channels
 
-Perfect for:
+Limits the promotion to orders from the sales channels you choose.
 
-- Targeted discounts on select SKUs
-- Bundling or cross-sell offers
+Use this if:
 
-### Taxon(s)
+- An offer is only for your online store, or only for another place you sell
 
-Applies when the order includes products belonging to specific taxons (categories, collections, etc.).
+### Markets
 
-Ideal for:
+Limits the promotion to orders from the markets you choose.
 
-- Category-wide promotions (e.g., “25% off all shoes”)
-- Seasonal or campaign-specific collections
+Use this if:
 
-### Option Value(s)
+- You run different offers in different regions
 
-Triggers when products in the cart have a specific option value (e.g., color, size, material).
+### Shipping countries
 
-Use cases:
+Limits the promotion to customers whose shipping address is in one of the countries you choose.
 
-- Color-specific clearance sales
-- Size-limited inventory promos
+Useful for:
 
-### User
-
-Applies only to specific customers.
-
-This is useful for:
-
-- VIP offers
-- Manually targeting customers (e.g. after support tickets, outreach)
-
-### First Order
-
-Applies only if the promotion is being used on a customer’s first-ever order.
-
-Great for:
-
-- Welcome offers
-- Signup conversion boosts
-
-### User Logged In
-
-Applies only when the customer is logged in.
-
-Use this to:
-
-- Encourage account creation
-- Hide promotions from guest checkout users
-
-### One Use Per User
-
-Restricts the promotion so that each user can only use it once.
-
-Helps prevent abuse and maintain exclusivity.
-
-### Customer Group
-
-Limits the promotion to customers belonging to a specific Customer Group.
-
-Perfect for:
-
-- Wholesale or B2B-only promotions
-- Segment-specific campaigns (e.g., “Early Access” or “Loyal Customers”)
-
-Customer Groups are created under [<u>Customers → Customer Groups</u>](https://spreecommerce.org/docs/user/customers/customer-groups).
+- International promotions
+- Localized campaigns (e.g., “Free shipping in the US”)
 
 ## Example Use Cases
 
-| **Goal**                              | **Rule(s) to Use**              |
-| :------------------------------------ | :------------------------------ |
-| \$10 off first order only             | First Order + User Logged In    |
-| 20% off selected category             | Taxon(s)                        |
-| Exclusive deal for logged-in VIPs     | User Logged In + Customer Group |
-| Free shipping to U.S. only            | Country (US)                    |
-| Discount on red-colored items         | Option Value(s) → Color: Red    |
-| Welcome promo limited to one-time use | First Order + One Use Per User  |
+| **Goal** | **Rules to use** |
+| :-- | :-- |
+| \$10 off first order only | First order + Signed-in customers |
+| 20% off selected category | Categories |
+| 20% off everything except sale items | Categories → None of these categories |
+| Exclusive deal for VIPs | Customer groups |
+| Free shipping to the U.S. only | Shipping countries (United States) |
+| Discount on red-colored items | Product options → Color: Red |
+| Welcome promo limited to one-time use | First order + One use per customer |

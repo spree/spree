@@ -4,11 +4,21 @@ require 'swagger_helper'
 require 'spree/testing_support/label_provider'
 
 RSpec.describe 'Admin Order Fulfillments API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Admin'
 
-  let!(:order) { create(:order_ready_to_ship, store: store) }
+  let!(:order) { spree_orders(:ready_to_ship) }
   let!(:shipment) { order.fulfillments.first }
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
+
+  # What the API reference shows for this order.
+  before do
+    order.update_columns(number: 'R123456789')
+    shipment.update_columns(number: 'R123456789-F1')
+    spree_products(:ready_to_ship_goods).update_columns(name: 'Denim Shirt', slug: 'denim-shirt')
+    spree_variants(:ready_to_ship_goods).update_columns(sku: 'DENIM-SHIRT')
+  end
 
   path '/api/v3/admin/orders/{order_id}/fulfillments' do
     let(:order_id) { order.prefixed_id }
@@ -88,7 +98,7 @@ RSpec.describe 'Admin Order Fulfillments API', type: :request, swagger_doc: 'api
 
       response '422', 'order not completed' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
-        let(:draft_order) { create(:order_with_line_items, store: store) }
+        let(:draft_order) { spree_orders(:draft) }
         let(:order_id) { draft_order.prefixed_id }
         let(:body) { { stock_location_id: draft_order.fulfillments.first.stock_location.prefixed_id } }
 
@@ -289,7 +299,8 @@ RSpec.describe 'Admin Order Fulfillments API', type: :request, swagger_doc: 'api
       consumes 'application/json'
       produces 'application/json'
       security [{ api_key: [], bearer_auth: [] }]
-      description 'Transfers items from this shipment to a new shipment at a different stock location.'
+      description 'Moves units of one variant from this fulfillment onto a new one, optionally at a different stock location. ' \
+                  'Answers 422 when the fulfillment does not hold the variant, or holds fewer units of it than `quantity`.'
       admin_scope :write, :fulfillments
 
       admin_sdk_example 'order-fulfillments/split'
@@ -308,16 +319,33 @@ RSpec.describe 'Admin Order Fulfillments API', type: :request, swagger_doc: 'api
         let(:order_id) { order.prefixed_id }
         let(:id) { shipment.prefixed_id }
         let(:variant) { shipment.inventory_units.first.variant }
-        let(:stock_location) { create(:stock_location, name: 'Warehouse 2') }
+        let(:stock_location) { create_stock_location(name: 'Warehouse 2') }
         let(:body) { { variant_id: variant.prefixed_id, quantity: 1, stock_location_id: stock_location.prefixed_id } }
 
         before do
           stock_location.stock_levels.find_or_create_by(variant: variant).set_count_on_hand(10)
         end
 
+        schema SwaggerSchemaHelpers.list(SwaggerSchemaHelpers.ref('Fulfillment'))
+
         run_test! do |response|
           data = JSON.parse(response.body)
           expect(data['data']).to be_an(Array)
+        end
+      end
+
+      response '422', 'quantity is more than the fulfillment holds of the variant' do
+        let(:'x-spree-api-key') { secret_api_key.plaintext_token }
+        let(:order_id) { order.prefixed_id }
+        let(:id) { shipment.prefixed_id }
+        let(:held_quantity) { shipment.fulfillment_items.where(variant: variant).sum(:quantity) }
+        let(:variant) { shipment.fulfillment_items.first.variant }
+        let(:body) { { variant_id: variant.prefixed_id, quantity: held_quantity + 1 } }
+
+        schema '$ref' => '#/components/schemas/ErrorResponse'
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)['error']['message']).to start_with('Quantity is more than')
         end
       end
     end

@@ -4,8 +4,15 @@ require 'spec_helper'
 # app can do the work a merchant connected it for — fetch the export it just
 # made, read an order, update a product.
 RSpec.describe 'Admin API OAuth access', type: :request do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:admin) { create(:admin_user) }
+  let(:admin) { spree_admin_users(:admin) }
+
+  # An OAuth resource is accepted only at the installation's own address, so
+  # requests reach the test app there rather than at www.example.com.
+  before { host! 'localhost:3000' }
+
   let(:application) do
     store.oauth_applications.create!(name: "App #{SecureRandom.hex(4)}",
                                      redirect_uri: 'https://example.com/callback',
@@ -15,7 +22,7 @@ RSpec.describe 'Admin API OAuth access', type: :request do
   def token_for(scopes, resource:)
     Spree::OauthAccessToken.create!(
       application: application, resource_owner: admin, scopes: scopes,
-      expires_in: 3600, resource: "http://www.example.com#{resource}"
+      expires_in: 3600, resource: "#{Spree::Api::Oauth.application_origin}#{resource}"
     ).plaintext_token
   end
 
@@ -56,7 +63,7 @@ RSpec.describe 'Admin API OAuth access', type: :request do
     # once let a read-only grant rewrite a product's translations.
     it 'cannot write through an endpoint that guards itself' do
       configure_supported_locales(store, %w[en de])
-      product = create(:product, store: store, name: 'Espresso Machine')
+      product = spree_products(:shirt).tap { |product| product.update!(name: 'Espresso Machine') }
 
       post '/api/v3/admin/translations/batch',
            params: { translations: [{ resource_type: 'product', resource_id: product.prefixed_id,
@@ -116,7 +123,7 @@ RSpec.describe 'Admin API OAuth access', type: :request do
     # policy's translations.
     it 'cannot write a resource whose permission is not named after it' do
       configure_supported_locales(store, %w[en de])
-      option_type = create(:option_type, label: 'Size')
+      option_type = Spree::OptionType.create!(name: 'option-type-1', label: 'Size')
 
       post '/api/v3/admin/translations/batch',
            params: { translations: [{ resource_type: 'option_type', resource_id: option_type.prefixed_id,
@@ -202,6 +209,22 @@ RSpec.describe 'Admin API OAuth access', type: :request do
       expect(response).to have_http_status(:ok)
     end
 
+    # Both skip the scope gate and then asked whether the user can manage the
+    # store, which is true of the admin behind any grant. No scope stands for
+    # the running version and stack, so no grant gets them.
+    it 'refuses the diagnostics report and the update check to any grant' do
+      settings = token_for('read_settings write_settings', resource: '/api/v3/admin')
+
+      [read_only, settings].each do |grant|
+        %w[diagnostics updates].each do |endpoint|
+          get_with(grant, "/api/v3/admin/#{endpoint}")
+
+          expect(response).to have_http_status(:forbidden)
+          expect(response.body).not_to include(Spree.version)
+        end
+      end
+    end
+
     # /me is what a client reads to decide what to attempt, so reporting the
     # approver's whole role both oversells the grant and discloses the role.
     it 'reports what the credential holds rather than what its owner does' do
@@ -211,12 +234,107 @@ RSpec.describe 'Admin API OAuth access', type: :request do
     end
   end
 
+  # A grant hands out authority only up to its own scopes, not its owner's
+  # roles: an agent connected for staff management is not an admin.
+  describe 'a grant that manages staff' do
+    let(:staff_only) { token_for('write_staff', resource: '/api/v3/admin') }
+    let(:headers) { { 'Authorization' => "Bearer #{staff_only}", 'CONTENT_TYPE' => 'application/json' } }
+
+    it 'cannot create a role beyond its scopes' do
+      post '/api/v3/admin/roles', params: { name: 'catalog', permissions: %w[write_products] }.to_json, headers: headers
+
+      expect(response).to have_http_status(:forbidden)
+      expect(store.roles.find_by(name: 'catalog')).to be_nil
+    end
+
+    it 'cannot strip a role of keys beyond its scopes' do
+      role = Spree::Role.create!(name: 'finance', resource: store, permissions: %w[write_payments])
+
+      patch "/api/v3/admin/roles/#{role.prefixed_id}", params: { permissions: [] }.to_json, headers: headers
+
+      expect(response).to have_http_status(:forbidden)
+      expect(role.reload.permissions).to eq(%w[write_payments])
+    end
+
+    it 'cannot mint an API key beyond its scopes' do
+      keys_only = token_for('write_api_keys', resource: '/api/v3/admin')
+
+      post '/api/v3/admin/api_keys', params: { name: 'agent', key_type: 'secret', scopes: %w[write_all] }.to_json,
+                                     headers: { 'Authorization' => "Bearer #{keys_only}", 'CONTENT_TYPE' => 'application/json' }
+
+      expect(response).to have_http_status(:forbidden)
+      expect(store.api_keys.find_by(name: 'agent')).to be_nil
+    end
+
+    it 'cannot invite someone into a role beyond its scopes' do
+      role = Spree::Role.create!(name: 'catalog', resource: store, permissions: %w[write_products])
+
+      post '/api/v3/admin/invitations', params: { email: 'hire@example.com', role_id: role.prefixed_id }.to_json,
+                                        headers: headers
+
+      expect(response).to have_http_status(:forbidden)
+      expect(store.invitations.find_by(email: 'hire@example.com')).to be_nil
+    end
+
+    # The link carries the token that sets the invitee's password, so reading
+    # it is granting the role.
+    it 'cannot read the acceptance link of an invitation beyond its scopes' do
+      role = Spree::Role.create!(name: 'catalog', resource: store, permissions: %w[write_products])
+      invitation = Spree::Invitation.create!(email: 'invitee1@example.com', resource: store, role: role, inviter: admin)
+
+      get "/api/v3/admin/invitations/#{invitation.prefixed_id}/acceptance_link", headers: headers
+
+      expect(response).to have_http_status(:forbidden)
+      expect(response.body).not_to include(invitation.token)
+    end
+
+    it 'can create a role within its scopes' do
+      post '/api/v3/admin/roles', params: { name: 'staff', permissions: %w[read_staff] }.to_json, headers: headers
+
+      expect(response).to have_http_status(:created)
+    end
+
+    it 'is unbounded when its admin owner approved everything' do
+      everything = token_for('write_all', resource: '/api/v3/admin')
+
+      post '/api/v3/admin/roles', params: { name: 'catalog', permissions: %w[write_products] }.to_json,
+                                  headers: { 'Authorization' => "Bearer #{everything}", 'CONTENT_TYPE' => 'application/json' }
+
+      expect(response).to have_http_status(:created)
+    end
+  end
+
   describe 'a token issued for another resource' do
     it 'is refused' do
       get_with(token_for('read_products', resource: '/api/v3/admin/mcp'),
                '/api/v3/admin/products')
 
       expect(response).to have_http_status(:unauthorized)
+    end
+
+    # The path alone proves nothing: a client pointed at another server
+    # that answers on the same path would hand that server a token to replay
+    # here.
+    it 'is refused when it names the Admin API path on another origin' do
+      token = Spree::OauthAccessToken.create!(
+        application: application, resource_owner: admin, scopes: 'read_products',
+        expires_in: 3600, resource: 'https://attacker.example/api/v3/admin'
+      ).plaintext_token
+
+      get_with(token, '/api/v3/admin/products')
+
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    it 'is accepted when it names this address in other letter case' do
+      token = Spree::OauthAccessToken.create!(
+        application: application, resource_owner: admin, scopes: 'read_products',
+        expires_in: 3600, resource: 'HTTP://LocalHost:3000/api/v3/admin'
+      ).plaintext_token
+
+      get_with(token, '/api/v3/admin/products')
+
+      expect(response).to have_http_status(:ok)
     end
 
     it 'is refused when it names no resource at all' do
@@ -236,7 +354,7 @@ RSpec.describe 'Admin API OAuth access', type: :request do
   # name another merchant's store on a grant that never covered it.
   describe 'the store a token acts on' do
     it 'comes from the application, not the request header' do
-      other = create(:store)
+      other = spree_stores(:other)
       token = token_for('read_products', resource: '/api/v3/admin')
 
       get '/api/v3/admin/products',

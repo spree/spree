@@ -3,9 +3,16 @@
 require 'swagger_helper'
 
 RSpec.describe 'Carts API', type: :request, swagger_doc: 'api-reference/store.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Store'
 
-  let(:user) { create(:user_with_addresses) }
+  # What the API reference shows in these carts.
+  before do
+    {
+      filled_cart_goods: 'Denim Shirt', other_filled_cart_goods: 'Canvas Tote', ready_to_complete_cart_goods: 'Denim Jacket'
+    }.each { |label, name| spree_products(label).update_columns(name: name, slug: name.parameterize) }
+  end
 
   path '/api/v3/store/carts' do
     get 'List active carts' do
@@ -29,10 +36,10 @@ RSpec.describe 'Carts API', type: :request, swagger_doc: 'api-reference/store.ya
                 description: 'Comma-separated list of fields to include (e.g., total,amount_due,item_count). id is always included.'
 
       response '200', 'carts listed' do
-        let!(:cart1) { create(:cart_with_line_items, store: store, customer: user) }
-        let!(:cart2) { create(:cart_with_line_items, store: store, customer: user) }
-        let!(:completed_order) { create(:completed_order_with_totals, store: store, customer: user) }
-        let!(:other_user_cart) { create(:cart_with_line_items, store: store, customer: create(:user)) }
+        let!(:cart1) { spree_carts(:filled).tap { |cart| cart.update!(customer: user) } }
+        let!(:cart2) { spree_carts(:other_filled).tap { |cart| cart.update!(customer: user) } }
+        let!(:completed_order) { spree_orders(:placed).tap { |order| order.update!(customer: user) } }
+        let!(:other_user_cart) { spree_carts(:ready_for_delivery).tap { |cart| cart.update!(customer: spree_customers(:jane)) } }
         let(:'x-spree-api-key') { api_key.token }
         let(:'Authorization') { "Bearer #{jwt_token}" }
 
@@ -94,7 +101,7 @@ RSpec.describe 'Carts API', type: :request, swagger_doc: 'api-reference/store.ya
     get 'Get a cart' do
       tags 'Carts'
       produces 'application/json'
-      security [api_key: [], bearer_auth: []]
+      security [{ api_key: [], bearer_auth: [] }, { api_key: [], order_token: [] }]
       description <<~DESC
         Returns a shopping cart by prefixed ID.
         Authorize via x-spree-token header (guest) or JWT Bearer token (authenticated user).
@@ -112,14 +119,14 @@ RSpec.describe 'Carts API', type: :request, swagger_doc: 'api-reference/store.ya
                 description: 'Comma-separated list of fields to include (e.g., total,amount_due,item_count). id is always included.'
 
       response '200', 'cart found' do
-        let(:cart) { create(:cart_with_line_items, store: store) }
+        let(:cart) { spree_carts(:filled) }
         let(:'x-spree-api-key') { api_key.token }
         let(:'x-spree-token') { cart.token }
         let(:id) { cart.prefixed_id }
 
         before do
-          create(:fee, cart: cart, order: nil, amount: 5, label: 'Gift wrapping', kind: 'gift_wrap')
-          create(:fee, cart: cart, order: nil, amount: 12, label: 'Import duty', kind: 'duty')
+          Spree::Fee.create!(cart: cart, order: nil, amount: 5, label: 'Gift wrapping', kind: 'gift_wrap')
+          Spree::Fee.create!(cart: cart, order: nil, amount: 12, label: 'Import duty', kind: 'duty')
           cart.reload.recalculate_totals!
         end
 
@@ -136,14 +143,14 @@ RSpec.describe 'Carts API', type: :request, swagger_doc: 'api-reference/store.ya
       end
 
       response '200', 'cart with out-of-stock item removed (warnings returned)' do
-        let(:cart) { create(:cart_with_line_items, store: store) }
+        let(:cart) { spree_carts(:filled) }
         let(:'x-spree-api-key') { api_key.token }
         let(:'x-spree-token') { cart.token }
         let(:id) { cart.prefixed_id }
 
         before do
-          create(:fee, cart: cart, order: nil, amount: 5, label: 'Gift wrapping', kind: 'gift_wrap')
-          create(:fee, cart: cart, order: nil, amount: 12, label: 'Import duty', kind: 'duty')
+          Spree::Fee.create!(cart: cart, order: nil, amount: 5, label: 'Gift wrapping', kind: 'gift_wrap')
+          Spree::Fee.create!(cart: cart, order: nil, amount: 12, label: 'Import duty', kind: 'duty')
           cart.reload.recalculate_totals!
           cart.products.first.stock_levels.update_all(count_on_hand: 0, backorderable: false)
         end
@@ -172,8 +179,12 @@ RSpec.describe 'Carts API', type: :request, swagger_doc: 'api-reference/store.ya
       tags 'Carts'
       consumes 'application/json'
       produces 'application/json'
-      security [api_key: [], bearer_auth: []]
-      description 'Updates cart info (email, addresses, customer note). When addresses change, the order state is reverted to address to ensure shipments are recalculated.'
+      security [{ api_key: [], bearer_auth: [] }, { api_key: [], order_token: [] }]
+      description <<~DESC
+        Updates cart info (email, addresses, customer note). When addresses change, the order state is reverted to address to ensure shipments are recalculated.
+        Authorize via x-spree-token header (guest) or JWT Bearer token (authenticated user). On a cart that belongs to a customer,
+        writing an address needs that customer's JWT: the address is saved to their address book.
+      DESC
 
       sdk_example 'carts/update'
 
@@ -184,8 +195,22 @@ RSpec.describe 'Carts API', type: :request, swagger_doc: 'api-reference/store.ya
       parameter name: :id, in: :path, type: :string, required: true, description: 'Cart prefixed ID'
       request_body_for
 
+      response '200', 'cart updated (guest via cart token)' do
+        let!(:order) { spree_carts(:filled) }
+        let(:'x-spree-api-key') { api_key.token }
+        let(:'x-spree-token') { order.token }
+        let(:id) { order.prefixed_id }
+        let(:body) { { customer_note: 'Leave at door' } }
+
+        schema '$ref' => '#/components/schemas/Cart'
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)['customer_note']).to eq('Leave at door')
+        end
+      end
+
       response '200', 'cart updated' do
-        let!(:order) { create(:cart_with_line_items, store: store, customer: user) }
+        let!(:order) { spree_carts(:filled).tap { |cart| cart.update!(customer: user) } }
         let(:'x-spree-api-key') { api_key.token }
         let(:'Authorization') { "Bearer #{jwt_token}" }
         let(:id) { order.prefixed_id }
@@ -204,8 +229,8 @@ RSpec.describe 'Carts API', type: :request, swagger_doc: 'api-reference/store.ya
     delete 'Delete a cart' do
       tags 'Carts'
       produces 'application/json'
-      security [api_key: [], bearer_auth: []]
-      description 'Deletes/abandons the cart.'
+      security [{ api_key: [], bearer_auth: [] }, { api_key: [], order_token: [] }]
+      description 'Deletes/abandons the cart. Authorize via x-spree-token header (guest) or JWT Bearer token (authenticated user).'
 
       sdk_example 'carts/delete'
 
@@ -214,8 +239,17 @@ RSpec.describe 'Carts API', type: :request, swagger_doc: 'api-reference/store.ya
       parameter name: 'x-spree-token', in: :header, type: :string, required: false
       parameter name: :id, in: :path, type: :string, required: true, description: 'Cart prefixed ID'
 
+      response '204', 'cart deleted (guest via cart token)' do
+        let!(:cart) { spree_carts(:filled) }
+        let(:'x-spree-api-key') { api_key.token }
+        let(:'x-spree-token') { cart.token }
+        let(:id) { cart.prefixed_id }
+
+        run_test!
+      end
+
       response '204', 'cart deleted' do
-        let!(:cart) { create(:cart_with_line_items, store: store, customer: user) }
+        let!(:cart) { spree_carts(:filled).tap { |cart| cart.update!(customer: user) } }
         let(:'x-spree-api-key') { api_key.token }
         let(:'Authorization') { "Bearer #{jwt_token}" }
         let(:id) { cart.prefixed_id }
@@ -229,7 +263,7 @@ RSpec.describe 'Carts API', type: :request, swagger_doc: 'api-reference/store.ya
     patch 'Associate guest cart with authenticated user' do
       tags 'Carts'
       produces 'application/json'
-      security [api_key: [], bearer_auth: []]
+      security [api_key: [], bearer_auth: [], order_token: []]
       description <<~DESC
         Associates a guest cart with the currently authenticated user.
         Requires JWT authentication and possession of the cart's token
@@ -244,7 +278,7 @@ RSpec.describe 'Carts API', type: :request, swagger_doc: 'api-reference/store.ya
       parameter name: :id, in: :path, type: :string, required: true, description: 'Cart prefixed ID'
 
       response '200', 'cart associated successfully' do
-        let(:guest_cart) { create(:cart_with_line_items, store: store, customer: nil) }
+        let(:guest_cart) { spree_carts(:filled) }
         let(:'x-spree-api-key') { api_key.token }
         let(:'Authorization') { "Bearer #{jwt_token}" }
         let(:'x-spree-token') { guest_cart.token }
@@ -260,7 +294,7 @@ RSpec.describe 'Carts API', type: :request, swagger_doc: 'api-reference/store.ya
       end
 
       response '401', 'unauthorized - JWT required' do
-        let(:guest_cart) { create(:cart_with_line_items, store: store, customer: nil) }
+        let(:guest_cart) { spree_carts(:filled) }
         let(:'x-spree-api-key') { api_key.token }
         let(:'Authorization') { '' }
         let(:'x-spree-token') { guest_cart.token }
@@ -272,7 +306,7 @@ RSpec.describe 'Carts API', type: :request, swagger_doc: 'api-reference/store.ya
       end
 
       response '403', 'forbidden - cart token missing or does not match' do
-        let(:guest_cart) { create(:cart_with_line_items, store: store, customer: nil) }
+        let(:guest_cart) { spree_carts(:filled) }
         let(:'x-spree-api-key') { api_key.token }
         let(:'Authorization') { "Bearer #{jwt_token}" }
         let(:'x-spree-token') { 'does-not-match' }
@@ -285,12 +319,55 @@ RSpec.describe 'Carts API', type: :request, swagger_doc: 'api-reference/store.ya
     end
   end
 
+  path '/api/v3/store/carts/{cart_id}/token' do
+    patch 'Replace the cart token' do
+      tags 'Carts'
+      produces 'application/json'
+      security [api_key: []]
+      description <<~DESC
+        Replaces a guest cart's token and returns the cart with the new one. Call it when a buyer
+        takes over a cart someone else built, such as when they continue from a shopping agent's
+        checkout link: whoever holds the old token loses access to the cart and to the order it
+        becomes. Requires the current token (x-spree-token).
+
+        Send an Idempotency-Key to make the call safe to retry: if the answer is lost, the same
+        request with the same key, publishable key and old token returns the same new token for
+        24 hours. Without that key, the old token is refused once it has been replaced.
+      DESC
+
+      sdk_example 'carts/rotate-token'
+
+      parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
+      parameter name: 'x-spree-token', in: :header, type: :string, required: true, description: 'Current cart token'
+      parameter name: 'Idempotency-Key', in: :header, type: :string, required: false,
+                description: 'Unique key for request idempotency. A retry with the same key gets the same new token.'
+      parameter name: :cart_id, in: :path, type: :string, required: true, description: 'Cart prefixed ID'
+
+      response '200', 'token replaced' do
+        let(:guest_cart) { spree_carts(:filled) }
+        let(:'x-spree-api-key') { api_key.token }
+        let(:'x-spree-token') { guest_cart.token }
+        let(:cart_id) { guest_cart.prefixed_id }
+
+        schema '$ref' => '#/components/schemas/Cart'
+
+        run_test! do |response|
+          token = JSON.parse(response.body)['token']
+          expect(token).to be_present
+          expect(token).not_to eq(guest_cart.token)
+          expect(guest_cart.reload.token).to eq(token)
+        end
+      end
+    end
+  end
+
   path '/api/v3/store/carts/{id}/complete' do
     post 'Complete cart' do
       tags 'Carts'
       produces 'application/json'
-      security [api_key: [], bearer_auth: []]
-      description 'Completes the cart and finalizes the purchase. Returns an Order (not Cart).'
+      security [{ api_key: [], bearer_auth: [] }, { api_key: [], order_token: [] }]
+      description 'Completes the cart and finalizes the purchase. Returns an Order (not Cart). ' \
+                  'Authorize via x-spree-token header (guest) or JWT Bearer token (authenticated user).'
 
       sdk_example 'carts/complete'
 
@@ -299,17 +376,21 @@ RSpec.describe 'Carts API', type: :request, swagger_doc: 'api-reference/store.ya
       parameter name: 'x-spree-token', in: :header, type: :string, required: false
       parameter name: :id, in: :path, type: :string, required: true, description: 'Cart prefixed ID'
 
-      response '200', 'cart completed' do
-        let(:completable_order) do
-          create(:delivery_method)
-          order = create(:cart_with_line_items, store: store, customer: user)
-          order.update!(email: user.email, ship_address: create(:address), bill_address: create(:address))
-          order.rebuild_fulfillments!
-          order.set_fulfillments_cost
-          payment_method = create(:check_payment_method)
-          create(:payment, cart: order.reload, amount: order.total, payment_method: payment_method)
-          order.reload
+      response '200', 'cart completed (guest via cart token)' do
+        let!(:guest_cart) { spree_carts(:ready_to_complete).tap { |cart| cart.update!(email: 'guest@example.com') } }
+        let(:'x-spree-api-key') { api_key.token }
+        let(:'x-spree-token') { guest_cart.token }
+        let(:id) { guest_cart.prefixed_id }
+
+        schema '$ref' => '#/components/schemas/Order'
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)['completed_at']).to be_present
         end
+      end
+
+      response '200', 'cart completed' do
+        let(:completable_order) { spree_carts(:ready_to_complete).tap { |cart| cart.update!(customer: user, email: user.email) } }
         let!(:_ensure_order) { completable_order }
         let(:'x-spree-api-key') { api_key.token }
         let(:'Authorization') { "Bearer #{jwt_token}" }
@@ -325,7 +406,7 @@ RSpec.describe 'Carts API', type: :request, swagger_doc: 'api-reference/store.ya
       end
 
       response '422', 'cannot complete' do
-        let!(:order) { create(:cart_with_line_items, store: store, customer: user) }
+        let!(:order) { spree_carts(:filled).tap { |cart| cart.update!(customer: user) } }
         let(:'x-spree-api-key') { api_key.token }
         let(:'Authorization') { "Bearer #{jwt_token}" }
         let(:id) { order.prefixed_id }

@@ -2,18 +2,27 @@ require 'spec_helper'
 require 'rake'
 
 describe 'spree:cli:create_api_key' do
+  use_record_fixtures
+
   subject { Rake::Task[task_name] }
 
   let(:task_name) { 'spree:cli:create_api_key' }
 
   before(:all) do
     Rake::Task.define_task(:environment)
-    load Spree::Core::Engine.root.join('lib', 'tasks', 'cli.rake')
+    load Spree::Core::Engine.root.join('lib', 'tasks', 'cli.rake') unless Rake::Task.task_defined?('spree:cli:list_api_keys')
   end
 
   before { subject.reenable }
 
-  let!(:store) { Spree::Store.default || create(:store, default: true) }
+  let!(:store) do
+    Spree::Store.default || create_store(
+      name: 'Other Store 1',
+      code: 'other-1',
+      url: 'other1.example.com',
+      default: true
+    )
+  end
 
   around do |example|
     env.each { |key, value| ENV[key] = value }
@@ -35,8 +44,25 @@ describe 'spree:cli:create_api_key' do
       expect(key.scopes).to eq(%w[read_orders write_promotions])
     end
 
+    context 'with store admins' do
+      # One of the two fixture admins, so one email.
+      before { spree_role_users(:other_admin).destroy! }
+
+      it 'emails them about the new key' do
+        expect { subject.invoke }.to output.to_stdout.and have_enqueued_mail(Spree::ApiKeyMailer, :secret_key_created)
+      end
+
+      context 'with SKIP_ADMIN_NOTIFICATION=true' do
+        let(:env) { super().merge('SKIP_ADMIN_NOTIFICATION' => 'true') }
+
+        it 'sends no email' do
+          expect { expect { subject.invoke }.to output.to_stdout }.not_to have_enqueued_mail(Spree::ApiKeyMailer)
+        end
+      end
+    end
+
     context 'when an active key already carries the name' do
-      let!(:previous) { create(:api_key, :secret, name: 'CI key', store: store, scopes: %w[read_all]) }
+      let!(:previous) { create_api_key(name: 'CI key', store: store, scopes: %w[read_all]) }
 
       it 'refuses, since names are unique among a store\'s active keys' do
         expect { subject.invoke }.to raise_error(ActiveRecord::RecordInvalid, /Name/)
@@ -84,5 +110,35 @@ describe 'spree:cli:create_api_key' do
 
       expect(store.api_keys.publishable.order(:created_at).last.scopes).to eq([])
     end
+  end
+end
+
+describe 'spree:cli:list_api_keys' do
+  use_record_fixtures
+
+  subject { Rake::Task['spree:cli:list_api_keys'] }
+
+  before(:all) do
+    Rake::Task.define_task(:environment)
+    load Spree::Core::Engine.root.join('lib', 'tasks', 'cli.rake') unless Rake::Task.task_defined?('spree:cli:list_api_keys')
+  end
+
+  before { subject.reenable }
+
+  let!(:store) do
+    Spree::Store.default || create_store(
+      name: 'Other Store 2',
+      code: 'other-2',
+      url: 'other2.example.com',
+      default: true
+    )
+  end
+
+  it 'prints one row per key, with line breaks in a name turned into spaces' do
+    key = create_api_key(key_type: 'publishable', name: "Ops|EU\r\nnight shift", store: store)
+
+    expect { subject.invoke }.to output(
+      /^#{key.prefixed_id}\|Ops\|EU night shift\|publishable\|#{key.token}\|[^|\n]+\|active$/
+    ).to_stdout
   end
 end

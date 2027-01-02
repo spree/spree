@@ -24,8 +24,14 @@ module Spree
       pending?
     end
 
-    %w[complete fail expire].each do |transition|
+    %w[fail expire].each do |transition|
       define_method(:"can_#{transition}?") { pending? || processing? }
+    end
+
+    # A failed attempt can leave the provider's intent payable, and a retry
+    # that settles it completes the session.
+    def can_complete?
+      pending? || processing? || failed?
     end
 
     # A failed confirm can leave the provider intent payable. Cancel is how
@@ -42,7 +48,7 @@ module Spree
     end
 
     def complete
-      return false unless transition_to('completed', from: %w[pending processing])
+      return false unless transition_to('completed', from: %w[pending processing failed])
 
       publish_completed_event
       true

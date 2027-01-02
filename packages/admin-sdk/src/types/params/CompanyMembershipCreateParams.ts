@@ -2,9 +2,17 @@
 
 export type CompanyMembershipCreateParams = {
   /**
-   * An existing customer becomes a member immediately; an unknown email becomes an invitation, and
-   * the response is an invitation instead of a membership.
+   * An existing customer, who becomes a member immediately, even with an unconfirmed email. Only
+   * send an account you trust. Send this or `customer_email`.
    */
-  customer_email: string
+  customer_id?: string
+  /**
+   * A customer who has confirmed this email becomes a member immediately; any other email becomes
+   * an invitation, and the response is an invitation instead of a membership. Send this or
+   * `customer_id`.
+   */
+  customer_email?: string
+  /** One of the company's roles, given to the member or invitation. Buyer when left out. */
+  role_id?: string
   metadata?: Record<string, unknown>
 }

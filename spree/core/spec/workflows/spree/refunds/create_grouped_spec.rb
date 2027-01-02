@@ -4,25 +4,58 @@ require 'spec_helper'
 # of them may take back is bounded by its own share — not by the payment's
 # balance, which says nothing about whose money is left in it.
 RSpec.describe Spree::Refunds::Create, 'against a shared payment' do
-  let(:store) { @default_store }
-  let(:seller) { create(:seller, :approved, store: store) }
-  let(:group) { create(:order_group, store: store) }
+  use_record_fixtures
 
-  let!(:seller_order) { create(:order, store: store, order_group: group, seller: seller, total: 40) }
-  let!(:first_party_order) { create(:order, store: store, order_group: group, total: 60) }
+  let(:store) { @default_store }
+  let(:seller) { spree_sellers(:northwind) }
+  let(:group) do
+    Spree::OrderGroup.create!(
+      customer: spree_customers(:jane),
+      currency: 'USD',
+      email: 'buyer@example.com',
+      store: store
+    )
+  end
+
+  let!(:seller_order) { spree_orders(:empty).tap { |order| order.update!(order_group: group, seller: seller, total: 40) } }
+  let!(:first_party_order) { spree_orders(:other_empty).tap { |order| order.update!(order_group: group, total: 60) } }
 
   let(:payment) do
-    create(:payment, order: nil, cart: nil, order_group: group, amount: 100, status: 'completed')
+    create_payment(response_code: 'BGS-1', order: nil, cart: nil, order_group: group, amount: 100, status: 'completed')
   end
 
   let!(:seller_split) do
-    create(:payment_split, payment: payment, order: seller_order, authorized_amount: 40, captured_amount: 40)
+    Spree::PaymentSplit.create!(
+      currency: 'USD',
+      refunded_amount: 0,
+      payment: payment,
+      order: seller_order,
+      authorized_amount: 40,
+      captured_amount: 40
+    )
   end
   let!(:first_party_split) do
-    create(:payment_split, payment: payment, order: first_party_order, authorized_amount: 60, captured_amount: 60)
+    Spree::PaymentSplit.create!(
+      currency: 'USD',
+      refunded_amount: 0,
+      payment: payment,
+      order: first_party_order,
+      authorized_amount: 60,
+      captured_amount: 60
+    )
   end
 
   before { payment }
+
+  it 'leaves the refund requested when the provider answers later' do
+    payment.payment_method.update!(preferred_requested_mode: true)
+
+    result = described_class.call(payment: payment, amount: 40, order: seller_order)
+
+    expect(result).to be_success
+    expect(result.value.reload).to be_requested
+    expect(result.value.order).to eq(seller_order)
+  end
 
   it 'refunds up to the order’s own share' do
     result = described_class.call(payment: payment, amount: 40, order: seller_order)

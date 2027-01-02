@@ -2,7 +2,8 @@ module Spree
   module Newsletter
     class Subscribe
       def initialize(email:, current_user: nil, current_store: nil, redirect_url: nil)
-        @email = email
+        @submitted_email = email.to_s.strip
+        @email = @submitted_email.downcase
         @current_user = current_user
         @current_store = current_store || Spree::Store.current
         @redirect_url = redirect_url
@@ -20,7 +21,7 @@ module Spree
 
           Spree::Newsletter::LinkUser.new(subscriber: subscriber, user: known_user).call
 
-          if subscriber.email == current_user&.email
+          if current_user && subscriber.email.to_s.casecmp?(current_user.email.to_s)
             # User's email is already verified by login — skip the double opt-in.
             Spree::Newsletter::Verify.new(subscriber: subscriber).call
           end
@@ -32,7 +33,7 @@ module Spree
 
       private
 
-      attr_reader :email, :current_user, :current_store, :redirect_url
+      attr_reader :email, :submitted_email, :current_user, :current_store, :redirect_url
 
       def publish_subscription_requested
         event_name = 'newsletter_subscriber.subscription_requested'
@@ -62,7 +63,7 @@ module Spree
         @known_user ||= if current_user&.email.to_s.casecmp?(email.to_s)
                           current_user
                         else
-                          Spree.customer_class.find_by(email: email)
+                          current_store.customers.lookup_by_email(submitted_email)
                         end
       end
     end

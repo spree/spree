@@ -20,7 +20,7 @@ module Spree
 
             # POST /api/v3/store/customer/payment_setup_sessions
             def create
-              payment_method = current_store.payment_methods.find_by_prefix_id!(params[:payment_method_id])
+              payment_method = current_store.payment_methods.active.storefront_visible.find_by_prefix_id!(params[:payment_method_id])
 
               @payment_setup_session = payment_method.create_payment_setup_session(
                 customer: current_user,

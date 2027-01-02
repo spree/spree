@@ -13,10 +13,17 @@ describe 'spree:upgrade:populate_single_store_associations' do
 
   before { subject.reenable }
 
-  let!(:default_store) { Spree::Store.find_by(default: true) || create(:store, default: true) }
+  let!(:default_store) do
+    Spree::Store.find_by(default: true) || create_store(
+      name: 'Other Store 1',
+      code: 'other-1',
+      url: 'other1.example.com',
+      default: true
+    )
+  end
 
   describe 'promotions' do
-    let!(:promotion) { create(:promotion, store: default_store) }
+    let!(:promotion) { Spree::Promotion.create!(name: 'Promo', code: 'CODE-1', starts_at: 1.hour.ago, store: default_store) }
 
     # Simulate the pre-5.6 state: store_id nil + a legacy join row.
     before do
@@ -35,7 +42,9 @@ describe 'spree:upgrade:populate_single_store_associations' do
     end
 
     context 'when shared across multiple stores' do
-      let!(:other_store) { create(:store, default: false) }
+      let!(:other_store) do
+        create_store(name: 'Other Store 2', code: 'other-2', url: 'other2.example.com', default: false)
+      end
 
       before do
         # Earliest legacy row wins. Backdate the default-store row so it's
@@ -55,7 +64,7 @@ describe 'spree:upgrade:populate_single_store_associations' do
   end
 
   describe 'payment methods' do
-    let!(:payment_method) { create(:check_payment_method, store: default_store) }
+    let!(:payment_method) { Spree::PaymentMethod::Check.create!(name: 'Check 1', store: default_store) }
 
     before do
       payment_method.update_columns(store_id: nil)
@@ -73,7 +82,9 @@ describe 'spree:upgrade:populate_single_store_associations' do
     end
 
     context 'when shared across multiple stores' do
-      let!(:other_store) { create(:store, default: false) }
+      let!(:other_store) do
+        create_store(name: 'Other Store 3', code: 'other-3', url: 'other3.example.com', default: false)
+      end
 
       before do
         Spree::StorePaymentMethod.create!(payment_method: payment_method, store: other_store)

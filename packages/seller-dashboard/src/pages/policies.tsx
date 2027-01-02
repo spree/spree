@@ -8,7 +8,7 @@ import {
 import {
   Button,
   Card,
-  CardContent,
+  CardDescription,
   CardHeader,
   CardTitle,
   Field,
@@ -18,7 +18,6 @@ import {
   Item,
   ItemActions,
   ItemContent,
-  ItemGroup,
   ItemTitle,
   RichTextEditor,
   RowActions,
@@ -124,24 +123,29 @@ export function PoliciesPage({ search }: { search: ResourceSearch }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={t('policies.title')} subtitle={t('policies.description')} sticky={false} />
+      <PageHeader
+        title={t('policies.title')}
+        description={t('policies.description')}
+        docsPath="sellers/seller-panel#settings"
+        sticky={false}
+        actions={
+          <Button onClick={() => setCreatingName('')}>
+            <PlusIcon className="size-4" />
+            {t('policies.add')}
+          </Button>
+        }
+      />
 
       {outstanding.length > 0 && (
         <Card>
           <CardHeader>
             <CardTitle>{t('policies.required.title')}</CardTitle>
+            <CardDescription>{t('policies.required.description')}</CardDescription>
           </CardHeader>
-          <CardContent className="flex flex-col gap-3">
-            <p className="text-muted-foreground text-sm">{t('policies.required.description')}</p>
-            <ItemGroup className="gap-2">
-              {outstanding.map((name) => (
-                <Item
-                  key={name}
-                  role="listitem"
-                  variant="outline"
-                  size="sm"
-                  className="border-border-subtle"
-                >
+          <ul className="divide-y divide-border-subtle">
+            {outstanding.map((name) => (
+              <li key={name}>
+                <Item className="rounded-none border-0 px-3.5 py-3">
                   <ItemContent>
                     <ItemTitle>{name}</ItemTitle>
                   </ItemContent>
@@ -151,9 +155,9 @@ export function PoliciesPage({ search }: { search: ResourceSearch }) {
                     </Button>
                   </ItemActions>
                 </Item>
-              ))}
-            </ItemGroup>
-          </CardContent>
+              </li>
+            ))}
+          </ul>
         </Card>
       )}
 
@@ -176,12 +180,6 @@ export function PoliciesPage({ search }: { search: ResourceSearch }) {
             ]}
           />
         )}
-        actions={
-          <Button size="sm" onClick={() => setCreatingName('')}>
-            <PlusIcon className="size-4" />
-            {t('policies.add')}
-          </Button>
-        }
       />
 
       {creatingName !== null && (

@@ -9,106 +9,82 @@ This guide walks you through the essential setup tasks, from configuring payment
 
 ## Getting Started
 
-![Getting Started tab showing the onboarding checklist with four key tasks](/docs/images/user/quickstart/1-getting-started.png)
+![The Getting Started page, with a list of seven steps and a progress bar](/docs/images/user/getting-started/1-getting-started.png)
 
-When you log into a fresh Spree Commerce instance, you’ll land on the Getting Started tab - a quick-launch checklist that helps you configure the essentials and go live faster.
+A new store has a **Getting Started** page in the dashboard: a checklist of what to set up before you sell. A green check marks each finished step, and the bar at the top shows how many are done. Click a step to open it.
 
-You’ll see four key onboarding tasks:
+The steps are:
 
-- Setup payments
+- Add your company details
+- Add your shipping address
+- Set up payment methods
 - Add products
 - Set customer support email
-- Setup taxes collection
+- Set up taxes collection
+- Set up storefront
 
-Once all tasks are completed, the checklist will disappear from view. Let’s walk through each step below.
+### Add Your Company Details
 
-### Setup Payment Method
+Invoices and receipts must show the company that issued them. Click **Add company details** to go to **Settings → Business entities**, and add your company's legal name, address and tax number. Spree issues no invoice or receipt until you do.
 
-![Payment setup onboarding step](/docs/images/user/quickstart/2-setup-payments.png)
+For full instructions, see [Business Entities](/user/settings/business-entities).
 
-To sell anything, you’ll need to configure at least one payment method.
+### Add Your Shipping Address
 
-Click **Setup Payment Method** to jump to **Settings → Payments**.
+Click **Save address**, enter the address you ship from and click **Save**. Carriers use it to work out delivery rates, and customers send their returns there.
 
-![Payments section of admin dashboard](/docs/images/user/quickstart/3-settings-payments.png)
+To ship from more than one place, see [Stock Locations](/user/settings/locations).
 
-At the top, you’ll see your currently enabled methods (e.g., Store Credits, added by default). 
+### Set Up Payment Methods
 
-Below that is a list of available payment methods you can add, such as Stripe, Adyen or PayPal.
+To take card and wallet payments, you need at least one online payment provider. Click **Set up payment methods** to go to **Settings → Payments**.
 
-<Note>Only payment methods that have been installed will appear in the Available Payment Methods list. If a method you’re expecting isn’t listed, ask your developer to confirm it has been added to the codebase.</Note>
+![The Payments settings, with payment providers to connect and manual payment methods](/docs/images/user/getting-started/2-settings-payments.png)
 
-To add a method:
+- **Payment providers** take cards and wallets through an outside service, such as Stripe, Adyen or PayPal. Click **Connect** on one and enter the details of your account with it.
+- **Manual payment methods** are the ones your store handles itself, such as Store Credit, which is there from the start. Click **Add manual method** to add another, such as payment by invoice.
 
-1. Click **Add** next to your chosen method
-2. Follow the setup instructions in the form
-3. Click **Create** to enable it
+<Note>Only providers that have been installed appear under **Payment providers**. If one you're expecting isn't listed, ask your developer to add it.</Note>
 
-<Note>Most payment gateways require you to have an account with the provider before setup.</Note>
-
-To learn more about available methods and configuration, see [<u>Payments</u>](https://spreecommerce.org/docs/user/settings/payments).
+To learn more, see [<u>Payments</u>](/user/settings/payments).
 
 ### Add Products
 
-![Add products Spree onboarding step](/docs/images/user/quickstart/4-add-products.png)
+There are three ways to fill your catalog:
 
-There are three ways to populate your store’s catalog:
+- **One by one** - Click **Add products**. This suits a small catalog or a first test. See [<u>Adding Products</u>](/user/products/adding-products).
+- **From a CSV file** - Click **Import products from CSV**. This suits a large catalog. See [<u>Import and Export</u>](/user/products/import-and-export).
+- **From sellers** - On a marketplace, invite sellers who add their own products. See [<u>Onboarding Sellers</u>](/user/sellers/onboarding).
 
-- [<u>Add products manually</u>](https://spreecommerce.org/docs/user/products/adding-products) (ideal for small catalogs or testing)
-- Import products using CSV (essential for large catalogs)
-- [<u>Invite vendors to add their own products</u>](https://spreecommerce.org/docs/user/sellers/onboarding) (for marketplaces - Spree Enterprise only)
+To sell a product, set it to **Active** and list it on the **Online Store** sales channel.
 
-Click the **Add Products** button to start adding manually, or refer to the relevant articles based on your method.
+To work with products you already have, see [<u>Variants</u>](/user/products/variants) and [<u>Managing Products</u>](/user/products/products).
 
-Once you’ve added some products, make sure to set them as **Active** to publish them on the storefront.
+### Set Customer Support Email
 
-For more detailed guides on creating and managing products, see:
+Click **Email settings** and enter the address customers can write to. Your storefront shows it as the contact for questions and support. See [<u>Emails</u>](/user/settings/emails).
 
-- [<u>Creating Products</u>](https://spreecommerce.org/docs/user/products/adding-products)
-- [<u>Editing Products</u>](https://spreecommerce.org/docs/user/products/adding-products)
-- [<u>Editing Multi-Variant Products</u>](https://spreecommerce.org/docs/user/products/variants)
-- [<u>Managing Products in Bulk</u>](https://spreecommerce.org/docs/user/products/products)
+### Set Up Taxes Collection
 
-### Add Customer Support Email
+Click **Tax settings** to go to **Settings → Taxes**, where you set your tax rates and tax categories. To use a tax service such as Avalara instead, connect it in [<u>Integrations</u>](/user/settings/integrations) and choose it as the **Tax engine** of each [<u>market</u>](/user/settings/markets).
 
-![Add a customer support email onboarding step](/docs/images/user/quickstart/5-customer-support-email.png)
+For full instructions, see [<u>Taxes</u>](/user/settings/taxes).
 
-This small but critical step ensures customers know how to reach you.
+### Set Up Storefront
 
-Simply enter your customer support email in the field provided, and click **Save**.
+Click **Connect storefront** to see what a storefront or a mobile app needs to talk to your store: the Store API URL and a publishable API key. From the same panel you can deploy the Spree Next.js storefront to Vercel. When your storefront is live, enter its address under **Storefront URL** and click **Save & finish setup**.
 
-This address will appear on your storefront and works as a contact for your customers in case they have any queries or require support.
+See [<u>Storefront & Checkout</u>](/user/settings/storefront).
 
-### Setup Taxes Collection
+## Delivery Methods
 
-![Setup tax collection ecommerce onboarding step](/docs/images/user/quickstart/6-setup-taxes.png)
+![The Delivery profiles list, with a General profile for goods and a Digital one for downloads](/docs/images/user/getting-started/3-delivery-profiles.png)
 
-To charge the correct taxes at checkout, click **Setup Tax Rates** to be taken to **Settings → Taxes**.
+Customers can't complete an order without a delivery method for their address. Go to **Settings → Delivery profiles** to check where you deliver, by which methods, and at what price.
 
-From here, you can configure:
+A new store has two profiles: **General** for goods you ship, and **Digital** for downloads. If you sell digital products, assign them the **Digital** profile.
 
-- Tax rates (manual or through third-party services like Avalara)
-- Tax categories
-
-For full instructions, please refer to our [<u>Tax Rates support article</u>](/user/settings/tax-rates).
-
-## Shipping Methods
-
-![Configure shipping methods Spree onboarding step](/docs/images/user/quickstart/7-shipping-methods.png)
-
-Customers won’t be able to complete orders without at least one shipping method configured.
-
-To configure a shipping methods, go to **Settings → Shipping** and click **New Shipping Method** to define:
-
-- Shipping zones
-- Cost calculator settings
-- Estimated delivery times
-- Shipping and Tax categories
-- Tracking links
-
-See [<u>Delivery Profiles</u>](/user/settings/delivery-profiles) for a full breakdown of settings and examples.
-
-<Note>By default, all Spree stores have a Digital Delivery method pre-configured. If you plan on selling digital products, be sure to assign those products the Digital shipping category.</Note>
+See [<u>Delivery Profiles</u>](/user/settings/delivery-profiles) for every setting, with examples.
 
 ## Next Steps
 
@@ -116,7 +92,7 @@ Once you’ve completed the basic setup, you’re ready to explore more advanced
 
 - [**<u>Learn how to manage orders</u>**](https://spreecommerce.org/docs/user/orders/processing-orders) - process payments, fulfill shipments, create and edit orders
 - [**<u>Learn how to process returns</u>**](https://spreecommerce.org/docs/user/orders/returns) - configure returns flow, authorize returns, reimburse customers
-- [**<u>Launch a B2B storefront</u>**](https://spreecommerce.org/docs/user/how-to/selling-to-businesses) - offer net terms, tiered pricing, company accounts, and purchase flows optimized for wholesale
+- [**<u>Launch a B2B storefront</u>**](/user/how-to/selling-to-businesses) - approve company accounts, agree prices and minimum orders, and take orders paid by invoice
 - [**<u>Build a multi-vendor marketplace</u>**](https://spreecommerce.org/docs/user/sellers/sellers) - invite third-party vendors to sell through your platform
-- [**<u>Create a multi-tenant platform</u>**](https://spreecommerce.org/docs/developer/multi-tenant/quickstart)  power multiple stores or clients from a single backend
+- [**<u>Create a multi-tenant platform</u>**](https://spreecommerce.org/docs/developer/how-to/build-a-multi-tenant-saas-platform)  power multiple stores or clients from a single backend
 - [**<u>Sell digital products</u>**](https://spreecommerce.org/docs/developer/how-to/sell-digital-products) - deliver files automatically, skip shipping steps, and disable inventory tracking

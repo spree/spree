@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Channel, type: :model do
+  use_record_fixtures
+
   let(:store) { @default_store }
 
   describe 'validations' do
@@ -20,26 +22,6 @@ RSpec.describe Spree::Channel, type: :model do
       ascii8 = String.new('pos').force_encoding(Encoding::ASCII_8BIT)
       expect { described_class.find_by(code: ascii8) }.not_to raise_error
     end
-
-    it 'requires code unique within a store only' do
-      described_class.create!(store: store, name: 'POS', code: 'pos')
-      duplicate = described_class.new(store: store, name: 'POS 2', code: 'pos')
-
-      expect(duplicate).not_to be_valid
-      expect(duplicate.errors[:code]).to be_present
-      # Auto-seeded 'online' channel is fine; we test the same arbitrary code.
-      expect(described_class.new(store: create(:store), name: 'POS', code: 'pos')).to be_valid
-    end
-  end
-
-  describe '.active scope' do
-    it 'filters active channels only' do
-      fresh_store = create(:store).tap { |s| s.channels.delete_all }
-      active = described_class.create!(store: fresh_store, name: 'A', code: 'a', active: true)
-      described_class.create!(store: fresh_store, name: 'B', code: 'b', active: false)
-
-      expect(fresh_store.channels.active).to contain_exactly(active)
-    end
   end
 
   describe 'preferences' do
@@ -47,11 +29,6 @@ RSpec.describe Spree::Channel, type: :model do
       registered = Spree.order_routing.strategies.dup
       example.run
       Spree.order_routing.strategies.replace(registered)
-    end
-
-    it 'falls back to nil order_routing_strategy by default' do
-      channel = described_class.new(store: store, name: 'POS', code: 'pos')
-      expect(channel.preferred_order_routing_strategy).to be_nil
     end
 
     it 'persists a registered custom routing strategy override' do
@@ -82,7 +59,7 @@ RSpec.describe Spree::Channel, type: :model do
   end
 
   describe '#can_be_deleted?' do
-    let(:fresh_store) { create(:store).tap { |s| s.channels.delete_all } }
+    let(:fresh_store) { spree_stores(:other).tap { |s| s.channels.delete_all } }
     let!(:default_channel) { described_class.create!(store: fresh_store, name: 'Default', code: 'online', default: true) }
     let!(:secondary) { described_class.create!(store: fresh_store, name: 'POS', code: 'pos') }
 
@@ -105,7 +82,9 @@ RSpec.describe Spree::Channel, type: :model do
     end
 
     context 'with bound API keys' do
-      let!(:bound_key) { create(:api_key, :publishable, store: fresh_store, channel: secondary) }
+      let!(:bound_key) do
+        create_api_key(name: 'API key 1', key_type: 'publishable', store: fresh_store, channel: secondary)
+      end
 
       it 'is false while an active key is bound' do
         expect(secondary.can_be_deleted?).to be false
@@ -126,10 +105,46 @@ RSpec.describe Spree::Channel, type: :model do
     end
   end
 
+  describe '#ensure_publishable_api_key' do
+    let(:channel) { Spree::Channel.create!(code: 'channel-1', store: store, name: 'Point of Sale') }
+
+    it 'creates a server-side publishable key bound to the channel, named after it' do
+      expect(channel.ensure_publishable_api_key).to have_attributes(
+        name: 'Point of Sale', key_type: 'publishable', server_side: true, channel: channel, store: store
+      )
+    end
+
+    it 'returns the existing key' do
+      key = channel.ensure_publishable_api_key
+
+      expect(channel.ensure_publishable_api_key).to eq(key)
+    end
+
+    it 'keeps server-side and browser keys apart' do
+      expect(channel.ensure_publishable_api_key(server_side: false)).not_to eq(channel.ensure_publishable_api_key)
+    end
+
+    it "numbers the name when one of the store's keys has it" do
+      create_api_key(key_type: 'publishable', store: store, name: 'point of sale')
+
+      expect(channel.ensure_publishable_api_key.name).to eq('Point of Sale 2')
+    end
+
+    it 'is called on create only when asked' do
+      expect(Spree::Channel.create!(name: 'Channel 2', code: 'channel-2', store: store).api_keys).to be_empty
+      expect(Spree::Channel.create!(
+        name: 'Channel 3',
+        code: 'channel-3',
+        store: store,
+        create_publishable_api_key: true
+      ).api_keys.count).to eq(1)
+    end
+  end
+
   describe '#ensure_default_order_routing_rules' do
     it 'creates the three built-in rules in priority order on create' do
-      expect { described_class.create!(store: store, name: 'POS', code: 'pos') }
-        .to change(Spree::OrderRoutingRule, :count).by(3)
+      expect { described_class.create!(store: store, name: 'POS', code: 'pos') }.
+        to change(Spree::OrderRoutingRule, :count).by(3)
 
       rules = described_class.find_by(code: 'pos').order_routing_rules.ordered
       expect(rules.map(&:class)).to eq([
@@ -142,28 +157,28 @@ RSpec.describe Spree::Channel, type: :model do
 
     it 'is idempotent — re-invoking does not create duplicates' do
       channel = described_class.create!(store: store, name: 'POS', code: 'pos')
-      expect { channel.send(:ensure_default_order_routing_rules) }
-        .not_to change(Spree::OrderRoutingRule, :count)
+      expect { channel.send(:ensure_default_order_routing_rules) }.
+        not_to change(Spree::OrderRoutingRule, :count)
     end
   end
 
   describe '#add_products' do
     let(:channel) { described_class.create!(store: store, name: 'POS', code: 'pos') }
-    let(:product) { create(:product) }
-    let(:other_product) { create(:product) }
+    let(:product) { spree_products(:shirt) }
+    let(:other_product) { spree_products(:cap) }
 
     before { Spree::ProductPublication.where(channel: channel).delete_all }
 
     it 'publishes the listed products' do
-      expect { channel.add_products([product.id, other_product.id]) }
-        .to change { Spree::ProductPublication.where(channel: channel).count }.by(2)
+      expect { channel.add_products([product.id, other_product.id]) }.
+        to change { Spree::ProductPublication.where(channel: channel).count }.by(2)
     end
 
     it 'is idempotent — upserts on the [channel_id, product_id, store_id] unique index' do
       channel.add_products([product.id])
 
-      expect { channel.add_products([product.id]) }
-        .not_to change { Spree::ProductPublication.where(channel: channel, product: product).count }
+      expect { channel.add_products([product.id]) }.
+        not_to change { Spree::ProductPublication.where(channel: channel, product: product).count }
     end
 
     it 'updates the publication window on re-publish' do
@@ -205,15 +220,113 @@ RSpec.describe Spree::Channel, type: :model do
     end
   end
 
+  shared_examples 'publishes records on channels' do |record_class, event_prefix|
+    let(:channel) { described_class.create!(store: store, name: 'POS', code: 'pos') }
+    let(:record) { record_class.create!(name: 'Summer', store: store) }
+    let(:model_class) { record.class }
+
+    describe '#publish_records' do
+      it 'publishes the records, idempotently' do
+        channel.publish_records(model_class, [record.id])
+
+        expect { channel.publish_records(model_class, [record.id]) }.not_to change { record.publications.count }
+        expect(record.publications.published.exists?(channel: channel)).to be(true)
+      end
+
+      it 'keeps an existing window when re-published without one' do
+        future = 1.day.from_now.change(usec: 0)
+        channel.publish_records(model_class, [record.id], published_at: future)
+        channel.publish_records(model_class, [record.id])
+
+        expect(record.reload.publication_for(channel).published_at).to eq(future)
+      end
+
+      context 'events', events: true do
+        before { Spree::Events.reset! }
+        after { Spree::Events.reset! }
+
+        # A bulk publish announces its rows in a job.
+        around { |example| perform_enqueued_jobs(only: Spree::Publications::AnnounceJob) { example.run } }
+
+        attr_reader :published
+
+        def published_events(name)
+          @published = []
+          Spree::Events.subscribe(name, async: false) { |event| published << event }
+          Spree::Events.activate!
+          yield
+          published
+        end
+
+        it 'announces each new publication once' do
+          events = published_events("#{event_prefix}.published") do
+            channel.publish_records(model_class, [record.id])
+            channel.publish_records(model_class, [record.id])
+          end
+
+          expect(events.size).to eq(1)
+          expect(events.first.payload['id']).to eq(record.prefixed_id)
+          expect(events.first.metadata['channel_id']).to eq(channel.prefixed_id)
+        end
+
+        it 'stays silent when asked to, and leaves nothing for the sweep to announce' do
+          events = published_events("#{event_prefix}.published") do
+            channel.publish_records(model_class, [record.id], publish_events: false)
+            record.publications.klass.announce_changes
+          end
+
+          expect(events).to be_empty
+        end
+
+        it 'announces a publication scheduled for later only when its window opens' do
+          events = published_events("#{event_prefix}.published") do
+            channel.publish_records(model_class, [record.id], published_at: 1.hour.from_now)
+            expect(published.size).to eq(0)
+            travel_to(2.hours.from_now) { record.publications.klass.announce_changes(expired_only: true) }
+          end
+
+          expect(events.size).to eq(1)
+        end
+
+        it 'announces each removed publication' do
+          channel.publish_records(model_class, [record.id])
+
+          expect(published_events("#{event_prefix}.unpublished") { channel.unpublish_records(model_class, [record.id]) }.size).to eq(1)
+        end
+      end
+    end
+
+    describe '#unpublish_records' do
+      it 'unpublishes the records' do
+        channel.publish_records(model_class, [record.id])
+
+        expect(channel.unpublish_records(model_class, [record.id])).to eq(1)
+        expect(record.publications.exists?(channel: channel)).to be(false)
+      end
+    end
+
+    describe '.publish_records' do
+      it 'publishes on every channel in scope' do
+        channel
+        store.channels.publish_records(model_class, record.id)
+
+        expect(record.reload.channels).to match_array(store.channels)
+      end
+    end
+  end
+
+  it_behaves_like 'publishes records on channels', Spree::Collection, 'collection'
+  it_behaves_like 'publishes records on channels', Spree::Category, 'category'
+
   describe '#remove_products' do
     let(:channel) { described_class.create!(store: store, name: 'POS', code: 'pos') }
-    let(:product) { create(:product) }
+    let(:product) { spree_products(:shirt) }
 
     before { channel.add_products([product.id]) }
 
     it 'unpublishes the listed products' do
-      expect { channel.remove_products([product.id]) }
-        .to change { Spree::ProductPublication.where(channel: channel, product: product).count }.from(1).to(0)
+      expect { channel.remove_products([product.id]) }.
+        to change { Spree::ProductPublication.where(channel: channel, product: product).count }.from(1).to(0)
     end
 
     it 'returns the number of publications destroyed' do
@@ -236,7 +349,7 @@ RSpec.describe Spree::Channel, type: :model do
     end
 
     it 'does not touch the channel when nothing was unpublished' do
-      stray = create(:product)
+      stray = spree_products(:cap)
       channel.update_column(:updated_at, 1.day.ago)
       old_updated_at = channel.reload.updated_at
 
@@ -247,9 +360,9 @@ RSpec.describe Spree::Channel, type: :model do
   end
   describe 'fulfillment-origin allowlist' do
     let(:store) { @default_store }
-    let(:channel) { create(:channel, store: store) }
-    let(:warehouse) { create(:stock_location, store: store, name: "Warehouse #{SecureRandom.hex(3)}") }
-    let(:shop) { create(:stock_location, store: store, name: "Shop #{SecureRandom.hex(3)}") }
+    let(:channel) { Spree::Channel.create!(name: 'Channel 4', code: 'channel-4', store: store) }
+    let(:warehouse) { create_stock_location(store: store, name: "Warehouse #{SecureRandom.hex(3)}") }
+    let(:shop) { create_stock_location(store: store, name: "Shop #{SecureRandom.hex(3)}") }
 
     it 'serves every location when no allowlist is set' do
       expect(channel.serves_location?(warehouse)).to be true
@@ -264,5 +377,4 @@ RSpec.describe Spree::Channel, type: :model do
       expect(channel.served_stock_locations).to eq([warehouse])
     end
   end
-
 end

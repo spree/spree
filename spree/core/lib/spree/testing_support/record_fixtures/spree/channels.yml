@@ -1,0 +1,6 @@
+other_online:
+  store: other
+  name: Online Store
+  code: online
+  active: true
+  default: true

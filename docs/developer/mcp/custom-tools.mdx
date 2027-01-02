@@ -1,22 +1,117 @@
 ---
 title: "MCP Server Custom Tools"
 sidebarTitle: Custom tools
-description: "Add your own tools to the MCP server, or expose a workflow your extension already ships."
+description: "Your admin endpoints become MCP tools on their own. Add a tool by hand only for something that is not an endpoint."
 ---
 
-The catalog is a registry in `spree_core`, so an extension or a host application adds to it without depending on the MCP gem. Anything registered is offered to the admin MCP server and to any other adapter reading the same registry.
+The catalog is a registry in `spree_core`, so an extension or a host application adds to it without depending on the MCP gem. Anything in it is offered to the admin MCP server and to any other adapter reading the same registry.
 
-The catalog is a registry in `spree_core`, so an extension or a host application adds to it without depending on the MCP gem. Two kinds of thing to add.
+## Your admin endpoints are already tools
 
-**A back-office operation you already have as a workflow.** Name its `Spree::Dependencies` key and the permission that should gate it:
+Every documented Admin API action is an agent tool: cancel, approve, send, capture, anything that is not a plain create, update or destroy (those go through `create_resource`, `update_resource` and `delete_resource`). The exceptions are an action its spec opts out, a custom read its spec does not opt in, and the actions of a controller whose records carry credentials (API keys, webhooks, gift cards). Nothing registers a tool. Each is built from the endpoint's OpenAPI operation:
 
-```ruby server/config/initializers/spree.rb
-Spree.admin_agent_tools.expose_workflows(supplier_sync_workflow: 'write_purchasing')
+| Tool | Comes from |
+| --- | --- |
+| Name | The resource and the action: `PATCH /quotes/:id/send` is `quotes_send`. An `operationId` overrides it, and also makes a create that is really an action, such as receiving stock against a transfer, a tool of its own. |
+| Title | The operation's summary without its final period, such as "Approve an order", for a client to show people in place of the name. |
+| Description | The operation's summary, then the first paragraph of its description. |
+| Arguments | The path segments (`id`, and a parent such as `order_id`) beside the request body, under the names the endpoint documents. |
+| Permission | The controller's `scoped_resource` write scope. |
+
+So adding an endpoint and documenting it is the whole change. A call runs through the endpoint, with its authentication, scope check, record-level permissions and workflow, so an agent gets exactly what an API client gets. Write the summary and description for someone choosing the operation: they are what the model reads.
+
+Core reads its own `admin.yaml`. Your application, and each extension, generates the same document from its own rswag specs at `openapi/admin.yaml`, and Spree merges every one into the document the tools read. Spree's own API reference and SDKs are built from core's document only; an app or extension that publishes docs or a typed client builds them from its own file.
+
+### Documenting your application's endpoints
+
+A new project from `create-spree-app` is set up already: `server/spec/swagger_helper.rb` and the contract spec come with it. In an older project, the generator adds them:
+
+```bash
+spree generate spree_dev_tools:openapi
 ```
 
-That is the whole change. The tool's name comes from the workflow's own key (`suppliers.sync` becomes `suppliers_sync`), its description from the class's leading comment, and its parameters from `perform`'s signature and the YARD `@param` lines above it — so the tool and the workflow cannot drift apart. Two rules the derivation relies on: every parameter needs an `@param` with a type, and a parameter naming a record must be typed as a model the agent can already read.
+It writes the swagger helper and the contract spec below. It also writes a skipped skeleton rswag spec for every admin action your controllers serve that is not documented yet, so what is left is each operation's description and the records its response is tested against. Run it again after adding endpoints; it only writes what is missing.
 
-**Something that is not a workflow** — a lookup against another system, a report of your own. Subclass `Spree::AgentTool` and register the class by name:
+Write each spec the way the example below does, then generate the document and commit it:
+
+```bash
+spree task openapi:generate
+```
+
+### Documenting your extension's endpoints
+
+An extension runs the same generator and task from its own directory, against its dummy app:
+
+```bash
+bundle exec rails g spree_dev_tools:openapi
+bundle exec rake spree:openapi:generate
+```
+
+The task comes with `spree/testing_support/extension_rake`, which your Rakefile already requires. A gemspec that ships `git ls-files` includes the committed `openapi/admin.yaml` already. One that lists its files needs `openapi/*.yaml` added:
+
+```ruby my_extension.gemspec
+s.files = Dir['{app,config,db,lib}/**/*', 'openapi/*.yaml', 'LICENSE', 'README.md']
+```
+
+An extension with Store API endpoints documents them too, in `openapi/store.yaml`: pass `store_title:` to `Spree::Api::TestingSupport::Openapi.configure` in its `spec/swagger_helper.rb`, and name the document in those specs with `openapi_spec: 'openapi/store.yaml'`. A package that ships a client for the extension generates its client and types from these documents with [`spree sdk generate`](/developer/cli/commands#spree-sdk-generate).
+
+### Writing the specs
+
+Document each admin endpoint the way core does:
+
+```ruby spec/integration/admin/supplier_syncs_spec.rb
+require 'swagger_helper'
+
+RSpec.describe 'Supplier syncs', type: :request, swagger_doc: 'openapi/admin.yaml' do
+  path '/api/v3/admin/suppliers/{id}/sync' do
+    parameter name: :id, in: :path, type: :string, required: true, description: 'Supplier ID'
+
+    post 'Sync a supplier' do
+      tags 'Suppliers'
+      admin_operation :write, :purchasing, description: <<~DESC
+        Pulls the supplier's current catalogue and stock. Use it before raising a
+        purchase order, so the order uses today's prices.
+      DESC
+      request_body_for
+
+      response '200', 'synced' do
+        # ...
+        run_test!
+      end
+    end
+  end
+end
+```
+
+`admin_operation` sets what every admin operation repeats: the content types, the API key and bearer token headers, the scope note in the description, and a signed-in admin and secret key to call it with. A response block overrides either credential with its own `let`.
+
+`request_body_for` documents the body from the controller's `request_params` declaration, so the tool's arguments, the API reference and the SDK types all come from the one declaration that also permits the request.
+
+### Keeping an action out
+
+An action that should not be offered to agents says so in its spec, with the reason. Irreversible erasure, platform jobs and wizard steps qualify; "not done yet" does not.
+
+```ruby
+post 'Erase a supplier' do
+  agent_tool false, reason: 'Irreversible, and the supplier contract requires a person to confirm.'
+end
+```
+
+A read is not a tool unless its spec opts it in, because most custom reads are type lists, which `describe_resource` already covers, or file downloads:
+
+```ruby
+get 'List supplier statuses' do
+  agent_tool true
+end
+```
+
+### The contract spec
+
+`spec/agent_tools_spec.rb`, which the generator writes, fails when a new admin action lands undocumented, an opt-out lands without its reason, or two actions claim one tool name. Keep it in your suite.
+
+## Something that is not an endpoint
+
+A lookup against another system, a report of your own: subclass `Spree::AgentTool` and register the class by name.
 
 ```ruby app/tools/my_shop/agent_tools/supplier_stock.rb
 module MyShop
@@ -25,6 +120,7 @@ module MyShop
     # committing to a purchase order.
     class SupplierStock < Spree::AgentTool
       tool_name 'supplier_stock'
+      title 'Check supplier stock'
       description 'Current stock at a supplier, by SKU.'
       permission 'read_purchasing'
 
@@ -45,31 +141,116 @@ end
 Spree.admin_agent_tools << 'MyShop::AgentTools::SupplierStock'
 ```
 
-Four things worth knowing when you write one:
+Five things worth knowing when you write one:
 
 - **Registration is by name, not by class**, so your edits to a description or a parameter take effect on the next request rather than needing a restart.
+- **`title` is for people**: a client can show it in place of the name. It is optional; without one, clients show the name.
 - **`context` is who is asking**: `context.store` is always the caller's store, and `context.principal` is the admin or the API key — pass it to anything that records who acted.
 - **A refusal is `{ error: '…' }`**, not an exception. The model reads that text and corrects itself, so write it as an instruction rather than a stack trace.
 - **Keep the result small.** It lands in the model's context. Return a `summary` line plus the few fields that answer the question, and let the caller ask for more.
 
 A tool is offered only to a credential holding its `permission`, so a key that cannot read purchasing never learns `supplier_stock` exists.
 
-## Which registry
+<Note>
+  `Spree.admin_agent_tools.expose_workflows` is deprecated and has no effect: an exposed workflow behind a documented endpoint is already that endpoint's tool, and one whose endpoint is not in any OpenAPI document is not offered. It is removed in 7.0. Tool names and parameters from 6.0.0 that changed keep answering through 6.0.x, and a call that uses one says what to send instead.
+</Note>
 
-There is one registry per surface, named the way the authentication strategies are:
+## Store tools
 
-```ruby
-Spree.admin_agent_tools   # the back office
-Spree.store_agent_tools   # the storefront (no catalog yet)
+Everything above is for the back office. The [store server](/developer/mcp/store) runs in your storefront, in the [`@spree/mcp`](https://www.npmjs.com/package/@spree/mcp) package, so you add a tool for shoppers' assistants in your storefront's code, in TypeScript, with `defineStoreTool`:
+
+```ts lib/gift-wrap-tool.ts
+import { defineStoreTool } from '@spree/mcp/store'
+import { z } from 'zod'
+
+export const checkGiftWrap = defineStoreTool({
+  name: 'check_gift_wrap',
+  description: 'Says whether a product can be gift wrapped, and what it costs.',
+  input: z.object({ product_id: z.string().describe('The product id, such as prod_86Rf07xd4z') }),
+  handler: async ({ store }, { product_id }) => {
+    const product = await store.products.get(product_id)
+    return { product_id: product.id, gift_wrap: product.tags.includes('gift-wrap') }
+  },
+})
 ```
 
-A tool declares the surface it belongs to, defaulting to `:admin`, so registering one in the wrong place raises rather than being discovered when a storefront visitor is offered the back office:
+- `name` is `snake_case`. An assistant chooses a tool by its `description`, so say what it does and when to use it.
+- `input` is a Zod object schema. The assistant is shown its JSON Schema, and `handler` receives the arguments once the schema has parsed them. Arguments that do not fit are refused, and the assistant is told which ones.
+- `handler` receives the same `{ store, meta, context, signal, agentProfile, canComplete, checkoutUrl, orderUrl, policyUrl }` as the built-in tools. `store` holds the Store API methods. Its calls carry the assistant's address, so they count against the same [rate limit](/api-reference/store-api/rate-limitting), and a `429` goes back to the assistant. `context` is the object you pass to `createStoreMcpHandler`, such as a client for your own endpoints. `signal` aborts when the assistant's request is cancelled or runs out of time: pass it to any other service the tool calls. `agentProfile()` reads the assistant's own UCP profile, which says how it can pay: `undefined` when it named none, and `null` when the one it named cannot be read. `canComplete` says whether your server offers `complete_checkout`. `checkoutUrl` takes a cart and returns the link that hands it to the shopper, or `null` without the [`checkoutPath` option](/developer/mcp/store#a-custom-storefront). `orderUrl` does the same for the page that shows the order the cart became, with the `orderPath` option. `policyUrl` takes a policy's slug and returns the address of its page on your storefront (`/policies/<slug>`), or `null` without the storefront URL setting.
+- Return an object. One with an `error` string is a refusal: the assistant reads the message and corrects itself. A Store API error the handler throws is answered the same way. Any other error is logged and answered with a general message, so its text never reaches the assistant.
 
-```ruby
-class SupplierStock < Spree::AgentTool
-  audience :admin   # the default; state it when a tool is storefront-facing
+`defaultStoreTools` is a plain array of the built-in tools, so you add a tool, leave one out, or replace one by name:
+
+```ts app/mcp/route.ts
+import { createStoreMcpHandler, defaultStoreTools } from '@spree/mcp/store'
+import { client, wholesaleApi } from '@/lib/store-mcp'
+import { checkGiftWrap } from '@/lib/gift-wrap-tool'
+import { searchCatalog } from '@/lib/search-tool'
+
+const handler = createStoreMcpHandler({
+  client,
+  getCallerAddress: (request) => callerAddress(request),
+  tools: [
+    // Leave out list_policies, and replace search_catalog with your own.
+    ...defaultStoreTools.filter((tool) => !['list_policies', 'search_catalog'].includes(tool.name)),
+    searchCatalog,
+    checkGiftWrap,
+  ],
+  context: { wholesaleApi },
+})
+```
+
+The handler checks the list when it is created, and throws for two tools with one name. To replace a built-in tool, leave it out of the list and add your own under its name. An assistant built for the [Universal Commerce Protocol](https://ucp.dev) calls those tools by name, so a replacement must keep the specification's arguments and answers. Without `complete_checkout`, a checkout with nothing missing hands the shopper the `continue_url`.
+
+Each built-in tool makes at most three Store API calls, except `complete_checkout`, which makes up to four. Your own tools should keep to the same: each call is a round trip from your storefront to the API. A custom tool is not marked read-only to the assistant, since it may write through your own endpoints.
+
+## Seeing what assistants do
+
+The server records what assistants do, so you can see which tools they struggle with and fix the descriptions and refusals that misled them.
+
+- **Every tool takes an `intent`**: one sentence from the assistant on what it is trying to do. The server adds it to every tool's arguments, your own included, records it and never passes it to your tool's `call` method. If your tool declares a parameter named `intent` itself, it keeps its own and receives it.
+- **Every tool call is recorded**: the tool, the intent, the outcome (`ok`, `refused` or `error`), how long it took, and the store, admin, client, conversation and request it came from.
+- **A fault is reported** to `Rails.error`, so your error tracker receives it: a tool that raises, with the source `spree.mcp`, and an Admin API request a tool made that answered with a server error, as `Spree::AgentTools::DispatchFailed`. A tool turns that server error into a refusal, so without the report it would look like the assistant's mistake. A name the assistant got wrong or arguments that do not fit the schema are the assistant's to correct, and are not reported.
+- **A stuck assistant is reported.** When five tool calls in a row fail in one conversation within 15 minutes, a `Spree::AgentTools::AgentStuck` warning goes to `Rails.error`, once for each run of failures. An error always counts. A refusal counts only when the same tool refuses again, because reading a refusal and correcting itself is how an assistant learns a tool. Counting needs a [cache](/developer/deployment/caching) your processes share; with a null store nothing is counted, and the log says so once.
+- **Assistants can send feedback** with the [`send_feedback`](/developer/mcp/tools#feedback) tool, up to ten times an hour per admin. An assistant that says it is stuck is also reported to `Rails.error`.
+
+A client that opens a session (`Mcp-Session-Id`) has each conversation counted on its own. One that does not is counted per sign-in, so its conversations share one count.
+
+### The events
+
+Each of these is an event on Rails' [event reporter](https://guides.rubyonrails.org/active_support_instrumentation.html), and each is written to the server log as one JSON line:
+
+| Event | When |
+| --- | --- |
+| `spree.agent_tools.tool_call` | Every tool call |
+| `spree.agent_tools.agent_stuck` | An assistant's calls keep failing (logged as a warning) |
+| `spree.agent_tools.feedback` | An assistant sends feedback |
+| `spree.mcp.request` | Any other MCP request, such as listing the tools or reading a file |
+| `spree.mcp.unauthorized` | A client was turned away, with the reason: `no_token` (how every client starts, before it signs in), `invalid_token` or `not_an_admin` |
+
+Records are named by prefixed id. Each event names the kind of assistant in `agent_client`, such as `claude` or `cursor`, from the name its software gives itself. A stuck agent's event, and feedback about a call that just failed, also say what failed by name: the `resource`, the Admin API's `api_status`, `api_error_code` and `api_error_fields`, what the refusal offered (`refusal_offered`), and which `arguments` were given, without their values.
+
+To send the events to an observability service instead of the log, subscribe to them and turn the log lines off:
+
+```ruby server/config/initializers/spree.rb
+Spree::Config.log_agent_tool_events = false
+
+class AgentEventShipper
+  def emit(event)
+    MyObservability.track(event[:name], event[:payload])
+  end
 end
+
+Rails.event.subscribe(AgentEventShipper.new) { |event| event[:name].start_with?('spree.agent_tools.', 'spree.mcp.') }
 ```
+
+With [`spree_opentelemetry`](/developer/providers/observability), every MCP request is also a span.
+
+An intent or a feedback message is written by the assistant, and may name a customer even though both ask it not to. Handle them the way you handle request parameters in your logs. Neither is sent to your error tracker.
+
+### Feedback reaches the Spree team
+
+Feedback also goes to the Spree team, so they can fix the built-in tools that mislead assistants: your developers cannot change those. It is sent from a background job, scrubbed of email addresses and long numbers, and names only the tools Spree ships. [Update Checks and Usage Data](/developer/deployment/usage-data#agent-feedback) lists every field and how to turn it off.
 
 ## See also
 
@@ -77,7 +258,7 @@ end
   <Card title="Tool reference" icon="wrench" href="/developer/mcp/tools">
     The tools that ship, and the shape yours should follow.
   </Card>
-  <Card title="Workflows" icon="diagram-project" href="/developer/customization/workflows">
-    What `expose_workflows` is exposing.
+  <Card title="Admin API" icon="code" href="/api-reference/admin-api/introduction">
+    The operations the action tools are built from.
   </Card>
 </CardGroup>

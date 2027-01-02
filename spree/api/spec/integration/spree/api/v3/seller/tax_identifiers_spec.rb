@@ -5,9 +5,7 @@ require 'swagger_helper'
 RSpec.describe 'Seller Tax Identifiers API', type: :request, swagger_doc: 'api-reference/seller.yaml' do
   include_context 'API v3 Seller'
 
-  let(:seller_user) do
-    create(:admin_user, :without_admin_role).tap { |user| seller.add_user(user) }
-  end
+  let(:seller_role) { seller.default_user_role }
   let(:vat_number) { eu_vat_number(0) }
 
   path '/api/v3/seller/tax_identifiers' do
@@ -37,7 +35,13 @@ RSpec.describe 'Seller Tax Identifiers API', type: :request, swagger_doc: 'api-r
         before { seller.tax_identifiers.create!(kind: 'eu_vat', value: vat_number) }
 
         run_test! do |response|
-          expect(JSON.parse(response.body)['data'].first['value']).to eq(vat_number)
+          registration = JSON.parse(response.body)['data'].first
+
+          expect(registration['value']).to eq(vat_number)
+          # Reported here as it is to the admin: the panel offers its re-check
+          # only for a kind something can actually ask a registry about, and a
+          # core-only install has none.
+          expect(registration['validatable']).to be(false)
         end
       end
     end

@@ -41,7 +41,7 @@ export function ExternalLink({
       className={cn(
         // `--link` rather than the accent: this is body-copy text, and the
         // accent fails 4.5:1 on both the card and the page.
-        'inline-flex items-center gap-1 text-link transition-colors duration-100 ease-out hover:text-link-hover',
+        'link inline-flex items-center gap-1',
         // Sized relative to the text it sits in, so the arrow stays in
         // proportion whether the link is in a heading or a caption.
         '[&>svg]:size-[1em] [&>svg]:shrink-0',

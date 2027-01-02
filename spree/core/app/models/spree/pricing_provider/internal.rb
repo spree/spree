@@ -16,6 +16,15 @@ module Spree
         Resolution.new(context).resolve
       end
 
+      # @param context [Spree::Pricing::Context]
+      # @return [Array<Integer>]
+      def break_quantities(context)
+        # Each quantity is priced on its own afterwards; loaded rows answer
+        # them all.
+        context.variant.prices.load
+        Resolution.new(context).break_quantities
+      end
+
       # The price-list walk itself. A separate object because it memoizes per
       # context (+applicable_price_lists+), while a provider instance is
       # stateless and reused across calls — keeping that state here means a
@@ -37,6 +46,23 @@ module Spree
           find_price_from_lists || find_base_price
         end
 
+        # Every quantity at which one of the buyer's lists changes its price
+        # for this variant: a rung, a percentage band, or a rule that switches
+        # the whole list on or off. Which of them move the price the buyer
+        # pays is for {#resolve} to say.
+        #
+        # @return [Array<Integer>]
+        def break_quantities
+          return [] if context.variant.product&.sold_at_face_value?
+
+          price_lists_at_any_quantity.flat_map do |price_list|
+            rows = rows_for_list(price_list)
+            next [] if rows.empty? && !price_list.automatic_pricing?
+
+            rows.map(&:min_quantity) + price_list.break_quantities
+          end.uniq
+        end
+
         private
 
         # Returns the price from applicable price lists. Catalog-attached
@@ -44,7 +70,12 @@ module Spree
         # node first — then the rule-matched lists, then the caller falls
         # back to base.
         # @return [Spree::Price]
+        # A product sold at face value (a gift card denomination) is never on
+        # a price list: a list price would issue a card worth more than was
+        # paid.
         def find_price_from_lists
+          return if context.variant.product&.sold_at_face_value?
+
           catalog_price_list_groups.each do |price_lists|
             price = best_price_among(price_lists)
             return price if price
@@ -105,6 +136,14 @@ module Spree
         def applicable_price_lists
           @applicable_price_lists ||= price_lists_for_context.
                                       select { |list| list.applicable?(context) }
+        end
+
+        # The lists this buyer can reach by changing only the quantity.
+        # @return [Array<Spree::PriceList>]
+        def price_lists_at_any_quantity
+          owned = catalog_groups_for_context.flatten.filter_map(&:price_list).select(&:currently_active?)
+
+          owned + price_lists_for_context.select { |list| list.applicable_at_any_quantity?(context) }
         end
 
         # Catalogs that apply to this buyer, through the one entry point

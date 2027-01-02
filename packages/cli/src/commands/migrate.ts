@@ -1,15 +1,15 @@
 import * as p from '@clack/prompts'
 import { type Command, InvalidArgumentError } from 'commander'
 import pc from 'picocolors'
-import { MIGRATE, MIGRATE_STATUS, rollbackCommand } from '../backend.js'
+import { APPLY_MIGRATIONS, MIGRATE, MIGRATE_STATUS, rollbackCommand } from '../backend.js'
 import { detectProject } from '../context.js'
 import { warnDeprecated } from '../deprecation.js'
-import { dockerComposeExecOrRun } from '../docker.js'
+import { runBackend } from '../runner.js'
 
 export function registerMigrateCommand(program: Command): void {
   program
     .command('migrate')
-    .description('Install pending Spree migrations, then run them')
+    .description('Install pending Spree migrations, then run them (inside an image: run them only)')
     .argument('[args...]')
     .allowUnknownOption(true)
     .passThroughOptions(true)
@@ -24,10 +24,15 @@ export function registerMigrateCommand(program: Command): void {
 
       // The migration tasks are silent when there's nothing to do, which
       // leaves the operator wondering whether anything ran.
-      console.log(`\n${pc.bold('→ Installing + running pending Spree migrations...')}`)
-      await dockerComposeExecOrRun([...MIGRATE, ...args], ctx.projectDir, {
-        edgeHint: 'the edge boot installs and runs pending migrations itself',
-      })
+      if (ctx.mode === 'direct') {
+        console.log(`\n${pc.bold('→ Running pending migrations...')}`)
+        await runBackend(ctx, [...APPLY_MIGRATIONS, ...args])
+      } else {
+        console.log(`\n${pc.bold('→ Installing + running pending Spree migrations...')}`)
+        await runBackend(ctx, [...MIGRATE, ...args], {
+          edgeHint: 'the edge boot installs and runs pending migrations itself',
+        })
+      }
 
       p.note(
         `Run ${pc.bold('spree migrate:status')} to inspect the migration log.`,
@@ -56,7 +61,7 @@ export function registerMigrateCommand(program: Command): void {
         )
       }
       const ctx = detectProject()
-      await dockerComposeExecOrRun(rollbackCommand(flags.steps, args), ctx.projectDir)
+      await runBackend(ctx, rollbackCommand(flags.steps, args))
     })
 
   program
@@ -64,7 +69,7 @@ export function registerMigrateCommand(program: Command): void {
     .description('Show which migrations have run')
     .action(async () => {
       const ctx = detectProject()
-      await dockerComposeExecOrRun(MIGRATE_STATUS, ctx.projectDir)
+      await runBackend(ctx, MIGRATE_STATUS)
     })
 }
 

@@ -1,3 +1,16 @@
+// Card checks
+export type { AvsPartResult, AvsParts, CardCheckOutcome } from './card-checks'
+export {
+  AVS_POSTAL_CODES,
+  AVS_STREET_CODES,
+  AVS_UNAVAILABLE_CODES,
+  AVS_UNVERIFIED_REASON_CODES,
+  avsCodeParts,
+  CVV_CODE_OUTCOMES,
+  CVV_UNAVAILABLE_CODES,
+  cvvCodeOutcome,
+  normalizeCardCheckCode,
+} from './card-checks'
 // Code lists
 export {
   CountryCode,
@@ -8,10 +21,12 @@ export {
 } from './code-lists.generated'
 export {
   ACTIVE_CURRENCY_CODES,
+  type CodeInput,
   isCountryCode,
   isCurrencyCode,
   isLocaleCode,
   RETIRED_CURRENCY_CODES,
+  toCurrencyCode,
 } from './codes'
 // Money
 export { CURRENCY_EXPONENTS } from './currency-exponents'
@@ -36,11 +51,14 @@ export type {
   TextFilters,
 } from './filters'
 export { FILTER_PREDICATES } from './filters'
+// Prefixes of the ids the API returns
+export { ID_PREFIXES, type SpreeType } from './id-prefixes'
 export {
   compareMoney,
   decimalPlaces,
   formatMoney,
   fractionToPercent,
+  fromMinorUnits,
   isDecimalString,
   isPositiveMoney,
   isZeroMoney,
@@ -52,10 +70,13 @@ export {
   shiftDecimalPoint,
   subtractMoney,
   sumMoney,
+  toMinorUnits,
 } from './money'
-export { currencyParts, normalizeMoneyInput } from './money-input'
+export { currencyParts, isMoneyInput, normalizeMoneyInput } from './money-input'
 // Units
 export { UNIT_SYSTEM_WEIGHT_UNITS } from './unit-systems'
+// Identifiers
+export { randomUUID } from './uuid'
 // Webhooks
 export {
   isWebhookEventPattern,

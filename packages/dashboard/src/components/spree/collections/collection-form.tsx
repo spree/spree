@@ -12,6 +12,7 @@ import {
   FieldGroup,
   FieldLabel,
   Input,
+  Item,
   Select,
   SelectContent,
   SelectItem,
@@ -28,8 +29,10 @@ import {
   FormBackedCustomFieldsProvider,
 } from '../custom-fields/custom-fields-inline'
 import { MediaRichTextEditor } from '../media-rich-text-editor'
+import { PublishingCard } from '../publishing-card'
 import { ResourceImageField } from '../resource-image-field'
 import { ResourceTranslationsCard } from '../translations/resource-translations-card'
+import { CollectionExclusionsCard } from './collection-exclusions-card'
 import { CollectionProductsCard } from './collection-products-card'
 import { CollectionRulesCard } from './collection-rules-card'
 
@@ -46,15 +49,11 @@ export function CollectionMain({
 }) {
   const { t } = useTranslation()
   const { errors } = form.formState
-  // Live form value, not the persisted one: flipping the switch has to take the
-  // curation affordances away immediately, since a save would hand membership
-  // over to the rules and discard anything picked by hand in the meantime.
-  const automatic = form.watch('automatic')
 
   return (
     <>
       <Card>
-        <CardContent className="pt-6">
+        <CardContent>
           <FieldGroup>
             <Field>
               <FieldLabel htmlFor="collection-name">{t('admin.fields.name.label')}</FieldLabel>
@@ -88,11 +87,15 @@ export function CollectionMain({
         </CardContent>
       </Card>
 
-      <CollectionRulesCard form={form} />
+      <CollectionRulesCard
+        form={form}
+        inert={!!collection && !collection.automatic && (collection.rules?.length ?? 0) > 0}
+      />
 
       {collection && (
         <>
-          <CollectionProductsCard collectionId={collection.id} automatic={automatic} />
+          <CollectionProductsCard collectionId={collection.id} hasRules={collection.automatic} />
+          <CollectionExclusionsCard collectionId={collection.id} />
           <ResourceTranslationsCard resourceType="collection" resourceId={collection.id} />
           <FormBackedCustomFieldsProvider form={form} resourceType="collection">
             <CustomFieldsInlineCard />
@@ -115,6 +118,12 @@ export function CollectionSidebar({
 
   return (
     <>
+      <PublishingCard
+        form={form}
+        name="publications"
+        seed={collection ? undefined : 'active'}
+        translationNamespace="admin.collections"
+      />
       <Card>
         <CardHeader>
           <CardTitle>{t('admin.collections.images.title')}</CardTitle>
@@ -210,13 +219,13 @@ function CollectionSEOCard({ form }: { form: UseFormReturn<CollectionFormValues>
         <CardTitle>{t('admin.collections.seo.title')}</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <div className="space-y-1 rounded-lg border border-border p-4">
-          <p className="truncate text-sm font-medium text-blue-700">{previewTitle}</p>
+        <Item variant="outline" className="flex-col items-stretch gap-1">
+          <p className="truncate text-base font-medium text-blue-700">{previewTitle}</p>
           <p className="truncate text-xs text-green-700">example.com/c/{previewSlug}</p>
           {metaDescription && (
             <p className="line-clamp-2 text-xs text-muted-foreground">{metaDescription}</p>
           )}
-        </div>
+        </Item>
 
         <Field>
           <FieldLabel htmlFor="collection-permalink">{t('admin.fields.slug.label')}</FieldLabel>

@@ -32,7 +32,7 @@ const execOpts = {
 const CREDENTIALS_RUBY = [
   'require "json"',
   's = Spree::Store.default',
-  'k = s.api_keys.active.publishable.first',
+  'k = s.ensure_publishable_api_key',
   'pm = Spree::Gateway::Bogus.where(name: "Credit Card (Test)").first_or_create!(store: s, active: true, display_on: "both")',
   'check = Spree::PaymentMethod::Check.where(name: "Check (Test)").first_or_create!(store: s, active: true, display_on: "both")',
   'u = Spree.customer_class.where.not(email: nil).where("email NOT LIKE ?", "%@spree.com").first',

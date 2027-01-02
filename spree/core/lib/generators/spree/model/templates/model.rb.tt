@@ -44,10 +44,14 @@ module Spree
     has_secure_password
 <% end -%>
 <% required_attrs = attributes.reject { |a| a.reference? || a.type == :boolean || a.token? || a.attachment? || a.attachments? || a.rich_text? || a.password_digest? } -%>
-<% if required_attrs.any? -%>
+<% boolean_attrs = attributes.select { |a| a.type == :boolean } -%>
+<% if required_attrs.any? || boolean_attrs.any? -%>
 
 <% required_attrs.each do |attr| -%>
     validates :<%= attr.name %>, presence: true<% if attr.has_uniq_index? %>, uniqueness: { scope: [<%= ':store_id, ' if store_scoped? %>*spree_base_uniqueness_scope] }<% end %>
+<% end -%>
+<% boolean_attrs.each do |attr| -%>
+    validates :<%= attr.name %>, inclusion: { in: [true, false] }
 <% end -%>
 <% end -%>
 <% ransackable = attributes.reject { |a| a.reference? || a.attachment? || a.attachments? || a.rich_text? || a.token? || a.password_digest? }.map(&:name) -%>

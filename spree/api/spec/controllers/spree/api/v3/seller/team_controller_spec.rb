@@ -1,12 +1,14 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Seller::TeamController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Seller'
 
   let(:seller_user) do
-    create(:admin_user, :without_admin_role).tap { |user| seller.add_user(user) }
+    Spree.admin_user_class.create!(email: 'seller-staff@example.com', password: 'secret123').tap { |user| seller.add_user(user) }
   end
   let(:token) do
     Spree::Api::V3::TestingSupport.generate_jwt(
@@ -27,11 +29,20 @@ RSpec.describe Spree::Api::V3::Seller::TeamController, type: :controller do
       expect(json_response['data'].pluck('id')).to include(seller_user.prefixed_id)
     end
 
+    it 'says whether each member can sign in, and when they were last active' do
+      seller_user.update!(last_active_at: Time.utc(2026, 12, 1, 9))
+
+      get :index, as: :json
+
+      expect(json_response['data'].find { |member| member['id'] == seller_user.prefixed_id }).
+        to include('status' => 'active', 'last_active_at' => '2026-12-01T09:00:00Z')
+    end
+
     # The whole point of the branch: a seller reads their own team, never
     # another seller's and never the store's staff.
     it "does not list another seller's team" do
-      other = create(:seller, :approved, store: store)
-      outsider = create(:admin_user, :without_admin_role)
+      other = spree_sellers(:northwind)
+      outsider = Spree.admin_user_class.create!(email: 'outsider@example.com', password: 'secret123')
       other.add_user(outsider)
 
       get :index, as: :json
@@ -78,7 +89,7 @@ RSpec.describe Spree::Api::V3::Seller::TeamController, type: :controller do
 
   describe 'DELETE #destroy' do
     it 'revokes a member' do
-      colleague = create(:admin_user, :without_admin_role)
+      colleague = Spree.admin_user_class.create!(email: 'colleague@example.com', password: 'secret123')
       seller.add_user(colleague)
 
       expect do
@@ -117,7 +128,7 @@ RSpec.describe Spree::Api::V3::Seller::TeamController, type: :controller do
     # repair. Asserted here as the invariant: whatever the order of removals,
     # the team never reaches zero through this endpoint.
     it 'never lets the team reach zero' do
-      second = create(:admin_user, :without_admin_role).tap { |user| seller.add_user(user) }
+      second = Spree.admin_user_class.create!(email: 'colleague@example.com', password: 'secret123').tap { |user| seller.add_user(user) }
 
       delete :destroy, params: { id: second.prefixed_id }, as: :json
       expect(response).to have_http_status(:no_content)
@@ -127,10 +138,10 @@ RSpec.describe Spree::Api::V3::Seller::TeamController, type: :controller do
       expect(seller.reload.users.count).to eq(1)
     end
     it "404s on someone outside this seller's team" do
-      other = create(:seller, :approved, store: store)
-      outsider = create(:admin_user, :without_admin_role)
+      other = spree_sellers(:northwind)
+      outsider = Spree.admin_user_class.create!(email: 'outsider@example.com', password: 'secret123')
       other.add_user(outsider)
-      seller.add_user(create(:admin_user, :without_admin_role))
+      seller.add_user(Spree.admin_user_class.create!(email: 'colleague@example.com', password: 'secret123'))
 
       delete :destroy, params: { id: outsider.prefixed_id }, as: :json
 

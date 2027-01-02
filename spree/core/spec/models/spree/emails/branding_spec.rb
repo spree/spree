@@ -26,7 +26,16 @@ describe Spree::Emails::Branding do
   end
 
   describe 'on a store' do
-    let(:store) { build(:store) }
+    let(:store) do
+      Spree::Store.new(
+        name: 'Other Store 1',
+        code: 'other-1',
+        url: 'other1.example.com',
+        mail_from_address: 'no-reply@example.com',
+        default_currency: 'USD',
+        supported_currencies: 'USD,EUR,GBP'
+      )
+    end
 
     it 'refuses a branding setting that is not a color or a known font' do
       store.preferred_email_card_color = '#12345'

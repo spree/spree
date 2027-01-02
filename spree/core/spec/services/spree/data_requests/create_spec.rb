@@ -1,8 +1,10 @@
 require 'spec_helper'
 
 RSpec.describe Spree::DataRequests::Create do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:customer) { create(:customer) }
+  let(:customer) { spree_customers(:jane) }
 
   subject(:result) { described_class.call(store: store, customer: customer, kind: Spree::DataRequest::ACCESS) }
 
@@ -95,7 +97,7 @@ RSpec.describe Spree::DataRequests::Create do
       waiting = result.value
 
       staff_request = described_class.call(store: store, customer: customer, kind: Spree::DataRequest::ACCESS,
-                                           requested_by: create(:admin_user))
+                                           requested_by: spree_admin_users(:admin))
 
       expect(staff_request.value).not_to eq(waiting)
       expect(staff_request.value).to be_pending
@@ -162,7 +164,7 @@ RSpec.describe Spree::DataRequests::Create do
   it 'does not hand back a request a staff member opened' do
     staff_row = Spree::DataRequest.create!(
       store: store, customer: customer, kind: Spree::DataRequest::ACCESS,
-      email: customer.email, requested_by: create(:admin_user)
+      email: customer.email, requested_by: spree_admin_users(:admin)
     )
 
     result = described_class.call(store: store, customer: customer,

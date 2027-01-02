@@ -32,6 +32,9 @@ class AddResourceToSpreeRoles < ActiveRecord::Migration[8.1]
     ensure_an_owner_is_available!
 
     add_reference roles_table, :resource, polymorphic: true, index: false
+    # The fan-out copies a role under its own name, which the global index
+    # would drop as a duplicate and leave its holders pointing at no role.
+    remove_index roles_table, :name, unique: true
 
     MigrationRole.reset_column_information
     fan_out_roles_per_resource
@@ -40,7 +43,6 @@ class AddResourceToSpreeRoles < ActiveRecord::Migration[8.1]
     change_column_null roles_table, :resource_id, false
     change_column_null roles_table, :resource_type, false
 
-    remove_index roles_table, :name, unique: true
     add_index roles_table, %i[resource_type resource_id name], unique: true,
                                                                name: 'index_spree_roles_on_resource_and_name'
 
@@ -152,7 +154,7 @@ class AddResourceToSpreeRoles < ActiveRecord::Migration[8.1]
     return existing if existing
 
     now = Time.current
-    MigrationRole.insert(
+    MigrationRole.insert!(
       role.attributes.except('id').merge(
         'resource_type' => resource_type, 'resource_id' => resource_id,
         'created_at' => now, 'updated_at' => now

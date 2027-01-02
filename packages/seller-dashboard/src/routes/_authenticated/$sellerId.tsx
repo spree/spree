@@ -1,10 +1,11 @@
-import { usePermissions } from '@spree/dashboard-core'
+import { exportLinkSearchSchema, useExportLink, usePermissions } from '@spree/dashboard-core'
 import { createFileRoute, Outlet, useParams } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { rememberSeller, setActiveSeller } from '../../api-client'
 import { PanelChrome } from '../../panel-chrome'
 
 export const Route = createFileRoute('/_authenticated/$sellerId')({
+  validateSearch: exportLinkSearchSchema,
   component: SellerLayout,
 })
 
@@ -23,6 +24,7 @@ function SellerLayout() {
   // effects run, and a request sent under the previous seller's header would
   // load the wrong seller's data into this one's screen.
   setActiveSeller(sellerId)
+  useExportLink(sellerId, Route.useSearch().export)
 
   useEffect(() => {
     rememberSeller(sellerId)

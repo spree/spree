@@ -24,6 +24,25 @@ RSpec.describe Spree::Events::Catalog do
 
       expect(catalog.find('order.placed')).to be_deprecated
     end
+
+    # Resolving a model while reading the catalog can autoload a class whose
+    # body declares its own events.
+    it 'takes a declaration made while the catalog is being read' do
+      late = stub_const('LateModel', Class.new)
+      late.define_singleton_method(:event_prefix) { 'late' }
+      reader = catalog
+      eager = stub_const('EagerModel', Class.new)
+      autoloaded = false
+      eager.define_singleton_method(:event_prefix) do
+        reader.declare(late, :created) unless autoloaded
+        autoloaded = true
+        'eager'
+      end
+      catalog.declare(eager, :created)
+
+      expect(catalog.find('eager.created')).to be_present
+      expect(catalog.find('late.created')).to be_present
+    end
   end
 
   describe '#credential?' do
@@ -88,9 +107,16 @@ RSpec.describe Spree::Events::Catalog do
       expect(entries.map(&:name)).to include('order.created', 'order.placed', 'fulfillment.fulfilled', 'customer.anonymized')
     end
 
+    it 'declares the events of a provider that answers later' do
+      expect(entries.map(&:name)).to include(
+        'payment.capture_requested', 'payment.capture_failed', 'payment.void_requested', 'payment.void_failed',
+        'refund.requested', 'refund.failed'
+      )
+    end
+
     it 'marks the events carrying a customer credential' do
       expect(Spree::Events.catalog.credential_events.map(&:name)).
-        to contain_exactly('customer.password_reset_requested', 'data_request.confirmation_requested')
+        to contain_exactly('customer.password_reset_requested', 'customer.email_confirmation_requested', 'data_request.confirmation_requested')
     end
 
     it 'never forwards staff or seller password reset requests to webhooks' do

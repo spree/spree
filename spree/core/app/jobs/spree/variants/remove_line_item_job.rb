@@ -7,6 +7,11 @@ module Spree
         owner = line_item.owner
         return if owner.nil?
 
+        # A completed cart is a read-only audit record; the order it became
+        # owns the lines now. The cart can complete between this job being
+        # enqueued and running, and there is nothing left to remove from it.
+        return if owner.is_a?(Spree::Cart) && owner.readonly?
+
         # Carts and draft orders have different contracts: the cart side turns
         # a vetoed removal into a warning and still succeeds, the order side
         # fails outright. Routing an order-owned line through the cart
@@ -16,7 +21,7 @@ module Spree
 
         result = workflow.call(
           **(cart_owned ? { cart: owner } : { order: owner }),
-          items: [{ variant_id: line_item.variant_id, quantity: 0 }]
+          items: [{ line_item_id: line_item.id, quantity: 0 }]
         )
 
         # A cart-side veto surfaces as a warning rather than a failed result,

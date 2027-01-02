@@ -82,12 +82,36 @@ module Spree
         # account as "ada@example.com" — an exact match would refuse login to
         # someone who capitalizes their own address differently.
         #
+        # When that finds nothing, an exact match through the model goes
+        # through whatever the app layers on the column: an app that encrypts
+        # email (`encrypts :email, deterministic: true, downcase: true`)
+        # stores ciphertext, which `LOWER(email)` in SQL can never match. The
+        # case-insensitive match comes first so that, where older data holds
+        # two accounts differing only in case, the casing typed never picks
+        # between them.
+        #
         # @param email [String]
         # @return [Object, nil]
         def find_user_by_email(email)
           return nil if email.blank?
 
-          user_class.find_by(user_class.arel_table[:email].lower.eq(email.to_s.downcase))
+          user_scope.find_by(user_class.arel_table[:email].lower.eq(email.to_s.downcase)) ||
+            user_scope.find_by(email: email.to_s)
+        end
+
+        # Where users are looked up: a customer belongs to a store, so only the
+        # current store's customers sign in to it. Staff have no store.
+        #
+        # @return [ActiveRecord::Relation]
+        def user_scope
+          store = user_store
+          store ? store.customers : user_class.all
+        end
+
+        # @return [Spree::Store, nil] the store a user of +user_class+ signs in
+        #   to, or nil for a class whose rows have no store
+        def user_store
+          Spree::Current.store if user_class == Spree.customer_class
         end
 
         # Find or create user identity
@@ -97,7 +121,8 @@ module Spree
             uid: uid,
             info: info,
             tokens: tokens,
-            user_class: user_class
+            user_class: user_class,
+            store: user_store
           )
         end
       end

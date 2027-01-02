@@ -95,8 +95,18 @@ export function useOptionTypesByIds(ids: string[] | undefined) {
 export function useOptionType(id: string | undefined) {
   return useQuery({
     queryKey: useResourceKey('option-types', id ?? 'noop'),
-    queryFn: () => adminClient.optionTypes.get(id as string, { expand: ['option_values'] }),
+    queryFn: () => fetchOptionType(id as string),
     enabled: !!id,
+  })
+}
+
+/**
+ * An option type with its values, and with `withSellers` the seller who
+ * added each.
+ */
+export function fetchOptionType(id: string, { withSellers = true } = {}) {
+  return adminClient.optionTypes.get(id, {
+    expand: withSellers ? ['option_values', 'option_values.added_by_seller'] : ['option_values'],
   })
 }
 

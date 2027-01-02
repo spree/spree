@@ -8,6 +8,11 @@ module Spree
 
     queue_as Spree.queues.webhooks
 
+    # `payload_secrets` are the live credentials withheld from the delivery
+    # log. Active Job would otherwise print them in the enqueue and perform
+    # log lines.
+    self.log_arguments = false
+
     # Delivery is retry-safe: each attempt overwrites the outcome on the same
     # delivery record, and receivers deduplicate on the event id.
     retry_on StandardError, wait: :polynomially_longer, attempts: 5

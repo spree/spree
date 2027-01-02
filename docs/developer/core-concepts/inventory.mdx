@@ -53,17 +53,9 @@ A stock level carries four counts, and a fifth is derived from them. Keeping the
 
 Reserved and incoming are kept as counters rather than worked out on every read, because the Inventory page in the dashboard reads them for every row, many times a day, and only a handful of things change them: entering or leaving checkout moves reserved; marking a purchase order ordered or a transfer in transit adds to incoming, and receiving, closing, cancelling or reopening the document takes the remainder back off. Nothing else writes them. If a figure ever looks wrong, one task recomputes both from their sources and reports every row it corrected — the same task the 6.0 upgrade runs to fill them in for existing stock.
 
-<CodeGroup>
-
-```bash Spree CLI (Docker)
+```bash
 spree task stock:recount_levels
 ```
-
-```bash Without Spree CLI
-bundle exec rake spree:stock:recount_levels
-```
-
-</CodeGroup>
 
 A transfer counts as incoming from the moment it is marked in transit, not when it is drafted: until the van leaves, nothing is moving. Units a delivery rejects at the dock leave incoming too — they are recorded on the receipt, but they are not coming.
 
@@ -107,6 +99,8 @@ curl 'https://api.mystore.com/api/v3/admin/stock_locations' \
 ```
 
 </CodeGroup>
+
+Deleting a stock location keeps its history. Its stock levels go with it, but its stock movements stay in the ledger under its name, and transfers and purchase orders that name it stay readable. A transfer already on its way from a deleted location can still be received at its destination. Nothing can be received into a deleted location. To cancel a transfer still in transit from one, pass `on_in_transit: 'write_off'`: its outstanding units are written off, and units already received stay where they landed. `restock` is refused, since the source has no shelf left to return them to.
 
 ## Reading and adjusting stock
 
@@ -189,7 +183,7 @@ const product = await client.products.get('spree-tote')
 
 product.variants.forEach((variant) => {
   variant.in_stock     // can it be bought right now
-  variant.purchasable  // in stock, or backorderable
+  variant.purchasable  // has a price for this shopper, and is in stock or backorderable
 })
 ```
 
@@ -390,7 +384,7 @@ The on-hand figure is corrected in place — set it to a count, or adjust it by 
 
 ## Turning tracking off
 
-Some things don't need counting — a service, a made-to-order item, a digital download. Tracking can be switched off, and those variants are always purchasable.
+Some things don't need counting — a service, a made-to-order item, a digital download. Tracking can be switched off, and those variants always count as in stock; they can be bought as long as they have a price.
 
 This is a store-level setting, so a store that sells only digital goods needn't manage stock at all.
 

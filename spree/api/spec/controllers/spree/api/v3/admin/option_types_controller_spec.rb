@@ -1,17 +1,42 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::OptionTypesController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:option_type) { create(:option_type) }
-  let!(:option_value_1) { create(:option_value, option_type: option_type, position: 1) }
-  let!(:option_value_2) { create(:option_value, option_type: option_type, position: 2) }
+  let!(:option_type) { Spree::OptionType.create!(name: 'option-type-1', label: 'Option Type 1') }
+  let!(:option_value_1) do
+    Spree::OptionValue.create!(
+      name: 'option-value-1',
+      label: 'Option Value 1',
+      option_type: option_type,
+      position: 1
+    )
+  end
+  let!(:option_value_2) do
+    Spree::OptionValue.create!(
+      name: 'option-value-2',
+      label: 'Option Value 2',
+      option_type: option_type,
+      position: 2
+    )
+  end
 
   before { request.headers.merge!(headers) }
 
   describe 'GET #index' do
+    it 'filters to types with additions from sellers' do
+      option_value_2.update!(added_by_seller: spree_sellers(:newcomer))
+      Spree::OptionType.create!(name: 'option-type-2', label: 'Option Type 2')
+
+      get :index, params: { q: { with_seller_additions: true } }, as: :json
+
+      expect(json_response['data'].pluck('id')).to eq([option_type.prefixed_id])
+    end
+
     it 'returns option types with nested option values when expanded' do
       get :index, params: { expand: 'option_values' }, as: :json
 
@@ -112,6 +137,30 @@ RSpec.describe Spree::Api::V3::Admin::OptionTypesController, type: :controller d
 
       # option_value_2 was not in the payload, so it should be deleted
       expect(Spree::OptionValue.find_by(id: option_value_2.id)).to be_nil
+    end
+
+    it 'refuses to remove a value a variant uses' do
+      spree_variants(:large_mug).option_values << option_value_2
+
+      patch :update, params: {
+        id: option_type.prefixed_id,
+        option_values: [{ id: option_value_1.prefixed_id, name: option_value_1.name, label: option_value_1.label }]
+      }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response['error']['details']['option_values'].first['message']).to include(option_value_2.label)
+      expect(option_value_2.reload).to be_persisted
+    end
+
+    it 'names the seller that added a value' do
+      seller = Spree::Seller.create!(name: 'Wool & Co')
+      option_value_2.update!(added_by_seller: seller)
+
+      get :show, params: { id: option_type.prefixed_id, expand: 'option_values.added_by_seller' }, as: :json
+
+      value = json_response['option_values'].find { |row| row['id'] == option_value_2.prefixed_id }
+      expect(value['added_by_seller_id']).to eq(seller.prefixed_id)
+      expect(value['added_by_seller']).to include('id' => seller.prefixed_id, 'name' => 'Wool & Co')
     end
 
     it 'updates option type without touching option values' do

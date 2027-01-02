@@ -37,6 +37,7 @@ require 'paranoia'
 require 'request_store'
 require 'ransack'
 require 'active_storage_validations'
+require 'validate_url'
 require 'wannabe_bool'
 require 'geocoder'
 require 'ar_lazy_preload'
@@ -86,15 +87,23 @@ module Spree
     resolve_class_setting(:customer_class, @@customer_class, constantize)
   end
 
-  # @deprecated Spree.user_class was renamed to Spree.customer_class in 6.0; removed in 6.1.
+  # @deprecated Spree.user_class was renamed to Spree.customer_class in 6.0; removed in 6.3.
   def self.user_class(constantize: true)
-    Spree::Deprecation.warn('Spree.user_class is deprecated and will be removed in Spree 6.1. Use Spree.customer_class instead.') if defined?(Spree::Deprecation)
+    if defined?(Spree::Deprecation)
+      Spree::Deprecation.warn(
+        'Spree.user_class is deprecated and will be removed in Spree 6.3. Use Spree.customer_class instead.'
+      )
+    end
     customer_class(constantize: constantize)
   end
 
-  # @deprecated Spree.user_class= was renamed to Spree.customer_class= in 6.0; removed in 6.1.
+  # @deprecated Spree.user_class= was renamed to Spree.customer_class= in 6.0; removed in 6.3.
   def self.user_class=(value)
-    Spree::Deprecation.warn('Spree.user_class= is deprecated and will be removed in Spree 6.1. Use Spree.customer_class= instead.') if defined?(Spree::Deprecation)
+    if defined?(Spree::Deprecation)
+      Spree::Deprecation.warn(
+        'Spree.user_class= is deprecated and will be removed in Spree 6.3. Use Spree.customer_class= instead.'
+      )
+    end
     self.customer_class = value
   end
 
@@ -132,27 +141,43 @@ module Spree
       stock_reservations: :default,
       tax_identifiers: :default,
       data_requests: :default,
+      data_feeds: :default,
+      oauth: :default,
       payouts: :default,
       maintenance_tasks: :default
     ).tap do |queues|
-      # @deprecated The taxons queue was renamed to categories in 6.0; removed in 6.1.
+      # @deprecated The taxons queue was renamed to categories in 6.0; removed in 6.3.
       queues.define_singleton_method(:taxons) do
-        Spree::Deprecation.warn('Spree.queues.taxons is deprecated and will be removed in Spree 6.1. Use Spree.queues.categories instead.') if defined?(Spree::Deprecation)
+        if defined?(Spree::Deprecation)
+          Spree::Deprecation.warn(
+            'Spree.queues.taxons is deprecated and will be removed in Spree 6.3. Use Spree.queues.categories instead.'
+          )
+        end
         categories
       end
 
-      # @deprecated Renamed with the stock level rename in 6.0; removed in 6.1.
+      # @deprecated Renamed with the stock level rename in 6.0; removed in 6.3.
       #
       # The writer matters as much as the reader here: these are ordered options, so
       # an existing initializer assigning the old name would quietly define a
       # field nobody reads and its jobs would fall back to the default queue.
       queues.define_singleton_method(:stock_location_stock_items) do
-        Spree::Deprecation.warn('Spree.queues.stock_location_stock_items is deprecated and will be removed in Spree 6.1. Use Spree.queues.stock_location_stock_levels instead.') if defined?(Spree::Deprecation)
+        if defined?(Spree::Deprecation)
+          Spree::Deprecation.warn(
+            'Spree.queues.stock_location_stock_items is deprecated and will be removed in Spree 6.3. ' \
+            'Use Spree.queues.stock_location_stock_levels instead.'
+          )
+        end
         stock_location_stock_levels
       end
 
       queues.define_singleton_method(:stock_location_stock_items=) do |value|
-        Spree::Deprecation.warn('Spree.queues.stock_location_stock_items= is deprecated and will be removed in Spree 6.1. Use Spree.queues.stock_location_stock_levels= instead.') if defined?(Spree::Deprecation)
+        if defined?(Spree::Deprecation)
+          Spree::Deprecation.warn(
+            'Spree.queues.stock_location_stock_items= is deprecated and will be removed in Spree 6.3. ' \
+            'Use Spree.queues.stock_location_stock_levels= instead.'
+          )
+        end
         self.stock_location_stock_levels = value
       end
     end
@@ -168,6 +193,17 @@ module Spree
 
   def self.search_provider=(value)
     @@search_provider = value.to_s
+  end
+
+  # Sections of the diagnostics report (see Spree::Diagnostics), as class
+  # names so an initializer can add one before its class is autoloaded.
+  #
+  #   Spree.diagnostics_sections << 'MyGem::DiagnosticsSection'
+  #
+  # @return [Array<String>]
+  def self.diagnostics_sections
+    @@diagnostics_sections ||= %w[Platform Runtime Infrastructure Preferences].
+                               map { |name| "Spree::Diagnostics::Sections::#{name}" }
   end
 
   # Tax ID validators, keyed by registration kind.
@@ -222,8 +258,12 @@ module Spree
   def self.mobility_column_fallback
     return false if always_use_translations?
 
-    ->(locale) { locale.name == Spree::Current.content_locale }
+    CONTENT_LOCALE_COLUMN_FALLBACK
   end
+
+  # True for the locale the base columns are written in. Shared with models
+  # whose column always holds that text (Spree::SourceColumnTranslatable).
+  CONTENT_LOCALE_COLUMN_FALLBACK = ->(locale) { locale.name == Spree::Current.content_locale }
 
   # Stable anonymous identifier for this Spree installation, kept on the
   # default store, which generates it when it is first saved.
@@ -275,7 +315,8 @@ module Spree
   singleton_class.delegate :calculators, :calculators=, :validators, :validators=, :payment_methods, :payment_methods=,
                            :adjusters, :adjusters=, :fulfillment_providers, :fulfillment_providers=, :tracking_carriers,
                            :tracking_carriers=, :stock_splitters, :stock_splitters=, :delivery_method_rules,
-                           :delivery_method_rules=, :order_routing, :order_routing=, :promotions, :promotions=,
+                           :delivery_method_rules=, :payment_method_rules, :payment_method_rules=, :order_routing, :order_routing=,
+                           :promotions, :promotions=,
                            :line_item_comparison_hooks, :line_item_comparison_hooks=, :data_feed_types, :data_feed_types=,
                            :export_types, :export_types=, :import_types, :import_types=, :taxon_rules, :taxon_rules=,
                            :translatable_resources, :translatable_resources=, :custom_fields, :integrations, :integrations=,
@@ -298,7 +339,7 @@ module Spree
   # {Spree::Purchase::Taxation#tax_provider}, which is what call sites actually
   # use. Defaults to {Spree::TaxProvider::Internal}.
   #
-  #   Spree.default_tax_provider = SpreeTaxAvalara::TaxProvider
+  #   Spree.default_tax_provider = SpreeAvalara::TaxProvider
   #
   # Returns the class rather than an instance: callers that want one say `.new`,
   # and the ones that only need to name it (market selection constantizing its
@@ -466,7 +507,11 @@ module Spree
   end
 
   def self.metafields
-    Spree::Deprecation.warn('Spree.metafields is deprecated and will be removed in Spree 6.1. Use Spree.custom_fields instead.') if defined?(Spree::Deprecation)
+    if defined?(Spree::Deprecation)
+      Spree::Deprecation.warn(
+        'Spree.metafields is deprecated and will be removed in Spree 6.3. Use Spree.custom_fields instead.'
+      )
+    end
     custom_fields
   end
 
@@ -550,7 +595,6 @@ module Spree
   #
   # @return [Spree::AgentTools::Registry]
   singleton_class.delegate :admin_agent_tools, :admin_agent_tools=, to: :spree_config
-  singleton_class.delegate :store_agent_tools, :store_agent_tools=, to: :spree_config
 
   # The permission catalog — the grant vocabulary shared by staff roles and
   # secret API key scopes. Roles themselves are data (Spree::Role#permissions);
@@ -564,6 +608,17 @@ module Spree
   # @return [Spree::PermissionConfiguration] the permission catalog
   def self.permissions
     @permissions ||= PermissionConfiguration.new
+  end
+
+  # The registered company activation policy, ready to ask. The contract is
+  # an argless constructor (the policy is a stateless per-call strategy), so
+  # this is the one construction point every consumer shares — a replacement
+  # needing per-request state overrides the class, not the call sites. A
+  # policy that reads persisted state should cache per request itself.
+  #
+  # @return [Object] an instance of Spree.company_activation_policy_class
+  def self.company_activation_policy
+    company_activation_policy_class.new
   end
 
   # Ransack configuration accessor for managing custom ransackable attributes,
@@ -587,6 +642,16 @@ module Spree
   # @return [Spree::ModelExtensions]
   def self.model_extensions
     @model_extensions ||= ModelExtensions.new
+  end
+
+  # Which events reach an order's timeline and what each records.
+  #
+  # @example
+  #   Spree.activity_kinds.register('loyalty.points_awarded', category: 'loyalty') { |event| ... }
+  #
+  # @return [Spree::ActivityKinds]
+  def self.activity_kinds
+    @activity_kinds ||= ActivityKinds.new
   end
 
   class << self
@@ -620,10 +685,11 @@ module Spree
     def core_dependency?(name)
       return false unless defined?(Spree::Dependencies)
 
-      Spree::Dependencies.class::INJECTION_POINTS.include?(name) ||
+      Spree::Dependencies.injection_point?(name) ||
         Spree::Dependencies.class::LEGACY_WORKFLOW_KEYS.key?(name) ||
         Spree::Dependencies.class::LEGACY_SERVICE_KEYS.key?(name) ||
-        Spree::Dependencies.class::RENAMED_SERVICE_KEYS.key?(name)
+        Spree::Dependencies.class::RENAMED_SERVICE_KEYS.key?(name) ||
+        Spree::Dependencies.class::LEGACY_COMPANY_SERVICE_KEYS.key?(name)
     end
   end
 
@@ -663,6 +729,16 @@ module Spree
     # outcome must not be, since retrying is how the same money moves twice.
     class AmbiguousGatewayError < GatewayError; end
 
+    # The gateway could not be reached. A definite failure, retried like any
+    # other, but not a refusal: the gateway never answered.
+    class GatewayConnectionError < GatewayError; end
+
+    # A new payment refused because an earlier one for the same purchase was
+    # accepted, is still being taken, or could not be looked up and so may
+    # have been. Nothing was charged by the refused call, but the buyer must
+    # not be asked to pay another way.
+    class PaymentInProgressError < GatewayError; end
+
     class DestroyWithOrdersError < StandardError; end
   end
 end
@@ -673,6 +749,7 @@ require 'spree/core/number_generator'
 require 'spree/number_generators/registry'
 require 'spree/migrations'
 require 'spree/upgrade'
+require 'spree/recurring_jobs'
 require 'spree/validators'
 require 'spree/core/engine'
 
@@ -690,6 +767,7 @@ require 'spree/agent_tool'
 require 'spree/agent_tools'
 require 'spree/events'
 require 'spree/store_scope_guard'
+require 'spree/removed_apis'
 require 'spree/uploads'
 
 # Not autoloaded from app/: the registry keeps registered steps in
@@ -710,6 +788,7 @@ require 'spree/core/preferences/json_conversion'
 
 require 'spree/core/permission_configuration'
 require 'spree/core/model_extensions'
+require 'spree/activity_kinds'
 require 'spree/core/ransack_configuration'
 require 'spree/core/pricing/context'
 require 'spree/core/pricing/price_resolution'

@@ -5,7 +5,7 @@ RSpec.describe Spree::Api::V3::Admin::TaxCategoriesController, type: :controller
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:tax_category) { create(:tax_category) }
+  let!(:tax_category) { Spree::TaxCategory.create!(name: 'Tax Category 1') }
 
   before { request.headers.merge!(headers) }
 
@@ -50,7 +50,7 @@ RSpec.describe Spree::Api::V3::Admin::TaxCategoriesController, type: :controller
     end
 
     it 'demotes the previous default when is_default is true' do
-      previous_default = create(:tax_category, is_default: true)
+      previous_default = Spree::TaxCategory.create!(name: 'Tax Category 2', is_default: true)
 
       post :create, params: create_params.merge(is_default: true), as: :json
 
@@ -66,17 +66,40 @@ RSpec.describe Spree::Api::V3::Admin::TaxCategoriesController, type: :controller
       expect(response).to have_http_status(:ok)
       expect(tax_category.reload.name).to eq('Updated')
     end
+
+    it 'refuses to clear the default flag' do
+      tax_category.update!(is_default: true)
+
+      patch :update, params: { id: tax_category.prefixed_id, is_default: false }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response['error']['details']['is_default']).to be_present
+      expect(tax_category.reload.is_default).to be true
+    end
   end
 
   describe 'DELETE #destroy' do
     it 'soft-deletes the tax category' do
-      target = create(:tax_category)
+      target = Spree::TaxCategory.create!(name: 'Tax Category 3')
 
       expect { delete :destroy, params: { id: target.prefixed_id }, as: :json }.
         to change { Spree::TaxCategory.where(id: target.id).count }.by(-1)
 
       expect(response).to have_http_status(:no_content)
       expect(Spree::TaxCategory.with_deleted.exists?(id: target.id)).to be true
+    end
+
+    it 'refuses to delete the default tax category' do
+      target = Spree::TaxCategory.create!(name: 'Tax Category 4', is_default: true)
+      Spree::TaxRate.create!(name: 'Tax Rate 1', country_code: 'US', amount: 0.1, tax_category: target)
+
+      expect { delete :destroy, params: { id: target.prefixed_id }, as: :json }.
+        not_to change { Spree::TaxCategory.where(id: target.id).count }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response['error']['message']).to eq(I18n.t('spree.errors.messages.cannot_delete_default_tax_category'))
+      expect(target.tax_rates.count).to eq(1)
+      expect(Spree::TaxCategory.default).to eq(target)
     end
   end
 end

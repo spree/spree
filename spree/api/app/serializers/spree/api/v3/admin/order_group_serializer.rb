@@ -20,6 +20,7 @@ module Spree
                    created_at: :string, updated_at: :string
 
           prefixed_id_attributes :customer
+          _attributes.delete(:buyer)
 
           attribute :cart_id do |group|
             Spree::Cart.prefixed_id_for(group.cart_id)
@@ -45,7 +46,7 @@ module Spree
           one :billing_address, resource: proc { Spree.api.admin_address_serializer }
           one :shipping_address, resource: proc { Spree.api.admin_address_serializer }
           many :orders, resource: proc { Spree.api.admin_order_serializer }
-          many :payments, resource: proc { Spree.api.admin_payment_serializer }
+          many :payments, resource: proc { Spree.api.admin_payment_serializer }, if: proc { params[:payment_records] }
         end
       end
     end

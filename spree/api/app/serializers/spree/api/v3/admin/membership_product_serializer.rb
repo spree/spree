@@ -20,7 +20,7 @@ module Spree
 
           # The card's row image.
           attribute :thumbnail_url do |product|
-            image_url_for(product.primary_media)
+            image_url_for(product.primary_media, variant: :small)
           end
         end
       end

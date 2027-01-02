@@ -1,5 +1,13 @@
 import { expect, type Page, test } from '@playwright/test'
-import { gotoIndex, login, openRowMenu, rowButton } from './helpers'
+import {
+  addTeammate,
+  adminRequest,
+  gotoIndex,
+  login,
+  openRowMenu,
+  rowButton,
+  TEAMMATE_PASSWORD,
+} from './helpers'
 
 const ALLOWED_ORIGINS_PATH = (storeId: string) => `/${storeId}/settings/allowed-origins`
 const CTA = /add allowed origin/i
@@ -82,5 +90,37 @@ test.describe('allowed origins', () => {
       .click()
 
     await expect(rowButton(page, origin)).toHaveCount(0, { timeout: 15_000 })
+  })
+
+  // A page on an allowed origin can sign in as any staff member who opens
+  // it, so a teammate who manages API keys can remove an origin but not add
+  // or change one.
+  test('lets a teammate who manages API keys only remove origins', async ({ page, browser }) => {
+    const session = await login(page)
+    const stamp = Date.now()
+    const email = `e2e-api-keys-only-${stamp}@example.com`
+    const origin = `https://teammate-${stamp}.example.com`
+    await adminRequest(page, session, 'post', '/allowed_origins', { origin })
+    const role = await adminRequest<{ id: string }>(page, session, 'post', '/roles', {
+      name: `e2e-api-keys-only-${stamp}`,
+      permissions: ['write_api_keys'],
+    })
+    await addTeammate(page, session, email, role.id)
+
+    const context = await browser.newContext({ baseURL: new URL(page.url()).origin })
+    try {
+      const teammate = await context.newPage()
+      await login(teammate, { email, password: TEAMMATE_PASSWORD })
+      await teammate.goto(ALLOWED_ORIGINS_PATH(session.store_id))
+
+      await expect(rowButton(teammate, origin)).toBeVisible({ timeout: 15_000 })
+      await expect(teammate.getByRole('button', { name: CTA })).toHaveCount(0)
+
+      await openRowMenu(teammate, origin)
+      await expect(teammate.getByRole('menuitem', { name: /^edit$/i })).toHaveCount(0)
+      await expect(teammate.getByRole('menuitem', { name: /^delete$/i })).toBeVisible()
+    } finally {
+      await context.close()
+    }
   })
 })

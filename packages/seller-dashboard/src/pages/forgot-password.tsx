@@ -1,9 +1,11 @@
+import { dashboardUrl } from '@spree/dashboard-core'
 import { Button, Field, FieldError, FieldGroup, FieldLabel, Input } from '@spree/dashboard-ui'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { sellerClient } from '../api-client'
+import { AuthHeading, AuthShell } from '../components/auth-shell'
 
 interface ForgotValues {
   email: string
@@ -30,7 +32,7 @@ export function ForgotPasswordPage() {
         // Where this panel serves its reset page. The server honours it only
         // if the origin is one the marketplace has vouched for, and resolves
         // the panel origin itself otherwise.
-        redirect_url: `${window.location.origin}/reset-password`,
+        redirect_url: dashboardUrl('/reset-password'),
       })
       // Confirmed either way — the API never reveals whether the address
       // matched, and neither may this page.
@@ -44,57 +46,53 @@ export function ForgotPasswordPage() {
 
   if (sent) {
     return (
-      <div className="flex min-h-screen items-center justify-center p-6">
-        <div className="w-full max-w-sm">
-          <h1 className="font-medium text-xl">{t('forgot_password.sent_title')}</h1>
-          <p className="mt-1 mb-6 text-muted-foreground text-sm">
-            {t('forgot_password.sent_subtitle')}
-          </p>
-          <Link to="/login" className="text-sm underline underline-offset-4">
-            {t('forgot_password.back_to_login')}
-          </Link>
-        </div>
-      </div>
+      <AuthShell>
+        <AuthHeading
+          title={t('forgot_password.sent_title')}
+          subtitle={t('forgot_password.sent_subtitle')}
+        />
+        <Link to="/login" className="link text-base">
+          {t('forgot_password.back_to_login')}
+        </Link>
+      </AuthShell>
     )
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-6">
-      <div className="w-full max-w-sm">
-        <h1 className="font-medium text-xl">{t('forgot_password.title')}</h1>
-        <p className="mt-1 mb-6 text-muted-foreground text-sm">{t('forgot_password.subtitle')}</p>
+    <AuthShell>
+      <AuthHeading title={t('forgot_password.title')} subtitle={t('forgot_password.subtitle')} />
 
-        <form onSubmit={form.handleSubmit(onSubmit)}>
-          <FieldGroup>
-            {error && (
-              <p className="text-destructive text-sm" role="alert">
-                {error}
-              </p>
-            )}
+      <form onSubmit={form.handleSubmit(onSubmit)}>
+        <FieldGroup>
+          {error && (
+            <p className="text-destructive text-base" role="alert">
+              {error}
+            </p>
+          )}
 
-            <Field>
-              <FieldLabel htmlFor="email">{t('forgot_password.email')}</FieldLabel>
-              <Input
-                id="email"
-                type="email"
-                autoComplete="email"
-                autoFocus
-                aria-invalid={!!errors.email || undefined}
-                {...form.register('email', { required: true })}
-              />
-              <FieldError errors={[errors.email]} />
-            </Field>
+          <Field>
+            <FieldLabel htmlFor="email">{t('forgot_password.email')}</FieldLabel>
+            <Input
+              id="email"
+              type="email"
+              autoComplete="email"
+              placeholder={t('login.email_placeholder')}
+              autoFocus
+              aria-invalid={!!errors.email || undefined}
+              {...form.register('email', { required: true })}
+            />
+            <FieldError errors={[errors.email]} />
+          </Field>
 
-            <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? t('forgot_password.submitting') : t('forgot_password.submit')}
-            </Button>
+          <Button type="submit" disabled={isSubmitting}>
+            {isSubmitting ? t('forgot_password.submitting') : t('forgot_password.submit')}
+          </Button>
 
-            <Link to="/login" className="text-sm underline underline-offset-4">
-              {t('forgot_password.back_to_login')}
-            </Link>
-          </FieldGroup>
-        </form>
-      </div>
-    </div>
+          <Link to="/login" className="link text-center text-base">
+            {t('forgot_password.back_to_login')}
+          </Link>
+        </FieldGroup>
+      </form>
+    </AuthShell>
   )
 }

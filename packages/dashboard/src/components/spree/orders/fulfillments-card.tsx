@@ -10,17 +10,15 @@ import {
   useMetadataSheet,
   useMoneyLocale,
   useStockLocations,
+  useStore,
   ViewMetadataMenuItem,
 } from '@spree/dashboard-core'
 import {
   Badge,
   Button,
   Card,
-  CardAction,
   CardContent,
   CardFooter,
-  CardHeader,
-  CardTitle,
   Dialog,
   DialogBody,
   DialogContent,
@@ -45,6 +43,10 @@ import {
   type PostSaleUnit,
   QuantityPicker,
   RelativeTime,
+  Section,
+  SectionActions,
+  SectionHeader,
+  SectionTitle,
   Select,
   SelectContent,
   SelectItem,
@@ -70,26 +72,43 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useFulfillmentActions } from '../../../hooks/use-fulfillments'
 import { printPackingSlip } from '../../../lib/packing-slip'
+import { translatedLabel } from '../../../lib/translated-label'
+import {
+  CustomFieldsMenuItem,
+  type CustomFieldsSheet,
+  useCustomFieldsSheet,
+} from '../custom-fields/custom-fields-sheet'
+import { useProductLink } from '../variant-link'
 import { FulfillmentDeliveries } from './fulfillment-deliveries'
 import { FulfillmentDeliveryDialog } from './fulfillment-delivery-dialog'
 import { FulfillmentEditDialog } from './fulfillment-edit-dialog'
 import { FulfillmentFulfillForm } from './fulfillment-fulfill-form'
 import { FulfillmentLabelUploadDialog } from './fulfillment-label-upload-dialog'
+import { FulfillmentMarkDeliveredDialog } from './fulfillment-mark-delivered-dialog'
+import { OrderLineItemCustomFields } from './line-item-custom-fields'
 import { LineItemPriceSource } from './line-item-price-source'
+import { headerHasPrimaryAction } from './order-header'
 import { ShippingDocuments } from './shipping-documents'
 import { ShippingLabelRow } from './shipping-label-row'
 
 /**
- * Hangs the agreement that priced each line off its row. Looked up by id from
- * the order's items, since the row carries only the narrow shape the grouping
- * reads; a row keyed by variant has no line item and gets nothing.
+ * Hangs the agreement that priced each line off its row, and what the buyer
+ * wrote on the line under it. Looked up by id from the order's items, since
+ * the row carries only the narrow shape the grouping reads; a row keyed by
+ * variant has no line item and gets nothing.
  */
 function withPriceSource(rows: FulfillmentItemRow[], order: Order): FulfillmentItemRowData[] {
   const byId = new Map((order.items ?? []).map((item) => [item.id, item]))
 
   return rows.map((row) => {
     const lineItem = byId.get(row.key)
-    return lineItem ? { ...row, priceSource: <LineItemPriceSource lineItem={lineItem} /> } : row
+    return lineItem
+      ? {
+          ...row,
+          priceSource: <LineItemPriceSource lineItem={lineItem} />,
+          details: <OrderLineItemCustomFields orderId={order.id} lineItem={lineItem} />,
+        }
+      : row
   })
 }
 
@@ -361,7 +380,7 @@ function CreateFulfillmentDialog({
         <DialogBody>
           <FieldGroup>
             {error && (
-              <p className="text-sm text-destructive" role="alert">
+              <p className="text-base text-destructive" role="alert">
                 {error}
               </p>
             )}
@@ -418,9 +437,22 @@ const CAN_CANCEL = subsetOf(FULFILLMENT_STATUSES, ['unfulfilled'])
 const CAN_EDIT = subsetOf(FULFILLMENT_STATUSES, ['unfulfilled'])
 // Receipt is confirmed after handover, never before.
 const CAN_MARK_DELIVERED = subsetOf(FULFILLMENT_STATUSES, ['fulfilled'])
+// Collected in store or downloaded: the customer gets no delivered email.
+// Mirrors FulfillmentEmailSubscriber::NO_DELIVERED_EMAIL_TYPES in spree_emails.
+const NO_DELIVERED_EMAIL = ['pickup', 'digital']
 
-function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Fulfillment }) {
+function FulfillmentRow({
+  order,
+  fulfillment,
+  customFieldsSheet,
+}: {
+  order: Order
+  fulfillment: Fulfillment
+  customFieldsSheet: CustomFieldsSheet
+}) {
+  const productLink = useProductLink()
   const { t } = useTranslation()
+  const { timezone } = useStore()
   const moneyLocale = useMoneyLocale()
   const confirm = useConfirm()
   const orderId = order.id
@@ -432,6 +464,7 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
   const [deliveryOpen, setDeliveryOpen] = useState(false)
   const [editingDelivery, setEditingDelivery] = useState<Delivery | undefined>()
   const [uploadOpen, setUploadOpen] = useState(false)
+  const [markDeliveredOpen, setMarkDeliveredOpen] = useState(false)
   const [fulfilling, setFulfilling] = useState(false)
   const metadataSheet = useMetadataSheet()
 
@@ -447,6 +480,10 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
     (rate) => rate.id === fulfillment.selected_delivery_rate_id,
   )
   const deliverable = CAN_MARK_DELIVERED.includes(fulfillment.status)
+  // One primary action per page: the header's when it has one, and none of
+  // several fulfillments stands out over the others.
+  const primaryVariant =
+    headerHasPrimaryAction(order) || (order.fulfillments ?? []).length > 1 ? 'outline' : 'default'
   const deliveries = fulfillment.deliveries ?? []
   // At most one label binds a parcel: the workflows refuse a second while one
   // is active, and a refunded one stays as history.
@@ -469,6 +506,7 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
               iso={fulfillment.fulfilled_at}
               prefix={t('admin.orders.detail.tracking.fulfilled_prefix')}
               fallback=""
+              timezone={timezone}
             />
           </span>
         )
@@ -496,7 +534,7 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
               </DropdownMenuItem>
             )}
 
-            <DropdownMenuItem onClick={() => printPackingSlip(order, fulfillment, t)}>
+            <DropdownMenuItem onClick={() => printPackingSlip(order, fulfillment, t, timezone)}>
               <PrinterIcon className="size-4" />
               {t('admin.orders.detail.fulfillments.print_packing_slip')}
             </DropdownMenuItem>
@@ -518,6 +556,12 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
               </DropdownMenuItem>
             )}
 
+            <CustomFieldsMenuItem
+              sheet={customFieldsSheet}
+              id={fulfillment.id}
+              name={fulfillment.number}
+            />
+
             <ViewMetadataMenuItem
               metadata={fulfillment.metadata}
               externalReferences={fulfillment.external_references}
@@ -538,7 +582,9 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
                   onClick={async () => {
                     if (
                       await confirm({
-                        message: t('admin.orders.detail.confirm.cancel_shipment_message'),
+                        message: t('admin.orders.detail.confirm.cancel_shipment_message', {
+                          number: fulfillment.number,
+                        }),
                         variant: 'destructive',
                         confirmLabel: t('admin.orders.detail.confirm.cancel_shipment_confirm'),
                         cancelLabel: t('admin.orders.detail.confirm.cancel_shipment_dismiss'),
@@ -563,7 +609,7 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
       {(fulfillment.delivery_method ||
         fulfillment.unpriced ||
         isPositiveMoney(fulfillment.cost)) && (
-        <CardContent className="flex items-center justify-between border-b border-border-subtle py-3 text-sm">
+        <CardContent className="mx-4 px-0 flex items-center justify-between border-b border-border-subtle py-3.5 text-base">
           <span className="text-muted-foreground">
             {/* The selected rate names the carrier service that actually
                 carries this parcel ("USPS GroundAdvantage"); the method is
@@ -602,6 +648,7 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
         <FulfillmentDeliveries
           orderId={orderId}
           fulfillmentId={fulfillment.id}
+          sendsDeliveredEmail={!NO_DELIVERED_EMAIL.includes(fulfillment.fulfillment_type)}
           deliveries={deliveries}
           onEdit={(delivery) => {
             setEditingDelivery(delivery)
@@ -619,11 +666,12 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
       ) : (
         <>
           <FulfillmentItemList
+            productLink={productLink}
             rows={withPriceSource(fulfillmentItemRows(fulfillment, order.items ?? []), order)}
           />
 
           {shippable && (
-            <CardFooter className="justify-end gap-2 py-3">
+            <CardFooter className="justify-end gap-2 py-3.5">
               {canBuyLabel && (
                 <Button
                   type="button"
@@ -671,7 +719,12 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
                 </Button>
               )}
 
-              <Button type="button" size="sm" onClick={() => setFulfilling(true)}>
+              <Button
+                type="button"
+                size="sm"
+                variant={primaryVariant}
+                onClick={() => setFulfilling(true)}
+              >
                 <TruckIcon data-icon="inline-start" />
                 {t('admin.orders.fulfill.action')}
               </Button>
@@ -679,13 +732,17 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
           )}
 
           {deliverable && (
-            <CardFooter className="justify-end gap-2 py-3">
+            <CardFooter className="justify-end gap-2 py-3.5">
               <Button
                 type="button"
                 size="sm"
-                variant={deliveries.length === 0 ? 'outline' : 'default'}
+                variant={deliveries.length === 0 ? 'outline' : primaryVariant}
                 disabled={markDelivered.isPending}
-                onClick={() => markDelivered.mutate(fulfillment.id)}
+                onClick={() =>
+                  NO_DELIVERED_EMAIL.includes(fulfillment.fulfillment_type)
+                    ? markDelivered.mutate({ fulfillmentId: fulfillment.id, notifyCustomer: false })
+                    : setMarkDeliveredOpen(true)
+                }
               >
                 <PackageCheckIcon data-icon="inline-start" />
                 {t('admin.orders.detail.fulfillments.mark_delivered')}
@@ -694,7 +751,7 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
               <Button
                 type="button"
                 size="sm"
-                variant={deliveries.length === 0 ? 'default' : 'outline'}
+                variant={deliveries.length === 0 ? primaryVariant : 'outline'}
                 onClick={() => {
                   setEditingDelivery(undefined)
                   setDeliveryOpen(true)
@@ -723,6 +780,21 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
           fulfillment={fulfillment}
           open={splitOpen}
           onOpenChange={setSplitOpen}
+        />
+      )}
+
+      {markDeliveredOpen && (
+        <FulfillmentMarkDeliveredDialog
+          checkboxId={`mark-delivered-notify-${fulfillment.id}`}
+          open={markDeliveredOpen}
+          onOpenChange={setMarkDeliveredOpen}
+          pending={markDelivered.isPending}
+          onConfirm={(notifyCustomer) =>
+            markDelivered.mutate(
+              { fulfillmentId: fulfillment.id, notifyCustomer },
+              { onSuccess: () => setMarkDeliveredOpen(false) },
+            )
+          }
         />
       )}
 
@@ -776,6 +848,7 @@ function UnfulfilledItems({
   order: Order
   canCreate: boolean
 }) {
+  const productLink = useProductLink()
   const { t } = useTranslation()
   const totalUnits = rows.reduce((sum, row) => sum + row.quantity, 0)
 
@@ -786,7 +859,7 @@ function UnfulfilledItems({
   return (
     <div className="flex flex-col gap-2 rounded-lg border border-border-subtle border-dashed p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <span className="font-medium text-sm">
+        <span className="font-medium text-base">
           {t('admin.orders.detail.fulfillments.awaiting_fulfillment', { count: totalUnits })}
         </span>
         <span className="text-muted-foreground text-xs">
@@ -796,8 +869,32 @@ function UnfulfilledItems({
         </span>
       </div>
 
-      <FulfillmentItemList rows={withPriceSource(rows, order)} />
+      <FulfillmentItemList productLink={productLink} rows={withPriceSource(rows, order)} />
     </div>
+  )
+}
+
+/**
+ * The order's items for a caller who may not read fulfillments. The order
+ * arrives without them, so grouping by fulfillment would show every unit as
+ * unshipped; this lists what was bought and nothing about shipping it.
+ */
+export function OrderItemsCard({ order }: { order: Order }) {
+  const { t } = useTranslation()
+  const productLink = useProductLink()
+  const rows = unfulfilledItemRows(order.items ?? [], [])
+
+  return (
+    <Section>
+      <SectionHeader>
+        <SectionTitle>{t('admin.pages.orders.detail.section_items')}</SectionTitle>
+      </SectionHeader>
+      <Card>
+        <CardContent>
+          <FulfillmentItemList productLink={productLink} rows={withPriceSource(rows, order)} />
+        </CardContent>
+      </Card>
+    </Section>
   )
 }
 
@@ -818,6 +915,9 @@ export function FulfillmentsCard({ order }: { order: Order }) {
   const fulfillments = order.fulfillments ?? []
   const lineItems = order.items ?? []
   const unfulfilled = unfulfilledItemRows(lineItems, fulfillments)
+  const customFieldsSheet = useCustomFieldsSheet('fulfillment', {
+    enabled: fulfillments.length > 0,
+  })
 
   // Manual creation is a completed-order operation: Fulfillments::Create
   // rejects it otherwise ("Fulfillments can only be created manually on
@@ -830,44 +930,62 @@ export function FulfillmentsCard({ order }: { order: Order }) {
 
   return (
     <>
-      <Card variant="container">
-        <CardHeader>
-          <CardTitle>
+      <Section>
+        <SectionHeader>
+          <SectionTitle>
             <TruckIcon className="size-4" />
             {t('admin.pages.orders.detail.section_fulfillments')}
             {groupCount > 0 && <Badge variant="outline">{groupCount}</Badge>}
-          </CardTitle>
-          <CardAction className="flex items-center gap-2">
-            {order.fulfillment_status && <StatusBadge status={order.fulfillment_status} />}
+          </SectionTitle>
+          <SectionActions className="flex items-center gap-2">
+            {/* A single fulfillment in the same state already says it on its card. */}
+            {order.fulfillment_status &&
+              !(groupCount === 1 && fulfillments[0]?.status === order.fulfillment_status) && (
+                <StatusBadge
+                  status={order.fulfillment_status}
+                  label={translatedLabel(
+                    'admin.orders.fulfillment_statuses',
+                    order.fulfillment_status,
+                  )}
+                />
+              )}
             {canCreate && (
               <Button size="sm" variant="outline" onClick={() => setCreateOpen(true)}>
                 <PlusIcon data-icon="inline-start" />
                 {t('admin.orders.detail.fulfillments.create_title')}
               </Button>
             )}
-          </CardAction>
-        </CardHeader>
+          </SectionActions>
+        </SectionHeader>
         {groupCount === 0 ? (
-          <CardContent>
-            <p className="text-center text-muted-foreground py-8">
-              {t('admin.orders.detail.fulfillments.empty')}
-            </p>
-          </CardContent>
+          <Card>
+            <CardContent>
+              <p className="text-base text-muted-foreground">
+                {t('admin.orders.detail.fulfillments.empty')}
+              </p>
+            </CardContent>
+          </Card>
         ) : (
-          <CardContent className="flex flex-col gap-4">
+          <div className="flex flex-col gap-4">
             {unfulfilled.length > 0 && (
               <UnfulfilledItems rows={unfulfilled} order={order} canCreate={canCreate} />
             )}
             {fulfillments.map((fulfillment) => (
-              <FulfillmentRow key={fulfillment.id} order={order} fulfillment={fulfillment} />
+              <FulfillmentRow
+                key={fulfillment.id}
+                order={order}
+                fulfillment={fulfillment}
+                customFieldsSheet={customFieldsSheet}
+              />
             ))}
-          </CardContent>
+          </div>
         )}
-      </Card>
+      </Section>
 
       {createOpen && (
         <CreateFulfillmentDialog order={order} open={createOpen} onOpenChange={setCreateOpen} />
       )}
+      {customFieldsSheet.sheet}
     </>
   )
 }

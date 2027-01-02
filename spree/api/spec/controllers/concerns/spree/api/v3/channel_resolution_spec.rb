@@ -1,12 +1,14 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Store'
 
-  let!(:product) { create(:product, status: 'active') }
-  let!(:pos_channel) { create(:channel, store: store, code: 'pos', name: 'POS') }
+  let!(:product) { spree_products(:shirt).tap { |product| product.update!(status: 'active') } }
+  let!(:pos_channel) { Spree::Channel.create!(store: store, code: 'pos', name: 'POS') }
 
   before do
     request.headers['X-Spree-Api-Key'] = api_key.token
@@ -25,6 +27,25 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
 
       expect(response).to have_http_status(:ok)
       expect(resolved_channel).to eq(pos_channel)
+    end
+
+    # Codes keep underscores, so they share the shape of a prefixed ID.
+    it 'resolves channel by a code containing an underscore' do
+      eu_channel = Spree::Channel.create!(store: store, code: 'eu_wholesale', name: 'EU Wholesale')
+      request.headers['x-spree-channel'] = 'eu_wholesale'
+      get :index
+
+      expect(response).to have_http_status(:ok)
+      expect(resolved_channel).to eq(eu_channel)
+    end
+
+    it 'resolves channel by a code that starts with the channel prefix' do
+      ch_channel = Spree::Channel.create!(store: store, code: 'ch_retail', name: 'Retail')
+      request.headers['x-spree-channel'] = 'ch_retail'
+      get :index
+
+      expect(response).to have_http_status(:ok)
+      expect(resolved_channel).to eq(ch_channel)
     end
 
     it 'resolves channel when the header arrives as ASCII-8BIT bytes' do
@@ -76,8 +97,7 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
     end
 
     it 'scopes channel lookup to the current store' do
-      other_store = create(:store, code: 'other')
-      other_store.channels.create!(name: 'Other POS', code: 'pos')
+      spree_stores(:other).channels.create!(name: 'Other POS', code: 'pos')
 
       request.headers['x-spree-channel'] = 'pos'
       get :index

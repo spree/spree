@@ -5,12 +5,12 @@ RSpec.describe Spree::Api::V3::Admin::StockLocationsController, type: :controlle
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:stock_location) { create(:stock_location, name: 'Warehouse A') }
+  let!(:stock_location) { create_stock_location(name: 'Warehouse A') }
 
   before { request.headers.merge!(headers) }
 
   describe 'GET #index' do
-    let!(:other_location) { create(:stock_location, name: 'Warehouse B', active: false) }
+    let!(:other_location) { create_stock_location(name: 'Warehouse B', active: false) }
 
     it 'returns all stock locations ordered by default desc, name asc' do
       get :index, as: :json
@@ -25,7 +25,7 @@ RSpec.describe Spree::Api::V3::Admin::StockLocationsController, type: :controlle
     # On a marketplace this list holds the operator's own locations and every
     # seller's together, so each row has to say which it is.
     context 'with seller-owned locations' do
-      let(:seller) { create(:seller, store: store, name: 'Bright Sparks') }
+      let(:seller) { Spree::Seller.create!(store: store, name: 'Bright Sparks') }
       let!(:seller_location) do
         seller.stock_locations.create!(store: store, name: 'Seller Depot')
       end
@@ -182,7 +182,7 @@ RSpec.describe Spree::Api::V3::Admin::StockLocationsController, type: :controlle
     end
 
     it 'promotes a non-default location to default and demotes the previous default' do
-      previous_default = create(:stock_location, name: 'Old default', default: true)
+      previous_default = create_stock_location(name: 'Old default', default: true)
       expect(previous_default.reload.default).to be true
 
       patch :update, params: {
@@ -221,7 +221,7 @@ RSpec.describe Spree::Api::V3::Admin::StockLocationsController, type: :controlle
     let(:headers) { { 'x-spree-api-key' => api_key.plaintext_token } }
 
     context 'with a key holding only write_stock' do
-      let(:api_key) { create(:api_key, :secret, store: store, scopes: ['write_stock']) }
+      let(:api_key) { create_api_key(name: 'API key 1', store: store, scopes: ['write_stock']) }
 
       it 'allows reading the index' do
         get :index, as: :json
@@ -238,7 +238,7 @@ RSpec.describe Spree::Api::V3::Admin::StockLocationsController, type: :controlle
     end
 
     context 'with a key holding write_settings' do
-      let(:api_key) { create(:api_key, :secret, store: store, scopes: ['write_settings', 'read_stock']) }
+      let(:api_key) { create_api_key(name: 'API key 2', store: store, scopes: %w[write_settings read_stock]) }
 
       it 'allows destroying a stock location' do
         delete :destroy, params: { id: stock_location.prefixed_id }, as: :json

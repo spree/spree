@@ -1,13 +1,61 @@
 ---
 be:
   spree:
+    company_mailer:
+      approved_email:
+        action: Пачаць пакупкі
+        heading: Вашу кампанію ўхвалена
+        instructions: Кампанія %{company} цяпер можа рабіць заказы ў %{store}. Увайдзіце, каб убачыць свае цэны і зрабіць заказ.
+        subject: Кампанію %{company} ухвалена ў %{store}
+      certificate_revoked_email:
+        heading: Ваш сертыфікат аб вызваленні не дзейнічае
+        instructions: "%{store} не прымае сертыфікат аб вызваленні %{number} кампаніі %{company}, таму ён не вызваляе новыя заказы ад падатку. Звярніцеся ў краму, калі ў вас ёсць пытанні."
+        subject: 'Ваш сертыфікат аб вызваленні не дзейнічае: %{company}'
+      certificate_submitted_email:
+        action: Праверыць сертыфікат
+        heading: Новы сертыфікат аб вызваленні для праверкі
+        instructions: "%{company} адправіла сертыфікат аб вызваленні %{number} у %{store}. Ён нічога не вызваляе ад падатку, пакуль вы яго не прымеце."
+        subject: 'Новы сертыфікат аб вызваленні для праверкі: %{company}'
+      certificate_verified_email:
+        heading: Ваш сертыфікат аб вызваленні прыняты
+        instructions: "%{store} прыняў сертыфікат аб вызваленні %{number} кампаніі %{company}. Заказы, на якія ён распаўсюджваецца, больш не абкладаюцца падаткам."
+        subject: 'Сертыфікат аб вызваленні прыняты: %{company}'
+      store_owner_notification_email:
+        action: Праверыць кампанію
+        answers: Адказы пры рэгістрацыі
+        heading: Новая кампанія на разгляд
+        instructions: Кампанія %{company} зарэгістравалася ў %{store} і чакае вашага ўхвалення.
+        registered_by: Хто зарэгістраваў
+        subject: 'Новая кампанія на разгляд: %{company}'
     customer_mailer:
+      email_confirmation_email:
+        action: Пацвердзіць адрас электроннай пошты
+        expiry_notice: Тэрмін дзеяння гэтай спасылкі скончыцца %{date}.
+        ignore_notice: Калі вы не рэгістраваліся, праігнаруйце гэты ліст і не націскайце кнопку.
+        instructions: Дзякуй за рэгістрацыю ў нашай краме. Пацвердзіце, што гэта ваш адрас электроннай пошты, каб завяршыць рэгістрацыю.
+        subject: Пацвердзіце свой адрас электроннай пошты
       password_reset_email:
         action: Скінуць пароль
         expiry_notice: Гэта спасылка для скіду пароля хутка згіне. Калі вы не запытвалі гэта, ніякіх дзеянняў не патрабуецца.
         greeting: Прывітанне, %{name}!
         ignore_notice: Калі вы не запытвалі скід пароля, вы можаце спакойна праігнараваць гэты ліст. Ваш пароль не будзе зменены.
         instructions: Мы атрымалі запыт на скід вашага пароля. Націсніце кнопку ніжэй, каб выбраць новы пароль.
+    fulfillment_mailer:
+      delivered_email:
+        dear_customer: Шаноўны(ая) %{name},
+        instructions: Пасылка з вашай замовы %{number} дастаўлена.
+        items_heading: Тавары ў гэтай дастаўцы
+        let_us_know: Паведаміце нам
+        not_received: Яшчэ не атрымалі пасылку?
+        subject: Ваша пасылка дастаўлена
+        track_information: 'Інфармацыя для адсочвання: %{tracking}'
+      fulfilled_email:
+        dear_customer: Шаноўны(ая) %{name},
+        delivery_method: 'Спосаб дастаўкі: %{delivery_method}'
+        fulfillment_summary: Звесткі пра адпраўку для замовы
+        instructions: Ваша замова %{number} адпраўлена
+        subject: Апавяшчэнне аб адпраўцы
+        track_information: 'Інфармацыя для адсочвання: %{tracking}'
     newsletter_mailer:
       email_confirmation:
         dear_customer: Прывітанне,

@@ -22,14 +22,25 @@ module Spree
       # @param order [Spree::Cart, Spree::Order]
       # @return [Array<Spree::TaxExemption>]
       def call(order:)
+        # Resolved once: #resolved_company is deliberately unmemoized, so
+        # reading it again for the activation check would repeat the standing
+        # lookup behind it.
+        node = order.resolved_company
         # The legal entity, never the node itself: a division holds no
         # certificates, and reading its own would silently lose the exemption.
-        company = order.company_legal_entity
-        address = order.tax_address
-        return success([]) if company.nil? || address.nil?
+        company = node&.legal_entity
+        return success([]) if company.nil?
+        # The certificates of an inactive company stay on file; they just
+        # stop applying to sales not placed yet.
+        return success([]) unless order.company_active?(node)
+
+        # Every place the sale's tax is due, so a pickup's certificate is the counter's state's.
+        certificates = order.tax_addresses.flat_map do |address|
+          company.tax_exemption_certificates.active.for_address(address).includes(:tax_exemption_reason).to_a
+        end
 
         success(
-          company.tax_exemption_certificates.active.for_address(address).includes(:tax_exemption_reason).filter_map do |certificate|
+          certificates.uniq.filter_map do |certificate|
             reason = certificate.tax_exemption_reason
             # A certificate recorded before reasons existed keeps its old code
             # until `spree:upgrade:tax_exemption_reasons` links it. One with

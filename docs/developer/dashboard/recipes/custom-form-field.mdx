@@ -195,7 +195,7 @@ In the seller panel the same slots and form keys start with `seller.` — `selle
 
 ### Validation
 
-Extension fields are validated by the **server** — a Rails validation failing returns a 422, and the host form's error mapping puts the message inline on your field (that's the `errors.tech_specs` read in the component). This mirrors how Vendure and Saleor treat extension-field validation: the backend is authoritative; the client renders what it says.
+Extension fields are validated by the **server** — a backend validation failing returns a 422, and the host form's error mapping puts the message inline on your field (that's the `errors.tech_specs` read in the component). This mirrors how Vendure and Saleor treat extension-field validation: the backend is authoritative; the client renders what it says.
 
 ### Which forms support this
 
@@ -207,7 +207,7 @@ Extension fields are validated by the **server** — a Rails validation failing 
 |---|---|
 | Merchant-defined attributes, plugin data without schema migrations | **A** — definition, zero code |
 | Default widget is fine | **A** |
-| A real column with Rails validations, queries, or indexes | **B** |
+| A real column with backend validations, queries, or indexes | **B** |
 | The field belongs visually inside your own card with other UI | **B** |
 
 ## Going further

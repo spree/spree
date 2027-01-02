@@ -31,6 +31,9 @@ module Spree
           new_product.name = "COPY OF #{product.name}"
           new_product.categories = product.categories
           new_product.channels = product.channels
+          product.market_availability_entries.each do |entry|
+            new_product.market_availability_entries.build(market_id: entry.market_id)
+          end
           new_product.created_at = nil
           new_product.deleted_at = nil
           new_product.updated_at = nil
@@ -70,6 +73,9 @@ module Spree
           # product it was made against. Carried over, the duplicate would open
           # holding stock for someone else's order and read as negative.
           new_stock_level.allocated_count = 0
+          # Likewise checkout holds, and units on their way for the original.
+          new_stock_level.reserved_count = 0
+          new_stock_level.incoming_count = 0
           new_stock_level
         end
       end

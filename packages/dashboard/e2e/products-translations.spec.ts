@@ -84,6 +84,79 @@ test.describe('product translations', () => {
     })
   })
 
+  // An edit typed while a save is in flight could race the request (typed
+  // back to the stored value, it would drop the pending edit while the server
+  // still stored the earlier one), so the cells stay locked until it settles,
+  // after a failure as after a success, and a failed save keeps the edit.
+  test('locks the cells while a save is in flight', async ({ page }) => {
+    const creds = await login(page)
+    await createProduct(page, creds.store_id, `E2E Pending Save ${Date.now()}`)
+
+    await page.getByRole('button', { name: /manage translations/i }).click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog.getByText('Original', { exact: true })).toBeVisible({ timeout: 15_000 })
+    const nameCell = dialog.getByLabel('name de')
+    const richCell = dialog.getByLabel('description de', { exact: true })
+    const save = dialog.getByRole('button', { name: /^save translations$/i })
+
+    // Hold the batch until the test releases it: the first attempt fails, the
+    // second goes through. Each attempt's gate exists before the click, so a
+    // release that runs before the route handler is not lost.
+    const gates = (['fail', 'pass'] as const).map((outcome) => {
+      let open = () => {}
+      const opened = new Promise<void>((resolve) => {
+        open = resolve
+      })
+      return { outcome, opened, open }
+    })
+    const release = (outcome: 'fail' | 'pass') => {
+      gates.find((gate) => gate.outcome === outcome)?.open()
+    }
+    let attempt = 0
+    await page.route('**/api/v3/admin/translations/batch', async (route) => {
+      const gate = gates[attempt++] ?? gates[gates.length - 1]
+      await gate.opened
+      if (gate.outcome === 'fail') {
+        await route.fulfill({
+          status: 422,
+          contentType: 'application/json',
+          body: JSON.stringify({ error: { code: 'validation_error', message: 'Held for E2E' } }),
+        })
+      } else await route.continue()
+    })
+
+    await nameCell.fill('Erster Versuch')
+    await save.click()
+    await expect(nameCell).toBeDisabled()
+    await expect(richCell).toHaveAttribute('contenteditable', 'false')
+    // The rich-text toolbar is out of reach too, keyboard included: Undo would
+    // otherwise still change the cell.
+    const toolbar = dialog
+      .locator('[data-slot="rich-text-editor"]')
+      .filter({ has: page.getByLabel('description de', { exact: true }) })
+      .locator('[data-slot="rich-text-editor-toolbar"]')
+    await expect(toolbar).toHaveAttribute('inert', '')
+
+    release('fail')
+    await expect(page.getByText(/held for e2e|could not save translations/i).first()).toBeVisible({
+      timeout: 15_000,
+    })
+    await expect(nameCell).toBeEnabled()
+    await expect(richCell).toHaveAttribute('contenteditable', 'true')
+    await expect(toolbar).not.toHaveAttribute('inert')
+    // The failed save leaves the edit pending.
+    await expect(nameCell).toHaveValue('Erster Versuch')
+    await expect(save).toBeEnabled()
+
+    await save.click()
+    await expect(nameCell).toBeDisabled()
+    release('pass')
+    await expect(page.getByText(/translations saved/i)).toBeVisible({ timeout: 15_000 })
+    await expect(nameCell).toBeEnabled()
+    await expect(nameCell).toHaveValue('Erster Versuch')
+    await expect(save).toBeDisabled()
+  })
+
   test('focusing a rich-text cell without typing does not mark the editor dirty', async ({
     page,
   }) => {
@@ -131,6 +204,38 @@ test.describe('product translations', () => {
     await expect(dialog.getByText('Original', { exact: true })).toBeVisible({ timeout: 15_000 })
     await expect(dialog.getByRole('button', { name: /^save translations$/i })).toBeDisabled()
     await expect(dialog.getByText(/unsaved change/i)).toHaveCount(0)
+  })
+
+  // The Original column shows a rich-text description as formatted text, the
+  // way the editor beside it shows the translation, and never runs its script.
+  test('shows a rich-text original as formatted paragraphs', async ({ page }) => {
+    const creds = await login(page)
+    const suffix = Date.now()
+    const name = `E2E RichOriginal ${suffix}`
+    const created = await page.request.post('/api/v3/admin/products', {
+      headers: { 'X-Spree-Store-Id': creds.store_id, Authorization: `Bearer ${creds.accessToken}` },
+      data: {
+        name,
+        status: 'active',
+        price: '9.99',
+        description:
+          '<p>First paragraph</p><p>Second <strong>bold</strong> paragraph</p><img src="x" onerror="window.__xss = true">',
+      },
+    })
+    expect(created.ok()).toBeTruthy()
+
+    await gotoIndex(page, TRANSLATIONS_PATH(creds.store_id), /^import$/i)
+    await coverageSearch(page).fill(name)
+    await page.getByRole('button', { name }).click()
+
+    const dialog = page.getByRole('dialog')
+    const original = dialog.getByTestId('source-description')
+    await expect(original.locator('p')).toHaveText(['First paragraph', 'Second bold paragraph'], {
+      timeout: 15_000,
+    })
+    await expect(original.locator('strong')).toHaveText('bold')
+    await expect(original.locator('img')).not.toHaveAttribute('onerror')
+    expect(await page.evaluate(() => (window as { __xss?: boolean }).__xss)).toBeUndefined()
   })
 
   test('renaming a product refreshes the translations coverage list', async ({ page }) => {

@@ -2,7 +2,12 @@
 title: Model
 description: Create a custom Brand model in Spree with database columns, a rich text description, and an Active Storage logo upload using a single generator command.
 canonical: "https://spreecommerce.org/docs/v5/developer/tutorial/model"
+noindex: true
 ---
+
+<Warning>
+  This page documents **Spree 5**. Spree 6 is the current version: unless your project runs Spree 5, read [the closest Spree 6 page](/developer/tutorial/model-and-api).
+</Warning>
 
 <Note>
   This is a backend customization. You need to perform it in the `backend` directory if you used `create-spree-app` to set up your Spree application.
@@ -27,7 +32,7 @@ bin/rails g spree:model Brand name:string:index description:rich_text logo:attac
 </CodeGroup>
 
 <Info>
-  Throughout this tutorial every command is shown in two forms. **Spree CLI** is for projects created with [create-spree-app](/v5/developer/create-spree-app/quickstart), where the app runs in Docker and `spree <command>` routes into the container. **Without Spree CLI** is for apps running Spree backend directly on your machine.
+  Throughout this tutorial every command is shown in two forms. **Spree CLI** is for projects created with [create-spree-app](/developer/create-spree-app/quickstart), where the app runs in Docker and `spree <command>` routes into the container. **Without Spree CLI** is for apps running Spree backend directly on your machine.
 </Info>
 
 This creates two files:

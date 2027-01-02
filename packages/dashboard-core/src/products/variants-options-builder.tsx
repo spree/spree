@@ -1,7 +1,9 @@
+import type { OptionTypeKind } from '@spree/core'
 import {
   Badge,
   Button,
   Field,
+  FieldDescription,
   FieldLabel,
   Input,
   Item,
@@ -13,47 +15,52 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
   toastManager,
 } from '@spree/dashboard-ui'
-import { CheckIcon, PencilIcon, PlusIcon, XIcon } from '@spree/dashboard-ui/icons'
+import { CheckIcon, PencilIcon, PlusIcon, StoreIcon, XIcon } from '@spree/dashboard-ui/icons'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { getApiClient, type PanelOptionType as OptionType } from '../api-client'
 import {
-  useCreateOptionType,
-  useFormOptionTypes as useOptionTypes,
-  useUpdateOptionType,
-} from './use-product-form-data'
+  getApiClient,
+  type PanelOptionType as OptionType,
+  type PanelOptionValue as OptionValue,
+} from '../api-client'
+import { useCreateOptionType, useCreateOptionValue } from './use-product-form-data'
 import { autoExpandIndex, type SelectedOptionType } from './variants-matrix'
 
 interface Props {
   selected: SelectedOptionType[]
   onChange: (next: SelectedOptionType[]) => void
   /**
-   * Option types resolved by id for the product's type. Merged over the paged
-   * registry so a type referencing one past the first page still renders its
-   * row and its values picker.
+   * Every option type the builder may show: the form's page of them, plus
+   * those the product and its product type use past that page.
    */
-  extraOptionTypes?: OptionType[]
+  optionTypes: OptionType[]
+  /** Offer to add an option type. Defaults to whether the panel's client can. */
+  canAddOptionTypes?: boolean
+  /** Offer to add a value to an option type. Defaults to whether the panel's client can. */
+  canAddOptionValues?: boolean
 }
 
 // The options builder lets the merchant choose option types + values that
 // drive the variants matrix. It DOES NOT mutate the product itself — it
 // only updates the local `selected` state. The matrix component owns the
 // reconcile step that turns this state into RHF variant rows.
-export function VariantsOptionsBuilder({ selected, onChange, extraOptionTypes }: Props) {
+export function VariantsOptionsBuilder({
+  selected,
+  onChange,
+  optionTypes: allOptionTypes,
+  canAddOptionTypes,
+  canAddOptionValues,
+}: Props) {
   const { t } = useTranslation()
-  const { data: optionTypesData } = useOptionTypes()
-  const allOptionTypes = useMemo(() => {
-    const paged = optionTypesData?.data ?? []
-    if (!extraOptionTypes?.length) return paged
-
-    const byId = new Map(paged.map((optionType) => [optionType.id, optionType]))
-    extraOptionTypes.forEach((optionType) => {
-      if (!byId.has(optionType.id)) byId.set(optionType.id, optionType)
-    })
-    return [...byId.values()]
-  }, [optionTypesData, extraOptionTypes])
+  const client = getApiClient()
+  const canAddTypes = (canAddOptionTypes ?? true) && Boolean(client.optionTypes?.create)
+  const canAddValues =
+    (canAddOptionValues ?? true) && Boolean(client.optionTypes?.optionValues?.create)
 
   const [editingIndex, setEditingIndex] = useState<number | null>(null)
   const [isAdding, setIsAdding] = useState(false)
@@ -92,10 +99,13 @@ export function VariantsOptionsBuilder({ selected, onChange, extraOptionTypes }:
   }
 
   const upsertAt = (index: number | null, next: SelectedOptionType) => {
-    if (index == null) {
+    // Creating a type whose name is taken answers the existing type, which
+    // may already be a row: update that row rather than adding a second.
+    const at = index ?? selected.findIndex((s) => s.id === next.id)
+    if (at < 0) {
       onChange([...selected, { ...next, position: selected.length }])
     } else {
-      onChange(selected.map((s, i) => (i === index ? next : s)))
+      onChange(selected.map((s, i) => (i === at ? { ...next, position: s.position } : s)))
     }
     setEditingIndex(null)
     setIsAdding(false)
@@ -110,9 +120,15 @@ export function VariantsOptionsBuilder({ selected, onChange, extraOptionTypes }:
             const isEditing = expandedIndex === i
             if (isEditing && optionType) {
               return (
-                <li key={ot.id} className="rounded-lg border border-border-subtle p-3">
+                <Item
+                  variant="outline"
+                  render={<li />}
+                  key={ot.id}
+                  className="flex-col items-stretch border-border-subtle"
+                >
                   <OptionPicker
                     optionType={optionType}
+                    canAddValues={canAddValues}
                     initialValues={ot.values}
                     onCancel={() => {
                       setEditingIndex(null)
@@ -130,17 +146,22 @@ export function VariantsOptionsBuilder({ selected, onChange, extraOptionTypes }:
                       })
                     }
                   />
-                </li>
+                </Item>
               )
             }
             return (
               <Item key={ot.id} variant="outline" render={<li />} className="border-border-subtle">
                 <ItemContent className="min-w-0">
-                  <ItemTitle>{ot.label}</ItemTitle>
+                  <ItemTitle>
+                    {ot.label}
+                    {optionType?.added_by_seller_id && <AddedBySellerMarker />}
+                  </ItemTitle>
                   <div className="flex flex-wrap gap-1">
                     {ot.values.map((v) => (
                       <Badge key={v.name} variant="secondary">
                         {v.label ?? v.name}
+                        {optionType?.option_values?.find((value) => value.name === v.name)
+                          ?.added_by_seller_id && <AddedBySellerMarker compact />}
                       </Badge>
                     ))}
                   </div>
@@ -157,7 +178,7 @@ export function VariantsOptionsBuilder({ selected, onChange, extraOptionTypes }:
                   </Button>
                   <Button
                     type="button"
-                    variant="ghost"
+                    variant="destructive-ghost"
                     size="icon-sm"
                     aria-label={t('admin.actions.remove')}
                     onClick={() => removeAt(i)}
@@ -172,14 +193,17 @@ export function VariantsOptionsBuilder({ selected, onChange, extraOptionTypes }:
       )}
 
       {isAdding ? (
-        <div className="rounded-lg border border-border-subtle p-3">
+        <Item variant="outline" className="flex-col items-stretch border-border-subtle">
           <AddOptionForm
+            selected={selected}
             availableTypes={availableTypes}
             allOptionTypes={allOptionTypes}
+            canAddTypes={canAddTypes}
+            canAddValues={canAddValues}
             onCancel={() => setIsAdding(false)}
             onSave={(payload) => upsertAt(null, payload)}
           />
-        </div>
+        </Item>
       ) : (
         <div>
           <Button type="button" variant="outline" size="sm" onClick={() => setIsAdding(true)}>
@@ -197,28 +221,41 @@ export function VariantsOptionsBuilder({ selected, onChange, extraOptionTypes }:
 // ---------------------------------------------------------------------------
 
 interface AddOptionFormProps {
+  selected: SelectedOptionType[]
   availableTypes: OptionType[]
   allOptionTypes: OptionType[]
+  canAddTypes: boolean
+  canAddValues: boolean
   onSave: (payload: SelectedOptionType) => void
   onCancel: () => void
 }
 
-function AddOptionForm({ availableTypes, allOptionTypes, onSave, onCancel }: AddOptionFormProps) {
+function AddOptionForm({
+  selected,
+  availableTypes,
+  allOptionTypes,
+  canAddTypes,
+  canAddValues,
+  onSave,
+  onCancel,
+}: AddOptionFormProps) {
   const { t } = useTranslation()
   const [pickedTypeId, setPickedTypeId] = useState<string>('')
+  // The type the server returned, for when no loaded list holds it yet.
+  const [createdType, setCreatedType] = useState<OptionType | null>(null)
   const [creatingType, setCreatingType] = useState(false)
   const createOptionType = useCreateOptionType()
-  const canCreateOptionType = Boolean(getApiClient().optionTypes?.create)
 
   const picked =
     allOptionTypes.find((ot) => ot.id === pickedTypeId) ??
-    availableTypes.find((ot) => ot.id === pickedTypeId)
+    (createdType?.id === pickedTypeId ? createdType : undefined)
 
   if (creatingType) {
     return (
       <CreateOptionTypeInline
         onCancel={() => setCreatingType(false)}
         onCreated={(created) => {
+          setCreatedType(created)
           setPickedTypeId(created.id)
           setCreatingType(false)
         }}
@@ -252,11 +289,9 @@ function AddOptionForm({ availableTypes, allOptionTypes, onSave, onCancel }: Add
           </Select>
         </Field>
         <div className="flex items-center justify-end gap-2">
-          {/* Option types are the store's own vocabulary, so only a panel whose
-              client can write them offers to add one. A seller picks from what
-              the marketplace already defines
-              (docs/plans/6.0-seller-product-submission.md). */}
-          {canCreateOptionType && (
+          {/* A seller adds one only when the marketplace allows it
+              (docs/plans/6.2-seller-permissions.md). */}
+          {canAddTypes && (
             <Button
               type="button"
               variant="ghost"
@@ -279,7 +314,9 @@ function AddOptionForm({ availableTypes, allOptionTypes, onSave, onCancel }: Add
   return (
     <OptionPicker
       optionType={picked}
-      initialValues={[]}
+      canAddValues={canAddValues}
+      // A created type whose name was taken may already be a row: keep its values.
+      initialValues={selected.find((row) => row.id === picked.id)?.values ?? []}
       onCancel={onCancel}
       onSave={(values) =>
         onSave({
@@ -300,24 +337,32 @@ function AddOptionForm({ availableTypes, allOptionTypes, onSave, onCancel }: Add
 
 interface OptionPickerProps {
   optionType: OptionType
+  canAddValues: boolean
   initialValues: { name: string; label?: string }[]
   onSave: (values: { name: string; label?: string }[]) => void
   onCancel: () => void
 }
 
-function OptionPicker({ optionType, initialValues, onSave, onCancel }: OptionPickerProps) {
+function OptionPicker({
+  optionType,
+  canAddValues,
+  initialValues,
+  onSave,
+  onCancel,
+}: OptionPickerProps) {
   const { t } = useTranslation()
-  const updateOptionType = useUpdateOptionType(optionType.id)
-  // Adding a value to an option type edits the store's own vocabulary, so it
-  // needs the write the create button needs — a panel that can list types but
-  // not update them would render an action whose mutation has nowhere to go.
-  const canAddValue = Boolean(getApiClient().optionTypes?.update)
+  const createOptionValue = useCreateOptionValue(optionType.id)
   const [pickedNames, setPickedNames] = useState<Set<string>>(
     () => new Set(initialValues.map((v) => v.name)),
   )
   const [creatingValue, setCreatingValue] = useState(false)
-
-  const available = optionType.option_values ?? []
+  // Values the server returned, for when no loaded list holds the type yet.
+  const [addedValues, setAddedValues] = useState<OptionValue[]>([])
+  const available = useMemo(() => {
+    const values = optionType.option_values ?? []
+    const known = new Set(values.map((value) => value.id))
+    return [...values, ...addedValues.filter((value) => !known.has(value.id))]
+  }, [optionType.option_values, addedValues])
 
   const toggle = (name: string) => {
     setPickedNames((prev) => {
@@ -333,23 +378,11 @@ function OptionPicker({ optionType, initialValues, onSave, onCancel }: OptionPic
     onSave(ordered.map((v) => ({ name: v.name, label: v.label })))
   }
 
-  const handleCreateValue = async (name: string, label: string) => {
-    const newValue = { name, label }
-    // OptionTypeUpdateParams.option_values replaces the full set — preserve
-    // existing values and append the new one.
-    const nextValues = [
-      ...available.map((v) => ({
-        id: v.id,
-        name: v.name,
-        label: v.label,
-        position: v.position,
-        color_code: v.color_code,
-      })),
-      newValue,
-    ]
+  const handleCreateValue = async (params: { label: string; name?: string }) => {
     try {
-      await updateOptionType.mutateAsync({ option_values: nextValues })
-      setPickedNames((prev) => new Set(prev).add(name))
+      const created = await createOptionValue.mutateAsync(params)
+      setAddedValues((prev) => [...prev, created])
+      setPickedNames((prev) => new Set(prev).add(created.name))
       setCreatingValue(false)
     } catch (err) {
       const message =
@@ -365,7 +398,7 @@ function OptionPicker({ optionType, initialValues, onSave, onCancel }: OptionPic
       <CreateOptionValueInline
         onCancel={() => setCreatingValue(false)}
         onCreate={handleCreateValue}
-        isPending={updateOptionType.isPending}
+        isPending={createOptionValue.isPending}
       />
     )
   }
@@ -373,7 +406,7 @@ function OptionPicker({ optionType, initialValues, onSave, onCancel }: OptionPic
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between">
-        <div className="text-sm font-medium">{optionType.label}</div>
+        <div className="text-base font-medium">{optionType.label}</div>
       </div>
       <div className="flex flex-wrap gap-2">
         {available.map((v) => {
@@ -395,7 +428,7 @@ function OptionPicker({ optionType, initialValues, onSave, onCancel }: OptionPic
             </button>
           )
         })}
-        {canAddValue && (
+        {canAddValues && (
           <button
             type="button"
             onClick={() => setCreatingValue(true)}
@@ -426,7 +459,11 @@ interface CreateOptionTypeInlineProps {
   onCancel: () => void
   onCreated: (optionType: OptionType) => void
   isPending: boolean
-  createMutation: (params: { name: string; label: string; kind: string }) => Promise<OptionType>
+  createMutation: (params: {
+    label: string
+    name?: string
+    kind?: OptionTypeKind
+  }) => Promise<OptionType>
 }
 
 function CreateOptionTypeInline({
@@ -438,15 +475,14 @@ function CreateOptionTypeInline({
   const { t } = useTranslation()
   const [label, setLabel] = useState('')
   const [name, setName] = useState('')
-  const [touchedName, setTouchedName] = useState(false)
 
   const submit = async () => {
-    const finalName = (name || label).trim().toLowerCase().replace(/\s+/g, '_')
-    if (!label.trim() || !finalName) return
+    if (!label.trim()) return
     try {
+      // The server makes the name from the label unless one was typed.
       const created = await createMutation({
-        name: finalName,
         label: label.trim(),
+        name: name.trim() || undefined,
         kind: 'dropdown',
       })
       onCreated(created)
@@ -461,7 +497,7 @@ function CreateOptionTypeInline({
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="text-sm font-medium">
+      <div className="text-base font-medium">
         {t('admin.products.variants.create_option_type_title')}
       </div>
       <Field>
@@ -471,12 +507,7 @@ function CreateOptionTypeInline({
         <Input
           id="new-option-type-label"
           value={label}
-          onChange={(e) => {
-            setLabel(e.target.value)
-            if (!touchedName) {
-              setName(e.target.value.trim().toLowerCase().replace(/\s+/g, '_'))
-            }
-          }}
+          onChange={(e) => setLabel(e.target.value)}
           placeholder={t('admin.fields.option_type.label.placeholder')}
         />
       </Field>
@@ -487,12 +518,10 @@ function CreateOptionTypeInline({
         <Input
           id="new-option-type-name"
           value={name}
-          onChange={(e) => {
-            setTouchedName(true)
-            setName(e.target.value)
-          }}
+          onChange={(e) => setName(e.target.value)}
           placeholder={t('admin.fields.option_type.name.placeholder')}
         />
+        <FieldDescription>{t('admin.products.variants.name_help')}</FieldDescription>
       </Field>
       <div className="flex items-center justify-end gap-2">
         <Button type="button" variant="outline" size="sm" onClick={onCancel} disabled={isPending}>
@@ -512,7 +541,7 @@ function CreateOptionTypeInline({
 
 interface CreateOptionValueInlineProps {
   onCancel: () => void
-  onCreate: (name: string, label: string) => Promise<void>
+  onCreate: (params: { label: string; name?: string }) => Promise<void>
   isPending: boolean
 }
 
@@ -520,17 +549,15 @@ function CreateOptionValueInline({ onCancel, onCreate, isPending }: CreateOption
   const { t } = useTranslation()
   const [label, setLabel] = useState('')
   const [name, setName] = useState('')
-  const [touchedName, setTouchedName] = useState(false)
 
   const submit = async () => {
-    const finalName = (name || label).trim().toLowerCase().replace(/\s+/g, '_')
-    if (!label.trim() || !finalName) return
-    await onCreate(finalName, label.trim())
+    if (!label.trim()) return
+    await onCreate({ label: label.trim(), name: name.trim() || undefined })
   }
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="text-sm font-medium">{t('admin.products.variants.create_value_title')}</div>
+      <div className="text-base font-medium">{t('admin.products.variants.create_value_title')}</div>
       <Field>
         <FieldLabel htmlFor="new-option-value-label">
           {t('admin.fields.option_value.label.label')}
@@ -538,12 +565,7 @@ function CreateOptionValueInline({ onCancel, onCreate, isPending }: CreateOption
         <Input
           id="new-option-value-label"
           value={label}
-          onChange={(e) => {
-            setLabel(e.target.value)
-            if (!touchedName) {
-              setName(e.target.value.trim().toLowerCase().replace(/\s+/g, '_'))
-            }
-          }}
+          onChange={(e) => setLabel(e.target.value)}
           placeholder={t('admin.fields.option_value.label.placeholder')}
         />
       </Field>
@@ -554,12 +576,10 @@ function CreateOptionValueInline({ onCancel, onCreate, isPending }: CreateOption
         <Input
           id="new-option-value-name"
           value={name}
-          onChange={(e) => {
-            setTouchedName(true)
-            setName(e.target.value)
-          }}
+          onChange={(e) => setName(e.target.value)}
           placeholder={t('admin.fields.option_value.name.placeholder')}
         />
+        <FieldDescription>{t('admin.products.variants.name_help')}</FieldDescription>
       </Field>
       <div className="flex items-center justify-end gap-2">
         <Button type="button" variant="outline" size="sm" onClick={onCancel} disabled={isPending}>
@@ -570,5 +590,30 @@ function CreateOptionValueInline({ onCancel, onCreate, isPending }: CreateOption
         </Button>
       </div>
     </div>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Marks an option a seller added, which the Admin API alone reports. Staff
+// check it while reviewing the product, before a value reaches the filters.
+// ---------------------------------------------------------------------------
+
+function AddedBySellerMarker({ compact = false }: { compact?: boolean }) {
+  const { t } = useTranslation()
+  const label = t('admin.products.variants.added_by_seller')
+
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <button type="button" className="cursor-help rounded-sm" aria-label={label}>
+          {compact ? (
+            <StoreIcon className="size-3 text-warning" />
+          ) : (
+            <Badge variant="warning">{label}</Badge>
+          )}
+        </button>
+      </TooltipTrigger>
+      <TooltipContent>{t('admin.products.variants.added_by_seller_help')}</TooltipContent>
+    </Tooltip>
   )
 }

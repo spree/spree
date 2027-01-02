@@ -6,6 +6,15 @@ module Spree
     # keeps matching `http://localhost:3000`, `:4000`, etc.
     LOOPBACK_HOSTS = %w[localhost 127.0.0.1 ::1 0.0.0.0].freeze
 
+    # Whether a parsed host is a loopback/development one. URI keeps the
+    # brackets of an IPv6 host (`[::1]`), so they are dropped to compare.
+    #
+    # @param host [String, nil]
+    # @return [Boolean]
+    def self.loopback_host?(host)
+      LOOPBACK_HOSTS.include?(host.to_s.delete_prefix('[').delete_suffix(']'))
+    end
+
     has_prefix_id :ao
 
     include Spree::SingleStoreResource
@@ -62,7 +71,7 @@ module Spree
     #
     # @return [Boolean]
     def loopback?
-      LOOPBACK_HOSTS.include?(self.class.parse_origin(origin)&.dig(:host))
+      self.class.loopback_host?(self.class.parse_origin(origin)&.dig(:host))
     end
 
     # Returns true if the given URL's origin matches this stored origin.
@@ -82,7 +91,7 @@ module Spree
       return false unless allowed[:scheme] == candidate[:scheme]
       return false unless allowed[:host] == candidate[:host]
 
-      LOOPBACK_HOSTS.include?(allowed[:host]) || allowed[:port] == candidate[:port]
+      self.class.loopback_host?(allowed[:host]) || allowed[:port] == candidate[:port]
     end
 
     private

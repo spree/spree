@@ -1,8 +1,6 @@
-# Six product types covering the demo catalog, each with a different schema so
-# the feature is visible rather than nominal: every type shares the electrical
-# basics (wattage, voltage, warranty) and then adds the fields its category
-# actually needs — capacity for kitchen appliances, runtime for cordless
-# grooming, room coverage and noise for air treatment.
+# One product type per department of the demo catalog. They share the fields every
+# home product has and differ in which ones they require: care matters for
+# textiles, construction details for furniture and lighting.
 #
 # Runs before the product import, which resolves the CSV's product_type column
 # by name. Without this file the import would still create the types, but they
@@ -23,36 +21,44 @@ definitions = store.custom_field_definitions.where(
 # blank value. It still says which fields the type considers essential.
 product_types = [
   {
-    name: 'Kitchen Appliance',
-    required_fields: %w[wattage voltage warranty],
-    optional_fields: %w[capacity]
+    name: 'Bedroom',
+    required_fields: %w[composition dimensions care],
+    optional_fields: %w[details origin]
   },
   {
-    # room_coverage is optional, not required: purifiers and humidifiers treat a
-    # room, fans just move air — so the type covers both without lying about one.
-    name: 'Air Treatment',
-    required_fields: %w[wattage voltage warranty],
-    optional_fields: %w[room_coverage capacity noise_level connectivity]
+    name: 'Bath',
+    required_fields: %w[composition care],
+    optional_fields: %w[dimensions details origin]
   },
   {
-    name: 'Garment Care',
-    required_fields: %w[wattage voltage warranty],
-    optional_fields: %w[capacity]
+    name: 'Kitchen',
+    required_fields: %w[composition dimensions care],
+    optional_fields: %w[details origin]
   },
   {
-    name: 'Vacuum Cleaner',
-    required_fields: %w[wattage voltage warranty],
-    optional_fields: %w[runtime connectivity]
+    name: 'Decor',
+    required_fields: %w[composition dimensions],
+    optional_fields: %w[care details origin]
   },
   {
-    name: 'Hair Styling',
-    required_fields: %w[wattage voltage warranty],
-    optional_fields: []
+    name: 'Lighting',
+    required_fields: %w[composition dimensions details],
+    optional_fields: %w[care origin]
   },
   {
-    name: 'Grooming',
-    required_fields: %w[wattage voltage warranty runtime],
-    optional_fields: []
+    name: 'Furniture',
+    required_fields: %w[composition dimensions details],
+    optional_fields: %w[care origin]
+  },
+  {
+    name: 'Fragrance',
+    required_fields: %w[composition details],
+    optional_fields: %w[dimensions care origin]
+  },
+  {
+    name: 'Kids',
+    required_fields: %w[composition care],
+    optional_fields: %w[dimensions details origin]
   }
 ]
 
@@ -60,7 +66,8 @@ product_types.each do |attributes|
   product_type = store.product_types.find_or_initialize_by(name: attributes[:name])
   product_type.save!
 
-  # Seeded onto products created with this type — every demo product varies by color.
+  # Copied onto every product created with this type, so only the option all of
+  # them have. The import adds size, scent and the rest where a product uses them.
   if color_option_type.present? && product_type.option_types.exclude?(color_option_type)
     product_type.option_types << color_option_type
   end

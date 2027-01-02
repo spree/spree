@@ -20,7 +20,10 @@ import { Route as IndexRouteImport } from './../../seller-dashboard/src/routes/_
 import { Route as OnboardingRouteImport } from './../../seller-dashboard/src/routes/_authenticated/$sellerId/onboarding'
 import { Route as ProfileRouteImport } from './../../seller-dashboard/src/routes/_authenticated/$sellerId/profile'
 import { Route as SettingsRouteImport } from './../../seller-dashboard/src/routes/_authenticated/$sellerId/settings'
+import { Route as ClaimsIndexRouteImport } from './../../seller-dashboard/src/routes/_authenticated/$sellerId/claims/index'
 import { Route as EarningsIndexRouteImport } from './../../seller-dashboard/src/routes/_authenticated/$sellerId/earnings/index'
+import { Route as ExchangesIndexRouteImport } from './../../seller-dashboard/src/routes/_authenticated/$sellerId/exchanges/index'
+import { Route as InvoicesIndexRouteImport } from './../../seller-dashboard/src/routes/_authenticated/$sellerId/invoices/index'
 import { Route as OrdersIndexRouteImport } from './../../seller-dashboard/src/routes/_authenticated/$sellerId/orders/index'
 import { Route as OrdersOrderIdRouteImport } from './../../seller-dashboard/src/routes/_authenticated/$sellerId/orders/$orderId'
 import { Route as PayoutsIndexRouteImport } from './../../seller-dashboard/src/routes/_authenticated/$sellerId/payouts/index'
@@ -28,11 +31,15 @@ import { Route as PayoutsPayoutIdRouteImport } from './../../seller-dashboard/sr
 import { Route as ProductsIndexRouteImport } from './../../seller-dashboard/src/routes/_authenticated/$sellerId/products/index'
 import { Route as ProductsProductIdRouteImport } from './../../seller-dashboard/src/routes/_authenticated/$sellerId/products/$productId'
 import { Route as ProductsNewRouteImport } from './../../seller-dashboard/src/routes/_authenticated/$sellerId/products/new'
+import { Route as ReturnsIndexRouteImport } from './../../seller-dashboard/src/routes/_authenticated/$sellerId/returns/index'
 import { Route as SettingsIndexRouteImport } from './../../seller-dashboard/src/routes/_authenticated/$sellerId/settings/index'
 import { Route as SettingsDeliveryMethodsRouteImport } from './../../seller-dashboard/src/routes/_authenticated/$sellerId/settings/delivery-methods'
+import { Route as SettingsGeneralRouteImport } from './../../seller-dashboard/src/routes/_authenticated/$sellerId/settings/general'
 import { Route as SettingsPackageTypesRouteImport } from './../../seller-dashboard/src/routes/_authenticated/$sellerId/settings/package-types'
 import { Route as SettingsPoliciesRouteImport } from './../../seller-dashboard/src/routes/_authenticated/$sellerId/settings/policies'
+import { Route as SettingsProfileRouteImport } from './../../seller-dashboard/src/routes/_authenticated/$sellerId/settings/profile'
 import { Route as SettingsStockLocationsRouteImport } from './../../seller-dashboard/src/routes/_authenticated/$sellerId/settings/stock-locations'
+import { Route as SettingsTaxesRouteImport } from './../../seller-dashboard/src/routes/_authenticated/$sellerId/settings/taxes'
 import { Route as SettingsTeamRouteImport } from './../../seller-dashboard/src/routes/_authenticated/$sellerId/settings/team'
 
 const authenticatedRoute = authenticatedRouteImport.update({
@@ -90,9 +97,24 @@ const SettingsRoute = SettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => authenticatedSellerIdRoute,
 } as any)
+const ClaimsIndexRoute = ClaimsIndexRouteImport.update({
+  id: '/claims/',
+  path: '/claims/',
+  getParentRoute: () => authenticatedSellerIdRoute,
+} as any)
 const EarningsIndexRoute = EarningsIndexRouteImport.update({
   id: '/earnings/',
   path: '/earnings/',
+  getParentRoute: () => authenticatedSellerIdRoute,
+} as any)
+const ExchangesIndexRoute = ExchangesIndexRouteImport.update({
+  id: '/exchanges/',
+  path: '/exchanges/',
+  getParentRoute: () => authenticatedSellerIdRoute,
+} as any)
+const InvoicesIndexRoute = InvoicesIndexRouteImport.update({
+  id: '/invoices/',
+  path: '/invoices/',
   getParentRoute: () => authenticatedSellerIdRoute,
 } as any)
 const OrdersIndexRoute = OrdersIndexRouteImport.update({
@@ -130,6 +152,11 @@ const ProductsNewRoute = ProductsNewRouteImport.update({
   path: '/products/new',
   getParentRoute: () => authenticatedSellerIdRoute,
 } as any)
+const ReturnsIndexRoute = ReturnsIndexRouteImport.update({
+  id: '/returns/',
+  path: '/returns/',
+  getParentRoute: () => authenticatedSellerIdRoute,
+} as any)
 const SettingsIndexRoute = SettingsIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -138,6 +165,11 @@ const SettingsIndexRoute = SettingsIndexRouteImport.update({
 const SettingsDeliveryMethodsRoute = SettingsDeliveryMethodsRouteImport.update({
   id: '/delivery-methods',
   path: '/delivery-methods',
+  getParentRoute: () => SettingsRoute,
+} as any)
+const SettingsGeneralRoute = SettingsGeneralRouteImport.update({
+  id: '/general',
+  path: '/general',
   getParentRoute: () => SettingsRoute,
 } as any)
 const SettingsPackageTypesRoute = SettingsPackageTypesRouteImport.update({
@@ -150,9 +182,19 @@ const SettingsPoliciesRoute = SettingsPoliciesRouteImport.update({
   path: '/policies',
   getParentRoute: () => SettingsRoute,
 } as any)
+const SettingsProfileRoute = SettingsProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => SettingsRoute,
+} as any)
 const SettingsStockLocationsRoute = SettingsStockLocationsRouteImport.update({
   id: '/stock-locations',
   path: '/stock-locations',
+  getParentRoute: () => SettingsRoute,
+} as any)
+const SettingsTaxesRoute = SettingsTaxesRouteImport.update({
+  id: '/taxes',
+  path: '/taxes',
   getParentRoute: () => SettingsRoute,
 } as any)
 const SettingsTeamRoute = SettingsTeamRouteImport.update({
@@ -177,14 +219,21 @@ export interface FileRoutesByFullPath {
   '/$sellerId/products/$productId': typeof ProductsProductIdRoute
   '/$sellerId/products/new': typeof ProductsNewRoute
   '/$sellerId/settings/delivery-methods': typeof SettingsDeliveryMethodsRoute
+  '/$sellerId/settings/general': typeof SettingsGeneralRoute
   '/$sellerId/settings/package-types': typeof SettingsPackageTypesRoute
   '/$sellerId/settings/policies': typeof SettingsPoliciesRoute
+  '/$sellerId/settings/profile': typeof SettingsProfileRoute
   '/$sellerId/settings/stock-locations': typeof SettingsStockLocationsRoute
+  '/$sellerId/settings/taxes': typeof SettingsTaxesRoute
   '/$sellerId/settings/team': typeof SettingsTeamRoute
+  '/$sellerId/claims/': typeof ClaimsIndexRoute
   '/$sellerId/earnings/': typeof EarningsIndexRoute
+  '/$sellerId/exchanges/': typeof ExchangesIndexRoute
+  '/$sellerId/invoices/': typeof InvoicesIndexRoute
   '/$sellerId/orders/': typeof OrdersIndexRoute
   '/$sellerId/payouts/': typeof PayoutsIndexRoute
   '/$sellerId/products/': typeof ProductsIndexRoute
+  '/$sellerId/returns/': typeof ReturnsIndexRoute
   '/$sellerId/settings/': typeof SettingsIndexRoute
 }
 export interface FileRoutesByTo {
@@ -201,14 +250,21 @@ export interface FileRoutesByTo {
   '/$sellerId/products/$productId': typeof ProductsProductIdRoute
   '/$sellerId/products/new': typeof ProductsNewRoute
   '/$sellerId/settings/delivery-methods': typeof SettingsDeliveryMethodsRoute
+  '/$sellerId/settings/general': typeof SettingsGeneralRoute
   '/$sellerId/settings/package-types': typeof SettingsPackageTypesRoute
   '/$sellerId/settings/policies': typeof SettingsPoliciesRoute
+  '/$sellerId/settings/profile': typeof SettingsProfileRoute
   '/$sellerId/settings/stock-locations': typeof SettingsStockLocationsRoute
+  '/$sellerId/settings/taxes': typeof SettingsTaxesRoute
   '/$sellerId/settings/team': typeof SettingsTeamRoute
+  '/$sellerId/claims': typeof ClaimsIndexRoute
   '/$sellerId/earnings': typeof EarningsIndexRoute
+  '/$sellerId/exchanges': typeof ExchangesIndexRoute
+  '/$sellerId/invoices': typeof InvoicesIndexRoute
   '/$sellerId/orders': typeof OrdersIndexRoute
   '/$sellerId/payouts': typeof PayoutsIndexRoute
   '/$sellerId/products': typeof ProductsIndexRoute
+  '/$sellerId/returns': typeof ReturnsIndexRoute
   '/$sellerId/settings': typeof SettingsIndexRoute
 }
 export interface FileRoutesById {
@@ -229,14 +285,21 @@ export interface FileRoutesById {
   '/_authenticated/$sellerId/products/$productId': typeof ProductsProductIdRoute
   '/_authenticated/$sellerId/products/new': typeof ProductsNewRoute
   '/_authenticated/$sellerId/settings/delivery-methods': typeof SettingsDeliveryMethodsRoute
+  '/_authenticated/$sellerId/settings/general': typeof SettingsGeneralRoute
   '/_authenticated/$sellerId/settings/package-types': typeof SettingsPackageTypesRoute
   '/_authenticated/$sellerId/settings/policies': typeof SettingsPoliciesRoute
+  '/_authenticated/$sellerId/settings/profile': typeof SettingsProfileRoute
   '/_authenticated/$sellerId/settings/stock-locations': typeof SettingsStockLocationsRoute
+  '/_authenticated/$sellerId/settings/taxes': typeof SettingsTaxesRoute
   '/_authenticated/$sellerId/settings/team': typeof SettingsTeamRoute
+  '/_authenticated/$sellerId/claims/': typeof ClaimsIndexRoute
   '/_authenticated/$sellerId/earnings/': typeof EarningsIndexRoute
+  '/_authenticated/$sellerId/exchanges/': typeof ExchangesIndexRoute
+  '/_authenticated/$sellerId/invoices/': typeof InvoicesIndexRoute
   '/_authenticated/$sellerId/orders/': typeof OrdersIndexRoute
   '/_authenticated/$sellerId/payouts/': typeof PayoutsIndexRoute
   '/_authenticated/$sellerId/products/': typeof ProductsIndexRoute
+  '/_authenticated/$sellerId/returns/': typeof ReturnsIndexRoute
   '/_authenticated/$sellerId/settings/': typeof SettingsIndexRoute
 }
 export interface FileRouteTypes {
@@ -257,14 +320,21 @@ export interface FileRouteTypes {
     | '/$sellerId/products/$productId'
     | '/$sellerId/products/new'
     | '/$sellerId/settings/delivery-methods'
+    | '/$sellerId/settings/general'
     | '/$sellerId/settings/package-types'
     | '/$sellerId/settings/policies'
+    | '/$sellerId/settings/profile'
     | '/$sellerId/settings/stock-locations'
+    | '/$sellerId/settings/taxes'
     | '/$sellerId/settings/team'
+    | '/$sellerId/claims/'
     | '/$sellerId/earnings/'
+    | '/$sellerId/exchanges/'
+    | '/$sellerId/invoices/'
     | '/$sellerId/orders/'
     | '/$sellerId/payouts/'
     | '/$sellerId/products/'
+    | '/$sellerId/returns/'
     | '/$sellerId/settings/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -281,14 +351,21 @@ export interface FileRouteTypes {
     | '/$sellerId/products/$productId'
     | '/$sellerId/products/new'
     | '/$sellerId/settings/delivery-methods'
+    | '/$sellerId/settings/general'
     | '/$sellerId/settings/package-types'
     | '/$sellerId/settings/policies'
+    | '/$sellerId/settings/profile'
     | '/$sellerId/settings/stock-locations'
+    | '/$sellerId/settings/taxes'
     | '/$sellerId/settings/team'
+    | '/$sellerId/claims'
     | '/$sellerId/earnings'
+    | '/$sellerId/exchanges'
+    | '/$sellerId/invoices'
     | '/$sellerId/orders'
     | '/$sellerId/payouts'
     | '/$sellerId/products'
+    | '/$sellerId/returns'
     | '/$sellerId/settings'
   id:
     | '__root__'
@@ -308,14 +385,21 @@ export interface FileRouteTypes {
     | '/_authenticated/$sellerId/products/$productId'
     | '/_authenticated/$sellerId/products/new'
     | '/_authenticated/$sellerId/settings/delivery-methods'
+    | '/_authenticated/$sellerId/settings/general'
     | '/_authenticated/$sellerId/settings/package-types'
     | '/_authenticated/$sellerId/settings/policies'
+    | '/_authenticated/$sellerId/settings/profile'
     | '/_authenticated/$sellerId/settings/stock-locations'
+    | '/_authenticated/$sellerId/settings/taxes'
     | '/_authenticated/$sellerId/settings/team'
+    | '/_authenticated/$sellerId/claims/'
     | '/_authenticated/$sellerId/earnings/'
+    | '/_authenticated/$sellerId/exchanges/'
+    | '/_authenticated/$sellerId/invoices/'
     | '/_authenticated/$sellerId/orders/'
     | '/_authenticated/$sellerId/payouts/'
     | '/_authenticated/$sellerId/products/'
+    | '/_authenticated/$sellerId/returns/'
     | '/_authenticated/$sellerId/settings/'
   fileRoutesById: FileRoutesById
 }
@@ -406,11 +490,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsRouteImport
       parentRoute: typeof authenticatedSellerIdRoute
     }
+    '/_authenticated/$sellerId/claims/': {
+      id: '/_authenticated/$sellerId/claims/'
+      path: '/claims'
+      fullPath: '/$sellerId/claims/'
+      preLoaderRoute: typeof ClaimsIndexRouteImport
+      parentRoute: typeof authenticatedSellerIdRoute
+    }
     '/_authenticated/$sellerId/earnings/': {
       id: '/_authenticated/$sellerId/earnings/'
       path: '/earnings'
       fullPath: '/$sellerId/earnings/'
       preLoaderRoute: typeof EarningsIndexRouteImport
+      parentRoute: typeof authenticatedSellerIdRoute
+    }
+    '/_authenticated/$sellerId/exchanges/': {
+      id: '/_authenticated/$sellerId/exchanges/'
+      path: '/exchanges'
+      fullPath: '/$sellerId/exchanges/'
+      preLoaderRoute: typeof ExchangesIndexRouteImport
+      parentRoute: typeof authenticatedSellerIdRoute
+    }
+    '/_authenticated/$sellerId/invoices/': {
+      id: '/_authenticated/$sellerId/invoices/'
+      path: '/invoices'
+      fullPath: '/$sellerId/invoices/'
+      preLoaderRoute: typeof InvoicesIndexRouteImport
       parentRoute: typeof authenticatedSellerIdRoute
     }
     '/_authenticated/$sellerId/orders/': {
@@ -462,6 +567,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProductsNewRouteImport
       parentRoute: typeof authenticatedSellerIdRoute
     }
+    '/_authenticated/$sellerId/returns/': {
+      id: '/_authenticated/$sellerId/returns/'
+      path: '/returns'
+      fullPath: '/$sellerId/returns/'
+      preLoaderRoute: typeof ReturnsIndexRouteImport
+      parentRoute: typeof authenticatedSellerIdRoute
+    }
     '/_authenticated/$sellerId/settings/': {
       id: '/_authenticated/$sellerId/settings/'
       path: '/'
@@ -474,6 +586,13 @@ declare module '@tanstack/react-router' {
       path: '/delivery-methods'
       fullPath: '/$sellerId/settings/delivery-methods'
       preLoaderRoute: typeof SettingsDeliveryMethodsRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/_authenticated/$sellerId/settings/general': {
+      id: '/_authenticated/$sellerId/settings/general'
+      path: '/general'
+      fullPath: '/$sellerId/settings/general'
+      preLoaderRoute: typeof SettingsGeneralRouteImport
       parentRoute: typeof SettingsRoute
     }
     '/_authenticated/$sellerId/settings/package-types': {
@@ -490,11 +609,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsPoliciesRouteImport
       parentRoute: typeof SettingsRoute
     }
+    '/_authenticated/$sellerId/settings/profile': {
+      id: '/_authenticated/$sellerId/settings/profile'
+      path: '/profile'
+      fullPath: '/$sellerId/settings/profile'
+      preLoaderRoute: typeof SettingsProfileRouteImport
+      parentRoute: typeof SettingsRoute
+    }
     '/_authenticated/$sellerId/settings/stock-locations': {
       id: '/_authenticated/$sellerId/settings/stock-locations'
       path: '/stock-locations'
       fullPath: '/$sellerId/settings/stock-locations'
       preLoaderRoute: typeof SettingsStockLocationsRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/_authenticated/$sellerId/settings/taxes': {
+      id: '/_authenticated/$sellerId/settings/taxes'
+      path: '/taxes'
+      fullPath: '/$sellerId/settings/taxes'
+      preLoaderRoute: typeof SettingsTaxesRouteImport
       parentRoute: typeof SettingsRoute
     }
     '/_authenticated/$sellerId/settings/team': {
@@ -509,18 +642,24 @@ declare module '@tanstack/react-router' {
 
 interface SettingsRouteChildren {
   SettingsDeliveryMethodsRoute: typeof SettingsDeliveryMethodsRoute
+  SettingsGeneralRoute: typeof SettingsGeneralRoute
   SettingsPackageTypesRoute: typeof SettingsPackageTypesRoute
   SettingsPoliciesRoute: typeof SettingsPoliciesRoute
+  SettingsProfileRoute: typeof SettingsProfileRoute
   SettingsStockLocationsRoute: typeof SettingsStockLocationsRoute
+  SettingsTaxesRoute: typeof SettingsTaxesRoute
   SettingsTeamRoute: typeof SettingsTeamRoute
   SettingsIndexRoute: typeof SettingsIndexRoute
 }
 
 const SettingsRouteChildren: SettingsRouteChildren = {
   SettingsDeliveryMethodsRoute: SettingsDeliveryMethodsRoute,
+  SettingsGeneralRoute: SettingsGeneralRoute,
   SettingsPackageTypesRoute: SettingsPackageTypesRoute,
   SettingsPoliciesRoute: SettingsPoliciesRoute,
+  SettingsProfileRoute: SettingsProfileRoute,
   SettingsStockLocationsRoute: SettingsStockLocationsRoute,
+  SettingsTaxesRoute: SettingsTaxesRoute,
   SettingsTeamRoute: SettingsTeamRoute,
   SettingsIndexRoute: SettingsIndexRoute,
 }
@@ -538,10 +677,14 @@ interface authenticatedSellerIdRouteChildren {
   PayoutsPayoutIdRoute: typeof PayoutsPayoutIdRoute
   ProductsProductIdRoute: typeof ProductsProductIdRoute
   ProductsNewRoute: typeof ProductsNewRoute
+  ClaimsIndexRoute: typeof ClaimsIndexRoute
   EarningsIndexRoute: typeof EarningsIndexRoute
+  ExchangesIndexRoute: typeof ExchangesIndexRoute
+  InvoicesIndexRoute: typeof InvoicesIndexRoute
   OrdersIndexRoute: typeof OrdersIndexRoute
   PayoutsIndexRoute: typeof PayoutsIndexRoute
   ProductsIndexRoute: typeof ProductsIndexRoute
+  ReturnsIndexRoute: typeof ReturnsIndexRoute
 }
 
 const authenticatedSellerIdRouteChildren: authenticatedSellerIdRouteChildren = {
@@ -553,10 +696,14 @@ const authenticatedSellerIdRouteChildren: authenticatedSellerIdRouteChildren = {
   PayoutsPayoutIdRoute: PayoutsPayoutIdRoute,
   ProductsProductIdRoute: ProductsProductIdRoute,
   ProductsNewRoute: ProductsNewRoute,
+  ClaimsIndexRoute: ClaimsIndexRoute,
   EarningsIndexRoute: EarningsIndexRoute,
+  ExchangesIndexRoute: ExchangesIndexRoute,
+  InvoicesIndexRoute: InvoicesIndexRoute,
   OrdersIndexRoute: OrdersIndexRoute,
   PayoutsIndexRoute: PayoutsIndexRoute,
   ProductsIndexRoute: ProductsIndexRoute,
+  ReturnsIndexRoute: ReturnsIndexRoute,
 }
 
 const authenticatedSellerIdRouteWithChildren =

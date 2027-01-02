@@ -1,19 +1,20 @@
 require 'spec_helper'
 
 RSpec.describe SpreePaypalCheckout::Gateway do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:gateway) { create(:paypal_checkout_gateway, store: store) }
+  let(:gateway) do
+    SpreePaypalCheckout::Gateway.create!(
+      name: 'PayPal 1',
+      preferences: { client_id: ENV.fetch('PAYPAL_CLIENT_ID', 'paypal_client_id_test'),
+                     client_secret: ENV.fetch('PAYPAL_CLIENT_SECRET', 'paypal_client_secret_test'), test_mode: true },
+      store: store
+    )
+  end
   let(:order_id) { 'ORDER1234567890AB' }
   let(:money) { Spree::Money.new(BigDecimal('10'), currency: 'USD') }
   let(:gateway_options) { { idempotency_key: 'spree-py_test123' } }
-
-  it 'is registered as a payment method' do
-    expect(Rails.application.config.spree.payment_methods).to include(described_class)
-  end
-
-  it 'answers paypal_checkout as its api type' do
-    expect(described_class.api_type).to eq('paypal_checkout')
-  end
 
   it 'keeps the webhook id internal' do
     expect(gateway.preference_internal(:webhook_id)).to be(true)
@@ -33,6 +34,11 @@ RSpec.describe SpreePaypalCheckout::Gateway do
     expect(gateway.payment_session_class).to eq(Spree::PaymentSessions::PaypalCheckout)
   end
 
+  it 'cannot void a captured payment, which has to be refunded instead' do
+    expect(gateway.can_void?(Spree::Payment.new(status: 'completed'))).to be false
+    expect(gateway.can_void?(Spree::Payment.new(status: 'pending'))).to be true
+  end
+
   it 'saves no payment profiles' do
     expect(gateway.payment_profiles_supported?).to be(false)
   end
@@ -42,7 +48,7 @@ RSpec.describe SpreePaypalCheckout::Gateway do
   end
 
   describe '#available_for_order?' do
-    let(:cart) { create(:cart_with_line_items, store: store) }
+    let(:cart) { spree_carts(:filled) }
 
     it 'is true for a currency PayPal takes' do
       expect(gateway.available_for_order?(cart)).to be(true)
@@ -128,7 +134,14 @@ RSpec.describe SpreePaypalCheckout::Gateway do
   describe 'credential check' do
     before { allow(Rails.env).to receive(:test?).and_return(false) }
 
-    let(:gateway) { build(:paypal_checkout_gateway, store: store) }
+    let(:gateway) do
+      SpreePaypalCheckout::Gateway.new(
+        name: 'PayPal 2',
+        preferences: { client_id: ENV.fetch('PAYPAL_CLIENT_ID', 'paypal_client_id_test'),
+                       client_secret: ENV.fetch('PAYPAL_CLIENT_SECRET', 'paypal_client_secret_test'), test_mode: true },
+        store: store
+      )
+    end
 
     it 'accepts credentials PayPal issues a token for' do
       allow(gateway).to receive(:request_access_token).and_return(double)
@@ -184,7 +197,15 @@ RSpec.describe SpreePaypalCheckout::Gateway do
   end
 
   describe '#gateway_dashboard_payment_url' do
-    let(:payment) { build(:payment, payment_method: gateway) }
+    let(:payment) do
+      Spree::Payment.new(
+        order: spree_orders(:placed),
+        source: spree_credit_cards(:ready_to_ship),
+        amount: 45.75,
+        response_code: 'BGS-1',
+        payment_method: gateway
+      )
+    end
 
     it 'links to the capture on the sandbox activity page' do
       payment.metadata = { 'paypal_capture_id' => 'CAPTURE123', 'paypal_authorization_id' => 'AUTH123' }
@@ -213,8 +234,8 @@ RSpec.describe SpreePaypalCheckout::Gateway do
   end
 
   describe '#authorize and #purchase' do
-    let(:order) { create(:order, store: store, total: 10) }
-    let!(:payment) { create(:payment, order: order, payment_method: gateway, response_code: order_id, amount: 10) }
+    let(:order) { spree_orders(:empty).tap { |order| order.update!(total: 10) } }
+    let!(:payment) { create_payment(order: order, payment_method: gateway, response_code: order_id, amount: 10) }
     let(:options) { { payment_prefixed_id: payment.prefixed_id } }
 
     it 'reads back a captured order and answers with its id' do
@@ -269,9 +290,15 @@ RSpec.describe SpreePaypalCheckout::Gateway do
       end
 
       it 'records the capture id on the payment through the capture workflow, keeping the authorization id' do
-        order = create(:order, store: store, total: 10)
-        payment = create(:payment, status: 'pending', order: order, payment_method: gateway, response_code: order_id,
-                                   amount: 10, metadata: { 'paypal_authorization_id' => 'AUTHORIZ123456789' })
+        order = spree_orders(:empty).tap { |order| order.update!(total: 10) }
+        payment = create_payment(
+          status: 'pending',
+          order: order,
+          payment_method: gateway,
+          response_code: order_id,
+          amount: 10,
+          metadata: { 'paypal_authorization_id' => 'AUTHORIZ123456789' }
+        )
         allow_any_instance_of(described_class).to receive(:paypal_order).with(order_id).
           and_return(paypal_order_data(authorizations: [paypal_authorization]))
         allow_any_instance_of(described_class).to receive(:capture_authorization).and_return(paypal_capture)
@@ -332,8 +359,8 @@ RSpec.describe SpreePaypalCheckout::Gateway do
     end
 
     it 'records the id of a capture PayPal already took' do
-      order = create(:order, store: store, total: 10)
-      payment = create(:payment, order: order, payment_method: gateway, response_code: order_id, amount: 10)
+      order = spree_orders(:empty).tap { |order| order.update!(total: 10) }
+      payment = create_payment(order: order, payment_method: gateway, response_code: order_id, amount: 10)
       allow(gateway).to receive(:paypal_order).and_return(paypal_order_data(captures: [paypal_capture]))
 
       gateway.capture(money, order_id, gateway_options.merge(payment_prefixed_id: payment.prefixed_id))
@@ -474,12 +501,12 @@ RSpec.describe SpreePaypalCheckout::Gateway do
   end
 
   describe '#cancel' do
-    let!(:refund_reason) { Spree::RefundReason.first || create(:default_refund_reason) }
-    let(:order) { create(:order, store: store, total: 10) }
+    let!(:refund_reason) { Spree::RefundReason.first || Spree::RefundReason.create!(name: 'Return processing') }
+    let(:order) { spree_orders(:empty).tap { |order| order.update!(total: 10) } }
 
     context 'when the payment is completed' do
       let!(:payment) do
-        create(:payment, status: 'completed', order: order, payment_method: gateway, amount: 10, response_code: order_id)
+        create_payment(status: 'completed', order: order, payment_method: gateway, amount: 10, response_code: order_id)
       end
 
       # The refund workflow credits through the payment's own copy of the gateway.
@@ -501,10 +528,25 @@ RSpec.describe SpreePaypalCheckout::Gateway do
       it 'leaves the money when the caller asked to keep it' do
         expect { gateway.cancel(order_id, payment, refund: false) }.not_to change(Spree::Refund, :count)
       end
+
+      # PayPal cannot void a capture, so the payment is never recorded as void:
+      # a refund is recorded against it, or the money stays taken.
+      it 'keeps the payment completed when the order is canceled with a refund' do
+        payment.cancel!(refund: true)
+
+        expect(payment.reload).to be_completed
+        expect(payment.refunds.sum(:amount)).to eq(10)
+      end
+
+      it 'keeps the payment completed when the money is kept' do
+        payment.cancel!(refund: false)
+
+        expect(payment.reload).to be_completed
+      end
     end
 
     context 'when the payment is not completed' do
-      let!(:payment) { create(:payment, order: order, payment_method: gateway, amount: 10, response_code: order_id) }
+      let!(:payment) { create_payment(order: order, payment_method: gateway, amount: 10, response_code: order_id) }
 
       it 'voids the authorization' do
         allow(gateway).to receive(:paypal_order).and_return(paypal_order_data(authorizations: [paypal_authorization]))

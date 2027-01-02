@@ -36,14 +36,13 @@ require 'ffaker'
 
 Dir['./spec/support/**/*.rb'].sort.each { |f| require f }
 
-require 'spree/testing_support/factories'
+require 'spree/testing_support/record_fixtures'
 require 'spree/testing_support/jobs'
 require 'spree/testing_support/store'
 require 'spree/testing_support/preferences'
 require 'spree/testing_support/url_helpers'
 require 'spree/testing_support/kernel'
 require 'spree/testing_support/rspec_retry_config'
-require 'spree_paypal_checkout/factories'
 
 RSpec.configure do |config|
   config.color = true
@@ -67,7 +66,6 @@ RSpec.configure do |config|
     I18n.locale = :en
   end
 
-  config.include FactoryBot::Syntax::Methods
   config.include Spree::TestingSupport::Preferences
   config.include Spree::TestingSupport::Kernel
 

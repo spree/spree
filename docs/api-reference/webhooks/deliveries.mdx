@@ -1,0 +1,166 @@
+---
+title: Webhook deliveries, retries and testing
+sidebarTitle: Deliveries and testing
+description: How Spree retries failed webhook deliveries, disables failing endpoints, records every attempt in a delivery log, and how to re-send deliveries, test endpoints locally and troubleshoot problems.
+---
+
+Every webhook Spree sends is recorded as a delivery, with the payload, the response your receiver returned and how long it took. When a receiver is down, Spree retries; when it stays down, Spree tells you. This page covers that cycle, plus testing an endpoint before real traffic depends on it.
+
+## Retries
+
+
+Any response other than 2xx — including a timeout or a connection error — marks the delivery as failed. Spree then sends it again, waiting longer before each try, up to 5 attempts in total over about six minutes. The delivery log shows the outcome of the latest attempt. Retries stop as soon as the endpoint is turned off.
+
+Every attempt carries the same event `id`, so use it to ignore an event your receiver has already processed. To send a delivery again after the retries run out, re-send it from the delivery log (see below).
+
+If an endpoint fails 15 deliveries in a row, Spree disables it and emails the store staff. Fix the endpoint, then turn it back on by marking it active again.
+
+Retries cover a delivery that failed, not an event that was never published. When every placed order must reach your system, also reconcile from the Admin API. See [Delivery guarantees](/developer/core-concepts/events#delivery-guarantees).
+
+## The delivery log
+
+
+Inspect an endpoint's delivery log, and re-send a failed delivery, via the Admin API:
+
+<CodeGroup>
+
+```typescript Admin SDK
+// Recent deliveries for an endpoint
+const { data: deliveries } = await client.webhookEndpoints.deliveries.list('whe_xxx')
+
+// Re-send a specific delivery
+await client.webhookEndpoints.deliveries.redeliver('whe_xxx', 'whd_xxx')
+```
+
+```bash CLI
+spree api get /webhook_endpoints/whe_xxx/deliveries -q event_name_eq=order.placed
+spree api post /webhook_endpoints/whe_xxx/deliveries/whd_xxx/redeliver
+```
+
+```bash cURL
+curl 'https://api.mystore.com/api/v3/admin/webhook_endpoints/whe_xxx/deliveries?q[event_name_eq]=order.placed' \
+  -H 'X-Spree-API-Key: sk_xxx'
+
+curl -X POST 'https://api.mystore.com/api/v3/admin/webhook_endpoints/whe_xxx/deliveries/whd_xxx/redeliver' \
+  -H 'X-Spree-API-Key: sk_xxx'
+```
+
+</CodeGroup>
+
+### Delivery attributes
+
+| Attribute | Description |
+|-----------|-------------|
+| `event_name` | Name of the event delivered |
+| `payload` | Complete webhook payload sent |
+| `response_code` | HTTP status code (nil if pending) |
+| `success` | Boolean indicating 2xx response |
+| `execution_time` | Delivery time in milliseconds |
+| `error_type` | `'timeout'`, `'connection_error'`, or nil |
+| `request_errors` | Error message details |
+| `response_body` | Response from endpoint (truncated) |
+| `delivered_at` | Timestamp of delivery attempt |
+
+The dashboard shows the same log under **Settings → Webhooks → View deliveries**, with the payload and the response body of each attempt.
+
+## Send a test event
+
+
+Use tools like [ngrok](https://ngrok.com) or [webhook.site](https://webhook.site) to test webhooks locally. Create a test endpoint pointed at the tunnel:
+
+<CodeGroup>
+
+```typescript Admin SDK
+const endpoint = await client.webhookEndpoints.create({
+  url: 'https://your-ngrok-url.ngrok.io/webhooks',
+  subscriptions: ['order.*'],
+  active: true,
+})
+
+// Fire a synthetic delivery to confirm it's reachable
+await client.webhookEndpoints.sendTest(endpoint.id)
+```
+
+```bash CLI
+spree api post /webhook_endpoints -d '{
+  "url": "https://your-ngrok-url.ngrok.io/webhooks",
+  "subscriptions": ["order.*"],
+  "active": true
+}'
+spree api post /webhook_endpoints/whe_xxx/send_test
+```
+
+```bash cURL
+curl -X POST 'https://api.mystore.com/api/v3/admin/webhook_endpoints' \
+  -H 'X-Spree-API-Key: sk_xxx' \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "url": "https://your-ngrok-url.ngrok.io/webhooks",
+    "subscriptions": ["order.*"],
+    "active": true
+  }'
+```
+
+</CodeGroup>
+
+`send_test` delivers a synthetic `webhook.test` event so you can verify the endpoint is reachable and your signature-verification code works, without having to trigger a real order.
+
+`webhook.test` is not part of `WebhookEventMap`, so comparing `event.name` with it doesn't type-check. Answer it before you narrow the event:
+
+```typescript
+if ((event.name as string) === 'webhook.test') return Response.json({ ok: true })
+```
+
+## Test against your own machine
+
+Your laptop isn't reachable from the internet, so point the endpoint at a tunnel such as [ngrok](https://ngrok.com) or [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/), which forwards requests to your local server. To look at raw payloads without writing a receiver, use a request inspector such as [webhook.site](https://webhook.site).
+
+In development, Spree accepts self-signed certificates and private addresses, so a tunnel or a local URL works without extra settings. See [Installation settings](/api-reference/webhooks/endpoints#installation-settings).
+
+## Troubleshooting
+
+
+### Nothing arrives
+
+1. Check that webhooks are enabled installation-wide
+2. Verify the endpoint is marked active
+3. Confirm the endpoint actually subscribes to the event you expect
+4. Check the event belongs to the same store as the endpoint
+5. If the endpoint is on a private network, check its host is in `SPREE_WEBHOOKS_ALLOWED_INTERNAL_HOSTS` — otherwise every delivery fails with `has no public ip addresses`
+
+### Signature verification fails
+
+1. Ensure you're using the raw request body (not parsed JSON)
+2. Verify you're using the correct `secret_key` for this endpoint
+3. Check that no middleware is modifying the request body
+
+### Deliveries fail
+
+Check the delivery records for details — each carries `error_type`, `request_errors`, `response_code`, and `response_body`. Filter the log with [Ransack predicates](/api-reference/admin-api/querying) such as `success_eq=false` or `event_name_eq`:
+
+<CodeGroup>
+
+```typescript Admin SDK
+const { data: deliveries } = await client.webhookEndpoints.deliveries.list('whe_xxx', {
+  success_eq: false,
+})
+const failed = deliveries[0]
+// failed.error_type, failed.request_errors, failed.response_code, failed.response_body
+```
+
+```bash CLI
+spree api get /webhook_endpoints/whe_xxx/deliveries -q success_eq=false
+```
+
+```bash cURL
+curl 'https://api.mystore.com/api/v3/admin/webhook_endpoints/whe_xxx/deliveries?q[success_eq]=false' \
+  -H 'X-Spree-API-Key: sk_xxx'
+```
+
+</CodeGroup>
+
+## Related
+
+- [Verify webhook signatures](/api-reference/webhooks/verify-signatures)
+- [Handle events reliably](/api-reference/webhooks/handling-events)
+- [Manage endpoints](/api-reference/webhooks/endpoints)

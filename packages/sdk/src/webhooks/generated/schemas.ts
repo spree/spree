@@ -2,35 +2,49 @@
 import { z } from 'zod'
 import {
   CartSchema,
+  CatalogProductSchema,
+  CategorySchema,
   ClaimSchema,
+  CollectionSchema,
   CompanySchema,
   CompanyInvitationSchema,
+  CompanyMembershipSchema,
   CustomerSchema,
   DataRequestConfirmationRequestedEventSchema,
   DataRequestEventSchema,
   DeliverySchema,
   DigitalAssetSchema,
   DigitalLinkSchema,
+  EmailConfirmationRequestedEventSchema,
   ExchangeSchema,
   ExportSchema,
   FulfillmentSchema,
   GiftCardSchema,
   GiftCardBatchSchema,
+  GiftCardIssuedEventSchema,
   ImportSchema,
   ImportRowSchema,
   InvitationSchema,
+  InvoiceSchema,
+  InvoiceRequestSchema,
   LineItemSchema,
   MediaEventSchema,
   NewsletterSubscriberSchema,
   NewsletterSubscriberRequestEventSchema,
   OrderSchema,
+  OrderChangeEventSchema,
+  OrderDocumentSchema,
   OrderGroupSchema,
   PasswordResetRequestedEventSchema,
   PaymentSchema,
   PaymentSessionSchema,
   PaymentSetupSessionSchema,
   PriceSchema,
+  PriceListPriceSchema,
+  PriceListProductSchema,
   ProductSchema,
+  ProductCategorySchema,
+  ProductCollectionSchema,
   ProductSubmissionSchema,
   PromotionSchema,
   PurchaseOrderEventSchema,
@@ -44,8 +58,10 @@ import {
   StockReceiptEventSchema,
   StockReservationSchema,
   StockTransferSchema,
+  StoreSchema,
   StoreCreditSchema,
   SupplierEventSchema,
+  TaxExemptionCertificateSchema,
   TaxIdentifierSchema,
   VariantSchema,
   WishlistSchema,
@@ -66,6 +82,13 @@ type WebhookEventName =
   | 'catalog.created'
   | 'catalog.deleted'
   | 'catalog.updated'
+  | 'catalog_product.created'
+  | 'catalog_product.deleted'
+  | 'category.created'
+  | 'category.deleted'
+  | 'category.published'
+  | 'category.unpublished'
+  | 'category.updated'
   | 'claim.approved'
   | 'claim.canceled'
   | 'claim.created'
@@ -74,15 +97,31 @@ type WebhookEventName =
   | 'claim.opened'
   | 'claim.resolved'
   | 'claim.updated'
+  | 'collection.created'
+  | 'collection.deleted'
+  | 'collection.published'
+  | 'collection.unpublished'
+  | 'collection.updated'
+  | 'company.approved'
+  | 'company.closed'
   | 'company.created'
   | 'company.deleted'
+  | 'company.denied'
+  | 'company.registered'
+  | 'company.suspended'
   | 'company.updated'
   | 'company_invitation.accepted'
   | 'company_invitation.created'
   | 'company_invitation.deleted'
   | 'company_invitation.revoked'
   | 'company_invitation.updated'
+  | 'company_membership.created'
+  | 'company_membership.deleted'
+  | 'company_membership.updated'
   | 'customer.anonymized'
+  | 'customer.email_changed'
+  | 'customer.email_confirmation_requested'
+  | 'customer.email_confirmed'
   | 'customer.password_reset'
   | 'customer.password_reset_requested'
   | 'data_request.completed'
@@ -125,6 +164,7 @@ type WebhookEventName =
   | 'gift_card.canceled'
   | 'gift_card.created'
   | 'gift_card.deleted'
+  | 'gift_card.issued'
   | 'gift_card.partially_redeemed'
   | 'gift_card.redeemed'
   | 'gift_card.updated'
@@ -141,6 +181,10 @@ type WebhookEventName =
   | 'invitation.accepted'
   | 'invitation.created'
   | 'invitation.resent'
+  | 'invoice.created'
+  | 'invoice.deleted'
+  | 'invoice.sent'
+  | 'invoice.updated'
   | 'line_item.created'
   | 'line_item.deleted'
   | 'line_item.updated'
@@ -168,17 +212,29 @@ type WebhookEventName =
   | 'order.deleted'
   | 'order.delivered'
   | 'order.fulfilled'
+  | 'order.invoice_requested'
   | 'order.paid'
   | 'order.placed'
   | 'order.resend_confirmation_email'
   | 'order.resend_digital_links_email'
   | 'order.shipped'
   | 'order.updated'
+  | 'order_change.canceled'
+  | 'order_change.confirmed'
+  | 'order_change.created'
+  | 'order_change.deleted'
+  | 'order_change.requested'
+  | 'order_change.updated'
+  | 'order_document.created'
+  | 'order_document.deleted'
+  | 'order_document.updated'
   | 'order_group.completed'
   | 'order_group.created'
   | 'order_group.deleted'
   | 'order_group.resend_confirmation_email'
   | 'order_group.updated'
+  | 'payment.capture_failed'
+  | 'payment.capture_requested'
   | 'payment.captured'
   | 'payment.completed'
   | 'payment.created'
@@ -186,6 +242,8 @@ type WebhookEventName =
   | 'payment.paid'
   | 'payment.refunded'
   | 'payment.updated'
+  | 'payment.void_failed'
+  | 'payment.void_requested'
   | 'payment.voided'
   | 'payment_session.canceled'
   | 'payment_session.completed'
@@ -206,6 +264,11 @@ type WebhookEventName =
   | 'price.created'
   | 'price.deleted'
   | 'price.updated'
+  | 'price_list_price.created'
+  | 'price_list_price.deleted'
+  | 'price_list_price.updated'
+  | 'price_list_product.created'
+  | 'price_list_product.deleted'
   | 'product.activated'
   | 'product.approved'
   | 'product.archived'
@@ -215,8 +278,14 @@ type WebhookEventName =
   | 'product.drafted'
   | 'product.out_of_stock'
   | 'product.proposed'
+  | 'product.published'
   | 'product.rejected'
+  | 'product.unpublished'
   | 'product.updated'
+  | 'product_category.created'
+  | 'product_category.deleted'
+  | 'product_collection.created'
+  | 'product_collection.deleted'
   | 'product_submission.created'
   | 'product_submission.deleted'
   | 'product_submission.updated'
@@ -232,14 +301,18 @@ type WebhookEventName =
   | 'purchase_order.partially_received'
   | 'purchase_order.received'
   | 'purchase_order.updated'
+  | 'refund.completed'
   | 'refund.created'
   | 'refund.deleted'
+  | 'refund.failed'
+  | 'refund.requested'
   | 'refund.updated'
   | 'return.approved'
   | 'return.canceled'
   | 'return.created'
   | 'return.deleted'
   | 'return.received'
+  | 'return.refund_completed'
   | 'return.refunded'
   | 'return.requested'
   | 'return.updated'
@@ -296,12 +369,15 @@ type WebhookEventName =
   | 'stock_transfer.received'
   | 'stock_transfer.shipped'
   | 'stock_transfer.updated'
+  | 'store.updated'
   | 'store_credit.created'
   | 'store_credit.deleted'
   | 'store_credit.updated'
   | 'supplier.created'
   | 'supplier.deleted'
   | 'supplier.updated'
+  | 'tax_exemption_certificate.revoked'
+  | 'tax_exemption_certificate.submitted'
   | 'tax_exemption_certificate.verified'
   | 'tax_identifier.number_changed'
   | 'user.created'
@@ -329,6 +405,13 @@ export const webhookEventSchemas: Readonly<Record<WebhookEventName, z.ZodType>> 
   'catalog.created': WebhookRecordReferenceSchema,
   'catalog.deleted': WebhookRecordReferenceSchema,
   'catalog.updated': WebhookRecordReferenceSchema,
+  'catalog_product.created': CatalogProductSchema,
+  'catalog_product.deleted': CatalogProductSchema,
+  'category.created': CategorySchema,
+  'category.deleted': CategorySchema,
+  'category.published': CategorySchema,
+  'category.unpublished': CategorySchema,
+  'category.updated': CategorySchema,
   'claim.approved': ClaimSchema,
   'claim.canceled': ClaimSchema,
   'claim.created': ClaimSchema,
@@ -337,15 +420,31 @@ export const webhookEventSchemas: Readonly<Record<WebhookEventName, z.ZodType>> 
   'claim.opened': ClaimSchema,
   'claim.resolved': ClaimSchema,
   'claim.updated': ClaimSchema,
+  'collection.created': CollectionSchema,
+  'collection.deleted': CollectionSchema,
+  'collection.published': CollectionSchema,
+  'collection.unpublished': CollectionSchema,
+  'collection.updated': CollectionSchema,
+  'company.approved': CompanySchema,
+  'company.closed': CompanySchema,
   'company.created': CompanySchema,
   'company.deleted': CompanySchema,
+  'company.denied': CompanySchema,
+  'company.registered': CompanySchema,
+  'company.suspended': CompanySchema,
   'company.updated': CompanySchema,
   'company_invitation.accepted': CompanyInvitationSchema,
   'company_invitation.created': CompanyInvitationSchema,
   'company_invitation.deleted': CompanyInvitationSchema,
   'company_invitation.revoked': CompanyInvitationSchema,
   'company_invitation.updated': CompanyInvitationSchema,
+  'company_membership.created': CompanyMembershipSchema,
+  'company_membership.deleted': CompanyMembershipSchema,
+  'company_membership.updated': CompanyMembershipSchema,
   'customer.anonymized': CustomerSchema,
+  'customer.email_changed': CustomerSchema,
+  'customer.email_confirmation_requested': EmailConfirmationRequestedEventSchema,
+  'customer.email_confirmed': CustomerSchema,
   'customer.password_reset': CustomerSchema,
   'customer.password_reset_requested': PasswordResetRequestedEventSchema,
   'data_request.completed': DataRequestEventSchema,
@@ -388,6 +487,7 @@ export const webhookEventSchemas: Readonly<Record<WebhookEventName, z.ZodType>> 
   'gift_card.canceled': GiftCardSchema,
   'gift_card.created': GiftCardSchema,
   'gift_card.deleted': GiftCardSchema,
+  'gift_card.issued': GiftCardIssuedEventSchema,
   'gift_card.partially_redeemed': GiftCardSchema,
   'gift_card.redeemed': GiftCardSchema,
   'gift_card.updated': GiftCardSchema,
@@ -404,6 +504,10 @@ export const webhookEventSchemas: Readonly<Record<WebhookEventName, z.ZodType>> 
   'invitation.accepted': InvitationSchema,
   'invitation.created': InvitationSchema,
   'invitation.resent': InvitationSchema,
+  'invoice.created': InvoiceSchema,
+  'invoice.deleted': InvoiceSchema,
+  'invoice.sent': InvoiceSchema,
+  'invoice.updated': InvoiceSchema,
   'line_item.created': LineItemSchema,
   'line_item.deleted': LineItemSchema,
   'line_item.updated': LineItemSchema,
@@ -431,17 +535,29 @@ export const webhookEventSchemas: Readonly<Record<WebhookEventName, z.ZodType>> 
   'order.deleted': OrderSchema,
   'order.delivered': OrderSchema,
   'order.fulfilled': OrderSchema,
+  'order.invoice_requested': InvoiceRequestSchema,
   'order.paid': OrderSchema,
   'order.placed': OrderSchema,
   'order.resend_confirmation_email': OrderSchema,
   'order.resend_digital_links_email': OrderSchema,
   'order.shipped': OrderSchema,
   'order.updated': OrderSchema,
+  'order_change.canceled': OrderChangeEventSchema,
+  'order_change.confirmed': OrderChangeEventSchema,
+  'order_change.created': OrderChangeEventSchema,
+  'order_change.deleted': OrderChangeEventSchema,
+  'order_change.requested': OrderChangeEventSchema,
+  'order_change.updated': OrderChangeEventSchema,
+  'order_document.created': OrderDocumentSchema,
+  'order_document.deleted': OrderDocumentSchema,
+  'order_document.updated': OrderDocumentSchema,
   'order_group.completed': OrderGroupSchema,
   'order_group.created': OrderGroupSchema,
   'order_group.deleted': OrderGroupSchema,
   'order_group.resend_confirmation_email': OrderGroupSchema,
   'order_group.updated': OrderGroupSchema,
+  'payment.capture_failed': PaymentSchema,
+  'payment.capture_requested': PaymentSchema,
   'payment.captured': PaymentSchema,
   'payment.completed': PaymentSchema,
   'payment.created': PaymentSchema,
@@ -449,6 +565,8 @@ export const webhookEventSchemas: Readonly<Record<WebhookEventName, z.ZodType>> 
   'payment.paid': PaymentSchema,
   'payment.refunded': PaymentSchema,
   'payment.updated': PaymentSchema,
+  'payment.void_failed': PaymentSchema,
+  'payment.void_requested': PaymentSchema,
   'payment.voided': PaymentSchema,
   'payment_session.canceled': PaymentSessionSchema,
   'payment_session.completed': PaymentSessionSchema,
@@ -469,6 +587,11 @@ export const webhookEventSchemas: Readonly<Record<WebhookEventName, z.ZodType>> 
   'price.created': PriceSchema,
   'price.deleted': PriceSchema,
   'price.updated': PriceSchema,
+  'price_list_price.created': PriceListPriceSchema,
+  'price_list_price.deleted': PriceListPriceSchema,
+  'price_list_price.updated': PriceListPriceSchema,
+  'price_list_product.created': PriceListProductSchema,
+  'price_list_product.deleted': PriceListProductSchema,
   'product.activated': ProductSchema,
   'product.approved': ProductSchema,
   'product.archived': ProductSchema,
@@ -478,8 +601,14 @@ export const webhookEventSchemas: Readonly<Record<WebhookEventName, z.ZodType>> 
   'product.drafted': ProductSchema,
   'product.out_of_stock': ProductSchema,
   'product.proposed': ProductSchema,
+  'product.published': ProductSchema,
   'product.rejected': ProductSchema,
+  'product.unpublished': ProductSchema,
   'product.updated': ProductSchema,
+  'product_category.created': ProductCategorySchema,
+  'product_category.deleted': ProductCategorySchema,
+  'product_collection.created': ProductCollectionSchema,
+  'product_collection.deleted': ProductCollectionSchema,
   'product_submission.created': ProductSubmissionSchema,
   'product_submission.deleted': ProductSubmissionSchema,
   'product_submission.updated': ProductSubmissionSchema,
@@ -495,14 +624,18 @@ export const webhookEventSchemas: Readonly<Record<WebhookEventName, z.ZodType>> 
   'purchase_order.partially_received': PurchaseOrderEventSchema,
   'purchase_order.received': PurchaseOrderEventSchema,
   'purchase_order.updated': PurchaseOrderEventSchema,
+  'refund.completed': RefundSchema,
   'refund.created': RefundSchema,
   'refund.deleted': RefundSchema,
+  'refund.failed': RefundSchema,
+  'refund.requested': RefundSchema,
   'refund.updated': RefundSchema,
   'return.approved': ReturnSchema,
   'return.canceled': ReturnSchema,
   'return.created': ReturnSchema,
   'return.deleted': ReturnSchema,
   'return.received': ReturnSchema,
+  'return.refund_completed': ReturnSchema,
   'return.refunded': ReturnSchema,
   'return.requested': ReturnSchema,
   'return.updated': ReturnSchema,
@@ -559,13 +692,16 @@ export const webhookEventSchemas: Readonly<Record<WebhookEventName, z.ZodType>> 
   'stock_transfer.received': StockTransferSchema,
   'stock_transfer.shipped': StockTransferSchema,
   'stock_transfer.updated': StockTransferSchema,
+  'store.updated': StoreSchema,
   'store_credit.created': StoreCreditSchema,
   'store_credit.deleted': StoreCreditSchema,
   'store_credit.updated': StoreCreditSchema,
   'supplier.created': SupplierEventSchema,
   'supplier.deleted': SupplierEventSchema,
   'supplier.updated': SupplierEventSchema,
-  'tax_exemption_certificate.verified': WebhookRecordReferenceSchema,
+  'tax_exemption_certificate.revoked': TaxExemptionCertificateSchema,
+  'tax_exemption_certificate.submitted': TaxExemptionCertificateSchema,
+  'tax_exemption_certificate.verified': TaxExemptionCertificateSchema,
   'tax_identifier.number_changed': TaxIdentifierSchema,
   'user.created': CustomerSchema,
   'user.deleted': CustomerSchema,

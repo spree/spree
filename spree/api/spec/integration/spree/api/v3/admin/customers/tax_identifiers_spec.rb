@@ -3,11 +3,13 @@
 require 'swagger_helper'
 
 RSpec.describe 'Admin Customer Tax Identifiers API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Admin'
 
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
-  let!(:customer) { create(:user) }
-  let!(:tax_identifier) { create(:tax_identifier, owner: customer) }
+  let!(:customer) { spree_customers(:jane) }
+  let!(:tax_identifier) { Spree::TaxIdentifier.create!(kind: 'eu_vat', value: 'DE100000016', owner: customer) }
 
   path '/api/v3/admin/customers/{customer_id}/tax_identifiers' do
     let(:customer_id) { customer.prefixed_id }
@@ -68,6 +70,53 @@ RSpec.describe 'Admin Customer Tax Identifiers API', type: :request, swagger_doc
 
         run_test! do |response|
           expect(JSON.parse(response.body)['value']).to eq(new_value)
+        end
+      end
+    end
+  end
+
+  path '/api/v3/admin/customers/{customer_id}/tax_identifiers/{id}/validate' do
+    let(:customer_id) { customer.prefixed_id }
+    let(:id) { tax_identifier.prefixed_id }
+    let(:'x-spree-api-key') { secret_api_key.plaintext_token }
+
+    parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
+    parameter name: :Authorization, in: :header, type: :string, required: true
+    parameter name: :customer_id, in: :path, type: :string, required: true
+    parameter name: :id, in: :path, type: :string, required: true
+
+    post 'Re-check a customer tax registration' do
+      tags 'Customers'
+      admin_sdk_example 'customer-tax-identifiers/validate'
+      operationId 'customer_tax_identifiers_validate'
+      produces 'application/json'
+      security [api_key: [], bearer_auth: []]
+      description <<~DESC
+        Asks the registry again. Manual because a registry answers only "valid now" — a number verified
+        last year may have been deregistered since — and because a check that came back unavailable
+        cannot otherwise be retried without editing the number.
+      DESC
+      admin_scope :write, :customers
+
+      response '202', 'registry check queued' do
+        # Core ships no registry for eu_vat, so the spec installs the base
+        # validator; the queued job is not performed here.
+        around do |example|
+          with_tax_identifier_validator('eu_vat', 'Spree::TaxIdentifiers::Validator::Base') { example.run }
+        end
+
+        schema '$ref' => '#/components/schemas/TaxIdentifier'
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)['validation_status']).to eq('pending')
+        end
+      end
+
+      response '422', 'no validator installed for this kind' do
+        schema '$ref' => '#/components/schemas/ErrorResponse'
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)['error']['code']).to eq('tax_id_not_validatable')
         end
       end
     end

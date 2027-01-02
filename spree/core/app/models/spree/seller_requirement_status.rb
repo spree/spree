@@ -76,7 +76,7 @@ module Spree
 
       answered = seller.custom_fields.index_by(&:custom_field_definition_id)
 
-      @custom_fields = requirement.custom_field_definitions.map do |definition|
+      @custom_fields = requirement.custom_field_definitions.includes(Spree::CustomFieldDefinition.display_includes).map do |definition|
         { definition: definition, custom_field: answered[definition.id] }
       end
     end

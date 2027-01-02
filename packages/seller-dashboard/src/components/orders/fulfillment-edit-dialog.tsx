@@ -46,7 +46,7 @@ export function FulfillmentEditDialog({
         : isZeroMoney(rate.cost)
           ? t('orders.fulfillments.free')
           : // A rate is quoted in its order's currency.
-            formatMoney(rate.cost, order?.currency ?? '', locale) || rate.cost
+            (order && formatMoney(rate.cost, order.currency, locale)) || rate.cost
     }`,
   }))
 

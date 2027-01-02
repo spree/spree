@@ -28,8 +28,12 @@ export function BackButton({ fallback, className }: BackButtonProps) {
 
   const handleClick = (e: React.MouseEvent) => {
     e.preventDefault()
-    // If there's history within the app, go back to preserve previous state
-    if (window.history.length > 1 && document.referrer.includes(window.location.host)) {
+    // Go back when the previous entry is one of the dashboard's own, so the
+    // list returns with the page, filters and sort it had. The router counts
+    // its own entries; `document.referrer` is fixed when the tab first loads
+    // and is empty after a bookmark, a typed URL or a no-referrer policy, so
+    // checking it sent every such session to the bare list (#15389).
+    if (router.history.canGoBack()) {
       router.history.back()
     } else if (tenantId) {
       // Fallback to the list page

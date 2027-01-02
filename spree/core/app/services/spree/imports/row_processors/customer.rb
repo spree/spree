@@ -2,12 +2,20 @@ module Spree
   module Imports
     module RowProcessors
       class Customer < Base
+        self.writes_custom_fields = true
+
+        # One transaction, so a row refused for a custom field value leaves no
+        # customer or address behind. An empty custom field cell leaves the
+        # value alone, like every other empty cell of a customer row.
         def process!
-          user = find_or_initialize_user
-          assign_user_attributes(user)
-          assign_address(user) if address_fields_present?
-          user.save!
-          user
+          Spree.customer_class.transaction do
+            user = find_or_initialize_user
+            assign_user_attributes(user)
+            assign_address(user) if address_fields_present?
+            user.save!
+            assign_custom_fields(user, clear_blank: false)
+            user
+          end
         end
 
         private
@@ -16,7 +24,8 @@ module Spree
           email = attributes['email'].to_s.strip.downcase
           raise ArgumentError, 'Email is required' if email.blank?
 
-          Spree.customer_class.find_or_initialize_by(email: email)
+          customers = import.store.customers
+          customers.lookup_by_email(email) || customers.new(email: email)
         end
 
         def assign_user_attributes(user)

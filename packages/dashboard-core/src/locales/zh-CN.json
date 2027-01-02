@@ -37,7 +37,6 @@
     },
     "account": {
       "community": "社区",
-      "contact_support": "联系支持",
       "documentation": "文档",
       "edit_profile": "编辑个人资料",
       "language": {
@@ -45,8 +44,8 @@
         "update_failed": "无法保存您的语言偏好。请重试。"
       },
       "log_out": "退出登录",
-      "preferences": "偏好设置",
-      "view_store": "查看店铺"
+      "report_issue": "报告问题",
+      "send_feedback": "发送反馈"
     },
     "actions": {
       "actions_menu": "操作",
@@ -102,7 +101,11 @@
       "default_shipping": "默认收货",
       "inherited_from": "继承自 {{name}}",
       "set_default_billing": "设为默认账单地址",
-      "set_default_shipping": "设为默认收货地址"
+      "set_default_shipping": "设为默认收货地址",
+      "columns": {
+        "address": "地址",
+        "defaults": "默认用于"
+      }
     },
     "auth": {
       "back_to_login": "返回登录",
@@ -174,6 +177,8 @@
       "no_results": "无结果",
       "combobox_more_results_one": "还有 1 个结果未显示。输入以搜索。",
       "combobox_more_results_other": "还有 {{count}} 个结果未显示。输入以搜索。",
+      "search_min_length_one": "请至少输入 1 个字符以搜索。",
+      "search_min_length_other": "请至少输入 {{count}} 个字符以搜索。",
       "none": "无",
       "optional": "可选",
       "or": "或",
@@ -190,7 +195,8 @@
       "unsaved_changes": "您有未保存的更改。",
       "yes": "是",
       "done": "完成",
-      "error": "出了点问题。"
+      "error": "出了点问题。",
+      "unsaved_label": "未保存的更改"
     },
     "components": {
       "address_block": {
@@ -277,7 +283,24 @@
         "placeholder": "选择货币",
         "search_placeholder": "搜索货币…"
       },
+      "custom_field_input": {
+        "choose": "选择…",
+        "no_choices": "没有匹配的选项"
+      },
       "custom_fields": {
+        "errors": {
+          "after_max": "必须在 {{max}} 当天或之前",
+          "before_min": "必须在 {{min}} 当天或之后",
+          "choice_not_offered": "{{value}} 不是可选项之一",
+          "greater_than_max": "必须最多为 {{max}}",
+          "invalid_date_time": "请输入有效的日期和时间",
+          "invalid_number": "请输入数字",
+          "less_than_min": "必须至少为 {{min}}",
+          "regex_mismatch": "不符合要求的格式",
+          "required": "请输入值",
+          "too_long": "最多使用 {{count}} 个字符",
+          "too_short": "至少使用 {{count}} 个字符"
+        },
         "json_placeholder": "{ \"example\": \"value\" }"
       },
       "date_range_picker": {
@@ -321,7 +344,8 @@
         "drop_label": "将文件拖放到此处，或点击浏览",
         "invalid_type": "不接受此文件类型（应为：{{accept}}）",
         "upload_failed": "上传失败：{{message}}",
-        "uploading": "正在上传…"
+        "uploading": "正在上传…",
+        "replace": "替换文件"
       },
       "import_button": {
         "delimiter_label": "列分隔符",
@@ -332,8 +356,10 @@
           "tab": "制表符"
         },
         "description": "上传 CSV 文件。下一步将文件列与字段进行匹配。",
+        "download_example": "下载示例 CSV",
         "download_template": "下载 CSV 模板",
         "drop_label": "将 CSV 文件拖放到此处，或点击浏览",
+        "example_failed": "示例下载失败：{{message}}",
         "failed": "导入失败：{{message}}",
         "submit": "继续",
         "template_failed": "模板下载失败：{{message}}",
@@ -342,7 +368,8 @@
       "json_preview_drawer": {
         "collapse_depth": "折叠层级",
         "copied": "已复制",
-        "copy_all": "全部复制",
+        "copy_curl": "复制为 curl",
+        "copy_json": "复制 JSON",
         "depth": "层级 {{level}}",
         "failed_to_load": "加载失败：{{message}}",
         "open_raw": "打开原始响应",
@@ -437,11 +464,8 @@
           "this_month": "本月",
           "today": "今天"
         },
-        "date_range_end": "结束",
-        "date_range_start": "开始",
         "descending": "降序",
         "filter_by": "筛选依据…",
-        "filter_date_placeholder": "选择日期",
         "filter_select_placeholder": "选择…",
         "filter_text_placeholder": "筛选…",
         "filter_to_placeholder": "筛选至…",
@@ -474,8 +498,12 @@
         "search_placeholder": "搜索…",
         "select_all": "全选",
         "sort_by": "排序方式",
+        "sort_by_column": "按{{column}}排序",
         "sort_tooltip": "排序",
-        "visible_columns": "可见列"
+        "visible_columns": "可见列",
+        "row_density": "行密度",
+        "density_comfortable": "宽松",
+        "density_compact": "紧凑"
       },
       "tag_combobox": {
         "create_option": "创建“{{tag}}”",
@@ -488,11 +516,69 @@
         "light": "浅色",
         "system": "系统"
       },
+      "timezone_combobox": {
+        "empty": "未找到时区",
+        "placeholder": "选择时区",
+        "search_placeholder": "搜索时区…"
+      },
       "wizard": {
         "discard_cancel": "继续编辑",
         "discard_confirm": "放弃",
         "discard_message": "已填写的内容将全部丢失，且无法恢复。",
         "discard_title": "放弃此草稿？"
+      },
+      "product_stock": {
+        "out_of_stock": "缺货",
+        "on_backorder": "可延期交货",
+        "in_stock": "库存 {{count}} 件",
+        "in_stock_short": "有库存",
+        "variants_one": "{{count}} 个变体",
+        "variants_other": "{{count}} 个变体"
+      },
+      "developer_inspector": {
+        "title": "开发者工具",
+        "description": "来自此标签页的 Admin API 请求，仅保存在内存中。令牌和密码已隐藏。",
+        "system_info": "系统信息",
+        "clear": "清除",
+        "tabs": {
+          "requests": "请求",
+          "errors": "错误"
+        },
+        "empty_requests": "暂无请求。使用后台后，请求会显示在这里。",
+        "empty_errors": "没有失败的请求。",
+        "select_request": "选择一个请求以查看详情。",
+        "network_error": "网络错误",
+        "status": "状态",
+        "duration": "耗时",
+        "duration_ms": "{{value}} 毫秒",
+        "request_id": "请求 ID",
+        "error_code": "错误代码",
+        "query": "查询参数",
+        "request_body": "请求体",
+        "response_body": "响应体",
+        "no_body": "无内容",
+        "copy_curl": "复制为 curl",
+        "copy_sdk": "复制为 SDK 调用",
+        "copy_response": "复制响应",
+        "copy_request_id": "复制请求 ID",
+        "copied": "已复制",
+        "menu_open": "开发者工具"
+      },
+      "server_error": {
+        "title": "服务器出现错误",
+        "request_id": "请求 {{id}}",
+        "report": "报告"
+      },
+      "order_totals": {
+        "adjustments": "调整",
+        "promotions": "优惠",
+        "tax_included": "税（含）",
+        "tax_additional": "税（额外）",
+        "payment_total": "支付总额",
+        "outstanding_balance": "未结余额",
+        "commission_fee": "平台费用",
+        "commission_tax": "平台费用税",
+        "commission_total": "平台费用合计"
       }
     },
     "currency_amounts": {
@@ -528,6 +614,7 @@
       "failed_to_update_staff": "更新员工失败",
       "failed_to_update_store": "更新店铺设置失败",
       "generic": "出错了",
+      "download_failed": "无法下载文件",
       "label_download_failed": "无法下载标签",
       "network": "网络错误 — 请重试",
       "not_found": "未找到",
@@ -576,6 +663,11 @@
       "code": {
         "label": "代码"
       },
+      "collection_rule": {
+        "value": {
+          "label": "值"
+        }
+      },
       "company": {
         "label": "公司"
       },
@@ -614,6 +706,9 @@
       },
       "first_name": {
         "label": "名字"
+      },
+      "id": {
+        "label": "ID"
       },
       "kind": {
         "label": "类型"
@@ -845,8 +940,31 @@
         "discontinue_on": {
           "label": "下架日期"
         },
+        "gift_card": {
+          "label": "礼品卡",
+          "switch": "此商品是礼品卡",
+          "help": "每个规格都是一个面额，价格即卡面价值。订单付款后，每件商品会通过电子邮件向收件人发送一张卡。库存、税费、促销和配送均不适用。",
+          "locked": "此商品已被下单，因此无法切换为礼品卡或取消礼品卡。"
+        },
         "make_active_at": {
           "label": "激活日期"
+        },
+        "market_availability": {
+          "help": {
+            "all": "所有市场的顾客都可以查看和购买此商品。",
+            "all_except": "对以下市场的顾客在所有位置隐藏，包括商品自身的页面。",
+            "only": "仅以下市场的顾客可以查看和购买此商品。"
+          },
+          "label": "销售范围",
+          "options": {
+            "all": "所有市场",
+            "all_except": "除以下市场外的所有市场…",
+            "only": "仅限以下市场…"
+          }
+        },
+        "market_ids": {
+          "label": "市场",
+          "placeholder": "选择市场"
         },
         "name": {
           "label": "名称",
@@ -871,6 +989,13 @@
         },
         "barcode": {
           "label": "条形码"
+        },
+        "cost_currency": {
+          "label": "币种"
+        },
+        "cost_price": {
+          "invalid": "请输入最多四位小数的金额。",
+          "label": "单件成本"
         },
         "country_of_origin": {
           "label": "原产国"
@@ -902,8 +1027,7 @@
           "label": "可预购"
         },
         "sku": {
-          "label": "SKU",
-          "placeholder": "PRODUCT-RED-S"
+          "label": "SKU"
         },
         "weight": {
           "label": "重量"
@@ -962,7 +1086,53 @@
         },
         "digital_asset_authorized_days": {
           "label": "可用天数"
+        },
+        "gift_card_default_validity_days": {
+          "label": "礼品卡有效期（天）",
+          "placeholder": "永不过期",
+          "help": "在店铺购买的礼品卡可使用多长时间。留空则礼品卡永不过期。"
         }
+      },
+      "seller": {
+        "about": {
+          "label": "简介",
+          "help": "显示在卖家的店铺资料页。"
+        },
+        "holiday_mode_until": {
+          "label": "休假至",
+          "placeholder": "选择日期",
+          "help": "在此之前商品仍然可见，但无法购买。"
+        },
+        "contact_email": {
+          "help": "邀请和市场通知会发送到这里。"
+        },
+        "billing_email": {
+          "label": "账单邮箱",
+          "help": "佣金发票和结算通知的接收邮箱（如果不同）。"
+        }
+      },
+      "option_type": {
+        "label": {
+          "label": "标签",
+          "placeholder": "例如 衬衫尺码"
+        },
+        "name": {
+          "label": "内部名称",
+          "placeholder": "例如 shirt-size"
+        }
+      },
+      "option_value": {
+        "label": {
+          "label": "标签",
+          "placeholder": "例如 Small"
+        },
+        "name": {
+          "label": "内部名称",
+          "placeholder": "例如 small"
+        }
+      },
+      "tax_category_id": {
+        "label": "税务类别"
       }
     },
     "image_upload": {
@@ -1067,15 +1237,35 @@
       "signed_in_as_invitee": "。你当前以 {{email}} 登录。"
     },
     "media_picker": {
+      "any": "全部",
       "confirm": "添加所选",
       "description": "从媒体库中选择文件，或上传新文件。",
+      "drop_hint_images": "或将图片拖放到此处",
+      "drop_hint_media": "或将图片和视频拖放到此处",
       "empty": "媒体库为空。请上传文件以开始。",
+      "filter_type": "类型",
+      "filter_usage": "使用情况",
       "no_results": "没有文件符合您的搜索。",
       "search_placeholder": "按名称搜索…",
       "selected_count_one": "已选择 {{count}} 个",
       "selected_count_other": "已选择 {{count}} 个",
+      "sort_date_added": "添加日期",
+      "sort_file_name": "文件名",
+      "sort_file_size": "文件大小",
       "title": "媒体库",
-      "upload": "上传"
+      "type_image": "图片",
+      "type_video": "视频",
+      "upload": "上传",
+      "usage_unused": "未使用",
+      "usage_used": "使用中",
+      "view": "视图",
+      "view_grid": "网格视图",
+      "view_list": "列表视图"
+    },
+    "media_editor": {
+      "information": "信息",
+      "details": "详情",
+      "added": "添加于 {{date}}"
     },
     "messages": {
       "address_removed": "地址已移除",
@@ -1228,6 +1418,9 @@
           "on_backorder": "可延期交货",
           "out_of_stock": "缺货"
         },
+        "market_availability": {
+          "title": "市场"
+        },
         "media_empty": "暂无媒体。",
         "media_upload": "上传媒体",
         "new": {
@@ -1294,6 +1487,7 @@
             "empty_no_base_prices": "暂无基础价格。",
             "empty_pick_products": "在价目表中选择商品以开始设置价格。",
             "grid_aria": "变体价格",
+            "invalid_amount": "\"{{value}}\" 不是价格。单元格保留了原来的值——清空单元格即可删除价格。",
             "no_matches_for_filters": "没有价格符合当前筛选条件。",
             "no_matches_for_search": "没有价格匹配 \"{{search}}\"。",
             "price_aria": "{{label}} 的价格",
@@ -1395,6 +1589,71 @@
         "variants_empty": "暂无变体。",
         "variants_one": "{{count}} 个变体",
         "variants_other": "{{count}} 个变体"
+      },
+      "home": {
+        "legend": {
+          "current": "本期",
+          "previous": "上一期"
+        },
+        "growth": {
+          "vs_previous": "对比上一期"
+        },
+        "operations": {
+          "title": "运营事项",
+          "subtitle": "当前需要您处理的事项。",
+          "failed": "无法加载这些统计。",
+          "empty": "您的角色在此没有可查看的内容。",
+          "counters": {
+            "low_stock_items": {
+              "label": "低库存",
+              "description_zero": "已关闭。请在店铺设置中设定低库存阈值。",
+              "description_one": "所有地点合计仅剩 1 件或更少可售。",
+              "description_other": "所有地点合计仅剩 {{count}} 件或更少可售。",
+              "hint_zero": "已关闭",
+              "hint_one": "≤ {{count}}",
+              "hint_other": "≤ {{count}}"
+            },
+            "open_claims": {
+              "label": "未处理理赔",
+              "description": "尚未解决的理赔。"
+            },
+            "open_exchanges": {
+              "label": "未处理换货",
+              "description": "尚未完成的换货。"
+            },
+            "open_returns": {
+              "label": "未处理退货",
+              "description": "尚未退款的退货。"
+            },
+            "orders_to_fulfill": {
+              "label": "待发货订单",
+              "description": "已下单但尚未发出任何商品。"
+            },
+            "out_of_stock_items": {
+              "label": "缺货",
+              "description": "所有地点均已无可售库存。"
+            },
+            "payments_to_collect": {
+              "label": "待收款订单",
+              "description": "已下单但仍有款项未付。"
+            },
+            "orders_missing_invoice": {
+              "label": "缺少发票的订单",
+              "description": "已付款但尚无发票或收据的订单。"
+            }
+          },
+          "all_clear": "一切就绪。",
+          "groups": {
+            "orders": "订单",
+            "post_sale": "退货与索赔",
+            "inventory": "库存",
+            "other": "其他"
+          }
+        },
+        "currency": {
+          "search": "搜索货币"
+        },
+        "chart_sparse": "数据不足，暂无法显示趋势"
       }
     },
     "resource_picker": {
@@ -1568,12 +1827,18 @@
         "add_video_title": "添加视频链接",
         "assigned_variants_help": "选择此图片所代表的变体。留空则应用于所有变体。",
         "assigned_variants_label": "关联的变体",
-        "delete_confirm": "删除此媒体？此操作无法撤销。",
+        "delete_confirm": "移除此媒体？保存商品时将被删除。",
+        "delete_selected_confirm_one": "移除所选媒体？保存商品时将被删除。",
+        "delete_selected_confirm_other": "移除所选的 {{count}} 个媒体？保存商品时将被删除。",
         "drop_hint": "将媒体拖放到此处，或点击浏览",
         "edit_title": "编辑媒体",
         "file_types_hint": "图片（PNG、JPG、WebP）和视频（MP4、WebM、MOV）",
         "focal_point_help": "点击图片，设置裁剪时需要保留的画面位置。",
         "focal_point_reset": "重置",
+        "select_all": "选择所有媒体",
+        "select_item": "选择 {{name}}",
+        "selected_count_one": "已选择 {{count}} 个",
+        "selected_count_other": "已选择 {{count}} 个",
         "unsupported_file": "有 {{count}} 个文件未添加 — 仅支持图片和视频。",
         "upload_failed": "上传 {{name}} 失败：{{message}}",
         "upload_status_failed": "失败",
@@ -1683,6 +1948,10 @@
           "failed_to_create_option_type": "创建选项类型失败",
           "failed_to_create_value": "创建值失败"
         },
+        "images_aria": "{{name}} 的图片",
+        "images_description": "勾选展示此变体的商品图片。图片按媒体卡片中的顺序排列，第一张勾选的图片将作为缩略图——在媒体卡片中拖动图片即可更改。",
+        "images_title": "{{name}} 的图片",
+        "images_unsaved": "保存商品后才能为此变体添加图片",
         "keep": "全部保留",
         "option_type_label": "选项类型",
         "option_type_placeholder": "请选择选项类型",
@@ -1692,6 +1961,8 @@
         "remove_row_aria": "移除 {{name}}",
         "sheet": {
           "availability": "可用性",
+          "cost": "成本",
+          "cost_help": "每件商品的进货成本。报表用它计算商品成本、毛利和毛利率，顾客永远看不到。商品会保留顾客将其加入购物车时的成本，因此请在顾客开始购买前填写。成本只计入同一币种的订单；其他币种的订单中，该商品视为没有成本。",
           "customs": "海关",
           "customs_help": "当该商品跨境运输时用于海关申报单。",
           "identity": "标识",
@@ -1704,8 +1975,12 @@
           "carton_placeholder": "未装箱",
           "pending_save": "此处的更改随商品一并保存。"
         },
+        "thumbnail_badge": "缩略图",
         "title": "变体",
-        "variant_label": "变体"
+        "variant_label": "变体",
+        "added_by_seller": "由卖家添加",
+        "added_by_seller_help": "此选项由卖家添加。批准商品前请先检查：使用该值的商品一旦上架，该值就会出现在店铺筛选中。卖家添加的类型在你开启筛选之前不会出现在筛选中。",
+        "name_help": "留空时根据标签生成。标签不含拉丁字母时必填。"
       }
     },
     "product_types": {
@@ -1786,7 +2061,8 @@
       "value_count_other": "{{count}} 个值"
     },
     "media_library": {
-      "download": "下载"
+      "download": "下载",
+      "choose_from_library": "从媒体库选择"
     },
     "catalogs": {
       "terms": {
@@ -1874,6 +2150,34 @@
         "tag": {
           "name": "标签",
           "description": "带有匹配标签的商品"
+        },
+        "category": {
+          "name": "分类",
+          "description": "某分类中的商品，可包含子分类"
+        },
+        "product_type": {
+          "name": "商品类型",
+          "description": "某商品类型的商品"
+        },
+        "price": {
+          "name": "价格",
+          "description": "有变体价格高于或低于某金额的商品"
+        },
+        "in_stock": {
+          "name": "有库存",
+          "description": "有可立即销售变体的商品"
+        },
+        "title": {
+          "name": "标题",
+          "description": "名称匹配某文本的商品"
+        },
+        "seller": {
+          "name": "卖家",
+          "description": "某市场卖家上架的商品"
+        },
+        "custom_field": {
+          "name": "自定义字段",
+          "description": "自定义字段匹配某值的商品"
         }
       },
       "commission_rule": {
@@ -1934,6 +2238,28 @@
           "description": "如订单已指定库存地点，则从该地点发货"
         }
       },
+      "payment_method_rule": {
+        "channel_rule": {
+          "description": "仅在所选销售渠道提供此支付方式",
+          "name": "渠道"
+        },
+        "company_rule": {
+          "description": "仅向以公司名义下的订单，或所选公司及其部门的订单提供此支付方式",
+          "name": "公司"
+        },
+        "customer_group_rule": {
+          "description": "仅向所选群组中的客户提供此支付方式",
+          "name": "客户群组"
+        },
+        "market_rule": {
+          "description": "仅在所选市场提供此支付方式 — 店铺也通过这种方式使用同一服务商的第二个账户",
+          "name": "市场"
+        },
+        "order_total_rule": {
+          "description": "仅当订单总额在按币种设置的范围内时提供此支付方式",
+          "name": "订单总额"
+        }
+      },
       "price_rule": {
         "channel_rule": {
           "name": "销售渠道",
@@ -1962,16 +2288,16 @@
       },
       "promotion_action": {
         "create_adjustment": {
-          "name": "创建整单调整",
-          "description": "在订单上创建优惠抵扣调整"
+          "name": "整个订单折扣",
+          "description": "对订单应用百分比、固定金额或阶梯折扣"
         },
         "create_item_adjustments": {
-          "name": "创建按行项目调整",
-          "description": "在某个订单项上创建优惠抵扣调整"
+          "name": "每件商品折扣",
+          "description": "对每件符合条件的商品减免百分比或固定金额"
         },
         "create_line_items": {
-          "name": "创建订单项",
-          "description": "将指定数量的变体免费加入购物车"
+          "name": "赠品",
+          "description": "免费将商品加入购物车"
         },
         "free_shipping": {
           "name": "免运费",
@@ -1981,55 +2307,63 @@
       "promotion_rule": {
         "category": {
           "name": "分类",
-          "description": "订单包含指定分类中的商品"
+          "description": "取决于订单中商品的分类。"
         },
         "channel": {
           "name": "销售渠道",
-          "description": "仅限通过指定销售渠道下的订单"
+          "description": "仅限来自所选销售渠道的订单。"
         },
         "country": {
-          "name": "国家/地区",
-          "description": "仅限收货地址在指定国家/地区的订单"
+          "name": "收货国家/地区",
+          "description": "仅限寄往所选国家/地区的订单。"
         },
         "currency": {
           "name": "货币",
-          "description": "仅限使用指定货币的订单"
+          "description": "仅限使用所选货币的订单。"
         },
         "customer": {
           "name": "客户",
-          "description": "仅对指定客户可用"
+          "description": "仅限您选择的客户。"
         },
         "customer_group": {
           "name": "客户组",
-          "description": "仅对指定客户组中的客户可用"
+          "description": "仅限所选客户组中的客户。"
         },
         "customer_logged_in": {
-          "name": "仅限已登录客户",
-          "description": "仅对已登录客户可用"
+          "name": "已登录客户",
+          "description": "仅限已登录账户的客户。"
         },
         "first_order": {
           "name": "首次订单",
-          "description": "必须是客户的首次订单"
+          "description": "仅限客户的首次订单。"
         },
         "item_total": {
           "name": "商品总额",
-          "description": "订单总额满足这些条件"
+          "description": "商品总额必须符合您设置的金额。"
         },
         "market": {
           "name": "市场",
-          "description": "仅限来自指定市场的订单"
+          "description": "仅限来自所选市场的订单。"
         },
         "one_use_per_user": {
-          "name": "每位用户限用一次",
-          "description": "每位用户仅限使用一次"
+          "name": "每位客户限用一次",
+          "description": "每位客户可使用一次。"
         },
         "option_value": {
-          "name": "选项值",
-          "description": "订单包含具有匹配选项值的商品"
+          "name": "商品选项",
+          "description": "取决于购买的选项，例如尺寸或颜色。"
         },
         "product": {
           "name": "商品",
-          "description": "订单包含指定商品"
+          "description": "取决于订单中的商品。"
+        },
+        "collection": {
+          "name": "系列",
+          "description": "取决于订单中商品的系列。"
+        },
+        "tag": {
+          "name": "商品标签",
+          "description": "取决于订单中商品的标签。"
         }
       },
       "seller_requirement": {
@@ -2114,6 +2448,93 @@
       "replace": "替换文件",
       "replace_description": "“{{name}}”将被移除，所有买家将通过现有链接下载新文件。立即生效。",
       "replace_title": "替换此文件？"
+    },
+    "sellers": {
+      "images": {
+        "cover_photo_label": "封面图",
+        "cover_photo_help": "卖家资料页顶部的宽幅横幅。",
+        "logo_label": "标志",
+        "logo_help": "建议使用正方形。会在卖家出现的各处显示在其旁边。",
+        "square_logo_label": "方形标志",
+        "square_logo_help": "用于需要严格正方形的位置，例如头像。"
+      },
+      "not_provided": "未填写"
+    },
+    "order_documents": {
+      "download_file": "下载 {{name}}",
+      "request_load_failed": "无法加载买家的发票申请。",
+      "upload_invoice": "上传发票",
+      "upload_document": "上传文件",
+      "upload": "上传",
+      "upload_invoice_description": "记录在开票软件中开具的发票、收据或红字发票。发票上传后无法编辑。",
+      "upload_document_description": "为订单添加其他文件。除非你向客户显示，否则仅团队可见。",
+      "credit_note_title": "生成红字发票",
+      "credit_note_description": "红字发票用于冲减订单发票的金额，不会向客户退款——如需退款请另行操作。生成后无法编辑。",
+      "more_details": "更多详情",
+      "more_details_help": "开票日期为店铺所在时区的今天，供货日期为下单当天。发票或收据的金额取自订单。如需更改，例如发票是之前开具的，或只为订单的一部分开票，请在此处填写。如果更改总额，请同时填写不含税金额和税额。",
+      "more_details_help_no_order": "开票日期为店铺所在时区的今天。如需更改，例如发票是之前开具的，请在此处填写。",
+      "request_open": "客户已申请开具发票",
+      "request_no_details": "未提供公司信息。",
+      "generated": "系统生成",
+      "sent": "已发送",
+      "not_sent": "尚未发送",
+      "download": "下载",
+      "send_again": "重新发送",
+      "visible": "客户可见",
+      "internal": "仅内部",
+      "visibility": "可见性",
+      "from_customer": "来自客户",
+      "show_to_customer": "向客户显示",
+      "hide_from_customer": "对客户隐藏",
+      "invoice_uploaded": "发票已上传",
+      "invoice_resent": "发票已发送",
+      "document_uploaded": "文件已上传",
+      "document_generated": "文件已生成",
+      "delete_invoice_title": "删除发票？",
+      "delete_invoice_message": "删除 {{number}}？只能删除尚未发送给客户的发票。",
+      "delete_document_title": "删除文件？",
+      "delete_document_message": "删除 {{label}}？此操作无法撤销。",
+      "kinds": {
+        "invoice": "发票",
+        "receipt": "收据",
+        "credit_note": "红字发票"
+      },
+      "fields": {
+        "file": "PDF",
+        "kind": "类型",
+        "number": "编号",
+        "number_help": "开票软件分配的编号。每个编号在同一类型中只能使用一次。",
+        "issued_on": "开票日期",
+        "replaced_receipt": "替换收据",
+        "supplied_on": "供货日期",
+        "supplied_on_help": "如与开票日期不同，填写交付商品的日期。",
+        "total": "总额",
+        "total_help": "含税总额。红字发票请输入负数。",
+        "net_total": "不含税金额",
+        "tax_total": "税额",
+        "original_invoice": "更正的发票",
+        "amount": "金额",
+        "amount_help": "冲减的含税金额。",
+        "label": "名称",
+        "customer_visible": "客户可见",
+        "customer_visible_help": "显示在客户的订单页面和账户中。"
+      },
+      "errors": {
+        "number_required": "请输入发票编号",
+        "total_invalid": "请输入数字形式的总额",
+        "amount_invalid": "请输入数字形式的金额",
+        "amount_positive": "请输入大于零的金额",
+        "file_required": "请选择文件",
+        "label_required": "请输入名称",
+        "credit_note_negative": "红字发票的总额为零或负数",
+        "total_not_negative": "总额不能为负数"
+      },
+      "send_confirm": {
+        "message": "客户将收到一封附有发票 PDF 的邮件。",
+        "title": "将发票 {{number}} 发送到 {{email}}？",
+        "title_to_customer": "将发票 {{number}} 发送给客户？"
+      },
+      "heading": "发票和文件"
     }
   }
 }

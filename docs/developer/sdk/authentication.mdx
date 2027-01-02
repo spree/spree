@@ -46,6 +46,8 @@ const { token, user } = await client.customers.create({
 })
 ```
 
+If the store requires customers to [confirm their email address](/developer/core-concepts/customers#confirming-the-email-address), signing up returns `token: null` and signs nobody in. Spree emails the customer a confirmation link instead.
+
 ## Guest Checkout
 
 For guest checkout, use the `token` returned when creating a cart. The SDK automatically sends it via the `x-spree-token` header:

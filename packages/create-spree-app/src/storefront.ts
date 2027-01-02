@@ -6,7 +6,7 @@ import pc from 'picocolors'
 import { STOREFRONT_REPO } from './constants.js'
 import { storefrontEnvContent } from './templates/env.js'
 import type { PackageManager } from './types.js'
-import { installCommand, storefrontPm } from './utils.js'
+import { localCommand, localInstallCommand, storefrontPm, toExeca } from './utils.js'
 
 /**
  * Clone the storefront into `apps/storefront/` and install its dependencies,
@@ -32,11 +32,11 @@ export async function scaffoldStorefront(
 
   writeStorefrontEnv(projectDir, port)
 
-  s.start(`Installing dependencies with ${storefrontPm(pm)}...`)
+  s.start(`Installing dependencies with ${localCommand(storefrontPm(pm))}...`)
   try {
     await installStorefrontDeps(projectDir, pm)
   } catch (err) {
-    s.stop(pc.yellow(`${storefrontPm(pm)} install failed.`))
+    s.stop(pc.yellow(`${localCommand(storefrontPm(pm))} install failed.`))
     throw err
   }
   s.stop('Dependencies installed.')
@@ -163,8 +163,7 @@ export function adaptStorefrontWorkflow(content: string): string {
 }
 
 export async function installRootDeps(projectDir: string, pm: PackageManager): Promise<void> {
-  const [cmd, ...args] = installCommand(pm).split(' ')
-  await execa(cmd, args, { cwd: projectDir, stdio: 'ignore' })
+  await execa(...toExeca(localInstallCommand(pm)), { cwd: projectDir, stdio: 'ignore' })
 }
 
 export async function installStorefrontDeps(projectDir: string, pm: PackageManager): Promise<void> {
@@ -172,12 +171,11 @@ export async function installStorefrontDeps(projectDir: string, pm: PackageManag
   // storefrontPm: never invoke yarn here — corepack-managed Yarn refuses to
   // run inside the pnpm-pinned template.
   const spm = storefrontPm(pm)
-  const [cmd, ...args] = installCommand(spm).split(' ')
   // Install exactly the tree the storefront's committed lockfile describes —
   // manifest/lockfile drift in the template should fail this (warn-and-
   // continue) phase loudly, not resolve silently to an untested tree.
-  if (spm === 'pnpm') args.push('--frozen-lockfile')
-  await execa(cmd, args, { cwd: storefrontDir, stdio: 'ignore' })
+  const frozen = spm === 'pnpm' ? ['--frozen-lockfile'] : []
+  await execa(...toExeca(localInstallCommand(spm), frozen), { cwd: storefrontDir, stdio: 'ignore' })
 }
 
 export function writeStorefrontEnv(projectDir: string, port: number): void {

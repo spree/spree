@@ -35,6 +35,17 @@ module Spree
         new(context).resolve
       end
 
+      # The quantities at which the price may change, from whichever engine
+      # answers this context. A provider that names some may still decline
+      # others, and Spree prices those, so its own quantities count there. A
+      # provider that fails has none to offer.
+      #
+      # @param context [Spree::Pricing::Context]
+      # @return [Array<Integer>]
+      def self.break_quantities(context)
+        new(context).break_quantities
+      end
+
       attr_reader :context
 
       def initialize(context)
@@ -50,6 +61,19 @@ module Spree
         handle_failure(e)
       end
 
+      # @return [Array<Integer>]
+      def break_quantities
+        return internal_break_quantities unless external_provider?
+
+        quantities = provider.break_quantities(context)
+        return [] if quantities.blank?
+
+        quantities + internal_break_quantities.reject { |quantity| provider.handles?(context.with_quantity(quantity)) }
+      rescue StandardError => e
+        report_failure(e)
+        []
+      end
+
       private
 
       def store
@@ -63,7 +87,12 @@ module Spree
       # Internal is not "an external system that happens to be local": skipping
       # the cache and the rescue for it keeps the default path exactly as it
       # was before providers existed.
+      #
+      # A product sold at face value (a gift card) never leaves it either: no
+      # provider may reprice what the card will be issued with.
       def external_provider?
+        return false if context.variant&.product&.sold_at_face_value?
+
         !provider.is_a?(Spree::PricingProvider::Internal) && provider.handles?(context)
       end
 
@@ -85,6 +114,10 @@ module Spree
       # "Spree's own catalog", where price_list_id already says which list.
       def internal_price
         Spree::PricingProvider::Internal.new.price_for(context)
+      end
+
+      def internal_break_quantities
+        Spree::PricingProvider::Internal.new.break_quantities(context)
       end
 
       # A cached price is rebuilt from attributes rather than stored as an
@@ -125,7 +158,8 @@ module Spree
         [
           'spree', 'pricing_provider', provider.class.key, store_id,
           context.variant&.id, context.currency, context.country_code,
-          context.market&.id, context.channel&.id, context.user&.id, context.quantity
+          context.market&.id, context.channel&.id, context.user&.id, context.company&.id,
+          context.quantity
         ].join('/')
       end
 
@@ -134,16 +168,20 @@ module Spree
       # exception, so the workflow can fail the step; a catalog read (no
       # order) gets nil, which the serializers already render as "no price".
       def handle_failure(error)
+        report_failure(error)
         policy = store&.pricing_failure_policy
-        Spree::ProviderFailurePolicy.report_fallback(
-          kind: 'pricing', provider: provider.class.key, store: store, error: error,
-          policy: policy || Spree::ProviderFailurePolicy::DEFAULT_PRICING_POLICY
-        )
 
-        return internal_price unless policy == 'strict'
+        return internal_price&.tap { |price| price.provider_unavailable = true } unless policy == 'strict'
         return nil if context.order.blank?
 
         raise ProviderUnavailable.new(error.message, provider_key: provider.class.key)
+      end
+
+      def report_failure(error)
+        Spree::ProviderFailurePolicy.report_fallback(
+          kind: 'pricing', provider: provider.class.key, store: store, error: error,
+          policy: store&.pricing_failure_policy || Spree::ProviderFailurePolicy::DEFAULT_PRICING_POLICY
+        )
       end
     end
   end

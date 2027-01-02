@@ -1,13 +1,17 @@
-import { Can, getInitials, PageHeader, Slot, usePermissions } from '@spree/dashboard-core'
+import {
+  Can,
+  getInitials,
+  PageHeader,
+  SettingsSection,
+  Slot,
+  usePermissions,
+} from '@spree/dashboard-core'
 import {
   Avatar,
   AvatarFallback,
   AvatarImage,
   Button,
-  Card,
   CardContent,
-  CardHeader,
-  CardTitle,
   Dialog,
   DialogBody,
   DialogContent,
@@ -27,6 +31,7 @@ import {
   RelativeTime,
   RowActions,
   Skeleton,
+  StatusBadge,
   Table,
   TableBody,
   TableCell,
@@ -44,6 +49,8 @@ import {
   PlusIcon,
   SendIcon,
   UserMinusIcon,
+  UserPlusIcon,
+  UsersIcon,
   UsersRoundIcon,
   XIcon,
 } from '@spree/dashboard-ui/icons'
@@ -63,9 +70,8 @@ import { sellerClient } from '../api-client'
  * same job seen from the other side, and someone who has used one should not
  * have to learn the other.
  *
- * Everyone holds the seller's own seeded role, which carries the whole seller
- * vocabulary, so inviting asks only for an address. Narrower seller roles are
- * a design of their own.
+ * Every invitation carries the seller's owner role, so inviting asks only for
+ * an address and only owners may send one.
  */
 export function TeamPage() {
   const { t } = useTranslation()
@@ -97,8 +103,8 @@ export function TeamPage() {
             {/* Purely a UX gate — the API refuses the write regardless. Same
                 `<Can>` the operator's dashboard uses, reading the CanCanCan rules
                 the seller `/me` serializes. */}
-            <Can I="update" a="seller_profile">
-              <Button size="sm" onClick={() => setInviteOpen(true)}>
+            <Can I="update" a="seller_team">
+              <Button onClick={() => setInviteOpen(true)}>
                 <PlusIcon className="size-4" />
                 {t('team.invite_cta')}
               </Button>
@@ -128,10 +134,7 @@ function MembersCard({ members, loading }: { members: TeamMember[]; loading: boo
   const { t } = useTranslation()
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t('team.members_section')}</CardTitle>
-      </CardHeader>
+    <SettingsSection title={t('team.members_section')} icon={<UsersIcon />}>
       <CardContent className="p-0">
         {loading ? (
           <div className="flex flex-col gap-3 p-4">
@@ -149,10 +152,12 @@ function MembersCard({ members, loading }: { members: TeamMember[]; loading: boo
             </EmptyHeader>
           </Empty>
         ) : (
-          <Table>
+          <Table roundedTop>
             <TableHeader>
               <TableRow>
                 <TableHead>{t('team.table.member')}</TableHead>
+                <TableHead>{t('admin.fields.status.label')}</TableHead>
+                <TableHead>{t('team.table.last_active')}</TableHead>
                 <TableHead className="w-12" />
               </TableRow>
             </TableHeader>
@@ -164,7 +169,7 @@ function MembersCard({ members, loading }: { members: TeamMember[]; loading: boo
           </Table>
         )}
       </CardContent>
-    </Card>
+    </SettingsSection>
   )
 }
 
@@ -217,6 +222,12 @@ function MemberRow({ member, lastOne }: { member: TeamMember; lastOne: boolean }
           </div>
         </div>
       </TableCell>
+      <TableCell>
+        <StatusBadge status={member.status} label={t(`team.status.${member.status}`)} />
+      </TableCell>
+      <TableCell className="text-base text-muted-foreground">
+        <RelativeTime iso={member.last_active_at} />
+      </TableCell>
       <TableCell className="text-right">
         <RowActions
           actions={[
@@ -247,17 +258,14 @@ function PendingInvitationsCard({
   const { t } = useTranslation()
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t('team.invitations_section')}</CardTitle>
-      </CardHeader>
+    <SettingsSection title={t('team.invitations_section')} icon={<UserPlusIcon />}>
       <CardContent className="p-0">
         {loading ? (
           <div className="p-4">
             <Skeleton className="h-10 w-full" />
           </div>
         ) : (
-          <Table>
+          <Table roundedTop>
             <TableHeader>
               <TableRow>
                 <TableHead>{t('team.table.email')}</TableHead>
@@ -273,7 +281,7 @@ function PendingInvitationsCard({
           </Table>
         )}
       </CardContent>
-    </Card>
+    </SettingsSection>
   )
 }
 
@@ -365,7 +373,7 @@ function InvitationRow({ invitation }: { invitation: Invitation }) {
           <span className="font-medium">{invitation.email}</span>
         </div>
       </TableCell>
-      <TableCell className="text-muted-foreground text-sm">
+      <TableCell className="text-muted-foreground text-base">
         {invitation.expires_at ? (
           <span className="inline-flex items-center gap-1">
             <ClockIcon className="size-3.5" />
@@ -389,7 +397,7 @@ function InvitationRow({ invitation }: { invitation: Invitation }) {
               key: 'copy',
               label: t('team.actions.copy_link'),
               icon: <LinkIcon className="size-4" />,
-              visible: permissions.can('update', 'seller_profile'),
+              visible: permissions.can('update', 'seller_team'),
               disabled: acceptanceLink.isPending,
               onSelect: handleCopyLink,
             },

@@ -2,7 +2,9 @@ require 'spec_helper'
 
 module Spree
   describe Variants::RemoveLineItemJob, :job do
-    let!(:order) { create(:order_with_line_items) }
+    use_record_fixtures
+
+    let!(:order) { spree_orders(:draft) }
     let!(:line_item) { order.line_items.take }
 
     it 'removes the line item from the order' do
@@ -21,13 +23,28 @@ module Spree
     end
 
     context 'with a cart-owned line item' do
-      let!(:cart) { create(:cart, store: @default_store) }
-      let!(:cart_line_item) { create(:line_item, cart: cart, order: nil) }
+      let!(:cart) { spree_carts(:empty) }
+      let!(:cart_line_item) do
+        Spree::LineItem.create!(
+          quantity: 1,
+          price: 10,
+          cart: cart,
+          order: nil,
+          variant: spree_variants(:shirt)
+        )
+      end
 
       it 'removes the line item from the cart' do
         expect {
           described_class.perform_now(line_item: cart_line_item)
         }.to change { cart.reload.line_items.count }.by(-1)
+      end
+
+      it 'skips a cart that completed after the job was enqueued' do
+        cart.update_columns(completed_at: Time.current)
+
+        expect(Spree::Carts::UpsertItems).not_to receive(:new)
+        expect { described_class.perform_now(line_item: cart_line_item.reload) }.not_to raise_error
       end
 
       it 'routes through the cart workflow' do

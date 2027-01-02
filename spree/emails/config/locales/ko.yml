@@ -1,7 +1,39 @@
 ---
 ko:
   spree:
+    company_mailer:
+      approved_email:
+        action: 쇼핑 시작하기
+        heading: 회사가 승인되었습니다
+        instructions: 이제 %{company}에서 %{store}에 주문할 수 있습니다. 로그인하여 가격을 확인하고 주문하세요.
+        subject: "%{store}에서 %{company} 승인 완료"
+      certificate_revoked_email:
+        heading: 면세 증명서가 적용되지 않습니다
+        instructions: "%{store}에서 %{company}의 면세 증명서 %{number}을(를) 승인하지 않아 새 주문에 면세가 적용되지 않습니다. 궁금한 점은 스토어에 문의하세요."
+        subject: '면세 증명서가 적용되지 않습니다: %{company}'
+      certificate_submitted_email:
+        action: 증명서 검토
+        heading: 검토할 새 면세 증명서
+        instructions: "%{company}에서 %{store}에 면세 증명서 %{number}을(를) 보냈습니다. 승인하기 전까지는 면세가 적용되지 않습니다."
+        subject: '검토할 새 면세 증명서: %{company}'
+      certificate_verified_email:
+        heading: 면세 증명서가 승인되었습니다
+        instructions: "%{store}에서 %{company}의 면세 증명서 %{number}을(를) 승인했습니다. 해당하는 주문에는 더 이상 세금이 부과되지 않습니다."
+        subject: '면세 증명서 승인됨: %{company}'
+      store_owner_notification_email:
+        action: 회사 검토
+        answers: 등록 시 답변
+        heading: 검토할 새 회사
+        instructions: "%{company}에서 %{store}에 등록했으며 승인을 기다리고 있습니다."
+        registered_by: 등록한 사람
+        subject: '검토할 새 회사: %{company}'
     customer_mailer:
+      email_confirmation_email:
+        action: 이메일 주소 확인
+        expiry_notice: 이 링크는 %{date}에 만료됩니다.
+        ignore_notice: 가입하지 않으셨다면 이 이메일을 무시하고 버튼을 누르지 마세요.
+        instructions: 저희 스토어에 가입해 주셔서 감사합니다. 가입을 완료할 수 있도록 이 주소가 본인의 이메일 주소인지 확인해 주세요.
+        subject: 이메일 주소를 확인해 주세요
       password_reset_email:
         action: 비밀번호 재설정
         expiry_notice: 이 비밀번호 재설정 링크는 곧 만료됩니다. 요청하지 않으셨다면 별도의 조치가 필요하지 않습니다.
@@ -9,6 +41,22 @@ ko:
         ignore_notice: 비밀번호 재설정을 요청하지 않으셨다면 이 이메일을 무시하셔도 됩니다. 비밀번호는 변경되지 않습니다.
         instructions: 비밀번호 재설정 요청을 받았습니다. 아래 버튼을 클릭하여 새 비밀번호를 설정하세요.
         subject: 비밀번호 재설정 안내
+    fulfillment_mailer:
+      delivered_email:
+        dear_customer: "%{name}님,"
+        instructions: 주문 %{number}의 소포 배송이 완료되었습니다.
+        items_heading: 이번 배송 상품
+        let_us_know: 알려 주세요
+        not_received: 아직 소포를 받지 못하셨나요?
+        subject: 소포 배송이 완료되었습니다
+        track_information: '배송 추적 정보: %{tracking}'
+      fulfilled_email:
+        dear_customer: "%{name}님,"
+        delivery_method: '배송 방법: %{delivery_method}'
+        fulfillment_summary: 주문 발송 요약
+        instructions: 주문 %{number}이(가) 발송되었습니다
+        subject: 발송 안내
+        track_information: '배송 추적 정보: %{tracking}'
     newsletter_mailer:
       email_confirmation:
         dear_customer: 안녕하세요,

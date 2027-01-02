@@ -1,10 +1,21 @@
-import type { DashboardCounter, DashboardCounters, ReportingQuery } from '@spree/admin-sdk'
+import type { DashboardCounter, ReportingQuery } from '@spree/admin-sdk'
 import { SpreeError } from '@spree/admin-sdk'
+import type { CurrencyCode } from '@spree/core'
 import {
   Can,
   CurrencySelect,
-  resolveDatePreset,
+  calendarDay,
+  counterFilters,
+  entityDimension,
+  GrowthBadge,
+  metaString,
+  metricNumberForChart,
+  OperationsCard,
+  PageHeader,
+  presetDateRange,
+  ReportSkeleton,
   Subject,
+  TimeSeriesChart,
   usePermissions,
   useStore,
 } from '@spree/dashboard-core'
@@ -24,12 +35,7 @@ import {
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemMedia,
-  ItemTitle,
+  ProductIdentity,
   Progress,
   ScrollArea,
   Skeleton,
@@ -43,40 +49,20 @@ import {
   Tabs,
   TabsList,
   TabsTrigger,
-  Thumbnail,
 } from '@spree/dashboard-ui'
-import {
-  ChartColumnIcon,
-  ChevronRightIcon,
-  CircleDotIcon,
-  CreditCardIcon,
-  PackageXIcon,
-  RotateCcwIcon,
-  TriangleAlertIcon,
-  TruckIcon,
-} from '@spree/dashboard-ui/icons'
+import { ChartColumnIcon, ChevronRightIcon } from '@spree/dashboard-ui/icons'
 import { createFileRoute, Link, type LinkProps } from '@tanstack/react-router'
-import { format, parse } from 'date-fns'
 import type { CSSProperties } from 'react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ALL_CHANNELS, ChannelSelect } from '../../../components/spree/channel-select'
-import { GrowthBadge } from '../../../components/spree/reporting/growth-badge'
-import { metricNumberForChart } from '../../../components/spree/reporting/metric-numbers'
 import {
   DimensionLabel,
-  ReportSkeleton,
   resolveMetrics,
   sharePercent,
-  TimeSeriesChart,
 } from '../../../components/spree/reporting/report-view'
 import { useDashboardCounters } from '../../../hooks/use-dashboard-counters'
-import {
-  entityDimension,
-  metaString,
-  useReportingQuery,
-  useReportingSchema,
-} from '../../../hooks/use-reporting'
+import { useReportingQuery, useReportingSchema } from '../../../hooks/use-reporting'
 import { useSavedReportByName } from '../../../hooks/use-saved-reports'
 
 export const Route = createFileRoute('/_authenticated/$storeId/')({
@@ -89,20 +75,16 @@ const CHART_METRICS = ['total_sales', 'orders', 'average_order_value', 'units_so
 function DashboardPage() {
   const { t } = useTranslation()
   const { permissions } = usePermissions()
-  const { timezone, currencies, defaultCurrency } = useStore()
+  const { store, storeId, timezone, currencies, defaultCurrency } = useStore()
   // Seeded on the store's calendar, not the browser's, and sent as bare dates
   // so the server widens both edges to the store's whole day.
-  const [dateRange, setDateRange] = useState<DateRange>(() => {
-    const preset = resolveDatePreset('last_30_days', timezone)
-    return {
-      from: parse(preset.from as string, 'yyyy-MM-dd', new Date()),
-      to: parse(preset.to as string, 'yyyy-MM-dd', new Date()),
-    }
-  })
+  const [dateRange, setDateRange] = useState<DateRange>(() =>
+    presetDateRange('last_30_days', timezone),
+  )
   const [channelId, setChannelId] = useState<string>(ALL_CHANNELS)
   // Undefined until the merchant picks one, so the store's default applies as
   // soon as it loads rather than being frozen at the empty first render.
-  const [pickedCurrency, setPickedCurrency] = useState<string>()
+  const [pickedCurrency, setPickedCurrency] = useState<CurrencyCode>()
   const currency = pickedCurrency ?? defaultCurrency
 
   // Mirror the server's member-level authorization (Query#required_subjects):
@@ -119,8 +101,8 @@ function DashboardPage() {
   // Shared by every widget query — the switcher and date range scope the whole screen.
   const scope: Pick<ReportingQuery, 'time_range' | 'filters' | 'currency'> = {
     time_range: {
-      since: format(dateRange.from, 'yyyy-MM-dd'),
-      until: format(dateRange.to, 'yyyy-MM-dd'),
+      since: calendarDay(dateRange.from),
+      until: calendarDay(dateRange.to),
     },
     // Money metrics are summed in one currency, never converted — a store
     // selling in several would otherwise read only its default one, with
@@ -159,10 +141,10 @@ function DashboardPage() {
     const forbidden = overviewError instanceof SpreeError && overviewError.status === 403
     return (
       <div className="flex flex-col gap-6">
-        <div>
-          <h1 className="text-2xl font-bold">{t('admin.pages.home.title')}</h1>
-          <p className="text-muted-foreground">{t('admin.pages.home.subtitle')}</p>
-        </div>
+        <PageHeader
+          title={t('admin.pages.home.title')}
+          description={t('admin.pages.home.subtitle')}
+        />
         <Card>
           <CardContent>
             <Empty>
@@ -191,37 +173,38 @@ function DashboardPage() {
   // "Last 30 days" even though the query had already moved.
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">{t('admin.pages.home.title')}</h1>
-          <p className="text-muted-foreground">{t('admin.pages.home.subtitle')}</p>
-        </div>
-        <div className="flex items-center gap-2">
-          {/* Scopes order-derived metrics to one channel; stock counts stay store-wide. */}
-          {/* `sm` is the toolbar size the date picker's trigger also uses, so
-              the three controls on this row match in height, padding, text and
-              chevron rather than being aligned by hand. */}
-          <ChannelSelect
-            allOption
-            triggerSize="sm"
-            triggerClassName="min-w-40"
-            value={channelId}
-            onChange={setChannelId}
-          />
-          {/* Only worth a control when there is a choice to make — a
-              single-currency store gets no extra chrome. */}
-          {currencies.length > 1 && (
-            <CurrencySelect
-              id="home-currency"
+      {/* The shared page header, so the range and channel stay in reach
+          while the widgets scroll under it. */}
+      <PageHeader
+        title={t('admin.pages.home.title')}
+        description={t('admin.pages.home.subtitle')}
+        actions={
+          <>
+            {/* Scopes order-derived metrics to one channel; stock counts stay store-wide. */}
+            {/* `sm` is the toolbar size the date picker's trigger also uses, so
+              the three field-shaped controls on this row match. */}
+            <ChannelSelect
+              allOption
               triggerSize="sm"
-              value={currency}
-              onChange={setPickedCurrency}
-              searchPlaceholder={t('admin.pages.home.currency.search')}
+              triggerClassName="min-w-40"
+              value={channelId}
+              onChange={setChannelId}
             />
-          )}
-          <DateRangePicker value={dateRange} onChange={setDateRange} timezone={timezone} />
-        </div>
-      </div>
+            {/* Only worth a control when there is a choice to make — a
+              single-currency store gets no extra chrome. */}
+            {currencies.length > 1 && (
+              <CurrencySelect
+                id="home-currency"
+                triggerSize="sm"
+                value={currency}
+                onChange={setPickedCurrency}
+                searchPlaceholder={t('admin.pages.home.currency.search')}
+              />
+            )}
+            <DateRangePicker value={dateRange} onChange={setDateRange} timezone={timezone} />
+          </>
+        }
+      />
       {!overview ? (
         <DashboardWidgetsSkeleton />
       ) : (
@@ -235,9 +218,11 @@ function DashboardPage() {
           />
           <div className="grid gap-6 lg:grid-cols-5">
             <OperationsCard
-              data={operations}
+              counters={operations?.counters}
               failed={!!operationsError}
-              channelId={channelParam}
+              linkFor={(counter) => counterLink(counter, storeId, channelParam)}
+              lowStockThreshold={store?.low_stock_threshold}
+              skeletonRows={7}
               className={rankingTabs.length > 0 ? 'lg:col-span-2' : 'lg:col-span-5'}
             />
             {rankingTabs.length > 0 && <RankingsCard scope={scope} tabs={rankingTabs} />}
@@ -251,26 +236,6 @@ function DashboardPage() {
   )
 }
 
-const OPERATIONS_ROW_CLASS =
-  'flex flex-nowrap items-center gap-3 rounded-none border-0 border-b border-border-subtle px-4 py-3 last:border-0'
-
-/** `orders_to_fulfill` reads as "Orders to fulfill" when nobody has translated
- *  it — better than a raw key for an extension's own counter. */
-function humanizeKey(key: string) {
-  const words = key.replace(/_/g, ' ')
-  return words.charAt(0).toUpperCase() + words.slice(1)
-}
-
-/** Icons for the counters core ships. A counter an extension registers
- *  arrives with a label and a link but no icon, so it takes the fallback. */
-const COUNTER_ICONS: Record<string, typeof TruckIcon> = {
-  orders_to_fulfill: TruckIcon,
-  payments_to_collect: CreditCardIcon,
-  open_returns: RotateCcwIcon,
-  low_stock_items: TriangleAlertIcon,
-  out_of_stock_items: PackageXIcon,
-}
-
 /** Lists a server-declared link can land on. A resource this dashboard has
  *  no list for renders as a plain row rather than a dead link. */
 const COUNTER_ROUTES = {
@@ -282,26 +247,17 @@ const COUNTER_ROUTES = {
   inventory: '/$storeId/inventory',
 } as const
 
-/** The counters core registers, so the skeleton holds the card's height
- *  until the numbers arrive. */
-const COUNTER_SKELETON_ROWS = Object.keys(COUNTER_ICONS)
-
-type CounterLink = {
-  to: (typeof COUNTER_ROUTES)[keyof typeof COUNTER_ROUTES]
-  filters: Array<{ id: string; field: string; operator: string; value: string }>
-}
-
 /** The list a counter opens. The server declares the filter beside the count
  *  so the two cannot drift; the client only adds the channel it is viewing. */
 function counterLink(
-  link: DashboardCounter['link'],
+  { link }: DashboardCounter,
+  storeId: string,
   channelId: string | undefined,
-): CounterLink | undefined {
-  if (!link) return undefined
-  const to = COUNTER_ROUTES[link.resource as keyof typeof COUNTER_ROUTES]
-  if (!to) return undefined
+): LinkProps | undefined {
+  const to = COUNTER_ROUTES[link?.resource as keyof typeof COUNTER_ROUTES]
+  if (!link || !to) return undefined
 
-  const filters = link.filters.map((filter) => ({ id: `home-${filter.field}`, ...filter }))
+  const filters = counterFilters(link)
   // Order counts are channel-scoped, so their lists must be too; stock and
   // returns are store-wide and take no channel filter.
   if (channelId && link.resource === 'orders') {
@@ -313,130 +269,7 @@ function counterLink(
     // no control on the row recognises it.
     filters.push({ id: 'home-channel', field: 'channel', operator: 'in', value: channelId })
   }
-  return { to, filters }
-}
-
-function OperationsCard({
-  data,
-  className,
-  channelId,
-  failed,
-}: {
-  data: DashboardCounters | undefined
-  className: string
-  /** The screen's channel, or undefined for all channels. */
-  channelId: string | undefined
-  /** The counts could not be loaded — say so rather than show a skeleton forever. */
-  failed: boolean
-}) {
-  const { t } = useTranslation()
-  const { storeId } = Route.useParams()
-  const counters = data?.counters
-
-  return (
-    <Card className={className}>
-      <CardHeader>
-        <CardTitle>{t('admin.pages.home.operations.title')}</CardTitle>
-        <CardDescription>{t('admin.pages.home.operations.subtitle')}</CardDescription>
-      </CardHeader>
-      <CardContent className="p-0">
-        <div className="flex flex-col">
-          {counters === undefined ? (
-            failed ? (
-              <p className="px-4 py-3 text-sm text-muted-foreground">
-                {t('admin.pages.home.operations.failed')}
-              </p>
-            ) : (
-              COUNTER_SKELETON_ROWS.map((key) => (
-                <div key={key} className={OPERATIONS_ROW_CLASS}>
-                  <Skeleton className="size-8 rounded-md" />
-                  <Skeleton className="h-4 flex-1" />
-                  <Skeleton className="h-4 w-8" />
-                </div>
-              ))
-            )
-          ) : counters.length === 0 ? (
-            <p className="px-4 py-3 text-sm text-muted-foreground">
-              {t('admin.pages.home.operations.empty')}
-            </p>
-          ) : (
-            counters.map((counter) => (
-              <CounterRow
-                key={counter.key}
-                counter={counter}
-                link={counterLink(counter.link, channelId)}
-                storeId={storeId}
-              />
-            ))
-          )}
-        </div>
-      </CardContent>
-    </Card>
-  )
-}
-
-function CounterRow({
-  counter,
-  link,
-  storeId,
-}: {
-  counter: DashboardCounter
-  link: CounterLink | undefined
-  storeId: string
-}) {
-  const { t } = useTranslation()
-  const { store } = useStore()
-  const Icon = COUNTER_ICONS[counter.key] ?? CircleDotIcon
-  // The server sends a key, never copy, so the interface language always wins.
-  // A counter an extension registers without translations reads as its own
-  // humanized key rather than a raw slug.
-  const label = t(`admin.pages.home.operations.counters.${counter.key}.label`, {
-    defaultValue: humanizeKey(counter.key),
-  })
-  // The low stock sentence names the store's threshold, which the shell
-  // already holds — so the count stays a number on the wire and the sentence
-  // stays a translation.
-  const description = t(`admin.pages.home.operations.counters.${counter.key}.description`, {
-    defaultValue: '',
-    count: store?.low_stock_threshold ?? 0,
-  })
-  const content = (
-    <>
-      <ItemMedia variant="icon" className="size-8 rounded-md border">
-        <Icon className="text-muted-foreground" />
-      </ItemMedia>
-      <ItemContent className="min-w-0">
-        <ItemTitle className="font-normal">{label}</ItemTitle>
-        {description && (
-          <ItemDescription className="line-clamp-1 text-xs">{description}</ItemDescription>
-        )}
-      </ItemContent>
-      <ItemActions>
-        <span
-          className={cn(
-            'text-sm font-semibold tabular-nums',
-            counter.value === 0 && 'text-muted-foreground',
-          )}
-        >
-          {counter.value.toLocaleString()}
-        </span>
-        {link && <ChevronRightIcon className="size-4 text-muted-foreground" />}
-      </ItemActions>
-    </>
-  )
-
-  if (link) {
-    return (
-      <Item
-        render={<Link to={link.to} params={{ storeId }} search={{ filters: link.filters }} />}
-        className={cn(OPERATIONS_ROW_CLASS, 'hover:bg-accent/50')}
-      >
-        {content}
-      </Item>
-    )
-  }
-
-  return <Item className={OPERATIONS_ROW_CLASS}>{content}</Item>
+  return { to, params: { storeId }, search: { filters } }
 }
 
 type RankingTab = 'customers' | 'categories' | 'companies' | 'sellers'
@@ -606,12 +439,12 @@ function RankingsCard({
       >
         {rows === undefined ? (
           error ? (
-            <p className="px-4 pt-4 text-sm text-muted-foreground">{t('admin.errors.generic')}</p>
+            <p className="px-4 pt-4 text-base text-muted-foreground">{t('admin.errors.generic')}</p>
           ) : (
             <RankingRowsSkeleton />
           )
         ) : rows.length === 0 ? (
-          <p className="px-4 pt-4 text-sm text-muted-foreground">
+          <p className="px-4 pt-4 text-base text-muted-foreground">
             {t('admin.pages.home.rankings.empty')}
           </p>
         ) : (
@@ -624,14 +457,14 @@ function RankingsCard({
                 const body = (
                   <>
                     <div className="flex items-baseline justify-between gap-3">
-                      <span className="flex min-w-0 items-baseline gap-2 text-sm">
+                      <span className="flex min-w-0 items-baseline gap-2 text-base">
                         <span className="w-5 shrink-0 text-muted-foreground tabular-nums">
                           {index + 1}.
                         </span>
                         <DimensionLabel dimension={row.dimension} />
                       </span>
                       <span className="shrink-0 text-right">
-                        <span className="block text-sm font-medium tabular-nums">
+                        <span className="block text-base font-medium tabular-nums">
                           {row.display}
                         </span>
                         <span className="block text-xs text-muted-foreground">{row.meta}</span>
@@ -640,12 +473,14 @@ function RankingsCard({
                     <Progress className="mt-2 pl-7" value={sharePercent(row.amount, maxAmount)} />
                   </>
                 )
-                const rowKey = `${tab}-${row.key ?? index}`
+                // With the position: one customer can fill two rows when some of
+                // their orders store email encrypted and some in plain text.
+                const rowKey = `${tab}-${index}-${row.key}`
                 // A fixed row height: only customer rows carry a sub-line, so
                 // without it the list is a different height on every tab and
                 // the card resizes as they are switched.
                 const rowClass =
-                  'flex h-(--ranking-row) flex-col justify-center border-b px-4 text-foreground no-underline last:border-0'
+                  'flex h-(--ranking-row) flex-col justify-center border-border-subtle border-b px-4 text-foreground no-underline last:border-0'
 
                 // The whole row is the target rather than just the name: a
                 // ranking row is one thing, and a link the width of a name is a
@@ -701,7 +536,7 @@ function RankingRowsSkeleton() {
       {['rank-1', 'rank-2', 'rank-3', 'rank-4', 'rank-5'].map((key) => (
         <div
           key={key}
-          className="flex h-(--ranking-row) flex-col justify-center border-b px-4 last:border-0"
+          className="flex h-(--ranking-row) flex-col justify-center border-border-subtle border-b px-4 last:border-0"
         >
           <div className="flex items-center justify-between gap-3">
             <Skeleton className="h-4 w-40" />
@@ -761,21 +596,19 @@ function TopProducts({ scope }: { scope: Pick<ReportingQuery, 'time_range' | 'fi
               return (
                 <TableRow key={productId ?? product.label}>
                   <TableCell>
-                    {productId ? (
-                      <Link
-                        to="/$storeId/products/$productId"
-                        params={{ storeId, productId }}
-                        className="flex items-center gap-3 hover:underline"
-                      >
-                        <Thumbnail src={thumbnail} size="sm" />
-                        <span className="font-medium">{product.label}</span>
-                      </Link>
-                    ) : (
-                      <span className="flex items-center gap-3">
-                        <Thumbnail src={thumbnail} size="sm" />
-                        <span className="font-medium">{product.label}</span>
-                      </span>
-                    )}
+                    <ProductIdentity
+                      name={product.label}
+                      thumbnailUrl={thumbnail}
+                      size="sm"
+                      render={
+                        productId ? (
+                          <Link
+                            to="/$storeId/products/$productId"
+                            params={{ storeId, productId }}
+                          />
+                        ) : undefined
+                      }
+                    />
                   </TableCell>
                   <TableCell className="text-right text-muted-foreground">{price ?? '-'}</TableCell>
                   <TableCell className="text-right">{row.metrics.units_sold?.value ?? 0}</TableCell>

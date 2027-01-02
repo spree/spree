@@ -133,7 +133,7 @@
             "memo": "ملاحظة",
             "reason": "السبب",
             "receive_title": "استلام العناصر المرتجعة",
-            "received_quantity": "المستلَم",
+            "units_to_receive": "متبقٍ للاستلام: {{count}}",
             "refund_amount": "المبلغ",
             "refund_includes_tax": "يشمل المبلغ الكامل ضريبة بقيمة {{tax}}. عند رد مبلغ أقل، تُرد الضريبة بالنسبة نفسها.",
             "refund_method": "رد المبلغ إلى",
@@ -144,7 +144,8 @@
             "refund_title": "رد مبلغ الإرجاع",
             "complete_title": "إكمال المرتجع",
             "nothing_owed": "لا يوجد أي مبلغ مستحق على هذا المرتجع، لذلك لن يُسترد أي مبلغ. يؤدي إكماله إلى إغلاق المرتجع.",
-            "resellable": "قابل لإعادة البيع"
+            "resellable": "قابل لإعادة البيع",
+            "not_resellable": "غير قابل لإعادة البيع"
           }
         }
       }
@@ -165,6 +166,7 @@
       "add_cta": "إضافة تسجيل",
       "add_title": "إضافة تسجيل ضريبي",
       "checked_prefix": "تم التحقق",
+      "customer_changed_prefix": "أدخله العميل",
       "delete_confirm": {
         "message": "سيُحذف {{value}}. أما الطلبات التي صدرت فواتيرها بهذا الرقم فتحتفظ به.",
         "title": "حذف هذا التسجيل؟"
@@ -325,15 +327,23 @@
   "home": {
     "products": "المنتجات",
     "selling_no": "منتجاتك ليست معروضة للبيع بعد.",
-    "selling_title": "البيع",
     "selling_yes": "منتجاتك معروضة للبيع.",
     "setup_cta": "متابعة الإعداد",
     "setup_description": "أُنجز {{done}} من {{total}} — أكمل هذه الخطوات لتبدأ البيع.",
     "setup_title": "أكمل الإعداد",
     "status": "الحالة",
-    "subtitle": "موقفك مع هذا السوق.",
+    "subtitle": "كيف تسير مبيعاتك وما الذي يحتاج إلى انتباهك.",
     "team": "أعضاء الفريق",
-    "title": "مرحبًا، {{name}}"
+    "title": "مرحبًا، {{name}}",
+    "account_title": "حسابك",
+    "sales_failed": "تعذّر تحميل أرقام المبيعات.",
+    "metrics": {
+      "total_sales": "إجمالي المبيعات",
+      "orders": "الطلبات",
+      "average_order_value": "متوسط قيمة الطلب",
+      "units_sold": "الوحدات المباعة",
+      "customers": "العملاء"
+    }
   },
   "login": {
     "email": "البريد الإلكتروني",
@@ -344,7 +354,8 @@
     "submit": "تسجيل الدخول",
     "submitting": "جارٍ تسجيل الدخول…",
     "subtitle": "أدر واجهة متجرك وفريقك ودفعاتك.",
-    "title": "سجّل الدخول إلى لوحة البائع"
+    "title": "سجّل الدخول إلى لوحة البائع",
+    "email_placeholder": "you@example.com"
   },
   "nav": {
     "delivery_methods": "طرق التوصيل",
@@ -360,7 +371,14 @@
     "profile": "الملف التعريفي",
     "settings": "الإعدادات",
     "sign_out": "تسجيل الخروج",
-    "team": "الفريق"
+    "team": "الفريق",
+    "general": "عام",
+    "taxes": "الضرائب",
+    "store": "المتجر",
+    "invoices": "الفواتير",
+    "returns": "المرتجعات",
+    "exchanges": "الاستبدالات",
+    "claims": "المطالبات"
   },
   "onboarding": {
     "accept_terms": "اقبل الشروط",
@@ -405,14 +423,20 @@
       "billing_title": "تعديل عنوان الفوترة",
       "shipping_title": "تعديل عنوان الشحن"
     },
-    "billing_address": "عنوان الفوترة",
+    "billing_address": "عنوان إرسال الفواتير",
+    "billing_same_as_shipping": "نفس عنوان الشحن",
+    "checkout_details": {
+      "title": "تفاصيل الدفع"
+    },
     "columns": {
       "fulfillment": "التنفيذ",
       "number": "الطلب",
       "payment": "الدفع",
       "placed": "تاريخ الطلب",
       "quantity": "الكمية",
-      "total": "الإجمالي"
+      "total": "الإجمالي",
+      "missing_invoice": "فاتورة مفقودة",
+      "items": "أغراض"
     },
     "customer": {
       "title": "العميل"
@@ -439,7 +463,7 @@
       "add_tracking": "إضافة تتبُّع",
       "cancel": "إلغاء الطرد",
       "cancel_message": "تعود البضائع إلى المخزون ويُلغى طلب الاستلام من شركة الشحن.",
-      "cancel_title": "إلغاء هذا الطرد؟",
+      "cancel_title": "إلغاء الطرد {{number}}؟",
       "carrier_status_available_for_pickup": "متاح للاستلام",
       "carrier_status_delivered": "تم التوصيل",
       "carrier_status_failure": "فشل التوصيل",
@@ -449,8 +473,8 @@
       "carrier_status_pre_transit": "تم إنشاء الملصق",
       "carrier_status_return_to_sender": "قيد الإعادة إلى المرسِل",
       "carrier_status_unknown": "الحالة غير معروفة",
-      "confirm_delete_delivery": "إزالة رقم التتبُّع هذا؟",
-      "confirm_delete_label": "إزالة هذا الملصق؟ سيُحذف الملف ولا يمكن طباعته مرة أخرى.",
+      "confirm_delete_delivery": "إزالة رقم التتبُّع {{number}}؟",
+      "confirm_delete_label": "إزالة ملصق الطرد {{number}}؟ سيُحذف الملف ولا يمكن طباعته مرة أخرى.",
       "confirm_split": "يسري هذا فورًا.",
       "delete_label": "إزالة الملصق",
       "empty": "لا شيء لإرساله في هذا الطلب.",
@@ -472,7 +496,8 @@
       "split_would_empty": "نقل كل المحتويات سيترك هذا الطرد فارغًا.",
       "splitting": "جارٍ التقسيم…",
       "title": "عمليات التنفيذ",
-      "upload_label": "رفع ملصق"
+      "upload_label": "رفع ملصق",
+      "fulfilled_prefix": "تم التنفيذ"
     },
     "items": "العناصر",
     "not_found": "تعذَّر العثور على هذا الطلب.",
@@ -482,7 +507,8 @@
       "refundable": "قابل للاسترداد",
       "refunded": "مُسترد",
       "share_help": "حصتك مما دفعه العميل مقابل هذه السلة.",
-      "title": "الدفع"
+      "title": "المدفوعات",
+      "share": "الحصة من الدفعة"
     },
     "payment_statuses": {
       "authorized": "مُفوَّض",
@@ -498,39 +524,43 @@
       "approve": "موافقة",
       "cancel": "إلغاء",
       "claims": {
-        "cancel_message": "يُبلَّغ العميل بأنها لن تمضي قدمًا.",
-        "cancel_title": "إلغاء هذه المطالبة؟",
+        "cancel_message": "تُغلق المطالبة. لا يُرسل بريد إلكتروني إلى العميل، لذا أبلغه بنفسك.",
+        "cancel_title": "إلغاء المطالبة {{number}}؟",
         "create": "مطالبة جديدة",
         "deny": "رفض",
-        "deny_message": "يُبلَّغ العميل بأن المطالبة لم تُقبل.",
-        "deny_title": "رفض هذه المطالبة؟",
-        "empty": "لم يُبلَّغ عن أي شيء في هذا الطلب.",
+        "deny_message": "تُغلق المطالبة على أنها غير مقبولة. لا يُرسل بريد إلكتروني إلى العميل، لذا أبلغه بنفسك.",
+        "deny_title": "رفض المطالبة {{number}}؟",
         "resolve": "حل",
-        "title": "المطالبات"
+        "title": "المطالبات",
+        "subtitle": "عمليات تسليم تعثّرت — عناصر تالفة أو مفقودة أو خاطئة — وكيف تم حل كل منها.",
+        "empty": "لا توجد مطالبات بعد."
       },
       "exchanges": {
-        "cancel_message": "يُبلَّغ العميل بأنه لن يمضي قدمًا.",
-        "cancel_title": "إلغاء هذا الاستبدال؟",
+        "cancel_message": "يُغلق الاستبدال. لا يُرسل بريد إلكتروني إلى العميل، لذا أبلغه بنفسك.",
+        "cancel_title": "إلغاء الاستبدال {{number}}؟",
         "fulfill": "إرسال البديل",
         "balance_due_confirm": "البديل أغلى من المنتج المُعاد. يؤدي إرساله إلى إضافة الفرق إلى الطلب كرصيد مستحق. لا يتم خصم أي مبلغ تلقائيًا.",
-        "price_difference": "فرق السعر: {{amount}}",
+        "price_difference": "فرق السعر",
         "receive": "استلام",
-        "title": "الاستبدالات"
+        "title": "الاستبدالات",
+        "subtitle": "مشتريات تم استبدالها بمقاس أو لون أو منتج مختلف.",
+        "empty": "لا توجد استبدالات بعد."
       },
       "reason": "السبب",
       "returns": {
-        "cancel_message": "يُبلَّغ العميل بأنه لن يمضي قدمًا.",
-        "cancel_title": "إلغاء هذا الإرجاع؟",
+        "cancel_message": "يُغلق الإرجاع. لا يُرسل بريد إلكتروني إلى العميل، لذا أبلغه بنفسك.",
+        "cancel_title": "إلغاء الإرجاع {{number}}؟",
         "create": "إرجاع جديد",
-        "empty": "لم يُرجَع أي شيء من هذا الطلب.",
-        "not_resellable": "غير قابل لإعادة البيع",
         "partially_received": "استُلم {{received}} من {{quantity}}",
+        "not_resellable_count": "غير قابل لإعادة البيع: {{count}}",
         "receive": "استلام",
         "refund": "رد المبلغ",
-        "refund_total": "إجمالي الاسترداد: {{amount}}",
-        "refunded": "تم الاسترداد: {{amount}}",
-        "refunded_of": "تم الاسترداد: {{amount}} من {{total}}",
-        "title": "المرتجعات"
+        "refund_total": "إجمالي الاسترداد",
+        "refunded": "تم الاسترداد",
+        "refunded_of": "{{amount}} من {{total}}",
+        "title": "المرتجعات",
+        "subtitle": "البضائع العائدة، من الطلب حتى استرداد المبلغ.",
+        "empty": "لا توجد مرتجعات بعد."
       },
       "statuses": {
         "approved": "مقبول",
@@ -542,36 +572,44 @@
         "refunded": "مُسترد",
         "requested": "مطلوب",
         "resolved": "تم الحل"
-      }
+      },
+      "search_placeholder": "البحث بالرقم…"
     },
     "search_placeholder": "البحث برقم الطلب…",
-    "shipping_address": "يُشحن إلى",
+    "shipping_address": "عنوان الشحن",
     "ships_from": "يُشحن من {{name}}",
     "summary": {
-      "adjustments": "التعديلات",
       "cancel_note": "ملاحظة الإلغاء",
       "cancel_reason": "سبب الإلغاء",
-      "canceled_at": "تاريخ الإلغاء",
-      "commission_fee": "رسوم السوق",
-      "commission_tax": "ضريبة رسوم السوق",
-      "commission_total": "إجمالي رسوم السوق",
-      "completed_at": "تاريخ الإتمام",
-      "created_at": "تاريخ الإنشاء",
-      "currency": "العملة",
-      "item_total": "العناصر",
-      "outstanding_balance": "الرصيد المستحق",
-      "payment_total": "إجمالي المدفوع",
-      "promotions": "العروض",
-      "shipping": "الشحن",
-      "subtotal": "المجموع الفرعي",
-      "tax_additional": "الضريبة (مضافة)",
-      "tax_included": "الضريبة (مشمولة)",
-      "tax_total": "الضريبة",
-      "title": "الملخص",
-      "total": "الإجمالي"
+      "canceled_at": "تاريخ الإلغاء"
     },
     "title": "الطلبات",
-    "tracking_label": "رقم التتبُّع"
+    "tracking_label": "رقم التتبُّع",
+    "filters": {
+      "missing_invoice": "بلا فاتورة",
+      "has_invoice": "بها فاتورة"
+    },
+    "order_title": "الطلب {{number}}",
+    "placed_prefix": "تم الطلب",
+    "statuses": {
+      "canceled": "تم الإلغاء",
+      "placed": "تم تقديمه"
+    },
+    "details": {
+      "title": "تفاصيل الطلب"
+    },
+    "extras": {
+      "title": "أضف إلى هذا الطلب",
+      "customer_note": "تعليمات خاصة",
+      "internal_note": "ملاحظة داخلية"
+    },
+    "subtitle": "كل طلب قدّمه العملاء لديك، ووضع كل منها.",
+    "item_count_zero": "لا توجد عناصر",
+    "item_count_one": "عنصر واحد",
+    "item_count_two": "عنصران",
+    "item_count_few": "{{count}} عناصر",
+    "item_count_many": "{{count}} عنصرًا",
+    "item_count_other": "{{count}} عنصر"
   },
   "payouts": {
     "columns": {
@@ -597,7 +635,14 @@
     "not_found": "تعذَّر العثور على هذه الدفعة.",
     "search_placeholder": "البحث بالمرجع",
     "subtitle": "ما أرسله إليك السوق، وما هو في طريقه.",
-    "title": "الدفعات"
+    "title": "الدفعات",
+    "schedule_intervals": {
+      "daily": "يوميًا",
+      "weekly": "أسبوعيًا",
+      "biweekly": "كل أسبوعين",
+      "monthly": "شهريًا",
+      "manual": "عندما يرسلها السوق"
+    }
   },
   "policies": {
     "add": "إضافة سياسة",
@@ -632,15 +677,16 @@
       "description": "يقرأ المتسوقون هذا في صفحة متجرك.",
       "new_title": "سياسة جديدة"
     },
-    "title": "السياسات"
+    "title": "السياسات",
+    "no_content": "لم يُكتب شيء بعد"
   },
   "products": {
     "add": "إضافة منتج",
     "add_images": "إضافة صور",
     "add_variant": "إضافة خيار",
     "archive": "أرشفة",
-    "archive_confirm_description": "يُسحب من البيع ومن قوائمك النشطة.",
-    "archive_confirm_title": "أرشفة هذا المنتج؟",
+    "archive_confirm_description": "يُسحب من البيع ومن قوائمك النشطة. يسري ذلك فورًا.",
+    "archive_confirm_title": "أرشفة {{name}}؟",
     "bulk": {
       "delete_confirm_description": "يزيل هذا {n} من كتالوجك. لن يراها المتسوقون بعد الآن.",
       "delete_confirm_title": "حذف المنتجات المحددة؟",
@@ -665,9 +711,9 @@
       "submitted": "تم إرسال {n} منتج للمراجعة"
     },
     "columns": {
-      "name": "المنتج",
       "price": "السعر",
-      "status": "الحالة"
+      "status": "الحالة",
+      "inventory": "جرد"
     },
     "custom_fields": "تفاصيل المنتج",
     "details": "التفاصيل",
@@ -729,8 +775,8 @@
     },
     "submit_for_review": "إرسال للمراجعة",
     "take_down": "سحب",
-    "take_down_confirm_description": "لن يراه المتسوقون بعد الآن. يمكنك إرساله مرة أخرى لاحقًا.",
-    "take_down_confirm_title": "سحب هذه القائمة؟",
+    "take_down_confirm_description": "لن يراه المتسوقون بعد الآن. يسري ذلك فورًا، ويمكنك إرساله مرة أخرى لاحقًا.",
+    "take_down_confirm_title": "سحب {{name}}؟",
     "title": "المنتجات",
     "uploading": "جارٍ رفع {{count}} ملف…",
     "uploading_plural": "جارٍ رفع {{count}} ملفات…",
@@ -738,51 +784,27 @@
     "variant_remove_confirm_title": "إزالة هذا الخيار؟",
     "variants": "الخيارات",
     "variants_empty": "يُباع هذا المنتج كقطعة واحدة بالسعر أعلاه. أضف خيارًا لبيعه بخيارات مثل المقاس أو اللون.",
-    "digital_files_review_notice": "إضافة ملف أو استبداله يعيد هذا المنتج إلى المراجعة، ويتوقف بيعه حتى يعتمده السوق مجددًا."
+    "digital_files_review_notice": "إضافة ملف أو استبداله يعيد هذا المنتج إلى المراجعة، ويتوقف بيعه حتى يعتمده السوق مجددًا.",
+    "save_first": "احفظ تغييراتك أولًا. تغيير الحالة لا يحفظ المنتج.",
+    "deleted": "تم حذف المنتج",
+    "subtitle": "كل ما تبيعه، مع متغيراته وأسعاره ومخزونه."
   },
   "profile": {
-    "about": "نبذة",
     "add_address": "إضافة عنوان",
     "address_filled": "مضاف",
     "address_missing": "غير مضاف",
     "address_not_provided": "لا يوجد عنوان بعد.",
-    "at_a_glance": "لمحة سريعة",
     "billing_address": "عنوان الفوترة",
-    "billing_email": "بريد الفوترة",
-    "business_details": "بيانات النشاط التجاري",
-    "contact_email": "بريد التواصل",
     "edit": "تعديل",
-    "edit_title": "تعديل ملفك التعريفي",
-    "joined": "تاريخ الانضمام",
     "legal_name": "الاسم القانوني",
     "minimum_payout": "الحد الأدنى للدفعة",
-    "name": "الاسم",
-    "no_about": "لم تكتب وصفًا بعد.",
-    "not_provided": "غير محدد",
-    "on_holiday_notice": "وضع الإجازة مفعَّل، لذا منتجاتك ظاهرة لكن لا يمكن شراؤها.",
     "operator_managed": "يحدده السوق",
     "payout_schedule": "جدول الدفعات",
-    "products_count": "المنتجات",
     "registration_number": "رقم التسجيل",
     "returns_address": "عنوان المرتجعات",
-    "save": "حفظ التغييرات",
     "saved": "تم حفظ الملف التعريفي",
-    "saving": "جارٍ الحفظ…",
-    "section_contact": "التواصل",
-    "section_settlement": "الدفعات والضرائب",
-    "section_standing": "الموقف",
     "select_tax_identifier_kind": "اختر نوع التسجيل أو اكتبه",
-    "status_help": {
-      "approved": "تمت الموافقة عليك ويمكنك البيع في هذا السوق.",
-      "canceled": "حساب البائع هذا مغلق.",
-      "invited": "تمت دعوتك. أكمل الإعداد لتقديم طلبك.",
-      "onboarding": "أكمل قائمة مهامك، ثم أرسِل للمراجعة.",
-      "pending": "لم يبدأ السوق النظر في طلبك بعد.",
-      "ready_for_review": "يراجع السوق طلبك.",
-      "rejected": "لم يُقبل طلبك. تواصل مع السوق لمعرفة المزيد.",
-      "suspended": "البيع متوقف مؤقتًا. تواصل مع السوق لمعرفة المزيد."
-    },
-    "subtitle": "كيف تعرِّف واجهة متجرك بك، وكيف يتواصل معك السوق.",
+    "subtitle": "كيف يقدّمك متجرك للمشترين.",
     "tax_identifier_kind": "نوع التسجيل",
     "tax_identifier_kinds": {
       "au_abn": "رقم النشاط التجاري الأسترالي",
@@ -792,13 +814,25 @@
       "us_ein": "رقم التعريف الضريبي الأمريكي (EIN)"
     },
     "tax_remittance": "الضريبة يوردها",
-    "team_count": "أعضاء الفريق",
     "vat_number": "رقم ضريبة القيمة المضافة",
     "vat_status": {
       "pending": "نتحقق من هذا الرقم.",
       "unavailable": "تعذَّر الوصول إلى السجل — سنحاول مرة أخرى.",
       "unsupported": "سُجِّل هذا الرقم كما أُدخل؛ لا يمكننا التحقق منه تلقائيًا.",
       "unverified": "تعذَّر التحقق من هذا الرقم."
+    },
+    "sections": {
+      "details": "التفاصيل",
+      "images": "الصور"
+    },
+    "about_help": "يظهر للمشترين في صفحة ملفك الشخصي.",
+    "images": {
+      "logo_help": "يُفضَّل الشكل المربّع. يظهر بجوار اسمك أينما ورد.",
+      "cover_photo_help": "لافتة عريضة أعلى ملفك الشخصي.",
+      "logo_label": "الشعار",
+      "square_logo_label": "شعار مربّع",
+      "square_logo_help": "للمواضع التي تتطلب مربّعاً دقيقاً، مثل الصورة الرمزية.",
+      "cover_photo_label": "صورة الغلاف"
     }
   },
   "reset_password": {
@@ -856,8 +890,47 @@
     "table": {
       "email": "البريد الإلكتروني",
       "expires": "تنتهي في",
-      "member": "العضو"
+      "member": "العضو",
+      "last_active": "آخر نشاط"
     },
-    "title": "فريقك"
+    "title": "فريقك",
+    "status": {
+      "active": "نشط",
+      "locked": "مقفل",
+      "deactivated": "معطّل"
+    }
+  },
+  "settings_general": {
+    "title": "عام",
+    "description": "كيف يتواصل معك السوق، ونشاطك التجاري، وعناوينك، ووضع العطلة.",
+    "sections": {
+      "contact": "التواصل",
+      "business": "النشاط التجاري",
+      "addresses": "العناوين",
+      "holiday": "وضع العطلة"
+    }
+  },
+  "taxes": {
+    "title": "الضرائب",
+    "description": "تسجيلاتك الضريبية، ومن يؤدي الضريبة على مبيعاتك.",
+    "remittance": {
+      "seller": "أنت",
+      "platform": "السوق"
+    }
+  },
+  "invoices": {
+    "title": "الفواتير",
+    "subtitle": "الفواتير الصادرة باسمك وفواتير عمولة السوق الموجهة إليك.",
+    "search_placeholder": "البحث بالرقم",
+    "empty": "لا توجد فواتير بعد. ارفعها من كل طلب.",
+    "commission": "عمولة السوق",
+    "columns": {
+      "number": "الرقم",
+      "kind": "النوع",
+      "issuer": "المُصدِر",
+      "total": "الإجمالي",
+      "issued_on": "تاريخ الإصدار",
+      "sent_at": "أُرسلت"
+    }
   }
 }

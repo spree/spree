@@ -3,7 +3,7 @@ import type { Command } from 'commander'
 import { printTable } from 'console-table-printer'
 import pc from 'picocolors'
 import { spreeTask } from '../backend.js'
-import { mintApiKey } from '../config.js'
+import { mintApiKey, tokenPrefix } from '../config.js'
 import { detectProject } from '../context.js'
 import { captureTask } from '../docker.js'
 
@@ -109,35 +109,61 @@ export function registerApiKeyCommand(program: Command): void {
   apiKey
     .command('list')
     .description('List API keys')
-    .action(async () => {
+    .option('--json', 'print the keys as JSON')
+    .action(async (flags: { json?: boolean }) => {
       const ctx = detectProject()
 
-      const s = p.spinner()
-      s.start('Fetching API keys...')
+      // The spinner writes to stdout, which --json keeps for the JSON alone.
+      const s = flags.json ? null : p.spinner()
+      s?.start('Fetching API keys...')
 
       const stdout = await captureTask(spreeTask('cli:list_api_keys'), ctx.projectDir)
-      s.stop('')
+      s?.stop('')
 
-      const lines = stdout.trim().split('\n').filter(Boolean)
+      const keys = stdout
+        .trim()
+        .split('\n')
+        .filter(Boolean)
+        .map((line) => {
+          // Only the name can hold a `|`: it sits between the first field and the last four.
+          const fields = line.split('|')
+          const [id = ''] = fields
+          const [type = '', token = '', created = '', status = ''] = fields.slice(-4)
+          const name = fields.slice(1, -4).join('|')
+          // The server keeps only a secret key's digest and prints its prefix;
+          // cutting it here too means a full secret key is never printed.
+          const secret = type === 'secret'
+          return {
+            id,
+            name,
+            type,
+            token: secret ? null : token,
+            token_prefix: tokenPrefix(token),
+            created_at: created,
+            status,
+          }
+        })
 
-      if (lines.length === 0) {
+      if (flags.json) {
+        console.log(JSON.stringify(keys, null, 2))
+        return
+      }
+
+      if (keys.length === 0) {
         p.log.info('No API keys found.')
         return
       }
 
-      const rows = lines.map((line) => {
-        const [id, name, type, token, created, status] = line.split('|')
-        return {
-          ID: id ?? '',
-          Name: name ?? '',
-          Type: type ?? '',
-          Token: token ?? '',
-          Created: created ?? '',
-          Status: status === 'active' ? pc.green(status) : pc.red(status ?? ''),
-        }
-      })
-
-      printTable(rows)
+      printTable(
+        keys.map((key) => ({
+          ID: key.id,
+          Name: key.name,
+          Type: key.type,
+          Token: key.token ?? `${key.token_prefix}…`,
+          Created: key.created_at,
+          Status: key.status === 'active' ? pc.green(key.status) : pc.red(key.status),
+        })),
+      )
     })
 
   apiKey

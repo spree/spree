@@ -34,6 +34,28 @@ RSpec.describe Spree::Validators do
   it 'returns nil when unregistering something never registered' do
     expect(registry.addresses.unregister(Spree::Addresses::PhoneValidator)).to be_nil
   end
+
+  # What a development reload hands config.to_prepare: a new class object
+  # under the name already registered.
+  describe 'a validator reloaded under the same name' do
+    let(:stale) { Class.new(ActiveModel::Validator) { def self.name = 'MyErp::CustomerNumberValidator' } }
+    let(:reloaded) { Class.new(ActiveModel::Validator) { def self.name = 'MyErp::CustomerNumberValidator' } }
+
+    it 'replaces the stale class in its place' do
+      registry.addresses = [stale, Spree::Addresses::PhoneValidator]
+
+      registry.addresses.register(reloaded)
+
+      expect(registry.addresses).to eq([reloaded, Spree::Addresses::PhoneValidator])
+    end
+
+    it 'is unregistered with the stale class' do
+      registry.addresses = [stale]
+
+      expect(registry.addresses.unregister(reloaded)).to equal(stale)
+      expect(registry.addresses).to be_empty
+    end
+  end
 end
 
 RSpec.describe 'Spree.validators.addresses' do
@@ -55,7 +77,17 @@ RSpec.describe 'Spree.validators.addresses' do
     end)
     Spree.validators.addresses.register(SpecPostBoxValidator)
 
-    address = build(:address, address1: 'PO Box 123')
+    address = Spree::Address.new(
+      first_name: 'John',
+      last_name: 'Doe',
+      city: 'New York',
+      country_code: 'US',
+      state_code: 'NY',
+      postal_code: '10118',
+      company: 'Company',
+      phone: '555-555-0199',
+      address1: 'PO Box 123'
+    )
 
     expect(address).not_to be_valid
     expect(address.errors['address1']).to include('cannot be a PO box')

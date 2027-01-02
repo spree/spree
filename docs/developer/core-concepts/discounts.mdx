@@ -62,7 +62,7 @@ Note the difference between `value` and `amount`. `value` is the rule — "10 pe
 
 ## Reading discounts on an order
 
-The Store API summarizes the promotions applied to a cart or order under `discounts` — one entry per promotion, with its name, code and total amount. The individual discount rows, including manual ones, are read through the Admin API (`GET /api/v3/admin/orders/{id}/discounts`).
+The Store API summarizes the promotions applied to a cart or order under `discounts` — one entry per promotion, with its name, code and total amount. A placed order also lists the rows of its manual discounts under `manual_discounts`, since `discount_total` counts promotions only. Every individual discount row is read through the Admin API (`GET /api/v3/admin/orders/{id}/discounts`).
 
 <CodeGroup>
 

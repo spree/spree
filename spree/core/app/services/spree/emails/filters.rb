@@ -30,6 +30,8 @@ module Spree
       # @example {{ order.completed_at | date: 'long' }}
       # @example {{ 'now' | date: '%Y' }}
       # @return [String]
+      WIDE_DATE_FORMAT = /%[-_0^#:]*\d{3,}/
+
       def date(input, format = 'default')
         value = parse_time(input)
         return input.to_s if value.nil?
@@ -37,7 +39,12 @@ module Spree
         value = value.in_time_zone(time_zone) unless value.instance_of?(Date)
         format = format.to_s
 
-        return value.strftime(format) if format.include?('%')
+        if format.include?('%')
+          # A width such as `%1000000Y` pads the result to that many characters.
+          raise Liquid::ArgumentError, 'Date format widths are limited to two digits' if format.match?(WIDE_DATE_FORMAT)
+
+          return value.strftime(format)
+        end
 
         format = 'default' unless I18n.exists?("date.formats.#{format}")
         I18n.l(value.to_date, format: format.to_sym)

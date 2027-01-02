@@ -11,6 +11,8 @@ module Spree
         class SellersController < ResourceController
           include Spree::Api::V3::HttpCaching
 
+          resolves_buying_company!
+
           protected
 
           def model_class
@@ -29,12 +31,7 @@ module Spree
           # `/sellers/sparks-audio` without holding an id.
           def find_resource
             id = params[:id]
-
-            if id.to_s.start_with?('sel_')
-              scope.find_by_prefix_id!(id)
-            else
-              scope.find_by!(slug: id)
-            end
+            scope.find_by_prefix_id(id) || scope.find_by!(slug: id)
           end
         end
       end

@@ -1,6 +1,9 @@
 FactoryBot.define do
   factory :order, class: Spree::Order do
-    customer
+    # Declared so a customer created here joins the order's store; a nil
+    # store is filled in before create, as it always was.
+    store { nil }
+    customer { store ? association(:customer, store: store) : association(:customer) }
     bill_address
     completed_at { nil }
     email        { customer&.email }

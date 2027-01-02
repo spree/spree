@@ -52,7 +52,7 @@ export const catalogFormSchema = z
     description: z.string().trim().optional(),
     /**
      * Staged product membership, applied on Save through the nested products
-     * endpoints. Opaque by design — it holds SDK `Product` records so a staged
+     * endpoints. Opaque by design — it holds a shallow `StagedProduct` so a staged
      * addition can render before it exists server-side, and RHF's `Path<T>`
      * must not walk that object graph. Never sent to the API;
      * `catalogValuesToParams` drops it.

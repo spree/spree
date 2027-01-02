@@ -3,15 +3,17 @@
 require 'swagger_helper'
 
 RSpec.describe 'Seller Exports API', type: :request, swagger_doc: 'api-reference/seller.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Seller'
 
   # The shared context's role reads products only; an orders export is gated on
   # `read_orders`, which is the scope of what it contains.
   let(:seller_role) do
-    create(:role, name: 'Seller', resource: seller, permissions: %w[read_orders read_products])
+    Spree::Role.create!(name: 'Seller', resource: seller, permissions: %w[read_orders read_products])
   end
 
-  let!(:order) { create(:completed_order_with_totals, store: store, seller: seller) }
+  let!(:order) { spree_orders(:placed).tap { |order| order.update!(seller: seller) } }
 
   path '/api/v3/seller/exports' do
     post 'Create an export' do
@@ -79,7 +81,7 @@ RSpec.describe 'Seller Exports API', type: :request, swagger_doc: 'api-reference
       response '200', 'export found' do
         let(:Authorization) { "Bearer #{seller_jwt_token}" }
         let(:'X-Spree-Seller-Id') { seller.prefixed_id }
-        let(:export) { create(:order_export, store: store, seller: seller, user: seller_user) }
+        let(:export) { Spree::Exports::Orders.create!(format: 'csv', store: store, seller: seller, user: seller_user) }
         let(:id) { export.prefixed_id }
 
         schema '$ref' => '#/components/schemas/Export'
@@ -91,7 +93,12 @@ RSpec.describe 'Seller Exports API', type: :request, swagger_doc: 'api-reference
         let(:Authorization) { "Bearer #{seller_jwt_token}" }
         let(:'X-Spree-Seller-Id') { seller.prefixed_id }
         let(:id) do
-          create(:order_export, store: store, seller: create(:seller, :approved, store: store)).
+          Spree::Exports::Orders.create!(
+            user: spree_admin_users(:admin),
+            format: 'csv',
+            store: store,
+            seller: Spree::Seller.create!(name: "Seller #{SecureRandom.hex(3)}", status: 'approved', terms_accepted_at: Time.current, store: store)
+          ).
             prefixed_id
         end
 
@@ -123,7 +130,7 @@ RSpec.describe 'Seller Exports API', type: :request, swagger_doc: 'api-reference
       response '422', 'export is still being written' do
         let(:Authorization) { "Bearer #{seller_jwt_token}" }
         let(:'X-Spree-Seller-Id') { seller.prefixed_id }
-        let(:export) { create(:order_export, store: store, seller: seller, user: seller_user) }
+        let(:export) { Spree::Exports::Orders.create!(format: 'csv', store: store, seller: seller, user: seller_user) }
         let(:id) { export.prefixed_id }
 
         schema '$ref' => '#/components/schemas/ErrorResponse'
@@ -135,7 +142,12 @@ RSpec.describe 'Seller Exports API', type: :request, swagger_doc: 'api-reference
         let(:Authorization) { "Bearer #{seller_jwt_token}" }
         let(:'X-Spree-Seller-Id') { seller.prefixed_id }
         let(:id) do
-          create(:order_export, store: store, seller: create(:seller, :approved, store: store)).
+          Spree::Exports::Orders.create!(
+            user: spree_admin_users(:admin),
+            format: 'csv',
+            store: store,
+            seller: Spree::Seller.create!(name: "Seller #{SecureRandom.hex(3)}", status: 'approved', terms_accepted_at: Time.current, store: store)
+          ).
             prefixed_id
         end
 

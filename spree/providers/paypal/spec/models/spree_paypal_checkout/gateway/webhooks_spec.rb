@@ -1,11 +1,28 @@
 require 'spec_helper'
 
 RSpec.describe SpreePaypalCheckout::Gateway::Webhooks do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:gateway) { create(:paypal_checkout_gateway, :with_webhook, store: store) }
-  let(:cart) { create(:cart_with_line_items, store: store) }
+  let(:gateway) do
+    SpreePaypalCheckout::Gateway.create!(
+      name: 'PayPal 1',
+      preferences: { client_id: ENV.fetch('PAYPAL_CLIENT_ID', 'paypal_client_id_test'),
+                     client_secret: ENV.fetch('PAYPAL_CLIENT_SECRET', 'paypal_client_secret_test'), test_mode: true,
+                     webhook_id: 'WH-TEST-1234567890' },
+      store: store
+    )
+  end
+  let(:cart) { spree_carts(:filled) }
   let!(:payment_session) do
-    create(:paypal_checkout_payment_session, owner: cart, payment_method: gateway, external_id: 'ORDER1234567890AB')
+    Spree::PaymentSessions::PaypalCheckout.create!(
+      cart: cart,
+      payment_method: gateway,
+      currency: 'USD',
+      amount: cart.total,
+      external_id: 'ORDER1234567890AB',
+      external_data: { 'client_id' => 'paypal_client_id_test', 'intent' => 'CAPTURE' }
+    )
   end
   let(:client) { instance_double(SpreePaypalCheckout::NotificationsClient) }
   let(:headers) do
@@ -18,11 +35,14 @@ RSpec.describe SpreePaypalCheckout::Gateway::Webhooks do
     }
   end
 
-  def event_body(event_type, order_id: 'ORDER1234567890AB')
+  def event_body(event_type, order_id: 'ORDER1234567890AB', **related_ids)
     {
       id: 'WH-EVENT-1',
       event_type: event_type,
-      resource: { id: 'CAPTURE123456789A', supplementary_data: { related_ids: { order_id: order_id } } }
+      resource: {
+        id: 'CAPTURE123456789A', amount: { value: '10.00', currency_code: 'USD' },
+        supplementary_data: { related_ids: { order_id: order_id, **related_ids } }
+      }
     }.to_json
   end
 
@@ -48,9 +68,17 @@ RSpec.describe SpreePaypalCheckout::Gateway::Webhooks do
     }.each do |event_type, action|
       it "translates #{event_type} into #{action} for the order's session" do
         expect(gateway.parse_webhook_event(event_body(event_type), headers)).to eq(
-          action: action, payment_session: payment_session
+          action: action, payment_session: payment_session,
+          metadata: { 'amount' => '10.00', 'currency' => 'USD', 'reference' => 'CAPTURE123456789A' }
         )
       end
+    end
+
+    # Core records a capture of the authorization the payment holds at what was captured.
+    it 'names the authorization a capture was taken from' do
+      result = gateway.parse_webhook_event(event_body('PAYMENT.CAPTURE.COMPLETED', authorization_id: 'AUTHORIZ123456789'), headers)
+
+      expect(result[:metadata]).to include('reference' => 'CAPTURE123456789A', 'authorization' => 'AUTHORIZ123456789')
     end
 
     it 'sends the delivery, its signature headers and the webhook id to PayPal' do
@@ -81,7 +109,13 @@ RSpec.describe SpreePaypalCheckout::Gateway::Webhooks do
     end
 
     it "ignores another payment method's session" do
-      other = create(:paypal_checkout_gateway, :with_webhook, store: store)
+      other = SpreePaypalCheckout::Gateway.create!(
+        name: 'PayPal 2',
+        preferences: { client_id: ENV.fetch('PAYPAL_CLIENT_ID', 'paypal_client_id_test'),
+                       client_secret: ENV.fetch('PAYPAL_CLIENT_SECRET', 'paypal_client_secret_test'), test_mode: true,
+                       webhook_id: 'WH-TEST-1234567890' },
+        store: store
+      )
       allow(other).to receive(:notifications_client).and_return(client)
 
       expect(other.parse_webhook_event(event_body('PAYMENT.CAPTURE.COMPLETED'), headers)).to be_nil
@@ -138,7 +172,14 @@ RSpec.describe SpreePaypalCheckout::Gateway::Webhooks do
     include ActiveJob::TestHelper
 
     it 'is queued when a method is created' do
-      expect { create(:paypal_checkout_gateway, store: store) }.
+      expect {
+        SpreePaypalCheckout::Gateway.create!(
+          name: 'PayPal 3',
+          preferences: { client_id: ENV.fetch('PAYPAL_CLIENT_ID', 'paypal_client_id_test'),
+                         client_secret: ENV.fetch('PAYPAL_CLIENT_SECRET', 'paypal_client_secret_test'), test_mode: true },
+          store: store
+        )
+      }.
         to have_enqueued_job(SpreePaypalCheckout::RegisterWebhookJob)
     end
 

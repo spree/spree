@@ -47,7 +47,7 @@ The **Status** filter narrows the list to **Active** or **Inactive**, **Add filt
 Who the catalog is for. **Assign** takes:
 
 - **Audience type** - **Company** or **Customer group**.
-- **Audience** - The company or group itself. A company assignment covers that company and every sub-unit below it, so assigning to a parent covers its divisions.
+- **Audience** - The company or group itself. A sub-unit is listed with the company above it, so you can tell two similar names apart. A company assignment covers that company and every sub-unit below it, so assigning to a parent covers its divisions.
 
 An audience can be added now or later, but a catalog assigned to nobody cannot be activated unless it is a sales channel's default catalog, so one has to be set before the catalog can start applying.
 
@@ -55,13 +55,13 @@ An audience can be added now or later, but a catalog assigned to nobody cannot b
 
 ![The Products step, with several products moved into the catalog](/docs/images/user/catalogs/catalogs/3-products-step.png)
 
-The range of products the agreement covers. Products are searched for on the right, and when added are moved into the catalog's product list on the left. They can be added one by one, or in bulk by selecting every product on the page or every product matching the search.
+The range of products the agreement covers. Products are searched for on the right, and the **+** beside one moves it into the catalog's product list on the left. To add many at once, create the catalog first: **Add products** on its page can select every product on the page or every product matching a search.
 
-Leaving this step empty is a valid setup rather than an incomplete one. An empty list means the catalog covers every product in your store, so its audience carries on seeing your whole range and only the price changes. That is what you want when the agreement is about price alone.
+Leaving this step empty is a valid setup rather than an incomplete one. An empty list means the catalog covers every product in your store, so its audience carries on seeing your whole range and only the price changes. That is what you want for a percentage off everything. Prices you enter yourself need products in the list, because they are entered per product. See [Agreed Prices for One Business](#agreed-prices-for-one-business).
 
 ### Pricing
 
-![The Pricing step, set to a percentage off base prices](/docs/images/user/catalogs/catalogs/4-percentage-pricing.png)
+![The Pricing step, set to 15% off with a tier of 20% off from 50 units](/docs/images/user/catalogs/catalogs/4-percentage-pricing.png)
 
 What the audience pays. The choice made here decides which pricing controls the catalog's page carries afterwards, and it can be changed at any time.
 
@@ -89,21 +89,21 @@ The catalog charges your usual shop prices and carries no pricing controls of it
 
 ### Prices I Enter for This Catalog
 
-The catalog charges a price you set for each variant, in each currency you sell in. Prices are set in a grid that opens over the catalog page, or loaded from a CSV file. There is no percentage setting in this mode. A price you enter is stored on the catalog, so changing the product's own shop price later leaves the catalog's price exactly as you set it.
+The catalog charges a price you set for each variant, in each currency you sell in. Prices are set in a grid that opens over the catalog page, or loaded from a CSV file. There is no percentage setting in this mode. The grid lists the products in the catalog, so add products first. A product without a price of its own is sold at your shop price. A price you enter is stored on the catalog, so changing the product's own shop price later leaves the catalog's price exactly as you set it.
 
-![The price grid, with a price entered against a variant](/docs/images/user/catalogs/catalogs/6-edit-prices.png)
+![The price grid, with a price for one unit and a lower one from 24 units for each variant](/docs/images/user/catalogs/catalogs/6-edit-prices.png)
 
 **Enter prices** appears on both the **Products** card and the **Pricing** card, and opens the same grid.
 
 1. Click **Enter prices**. Each variant is listed with its SKU, a **From qty**, a **Price** and a **Compare-at price**, in the currency shown at the top. The dropdown there switches to your other currencies, each priced separately.
-2. Double-click the **Price** cell, type the price and press Tab. A single click only selects the cell, so typing straight after one does nothing.
+2. Click the **Price** cell, type the price and press Tab.
 3. Click **Save prices**. The grid counts unsaved changes as you work, and confirms how many prices were saved.
 
 The variant's row on the **Products** card then shows your price labeled **Entered**, where it previously showed the shop price labeled **Shop price**.
 
 #### Quantity Tier
 
-![The price grid with a quantity break that lowers the price from 10 units](/docs/images/user/catalogs/catalogs/7-quantity-break.png)
+![The price grid with a quantity break that lowers the price from 24 units](/docs/images/user/catalogs/catalogs/7-quantity-break.png)
 
 A quantity tier lowers the line item price once a buyer takes a set number of units, which is how volume is set up on a catalog. The **Pricing** card carries no setting for breaks in this mode. A break is an extra row in the price grid, or an extra row in an imported file, and the **From qty** on that row is the quantity it starts at.
 
@@ -120,15 +120,16 @@ The variant's row on the **Products** card then carries a marker such as **+1 ti
 - **SKU** and **Price** are required.
 - **Currency**, **Minimum quantity** and **Compare at Price** are optional.
 
-Because the minimum quantity is a column, quantity breaks travel as extra rows for the same SKU, and the grid and the file are two routes to the same prices. The import panel offers a blank template and an example file, and the step after upload matches your file's columns to those fields.
+Because the minimum quantity is a column, quantity breaks travel as extra rows for the same SKU, and the grid and the file are two routes to the same prices. Importing a price also adds its product to the catalog, which limits what the audience sees in the same way as adding it yourself. The import panel offers a blank template and an example file, and the step after upload matches your file's columns to those fields.
 
 ### A Percentage Off Base Prices
 
 When using the **Percentage Off Base Prices** model, the catalog works its prices out from your shop prices rather than storing its own, so changing a product's shop price changes what this audience pays at the same time. There is no grid and no import in this mode, because there are no individual prices to enter.
 
-- **Percentage** - How much to adjust your shop prices by. A discount is entered as a negative percentage, and an increase as a positive one.
+- **Percentage** - How much to adjust your shop prices by, with **decrease** for a discount or **increase** for a higher price.
+- **Minimum quantity** - How many units a buyer must take before the percentage applies. Leave it blank to apply it to every quantity.
 - **Quantity tiers** - A deeper percentage from a given quantity upward, which is how a bulk discount is set up without pricing each variant by hand. Each tier takes its own percentage and the quantity it starts at, and a catalog can hold ten tiers at most.
-- **Adjust compare-at prices** - Whether the compare-at price is adjusted by the same percentage. With it off, the compare-at price a shopper sees crossed out stays as it is on the product.
+- **Also adjust compare-at prices** - Whether the compare-at price is adjusted by the same percentage. With it off, the compare-at price a shopper sees crossed out stays as it is on the product.
 
 <Note>Each tier is worked out from your shop price, never from the tier below it. A catalog set to 10% off with a tier of 20% off from fifty units charges twenty percent off the shop price at fifty, not twenty percent off the already-discounted price.</Note>
 
@@ -136,9 +137,11 @@ When using the **Percentage Off Base Prices** model, the catalog works its price
 
 ## How to Edit a Catalog
 
+![A catalog's page, with its products on the left and its name and pricing on the right](/docs/images/user/catalogs/catalogs/10-catalog-page.png)
+
 Everything set in the wizard can be changed afterwards from the catalog's own page, which is laid out in cards.
 
-- **Products** - **Add products** adds more, and each row offers **Remove from catalog**. Each row also carries its own **Minimum** and **Multiple**, which override the catalog-wide terms for that product.
+- **Products** - **Add products** adds more, one by one or everything matching a search, and each row offers **Remove from catalog**. Each row also carries its own **Minimum** and **Multiple**, which override the catalog-wide terms for that product.
 - **Catalog** - The name and the internal description.
 - **Pricing** - The same three choices as the wizard, with whichever controls that choice carries beside them.
 - **Commercial terms** - The smallest quantity and order value this agreement accepts, described in the next section.
@@ -146,15 +149,15 @@ Everything set in the wizard can be changed afterwards from the catalog's own pa
 
 ### Commercial Terms
 
-![The Commercial terms card, with a minimum order quantity and an order multiple](/docs/images/user/catalogs/catalogs/8-commercial-terms.png)
+![The Commercial terms card, with a minimum order quantity, an order multiple and an order minimum in US dollars](/docs/images/user/catalogs/catalogs/8-commercial-terms.png)
 
 Commercial terms set the smallest order this agreement accepts, which is how a catalog enforces case quantities and minimum order values.
 
 - **Minimum order quantity** - The fewest units a buyer may take of one product. A smaller quantity is refused in the cart, and the message names the quantities they can order instead.
 - **Order multiple** - The step size above that minimum. A multiple of 24 allows 24, 48 and 72 but not 30. Steps are counted from the minimum, so a minimum of 50 in steps of 24 allows 50, 74 and 98.
-- **Order minimums** - The smallest total an order may come to, set separately for each currency. Only the items count towards it, so more expensive delivery method does not make up the difference. Buyers see how much more they need to add, and cannot check out until they reach it.
+- **Order minimums** - The smallest total an order may come to, set separately for each currency. Only the items count towards it, so a more expensive delivery method does not make up the difference. Buyers see how much more they need to add, and cannot check out until they reach it.
 
-Both quantity rules apply to every product in the catalog, and a product can override either of them on its own row on the **Products** card.
+Both quantity rules apply to everything the catalog's audience orders, including products that are not in the catalog when a second catalog lets them see those. A product in the catalog can override either rule on its own row on the **Products** card.
 
 The minimum and the multiple are settled separately, each taking the first answer it finds in this order:
 
@@ -182,7 +185,7 @@ So a product's row on the catalog beats the catalog-wide term, and both beat wha
 
 A buyer can be covered by more than one catalog, and two rules decide which one prices their order.
 
-**Only one kind of audience is used.** A buyer's company is consulted first, and their customer groups are used only when no catalog is assigned to their company or to any company above it. A company buyer is therefore never priced by their customer group's catalog, which is why trade tiers belong on the companies themselves. Where neither applies, the sales channel's default catalog is used, if one is set.
+**Only one kind of audience is used.** A buyer's company is consulted first, and their customer groups are used only when no active catalog is assigned to their company or to any company above it. Once the company has one, a customer group's catalog no longer applies to its buyers, which is why trade tiers belong on the companies themselves. Where neither applies, the sales channel's default catalog is used, if one is set.
 
 **The closest company to the buyer decides, and then the cheapest price.** The buyer's own company is checked first, then the company above it, and so on up the company hierarchy. The first one carrying a catalog that prices the product wins, even where a company further up would have charged less. A division's own catalog therefore prices its buyers ahead of its parent company's.
 
@@ -190,25 +193,37 @@ Where one company carries more than one catalog, the buyer pays the lowest price
 
 ### How to Check What a Buyer Will Pay
 
-![A draft order line naming the catalog that priced it](/docs/images/user/catalogs/catalogs/9-priced-by.png)
+![Draft order lines, each naming the catalog that priced it](/docs/images/user/catalogs/catalogs/9-priced-by.png)
 
 A buyer's price is not shown on the product page, the company page or the customer's page, so the way to see it is to start a draft order.
 
 1. Navigate to **Orders → Draft Orders** and click **New Order**.
 2. Pick the business under **Company (optional)**. The customer list then offers only the people who buy for it.
-3. Choose the customer, add the product under **Add a variant**, and click **New Order**.
+3. Choose the customer, and check that **Market** and **Sales channel** match where they buy.
+4. Click **Add product**, find the product, set the quantity and click **Add**. The price shown is this buyer's price.
+5. Click **New Order**.
 
-The draft's line shows the price this buyer is charged, with **Priced by** and the catalog's name beneath it as a link. The variant search shows your shop price while you are building the order, because the catalog is applied when the draft is created rather than while you are searching.
+Each line of the draft names the catalog that priced it, with **Priced by** and a link to it. The draft also applies any lower price for the quantity, which the form does not show while you are still building the order.
 
 A draft keeps the price it was created with even if the catalog changes afterwards. Changing a line's quantity through **Edit order** prices it again on save, and the line may then name a different catalog.
 
-<Note>A draft order holds stock for as long as it exists, so a draft started only to check a price takes those units out of what you can sell until it is removed.</Note>
+<Note>A draft does not hold stock. Delete a draft you created only to check a price, so nobody completes it by mistake.</Note>
 
 ## Ways to Use Catalogs
 
 ### Agreed Prices for One Business
 
-Create a catalog, assign it to the company, leave the **Products** step empty and choose **Prices I enter for this catalog**. Then enter each price on the catalog page, save them, and click **Activate**, because a new catalog does nothing until it is activated. The company's buyers see your whole range and pay your agreed prices. This is the most common arrangement, and leaving the product list empty is what keeps their view of your range unchanged.
+**A percentage off everything** takes one catalog. Assign it to the company, leave the **Products** step empty, choose **A percentage off base prices**, and activate it. The company's buyers see your whole range at the lower prices, including products you add later.
+
+**Agreed prices on some products** takes two, because prices you enter need their products in the catalog, and a catalog with products hides everything else:
+
+1. Create a catalog with **Prices I enter for this catalog**, assign it to the company and add the products you agreed prices on. Enter the prices on the catalog's page and save them.
+2. Create a second catalog with **Normal prices** and no products, and assign it to the same company.
+3. Activate both.
+
+The second catalog lifts the restriction. The company's buyers see your whole range, pay the agreed prices where there are some, and your shop prices for the rest. Leave the second one out if they should see only the products you agreed on.
+
+To set a minimum quantity or an order multiple for the agreed products only, enter it on each product's row on the **Products** card. Under **Commercial terms** it would apply to the rest of your range as well.
 
 ### A Range Only Some Buyers See
 
@@ -232,6 +247,6 @@ An audience sees every product listed by any catalog covering them, so this audi
 
 - [<u>Price Lists</u>](/user/pricing/price-lists) - Prices that apply to anyone matching a rule
 - [<u>Companies</u>](/user/customers/companies) - The businesses and divisions a catalog is assigned to
-- [<u>Groups</u>](/user/customers/customer-groups) - The other kind of audience a catalog can have
+- [<u>Customer Groups</u>](/user/customers/customer-groups) - The other kind of audience a catalog can have
 - [<u>Draft Orders</u>](/user/orders/draft-orders) - Building an order on a buyer's behalf
 - [<u>Products</u>](/user/products/products) - The products a catalog covers

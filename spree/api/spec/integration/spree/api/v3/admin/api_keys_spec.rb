@@ -6,10 +6,8 @@ RSpec.describe 'Admin API Keys API', type: :request, swagger_doc: 'api-reference
   include_context 'API v3 Admin'
 
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
-  let!(:publishable_key) { create(:api_key, :publishable, store: store, name: 'Storefront key') }
-  let!(:secret_key_record) do
-    create(:api_key, :secret, store: store, name: 'Backend integration')
-  end
+  let!(:publishable_key) { create_api_key(key_type: 'publishable', store: store, name: 'Storefront key') }
+  let!(:secret_key_record) { create_api_key(scopes: ['write_all'], store: store, name: 'Backend integration') }
 
   path '/api/v3/admin/api_keys' do
     get 'List API keys' do

@@ -2,6 +2,8 @@ require 'spec_helper'
 require 'rake'
 
 describe 'spree:price_history:prune' do
+  use_record_fixtures
+
   subject { Rake::Task[task_name] }
 
   let(:task_name) { 'spree:price_history:prune' }
@@ -24,11 +26,17 @@ describe 'spree:price_history:prune' do
   end
 
   let(:store) { @default_store }
-  let(:variant) { create(:variant) }
+  let(:variant) { spree_variants(:large_mug) }
   let(:price) { variant.prices.first }
 
   def history_at(recorded_at)
-    create(:price_history, price: price).
+    Spree::PriceHistory.create!(
+      variant: spree_variants(:shirt),
+      amount: 19.99,
+      currency: 'USD',
+      recorded_at: Time.current,
+      price: price
+    ).
       tap { |record| record.update_columns(recorded_at: recorded_at) }
   end
 

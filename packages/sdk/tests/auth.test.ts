@@ -77,6 +77,32 @@ describe('auth', () => {
       expect(capturedBody.metadata).toEqual({ source: 'storefront' })
     })
 
+    it('registers a company with the account, also without a session', async () => {
+      let capturedBody: Record<string, unknown> = {}
+      server.use(
+        http.post(`${API_PREFIX}/customers`, async ({ request }) => {
+          capturedBody = (await request.json()) as Record<string, unknown>
+          return HttpResponse.json({
+            token: null,
+            refresh_token: null,
+            user: { id: 'cus_1', email: 'new@example.com', first_name: null, last_name: null },
+            company: { id: 'comp_1', name: 'Nowak Tools' },
+          })
+        }),
+      )
+
+      const company = { name: 'Nowak Tools', registration: { vat_number: 'PL123' } }
+      const result = await createTestClient().customers.create({
+        email: 'new@example.com',
+        password: 'password123',
+        company,
+      })
+
+      expect(capturedBody.company).toEqual(company)
+      expect(result.token).toBeNull()
+      expect(result.company?.name).toBe('Nowak Tools')
+    })
+
     it('throws SpreeError on validation failure', async () => {
       server.use(
         http.post(`${API_PREFIX}/customers`, () =>

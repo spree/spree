@@ -1,14 +1,24 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::PromotionsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
+  let(:discounted_promotion) do
+    Spree::Promotion.create!(name: 'Promo', code: 'SAVE10', starts_at: 1.hour.ago).tap do |promotion|
+      Spree::Promotion::Actions::CreateItemAdjustments.create!(
+        promotion: promotion, calculator: Spree::Calculator::FlatRate.new(preferred_amount: 10)
+      )
+    end
+  end
+
   before { request.headers.merge!(headers) }
 
   describe 'GET #index' do
-    let!(:promotion) { create(:promotion) }
+    let!(:promotion) { Spree::Promotion.create!(name: 'Promo', code: 'CODE-1', starts_at: 1.hour.ago) }
 
     it 'returns promotions list' do
       get :index, as: :json
@@ -21,8 +31,8 @@ RSpec.describe Spree::Api::V3::Admin::PromotionsController, type: :controller do
     # Backs the admin command-palette search, which queries promotions via the
     # `name_or_code_cont` Ransack predicate.
     it 'filters by name or code via name_or_code_cont' do
-      summer = create(:promotion, name: 'Summer Sale', code: 'SUMMER10')
-      winter = create(:promotion, name: 'Winter Sale', code: 'WINTER20')
+      summer = Spree::Promotion.create!(starts_at: 1.hour.ago, name: 'Summer Sale', code: 'SUMMER10')
+      winter = Spree::Promotion.create!(starts_at: 1.hour.ago, name: 'Winter Sale', code: 'WINTER20')
 
       get :index, params: { q: { name_or_code_cont: 'summer' } }, as: :json
 
@@ -33,7 +43,7 @@ RSpec.describe Spree::Api::V3::Admin::PromotionsController, type: :controller do
   end
 
   describe 'GET #show' do
-    let!(:promotion) { create(:promotion_with_item_adjustment) }
+    let!(:promotion) { discounted_promotion }
 
     it 'returns the promotion' do
       get :show, params: { id: promotion.prefixed_id }, as: :json
@@ -41,6 +51,75 @@ RSpec.describe Spree::Api::V3::Admin::PromotionsController, type: :controller do
       expect(response).to have_http_status(:ok)
       expect(json_response['id']).to eq(promotion.prefixed_id)
       expect(json_response['name']).to eq(promotion.name)
+      expect(json_response).not_to have_key('rules')
+      expect(json_response).not_to have_key('actions')
+    end
+
+    # Under the names the write accepts, so a reader can tell what a
+    # promotion does without a request per `rule_ids` entry.
+    it 'embeds the rules and actions when asked to expand them' do
+      promotion.rules.create!(type: 'Spree::Promotion::Rules::FirstOrder')
+
+      get :show, params: { id: promotion.prefixed_id, expand: 'rules,actions' }, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response['rules'].map { |rule| rule['type'] }).to eq(['first_order'])
+      expect(json_response['actions'].map { |action| action['type'] }).to eq(['create_item_adjustments'])
+      expect(json_response['actions'].first['calculator']).to include('type')
+    end
+
+    # PostgreSQL moves an updated row to the end of its unordered results,
+    # which reordered the ids and the expanded rows on the next read.
+    it 'keeps rules and actions in creation order after the first one is updated' do
+      actions = [promotion.actions.first, promotion.actions.create!(type: 'Spree::Promotion::Actions::FreeShipping')]
+      rules = [
+        promotion.rules.create!(type: 'Spree::Promotion::Rules::FirstOrder'),
+        promotion.rules.create!(type: 'Spree::Promotion::Rules::ItemTotal')
+      ]
+      actions.first.touch
+      rules.first.touch
+
+      get :show, params: { id: promotion.prefixed_id, expand: 'rules,actions' }, as: :json
+
+      expect(json_response['action_ids']).to eq(actions.map(&:prefixed_id))
+      expect(json_response['rule_ids']).to eq(rules.map(&:prefixed_id))
+      expect(json_response['actions'].pluck('id')).to eq(json_response['action_ids'])
+      expect(json_response['rules'].pluck('id')).to eq(json_response['rule_ids'])
+    end
+
+    # A promotion is readable under `read_promotions`; the customers a rule
+    # targets are another resource's records and stay behind `read_customers`.
+    context 'with a customer rule' do
+      let(:customer) { spree_customers(:jane) }
+
+      before do
+        rule = promotion.rules.create!(type: 'Spree::Promotion::Rules::User')
+        rule.users = [customer]
+      end
+
+      it 'embeds the targeted customers for a caller who may read customers' do
+        get :show, params: { id: promotion.prefixed_id, expand: 'rules' }, as: :json
+
+        expect(json_response['rules'].first['customers'].map { |record| record['id'] }).to eq([customer.prefixed_id])
+      end
+
+      context 'with a promotions-only key' do
+        let(:headers) do
+          { 'x-spree-api-key' => create_api_key(
+            name: 'API key 1',
+            store: store,
+            scopes: ['read_promotions']
+          ).plaintext_token }
+        end
+
+        it 'keeps the customer ids and leaves the records out' do
+          get :show, params: { id: promotion.prefixed_id, expand: 'rules' }, as: :json
+
+          expect(response).to have_http_status(:ok)
+          expect(json_response['rules'].first['customer_ids']).to eq([customer.prefixed_id])
+          expect(json_response['rules'].first).not_to have_key('customers')
+        end
+      end
     end
   end
 
@@ -99,8 +178,8 @@ RSpec.describe Spree::Api::V3::Admin::PromotionsController, type: :controller do
       end
 
       it 'creates a Product rule with prefixed product_ids on a new promotion' do
-        product_a = create(:product)
-        product_b = create(:product)
+        product_a = spree_products(:shirt)
+        product_b = spree_products(:cap)
 
         post :create,
              params: base_params.merge(
@@ -121,7 +200,7 @@ RSpec.describe Spree::Api::V3::Admin::PromotionsController, type: :controller do
       end
 
       it 'creates a Taxon rule with prefixed category_ids' do
-        category = create(:category)
+        category = Spree::Category.create!(name: 'Category 1')
 
         post :create,
              params: base_params.merge(
@@ -136,6 +215,30 @@ RSpec.describe Spree::Api::V3::Admin::PromotionsController, type: :controller do
         rule = Spree::Promotion.find_by_prefix_id(json_response['id']).rules.first
         expect(rule).to be_a(Spree::Promotion::Rules::Category)
         expect(rule.category_ids).to eq([category.id])
+      end
+
+      it 'creates a Collection rule with prefixed collection_ids and renders them back' do
+        collection = Spree::Collection.create!(name: 'Collection 1', store: store)
+
+        post :create,
+             params: base_params.merge(rules: [{ type: 'collection', collection_ids: [collection.prefixed_id] }], expand: 'rules'),
+             as: :json
+
+        expect(response).to have_http_status(:created)
+        rule = Spree::Promotion.find_by_prefix_id(json_response['id']).rules.first
+        expect(rule).to be_a(Spree::Promotion::Rules::Collection)
+        expect(rule.collection_ids).to eq([collection.id])
+      end
+
+      it "refuses a Collection rule naming another store's collection" do
+        foreign = Spree::Collection.create!(name: 'Collection 2', store: spree_stores(:other))
+
+        post :create,
+             params: base_params.merge(rules: [{ type: 'collection', collection_ids: [foreign.prefixed_id] }]),
+             as: :json
+
+        expect(response.status).to be_in([404, 422])
+        expect(Spree::PromotionRuleCollection.count).to eq(0)
       end
 
       it 'creates multiple rules of different types in one request' do
@@ -154,20 +257,31 @@ RSpec.describe Spree::Api::V3::Admin::PromotionsController, type: :controller do
         expect(types).to contain_exactly(Spree::Promotion::Rules::Currency, Spree::Promotion::Rules::FirstOrder)
       end
 
-      it 'silently ignores rules with an unknown type' do
+      # A row with a type nobody registered used to be dropped from a 201, so
+      # a client that sent a class name got a live promotion with no rules.
+      it 'refuses a rule with an unknown type and creates nothing' do
         post :create,
              params: base_params.merge(
                rules: [
                  { type: 'currency', preferences: { currency: 'USD' } },
-                 { type: 'NotARealRule' }
+                 { type: 'Spree::Promotion::Rules::ItemTotal' }
                ]
              ),
              as: :json
 
-        expect(response).to have_http_status(:created)
-        promotion = Spree::Promotion.find_by_prefix_id(json_response['id'])
-        expect(promotion.rules.size).to eq(1)
-        expect(promotion.rules.first).to be_a(Spree::Promotion::Rules::Currency)
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response['error']['details']).to include('/rules/1/type')
+        expect(json_response['error']['details']['/rules/1/type'].first).to include('item_total', 'currency')
+        expect(Spree::Promotion.where(name: 'Spring Sale')).not_to exist
+      end
+
+      it 'refuses an action with an unknown type' do
+        post :create,
+             params: base_params.merge(actions: [{ type: 'Spree::Promotion::Actions::CreateItemAdjustments' }]),
+             as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response['error']['details']['/actions/0/type'].first).to include('create_item_adjustments')
       end
     end
 
@@ -259,7 +373,7 @@ RSpec.describe Spree::Api::V3::Admin::PromotionsController, type: :controller do
       end
 
       it 'resolves shorthand for rules with overridden api_type' do
-        category = create(:category)
+        category = Spree::Category.create!(name: 'Category 2')
 
         post :create,
              params: base_params.merge(
@@ -311,15 +425,14 @@ RSpec.describe Spree::Api::V3::Admin::PromotionsController, type: :controller do
              ),
              as: :json
 
-        # Unknown shorthand → rule silently dropped (same behavior as unknown class name).
-        expect(response).to have_http_status(:created)
-        expect(Spree::Promotion.find_by_prefix_id(json_response['id']).rules).to be_empty
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response['error']['message']).to include('not_a_real_rule is not a promotion rule offered here')
       end
     end
   end
 
   describe 'PATCH #update' do
-    let!(:promotion) { create(:promotion_with_item_adjustment) }
+    let!(:promotion) { discounted_promotion }
 
     it 'updates basic attributes' do
       patch :update, params: { id: promotion.prefixed_id, name: 'Renamed' }, as: :json
@@ -344,8 +457,7 @@ RSpec.describe Spree::Api::V3::Admin::PromotionsController, type: :controller do
       end
 
       it 'updates an existing rule by prefixed id' do
-        rule = create(:promotion_rule, promotion: promotion, type: 'Spree::Promotion::Rules::Currency')
-        rule.becomes(Spree::Promotion::Rules::Currency).update!(preferred_currency: 'USD')
+        rule = Spree::Promotion::Rules::Currency.create!(promotion: promotion, preferred_currency: 'USD')
 
         patch :update,
               params: {
@@ -359,14 +471,14 @@ RSpec.describe Spree::Api::V3::Admin::PromotionsController, type: :controller do
               as: :json
 
         expect(response).to have_http_status(:ok)
-        expect(rule.becomes(Spree::Promotion::Rules::Currency).reload.preferred_currency).to eq('CAD')
+        expect(rule.reload.preferred_currency).to eq('CAD')
         expect(promotion.reload.rules.size).to eq(1)
       end
 
       it 'replaces product_ids on an existing Product rule' do
         rule = Spree::Promotion::Rules::Product.create!(promotion: promotion)
-        product_a = create(:product)
-        product_b = create(:product)
+        product_a = spree_products(:shirt)
+        product_b = spree_products(:cap)
         rule.products = [product_a]
         rule.save!
 
@@ -473,7 +585,7 @@ RSpec.describe Spree::Api::V3::Admin::PromotionsController, type: :controller do
   end
 
   describe 'DELETE #destroy' do
-    let!(:promotion) { create(:promotion) }
+    let!(:promotion) { Spree::Promotion.create!(name: 'Promo', code: 'CODE-4', starts_at: 1.hour.ago) }
 
     it 'destroys the promotion' do
       expect { delete :destroy, params: { id: promotion.prefixed_id }, as: :json }.

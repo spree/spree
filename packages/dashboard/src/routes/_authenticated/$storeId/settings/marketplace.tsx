@@ -1,27 +1,27 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { SpreeError, type Store } from '@spree/admin-sdk'
-import { PAYOUT_SCHEDULE_INTERVALS } from '@spree/core'
+import { PAYOUT_SCHEDULE_INTERVALS, SELLER_OPTION_ADDITIONS } from '@spree/core'
 import {
   currencyParts,
   fractionToPercent,
   mapSpreeErrorsToForm,
   PageHeader,
   percentToFraction,
+  SettingsFieldGroup,
+  SettingsRow,
+  SettingsSection,
+  SettingsSelectField,
+  SettingsSwitchField,
   useStore,
 } from '@spree/dashboard-core'
 import {
   Alert,
   AlertDescription,
-  Card,
   CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
   ErrorState,
   Field,
   FieldDescription,
   FieldError,
-  FieldGroup,
   FieldLabel,
   FormActions,
   InputGroup,
@@ -35,21 +35,21 @@ import {
   SelectTrigger,
   SelectValue,
   Skeleton,
-  Switch,
   toastManager,
   useFormSubmitShortcut,
 } from '@spree/dashboard-ui'
-import { InfoIcon } from '@spree/dashboard-ui/icons'
+import {
+  BanknoteIcon,
+  ClipboardCheckIcon,
+  FileTextIcon,
+  InfoIcon,
+  MessageCircleIcon,
+  PercentIcon,
+  SwatchBookIcon,
+} from '@spree/dashboard-ui/icons'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useMemo } from 'react'
-import {
-  type Control,
-  Controller,
-  type FieldPath,
-  type FieldValues,
-  FormProvider,
-  useForm,
-} from 'react-hook-form'
+import { Controller, FormProvider, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { ContentTypeCombobox } from '../../../../components/spree/content-type-combobox'
 import {
@@ -103,6 +103,7 @@ function MarketplaceSettingsPage({ store }: { store: Store }) {
       default_minimum_payout_amount: String(store.default_minimum_payout_amount ?? '0'),
       auto_approve_sellers: store.auto_approve_sellers ?? false,
       auto_approve_seller_products: store.auto_approve_seller_products ?? false,
+      seller_option_additions: store.seller_option_additions ?? 'none',
       seller_digital_assets_enabled: store.seller_digital_assets_enabled ?? false,
       seller_digital_asset_content_types: store.seller_digital_asset_content_types ?? [],
       review_seller_digital_asset_changes: store.review_seller_digital_asset_changes ?? true,
@@ -144,6 +145,15 @@ function MarketplaceSettingsPage({ store }: { store: Store }) {
     [payoutProviders],
   )
 
+  const optionAdditionOptions = useMemo(
+    () =>
+      SELLER_OPTION_ADDITIONS.map((level) => ({
+        value: level,
+        label: t(`admin.fields.store.seller_option_additions.levels.${level}`),
+      })),
+    [t],
+  )
+
   const scheduleOptions = useMemo(
     () =>
       PAYOUT_SCHEDULE_INTERVALS.map((interval) => ({
@@ -161,6 +171,7 @@ function MarketplaceSettingsPage({ store }: { store: Store }) {
         default_minimum_payout_amount: values.default_minimum_payout_amount,
         auto_approve_sellers: values.auto_approve_sellers,
         auto_approve_seller_products: values.auto_approve_seller_products,
+        seller_option_additions: values.seller_option_additions,
         seller_digital_assets_enabled: values.seller_digital_assets_enabled,
         seller_digital_asset_content_types: values.seller_digital_asset_content_types,
         review_seller_digital_asset_changes: values.review_seller_digital_asset_changes,
@@ -194,6 +205,8 @@ function MarketplaceSettingsPage({ store }: { store: Store }) {
           header={
             <PageHeader
               docsPath="sellers/payouts"
+              resource={store}
+              endpoint="/api/v3/admin/store"
               title={t('admin.pages.settings.marketplace.title')}
               description={t('admin.pages.settings.marketplace.subtitle')}
               actions={<FormActions form={form} />}
@@ -202,7 +215,7 @@ function MarketplaceSettingsPage({ store }: { store: Store }) {
           main={
             <>
               {errors.root?.message && (
-                <p className="text-sm text-destructive" role="alert">
+                <p className="text-base text-destructive" role="alert">
                   {errors.root.message}
                 </p>
               )}
@@ -210,50 +223,55 @@ function MarketplaceSettingsPage({ store }: { store: Store }) {
               {/* Money first: paying sellers is what an operator configures on
                   day one, and the rest of the page is how they join and what
                   they hear from you. */}
-              <Card>
-                <CardHeader>
-                  <CardTitle>{t('admin.pages.settings.marketplace.payouts_title')}</CardTitle>
-                  <CardDescription>
-                    {t('admin.pages.settings.marketplace.payouts_description')}
-                  </CardDescription>
-                </CardHeader>
+              <SettingsSection
+                title={t('admin.pages.settings.marketplace.payouts_title')}
+                icon={<BanknoteIcon />}
+                description={t('admin.pages.settings.marketplace.payouts_description')}
+              >
                 <CardContent>
-                  <FieldGroup>
+                  <SettingsFieldGroup>
                     <Controller
                       control={form.control}
                       name="payout_provider"
                       render={({ field }) => (
-                        <Field>
-                          <FieldLabel htmlFor="payout-provider">
-                            {t('admin.fields.store.payouts.provider.label')}
-                          </FieldLabel>
-                          <Select
-                            items={providerOptions}
-                            value={field.value}
-                            onValueChange={(value) => field.onChange(value as string)}
+                        // The connect hints sit under the row, inside its divider.
+                        <div className="flex flex-col gap-3">
+                          <SettingsRow
+                            label={t('admin.fields.store.payouts.provider.label')}
+                            htmlFor="payout-provider"
+                            help={
+                              selectedProvider?.requires_payout_account
+                                ? t('admin.fields.store.payouts.provider.requires_account')
+                                : t('admin.fields.store.payouts.provider.help')
+                            }
+                            error={errors.payout_provider}
                           >
-                            <SelectTrigger id="payout-provider">
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {providerOptions.map((option) => (
-                                <SelectItem
-                                  key={option.value}
-                                  value={option.value}
-                                  disabled={option.disabled}
-                                >
-                                  {option.label}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                          <FieldDescription>
-                            {selectedProvider?.requires_payout_account
-                              ? t('admin.fields.store.payouts.provider.requires_account')
-                              : t('admin.fields.store.payouts.provider.help')}
-                          </FieldDescription>
+                            <Select
+                              items={providerOptions}
+                              value={field.value}
+                              onValueChange={(value) => field.onChange(value as string)}
+                            >
+                              <SelectTrigger
+                                id="payout-provider"
+                                className="@md/field-group:w-auto @md/field-group:min-w-40"
+                              >
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {providerOptions.map((option) => (
+                                  <SelectItem
+                                    key={option.value}
+                                    value={option.value}
+                                    disabled={option.disabled}
+                                  >
+                                    {option.label}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </SettingsRow>
                           {unavailableProviders.map((provider) => (
-                            <Alert key={provider.id} variant="info" className="mt-1">
+                            <Alert key={provider.id} variant="info">
                               <InfoIcon />
                               <AlertDescription>
                                 {t('admin.fields.store.payouts.provider_connect_hint', {
@@ -265,48 +283,26 @@ function MarketplaceSettingsPage({ store }: { store: Store }) {
                               </AlertDescription>
                             </Alert>
                           ))}
-                          <FieldError errors={[errors.payout_provider]} />
-                        </Field>
+                        </div>
                       )}
                     />
 
-                    <Controller
-                      control={form.control}
+                    <SettingsSelectField
+                      id="payout-schedule"
+                      label={t('admin.fields.store.payouts.schedule.label')}
+                      help={t('admin.fields.store.payouts.schedule.help')}
                       name="default_payouts_schedule_interval"
-                      render={({ field }) => (
-                        <Field>
-                          <FieldLabel htmlFor="payout-schedule">
-                            {t('admin.fields.store.payouts.schedule.label')}
-                          </FieldLabel>
-                          <Select
-                            items={scheduleOptions}
-                            value={field.value}
-                            onValueChange={(value) => field.onChange(value as string)}
-                          >
-                            <SelectTrigger id="payout-schedule">
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {scheduleOptions.map((option) => (
-                                <SelectItem key={option.value} value={option.value}>
-                                  {option.label}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                          <FieldDescription>
-                            {t('admin.fields.store.payouts.schedule.help')}
-                          </FieldDescription>
-                          <FieldError errors={[errors.default_payouts_schedule_interval]} />
-                        </Field>
-                      )}
+                      control={form.control}
+                      options={scheduleOptions}
                     />
 
-                    <Field>
-                      <FieldLabel htmlFor="payout-minimum">
-                        {t('admin.fields.store.payouts.minimum.label')}
-                      </FieldLabel>
-                      <InputGroup>
+                    <SettingsRow
+                      label={t('admin.fields.store.payouts.minimum.label')}
+                      htmlFor="payout-minimum"
+                      help={t('admin.fields.store.payouts.minimum.help')}
+                      error={errors.default_minimum_payout_amount}
+                    >
+                      <InputGroup className="@md/field-group:w-40">
                         <InputGroupAddon align="inline-start">
                           <InputGroupText>{currencySymbol}</InputGroupText>
                         </InputGroupAddon>
@@ -320,52 +316,63 @@ function MarketplaceSettingsPage({ store }: { store: Store }) {
                           {...form.register('default_minimum_payout_amount')}
                         />
                       </InputGroup>
-                      <FieldDescription>
-                        {t('admin.fields.store.payouts.minimum.help')}
-                      </FieldDescription>
-                      <FieldError errors={[errors.default_minimum_payout_amount]} />
-                    </Field>
-                  </FieldGroup>
+                    </SettingsRow>
+                  </SettingsFieldGroup>
                 </CardContent>
-              </Card>
+              </SettingsSection>
 
-              <Card>
-                <CardHeader>
-                  <CardTitle>{t('admin.pages.settings.marketplace.admission_title')}</CardTitle>
-                  <CardDescription>
-                    {t('admin.pages.settings.marketplace.admission_description')}
-                  </CardDescription>
-                </CardHeader>
+              <SettingsSection
+                title={t('admin.pages.settings.marketplace.admission_title')}
+                icon={<ClipboardCheckIcon />}
+                description={t('admin.pages.settings.marketplace.admission_description')}
+              >
                 <CardContent>
-                  <FieldGroup>
-                    <SwitchField
+                  <SettingsFieldGroup>
+                    <SettingsSwitchField
                       id="marketplace-auto-approve-sellers"
                       label={t('admin.fields.store.auto_approve_sellers.label')}
                       help={t('admin.fields.store.auto_approve_sellers.help')}
                       name="auto_approve_sellers"
                       control={form.control}
                     />
-                    <SwitchField
+                    <SettingsSwitchField
                       id="marketplace-auto-approve-seller-products"
                       label={t('admin.fields.store.auto_approve_seller_products.label')}
                       help={t('admin.fields.store.auto_approve_seller_products.help')}
                       name="auto_approve_seller_products"
                       control={form.control}
                     />
-                  </FieldGroup>
+                  </SettingsFieldGroup>
                 </CardContent>
-              </Card>
+              </SettingsSection>
 
-              <Card>
-                <CardHeader>
-                  <CardTitle>{t('admin.pages.settings.marketplace.seller_files_title')}</CardTitle>
-                  <CardDescription>
-                    {t('admin.pages.settings.marketplace.seller_files_description')}
-                  </CardDescription>
-                </CardHeader>
+              <SettingsSection
+                title={t('admin.pages.settings.marketplace.seller_options_title')}
+                icon={<SwatchBookIcon />}
+                description={t('admin.pages.settings.marketplace.seller_options_description')}
+              >
                 <CardContent>
-                  <FieldGroup>
-                    <SwitchField
+                  <SettingsFieldGroup>
+                    <SettingsSelectField
+                      id="marketplace-seller-option-additions"
+                      label={t('admin.fields.store.seller_option_additions.label')}
+                      help={t('admin.fields.store.seller_option_additions.help')}
+                      name="seller_option_additions"
+                      control={form.control}
+                      options={optionAdditionOptions}
+                    />
+                  </SettingsFieldGroup>
+                </CardContent>
+              </SettingsSection>
+
+              <SettingsSection
+                title={t('admin.pages.settings.marketplace.seller_files_title')}
+                icon={<FileTextIcon />}
+                description={t('admin.pages.settings.marketplace.seller_files_description')}
+              >
+                <CardContent>
+                  <SettingsFieldGroup>
+                    <SettingsSwitchField
                       id="marketplace-seller-digital-assets"
                       label={t('admin.fields.store.seller_digital_assets_enabled.label')}
                       help={t('admin.fields.store.seller_digital_assets_enabled.help')}
@@ -395,7 +402,7 @@ function MarketplaceSettingsPage({ store }: { store: Store }) {
                             </Field>
                           )}
                         />
-                        <SwitchField
+                        <SettingsSwitchField
                           id="marketplace-review-seller-file-changes"
                           label={t('admin.fields.store.review_seller_digital_asset_changes.label')}
                           help={t('admin.fields.store.review_seller_digital_asset_changes.help')}
@@ -404,40 +411,40 @@ function MarketplaceSettingsPage({ store }: { store: Store }) {
                         />
                       </>
                     )}
-                  </FieldGroup>
+                  </SettingsFieldGroup>
                 </CardContent>
-              </Card>
+              </SettingsSection>
 
-              <Card>
-                <CardHeader>
-                  <CardTitle>{t('admin.pages.settings.marketplace.communication_title')}</CardTitle>
-                </CardHeader>
+              <SettingsSection
+                title={t('admin.pages.settings.marketplace.communication_title')}
+                icon={<MessageCircleIcon />}
+              >
                 <CardContent>
-                  <FieldGroup>
-                    <SwitchField
+                  <SettingsFieldGroup>
+                    <SettingsSwitchField
                       id="marketplace-send-seller-emails"
                       label={t('admin.fields.store.send_seller_transactional_emails.label')}
                       help={t('admin.fields.store.send_seller_transactional_emails.help')}
                       name="send_seller_transactional_emails"
                       control={form.control}
                     />
-                  </FieldGroup>
+                  </SettingsFieldGroup>
                 </CardContent>
-              </Card>
+              </SettingsSection>
 
-              <Card>
-                <CardHeader>
-                  <CardTitle>
-                    {t('admin.pages.settings.marketplace.commission_tax_title')}
-                  </CardTitle>
-                </CardHeader>
+              <SettingsSection
+                title={t('admin.pages.settings.marketplace.commission_tax_title')}
+                icon={<PercentIcon />}
+              >
                 <CardContent>
-                  <FieldGroup>
-                    <Field>
-                      <FieldLabel htmlFor="marketplace-commission-tax-rate">
-                        {t('admin.fields.store.default_commission_tax_rate.label')}
-                      </FieldLabel>
-                      <InputGroup>
+                  <SettingsFieldGroup>
+                    <SettingsRow
+                      label={t('admin.fields.store.default_commission_tax_rate.label')}
+                      htmlFor="marketplace-commission-tax-rate"
+                      help={t('admin.fields.store.default_commission_tax_rate.help')}
+                      error={errors.commission_tax_rate_percentage}
+                    >
+                      <InputGroup className="@md/field-group:w-40">
                         <InputGroupInput
                           id="marketplace-commission-tax-rate"
                           type="number"
@@ -453,54 +460,14 @@ function MarketplaceSettingsPage({ store }: { store: Store }) {
                           </InputGroupText>
                         </InputGroupAddon>
                       </InputGroup>
-                      <FieldDescription>
-                        {t('admin.fields.store.default_commission_tax_rate.help')}
-                      </FieldDescription>
-                      <FieldError errors={[errors.commission_tax_rate_percentage]} />
-                    </Field>
-                  </FieldGroup>
+                    </SettingsRow>
+                  </SettingsFieldGroup>
                 </CardContent>
-              </Card>
+              </SettingsSection>
             </>
           }
         />
       </form>
     </FormProvider>
-  )
-}
-
-interface SwitchFieldProps<TValues extends FieldValues> {
-  id: string
-  label: string
-  help?: string
-  name: FieldPath<TValues>
-  control: Control<TValues>
-}
-
-function SwitchField<TValues extends FieldValues>({
-  id,
-  label,
-  help,
-  name,
-  control,
-}: SwitchFieldProps<TValues>) {
-  return (
-    <Field>
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex flex-col">
-          <FieldLabel htmlFor={id} className="cursor-pointer">
-            {label}
-          </FieldLabel>
-          {help && <span className="text-xs text-muted-foreground">{help}</span>}
-        </div>
-        <Controller
-          name={name}
-          control={control}
-          render={({ field }) => (
-            <Switch id={id} checked={!!field.value} onCheckedChange={field.onChange} />
-          )}
-        />
-      </div>
-    </Field>
   )
 }

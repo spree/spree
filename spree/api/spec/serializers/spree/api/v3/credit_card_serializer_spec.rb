@@ -1,24 +1,25 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::CreditCardSerializer do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:credit_card) do
-    create(:credit_card,
-           cc_type: 'visa',
-           month: 12,
-           year: 1.year.from_now.year,
-           name: 'John Doe',
-           default: true,
-           gateway_payment_profile_id: 'pm_abc123')
-  end
+  let(:credit_card) { create_credit_card(name: 'John Doe', default: true, gateway_payment_profile_id: 'pm_abc123') }
   let(:base_params) { { store: store, currency: store.default_currency } }
 
   subject { described_class.new(credit_card, params: base_params).to_h }
 
   it 'includes all expected attributes' do
     expect(subject.keys).to match_array(%w[
-      id brand last4 month year name default gateway_payment_profile_id
+      id brand last4 month year name default gateway_payment_profile_id payment_method_id wallet_type
     ])
+  end
+
+  it 'names the wallet a card was paid through' do
+    expect(subject['wallet_type']).to be_nil
+
+    credit_card.update!(metadata: { 'wallet' => { 'type' => 'apple_pay' } })
+    expect(described_class.new(credit_card, params: base_params).to_h['wallet_type']).to eq('apple_pay')
   end
 
   it 'returns the prefixed id' do
@@ -34,13 +35,26 @@ RSpec.describe Spree::Api::V3::CreditCardSerializer do
     expect(subject['default']).to be true
   end
 
+  # A storefront offers a saved card only for the payment method that saved it.
+  it 'names the payment method the card was saved with' do
+    expect(subject['payment_method_id']).to eq(credit_card.payment_method.prefixed_id)
+  end
+
   it 'exposes gateway_payment_profile_id for saved card flows' do
     expect(subject['gateway_payment_profile_id']).to eq('pm_abc123')
   end
 
   context 'without name' do
     let(:credit_card) do
-      card = build(:credit_card, name: nil)
+      card = Spree::CreditCard.new(
+        payment_method: spree_payment_methods(:credit_card),
+        number: '4111111111111111',
+        month: 12,
+        year: 1.year.from_now.year,
+        verification_value: 123,
+        cc_type: 'visa',
+        name: nil
+      )
       card.save(validate: false)
       card
     end

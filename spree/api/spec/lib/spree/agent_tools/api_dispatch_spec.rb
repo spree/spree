@@ -4,6 +4,8 @@ require 'spec_helper'
 # through the Admin API, so a guard added there protects agents without
 # anyone copying it into the agent layer.
 RSpec.describe Spree::AgentTools::ApiDispatch do
+  use_record_fixtures
+
   let(:store) { @default_store }
 
   def dispatcher_for(key, headers: nil)
@@ -15,11 +17,12 @@ RSpec.describe Spree::AgentTools::ApiDispatch do
     described_class.new(context)
   end
 
-  let(:reader) { create(:api_key, :secret, store: store, scopes: ['read_all']) }
+  let(:reader) { create_api_key(name: 'API key 1', store: store, scopes: ['read_all']) }
 
   describe 'reaching an operation' do
     it 'returns what the endpoint rendered' do
-      create(:product, store: store, name: 'Dispatched')
+      Spree::Product.where.not(id: spree_products(:shirt).id).delete_all
+      spree_products(:shirt).update!(name: 'Dispatched')
 
       response = dispatcher_for(reader).call(method: :get, path: '/api/v3/admin/products')
 
@@ -32,7 +35,7 @@ RSpec.describe Spree::AgentTools::ApiDispatch do
     # skipped the step that decodes prefixed ids, so filtering by an id the
     # tools themselves returned matched nothing and said so as a fact.
     it 'filters by a prefixed id, because the controller decodes it' do
-      product = create(:product, store: store)
+      product = spree_products(:shirt)
 
       response = dispatcher_for(reader).
                  call(method: :get, path: '/api/v3/admin/variants', params: { q: { product_id_eq: product.prefixed_id } })
@@ -47,7 +50,7 @@ RSpec.describe Spree::AgentTools::ApiDispatch do
     # Forwarded verbatim, never replaced by an internal header that skips
     # authentication — that would rebuild the boundary this class removes.
     it 'is what the API authenticates, so a scope it lacks is refused' do
-      key = create(:api_key, :secret, store: store, scopes: ['read_products'])
+      key = create_api_key(name: 'API key 2', store: store, scopes: ['read_products'])
 
       response = dispatcher_for(key).call(method: :post, path: '/api/v3/admin/products', body: { name: 'No' })
 
@@ -108,6 +111,19 @@ RSpec.describe Spree::AgentTools::ApiDispatch do
 
       expect(response).not_to be_success
       expect(response.error_message).to be_present
+    end
+
+    # What failed is recorded by the API's own names, never its message.
+    it 'announces the error code and the fields the API named' do
+      payloads = []
+      callback = ->(*, payload) { payloads << payload.dup }
+
+      ActiveSupport::Notifications.subscribed(callback, 'dispatch.spree_agent_tools') do
+        dispatcher_for(reader).call(method: :get, path: '/api/v3/admin/products/prod_nope')
+      end
+
+      expect(payloads.sole).to include(status: 404, error_code: 'record_not_found')
+      expect(payloads.sole).not_to have_key(:message)
     end
   end
 end

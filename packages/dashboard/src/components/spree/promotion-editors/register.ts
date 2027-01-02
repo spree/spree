@@ -1,26 +1,25 @@
 import { registerSlot } from '@spree/dashboard-core'
-import { AdjustmentActionEditor } from './action-adjustment'
-import { CreateLineItemsActionEditor } from './action-create-line-items'
-import { CategoryRuleEditor } from './rule-category'
 import { ChannelRuleEditor } from './rule-channel'
 import { CountryRuleEditor } from './rule-country'
 import { CustomerGroupRuleEditor } from './rule-customer-group'
 import { MarketRuleEditor } from './rule-market'
 import { OptionValueRuleEditor } from './rule-option-value'
 import { ProductRuleEditor } from './rule-product'
+import { CategoryRuleEditor, CollectionRuleEditor } from './rule-records'
+import { TagRuleEditor } from './rule-tag'
 import { UserRuleEditor } from './rule-user'
-import { actionFormSlot, ruleFormSlot } from './types'
+import { ruleFormSlot } from './types'
 
 /**
- * Built-in editors for promotion rules and actions whose configuration
- * goes beyond a simple `preferences` hash. Imported once for its
+ * Built-in editors for promotion rules whose configuration goes beyond a simple `preferences` hash. Imported once for its
  * side effects from the promotion detail route — extensions can call
  * `removeSlot(name, 'builtin')` to replace any of these with their own.
  *
  * Slot keys follow `promotion.rule_form.<rule.type>` and
- * `promotion.action_form.<action.type>`. Rules/actions whose type isn't
- * registered fall through to the generic `<DefaultRuleEditor>` /
- * `<DefaultActionEditor>` (preferences-only) in the parent route.
+ * `promotion.action_form.<action.type>`. Rules whose type isn't registered
+ * fall through to the generic `<DefaultRuleEditor>` (preferences-only). No
+ * action is registered here: the form edits them itself, and hands over to an
+ * extension that registers an editor for one.
  */
 
 // Rules with associations (products, taxons → categories, users) or
@@ -33,6 +32,16 @@ registerSlot(ruleFormSlot('product'), {
 registerSlot(ruleFormSlot('category'), {
   id: 'builtin',
   component: CategoryRuleEditor,
+})
+
+registerSlot(ruleFormSlot('collection'), {
+  id: 'builtin',
+  component: CollectionRuleEditor,
+})
+
+registerSlot(ruleFormSlot('tag'), {
+  id: 'builtin',
+  component: TagRuleEditor,
 })
 
 registerSlot(ruleFormSlot('customer'), {
@@ -63,20 +72,4 @@ registerSlot(ruleFormSlot('market'), {
 registerSlot(ruleFormSlot('option_value'), {
   id: 'builtin',
   component: OptionValueRuleEditor,
-})
-
-// Both adjustment actions wrap a calculator and share the same editor.
-registerSlot(actionFormSlot('create_adjustment'), {
-  id: 'builtin',
-  component: AdjustmentActionEditor,
-})
-
-registerSlot(actionFormSlot('create_item_adjustments'), {
-  id: 'builtin',
-  component: AdjustmentActionEditor,
-})
-
-registerSlot(actionFormSlot('create_line_items'), {
-  id: 'builtin',
-  component: CreateLineItemsActionEditor,
 })

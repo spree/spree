@@ -1,8 +1,7 @@
 module Spree
   module Seeds
-    # The Wholesale group is the B2B approval primitive until 6.1 Company
-    # accounts land: membership marks an approved wholesale buyer and is what
-    # wholesale price lists key off.
+    # Members of the Wholesale group get wholesale prices. Whether a business
+    # may buy at all is the company activation policy's answer, never a group's.
     class CustomerGroups
       prepend Spree::ServiceModule::Base
       include StoreScoped

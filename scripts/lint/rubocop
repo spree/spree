@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# RuboCop for the Spree gems, on the lines this branch added or changed.
+# Usage and exit codes are in scripts/lint/rubocop.mts.
+
+# Hooks run under parents whose PATH may predate the version manager's setup.
+if command -v mise >/dev/null; then
+  eval "$(mise activate bash --shims)"
+fi
+exec node "$(dirname "${BASH_SOURCE[0]}")/rubocop.mts" "$@"

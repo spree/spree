@@ -1,10 +1,19 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Invitations::Accept do
+  use_record_fixtures
+
   subject { described_class.call(invitation: invitation) }
 
-  let(:invitation) { create(:invitation, invitee: invitee) }
-  let(:invitee) { create(:admin_user, :without_admin_role) }
+  let(:invitation) do
+    Spree::Invitation.create!(
+      role: Spree::Role.create!(name: 'Role 1', resource: @default_store),
+      email: 'invitee1@example.com',
+      inviter: spree_admin_users(:admin),
+      invitee: invitee
+    )
+  end
+  let(:invitee) { Spree.admin_user_class.create!(email: 'invitee1@example.com', password: 'secret123') }
 
   it 'marks the invitation accepted and stamps the time' do
     expect { subject }.to change { invitation.reload.status }.from('pending').to('accepted')
@@ -41,6 +50,38 @@ RSpec.describe Spree::Invitations::Accept do
       expect(subject).not_to be_success
       expect(subject.error.value).to eq(:invitation_expired)
       expect(invitation.reload.status).to eq('pending')
+    end
+  end
+
+  context 'when it has no expiry and was created more than two weeks ago' do
+    before { invitation.update_columns(expires_at: nil, created_at: 15.days.ago) }
+
+    it 'refuses it as expired' do
+      expect(subject).not_to be_success
+      expect(subject.error.value).to eq(:invitation_expired)
+      expect(invitation.reload.status).to eq('pending')
+    end
+  end
+
+  # A resend rotated the token after the caller loaded the invitation.
+  context 'when resent while loaded' do
+    before { Spree::Invitation.find(invitation.id).regenerate_token }
+
+    it 'refuses the superseded token and grants no role' do
+      expect(subject).not_to be_success
+      expect(subject.error.value).to eq(:invitation_not_acceptable)
+      expect(invitation.reload.status).to eq('pending')
+    end
+  end
+
+  # A removal from staff revoked it after the caller loaded it.
+  context 'when revoked while loaded' do
+    before { Spree::Invitation.find(invitation.id).destroy }
+
+    it 'refuses and grants no role' do
+      expect(subject).not_to be_success
+      expect(subject.error.value).to eq(:invitation_not_acceptable)
+      expect(Spree::RoleUser.where(user: invitee)).not_to exist
     end
   end
 

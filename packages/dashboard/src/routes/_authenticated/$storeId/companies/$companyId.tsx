@@ -1,21 +1,31 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import type { Address, Company, CompanyInvitation, CompanyMembership } from '@spree/admin-sdk'
-import { COMPANY_KINDS } from '@spree/core'
+import type {
+  Address,
+  Company,
+  CompanyInvitation,
+  CompanyMembership,
+  CompanyRole,
+  Customer,
+} from '@spree/admin-sdk'
+import { COMPANY_KINDS, COMPANY_STATUSES, subsetOf } from '@spree/core'
 import {
-  adminClient,
   mapSpreeErrorsToForm,
   PageHeader,
   RecordMetadataCard,
   Slot,
   Subject,
   usePermissions,
+  useServerErrors,
 } from '@spree/dashboard-core'
 import {
-  AddressBookRow,
+  AddressBookTable,
+  AddressBookTableRow,
+  Alert,
+  AlertAction,
+  AlertDescription,
   Badge,
   Button,
   Card,
-  CardAction,
   CardContent,
   CardHeader,
   CardTitle,
@@ -30,6 +40,10 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  Empty,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
   ErrorState,
   Field,
   FieldContent,
@@ -40,15 +54,38 @@ import {
   Input,
   Pagination,
   ResourceLayout,
+  Section,
+  SectionActions,
+  SectionHeader,
+  SectionTitle,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
+  StatusBadge,
   Switch,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
   useConfirm,
 } from '@spree/dashboard-ui'
-import { EllipsisVerticalIcon, PlusIcon, TrashIcon } from '@spree/dashboard-ui/icons'
+import {
+  BanIcon,
+  Building2Icon,
+  CircleAlertIcon,
+  EllipsisVerticalIcon,
+  InfoIcon,
+  MapPinIcon,
+  PauseIcon,
+  PlusIcon,
+  TrashIcon,
+  UserPenIcon,
+  UsersIcon,
+} from '@spree/dashboard-ui/icons'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
@@ -56,17 +93,21 @@ import { useTranslation } from 'react-i18next'
 import { CompanyAddressSheet } from '../../../../components/spree/company-address-sheet'
 import { CompanyKindBadge } from '../../../../components/spree/company-kind-badge'
 import { ApiCustomFieldsCard } from '../../../../components/spree/custom-fields/custom-fields-inline'
-import { EnterpriseUpsell } from '../../../../components/spree/enterprise-upsell'
+import { CustomerCombobox } from '../../../../components/spree/customers/customer-combobox'
+import { CustomerIdentity } from '../../../../components/spree/customers/customer-identity'
 import { ResourceDetailSkeleton } from '../../../../components/spree/route-pending'
 import { TaxExemptionCertificatesCard } from '../../../../components/spree/tax-exemption-certificates-card'
 import { TaxIdentifiersCard } from '../../../../components/spree/tax-identifiers-card'
 import {
+  type CompanyStatusAction,
   useAddCompanyMember,
   useCompany,
   useCompanyAddresses,
   useCompanyChildren,
   useCompanyInvitations,
   useCompanyMemberships,
+  useCompanyRoles,
+  useCompanyStatusAction,
   useCompanyTaxIdentifiers,
   useCreateCompany,
   useCreateCompanyTaxIdentifier,
@@ -77,10 +118,10 @@ import {
   useRevokeCompanyInvitation,
   useUpdateCompany,
   useUpdateCompanyAddress,
+  useUpdateCompanyMembershipRole,
   useUpdateCompanyTaxIdentifier,
   useValidateCompanyTaxIdentifier,
 } from '../../../../hooks/use-companies'
-import { spreeJsonLinkResolver } from '../../../../lib/json-link-resolver'
 import {
   COMPANY_CHILD_DEFAULTS,
   COMPANY_DEFAULTS,
@@ -90,6 +131,11 @@ import {
   companyFormSchema,
   companyValuesToParams,
 } from '../../../../schemas/company'
+
+// Mirrors the workflow guards, so staff are never offered a move the server
+// would refuse.
+const APPROVABLE = subsetOf(COMPANY_STATUSES, ['pending', 'denied', 'suspended', 'closed'])
+const CLOSABLE = subsetOf(COMPANY_STATUSES, ['active', 'suspended'])
 
 export const Route = createFileRoute('/_authenticated/$storeId/companies/$companyId')({
   component: CompanyDetailPage,
@@ -119,9 +165,12 @@ function CompanyBody({ company }: { company: Company }) {
   const { storeId } = Route.useParams()
   const navigate = useNavigate()
   const { permissions } = usePermissions()
+  const confirm = useConfirm()
   const deleteMutation = useDeleteCompany()
+  const statusMutation = useCompanyStatusAction(company.id)
 
   const canEdit = permissions.can('update', Subject.Company)
+  const status = company.status
   const isDivision = company.kind === 'division'
   // The nearest self-or-ancestor legal entity — where a division's tax
   // registrations actually live. Ancestors arrive root-first.
@@ -134,30 +183,92 @@ function CompanyBody({ company }: { company: Company }) {
     navigate({ to: '/$storeId/companies', params: { storeId } })
   }
 
+  // Taking standing away is confirmed first; giving it is one click.
+  async function changeStatus(action: CompanyStatusAction) {
+    if (action !== 'approve') {
+      const ok = await confirm({
+        title: t(`admin.companies.${action}_confirm.title`),
+        message: t(`admin.companies.${action}_confirm.message`, { name: company.name }),
+        variant: 'destructive',
+        confirmLabel: t(`admin.companies.actions.${action}`),
+      })
+      if (!ok) return
+    }
+    await statusMutation.mutateAsync(action).catch(() => undefined)
+  }
+
   return (
     <ResourceLayout
       header={
         <PageHeader
           title={company.name}
           subtitle={<AncestorBreadcrumb company={company} />}
-          badges={<CompanyKindBadge kind={company.kind} />}
+          badges={
+            <>
+              <StatusBadge status={status} label={t(`admin.companies.status.${status}`)} />
+              <CompanyKindBadge kind={company.kind} />
+            </>
+          }
+          actions={
+            canEdit && APPROVABLE.includes(status) ? (
+              <Button disabled={statusMutation.isPending} onClick={() => changeStatus('approve')}>
+                {status === 'pending'
+                  ? t('admin.companies.actions.approve')
+                  : t('admin.companies.actions.reactivate')}
+              </Button>
+            ) : undefined
+          }
+          destructiveItems={
+            canEdit ? (
+              <>
+                {status === 'pending' && (
+                  <DropdownMenuItem variant="destructive" onClick={() => changeStatus('deny')}>
+                    <BanIcon className="size-4" />
+                    {t('admin.companies.actions.deny')}
+                  </DropdownMenuItem>
+                )}
+                {status === 'active' && (
+                  <DropdownMenuItem variant="destructive" onClick={() => changeStatus('suspend')}>
+                    <PauseIcon className="size-4" />
+                    {t('admin.companies.actions.suspend')}
+                  </DropdownMenuItem>
+                )}
+                {CLOSABLE.includes(status) && (
+                  <DropdownMenuItem variant="destructive" onClick={() => changeStatus('close')}>
+                    <BanIcon className="size-4" />
+                    {t('admin.companies.actions.close')}
+                  </DropdownMenuItem>
+                )}
+              </>
+            ) : undefined
+          }
           backTo="companies"
-          resource={{ id: company.id }}
-          jsonPreview={{
-            title: `Company ${company.name}`,
-            fetch: () => adminClient.companies.get(company.id),
-            endpoint: `/api/v3/admin/companies/${company.id}`,
-            resolveLink: spreeJsonLinkResolver(storeId),
-          }}
+          resource={company}
+          endpoint={`/api/v3/admin/companies/${company.id}`}
           onDelete={permissions.can('destroy', Subject.Company) ? handleDelete : undefined}
+          deleteConfirmTitle={t('admin.companies.delete_confirm.title')}
+          deleteConfirmMessage={t('admin.companies.delete_confirm.message', { name: company.name })}
           deleteLabel={t('admin.companies.detail.delete_label')}
         />
       }
       main={
         <>
+          {company.awaiting_email_confirmation && (
+            <Alert variant="warning">
+              <CircleAlertIcon />
+              <AlertDescription>
+                {t('admin.companies.awaiting_email_confirmation')}
+                {canEdit &&
+                  status === 'pending' &&
+                  ` ${t('admin.companies.approve_before_confirmation')}`}
+              </AlertDescription>
+            </Alert>
+          )}
           <SubUnitsCard company={company} canEdit={canEdit} />
           <MembersCard company={company} canEdit={canEdit} />
           {!isDivision && <TaxExemptionCertificatesCard companyId={company.id} canEdit={canEdit} />}
+          <AddressBookCard company={company} canEdit={canEdit} />
+          {!isDivision && <CompanyTaxIdentifiersCard companyId={company.id} canEdit={canEdit} />}
           <ApiCustomFieldsCard ownerType="company" ownerId={company.id} collapsible />
           <RecordMetadataCard
             metadata={company.metadata}
@@ -171,12 +282,9 @@ function CompanyBody({ company }: { company: Company }) {
       sidebar={
         <>
           <CompanyProfileCard company={company} canEdit={canEdit} />
-          <AddressBookCard company={company} canEdit={canEdit} />
-          {isDivision ? (
-            <DivisionTaxPointerCard legalEntity={legalEntity} />
-          ) : (
-            <CompanyTaxIdentifiersCard companyId={company.id} canEdit={canEdit} />
-          )}
+          {/* A sub-unit holds no registrations of its own; this points to the
+              legal entity that does. */}
+          {isDivision && <DivisionTaxPointerCard legalEntity={legalEntity} />}
           <Slot name="company.form_sidebar" context={{ company, kind: company.kind, canEdit }} />
         </>
       }
@@ -241,7 +349,7 @@ function CompanyProfileCard({ company, canEdit }: { company: Company; canEdit: b
       <CardContent>
         <FieldGroup>
           {errors.root?.message && (
-            <p className="text-destructive text-sm" role="alert">
+            <p className="text-destructive text-base" role="alert">
               {errors.root.message}
             </p>
           )}
@@ -310,7 +418,7 @@ function DivisionTaxPointerCard({ legalEntity }: { legalEntity?: { id: string; n
         <CardTitle>{t('admin.tax_identifiers.title')}</CardTitle>
       </CardHeader>
       <CardContent>
-        <p className="text-muted-foreground text-sm">
+        <p className="text-muted-foreground text-base">
           {t('admin.companies.detail.division_tax_pointer')}{' '}
           {legalEntity && (
             <Link
@@ -367,56 +475,77 @@ function SubUnitsCard({ company, canEdit }: { company: Company; canEdit: boolean
   const meta = data?.meta
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
+    <Section>
+      <SectionHeader>
+        <SectionTitle>
+          <Building2Icon />
           {t('admin.companies.sub_units.title')}
           {meta?.count ? <Badge variant="outline">{meta.count}</Badge> : null}
-        </CardTitle>
+        </SectionTitle>
         {canEdit && (
-          <CardAction>
+          <SectionActions>
             <Button size="sm" variant="outline" onClick={() => setAddOpen(true)}>
               <PlusIcon className="size-4" />
               {t('admin.companies.sub_units.add_cta')}
             </Button>
-          </CardAction>
+          </SectionActions>
         )}
-      </CardHeader>
+      </SectionHeader>
 
-      {isLoading ? (
-        <CardContent>
-          <p className="text-muted-foreground text-sm">{t('admin.common.loading')}</p>
-        </CardContent>
-      ) : children.length === 0 ? (
-        <CardContent>
-          <p className="text-muted-foreground text-sm">{t('admin.companies.sub_units.empty')}</p>
-        </CardContent>
-      ) : (
-        <CardContent className="p-0">
-          <div className="flex flex-col">
-            {children.map((child) => (
-              <Link
-                key={child.id}
-                to={'/$storeId/companies/$companyId' as string}
-                params={{ storeId, companyId: child.id }}
-                className="flex items-center justify-between gap-3 border-b px-6 py-3 no-underline last:border-b-0 hover:bg-accent/50"
-              >
-                <span className="flex min-w-0 items-center gap-2">
-                  <span className="truncate font-medium text-foreground text-sm">{child.name}</span>
-                  <CompanyKindBadge kind={child.kind} />
-                </span>
-                <span className="shrink-0 text-muted-foreground text-xs">
-                  {t('admin.companies.members_count', { count: child.members_count })}
-                </span>
-              </Link>
-            ))}
-          </div>
-          {meta && meta.pages > 1 && <Pagination meta={meta} onPageChange={setPage} />}
-        </CardContent>
-      )}
+      <Card>
+        {isLoading || children.length === 0 ? (
+          <CardContent>
+            {isLoading ? (
+              <p className="text-muted-foreground text-base">{t('admin.common.loading')}</p>
+            ) : (
+              <Empty className="p-4">
+                <EmptyHeader>
+                  <EmptyMedia variant="icon">
+                    <Building2Icon />
+                  </EmptyMedia>
+                  <EmptyTitle>{t('admin.companies.sub_units.empty')}</EmptyTitle>
+                </EmptyHeader>
+              </Empty>
+            )}
+          </CardContent>
+        ) : (
+          <>
+            <Table roundedTop>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t('admin.fields.name.label')}</TableHead>
+                  <TableHead className="text-right">
+                    {t('admin.company_memberships.title')}
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {children.map((child) => (
+                  <TableRow key={child.id}>
+                    <TableCell>
+                      <Link
+                        to={'/$storeId/companies/$companyId' as string}
+                        params={{ storeId, companyId: child.id }}
+                        className="flex min-w-0 items-center gap-2 rounded-md text-foreground no-underline outline-none focus-visible:shadow-field-focus"
+                      >
+                        <span className="truncate font-medium text-base">{child.name}</span>
+                        <CompanyKindBadge kind={child.kind} />
+                      </Link>
+                    </TableCell>
+                    <TableCell className="text-right text-muted-foreground tabular-nums">
+                      {child.members_count}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+            {meta && meta.pages > 1 && <Pagination inset meta={meta} onPageChange={setPage} />}
+          </>
+        )}
+      </Card>
 
       {addOpen && <AddSubUnitDialog parent={company} open onOpenChange={setAddOpen} />}
-    </Card>
+    </Section>
   )
 }
 
@@ -468,7 +597,7 @@ function AddSubUnitDialog({
         <DialogBody>
           <FieldGroup>
             {errors.root?.message && (
-              <p className="text-destructive text-sm" role="alert">
+              <p className="text-destructive text-base" role="alert">
                 {errors.root.message}
               </p>
             )}
@@ -569,49 +698,61 @@ function AddressBookCard({ company, canEdit }: { company: Company; canEdit: bool
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
+    <Section>
+      <SectionHeader>
+        <SectionTitle>
+          <MapPinIcon />
           {t('admin.company_addresses.title')}
           {meta?.count ? <Badge variant="outline">{meta.count}</Badge> : null}
-        </CardTitle>
+        </SectionTitle>
         {canEdit && (
-          <CardAction>
+          <SectionActions>
             <Button size="sm" variant="outline" onClick={() => setEditing('new')}>
               <PlusIcon className="size-4" />
               {t('admin.company_addresses.add_cta')}
             </Button>
-          </CardAction>
+          </SectionActions>
         )}
-      </CardHeader>
+      </SectionHeader>
 
-      {isLoading ? (
-        <CardContent>
-          <p className="text-muted-foreground text-sm">{t('admin.common.loading')}</p>
-        </CardContent>
-      ) : entries.length === 0 ? (
-        <CardContent>
-          <p className="text-muted-foreground text-sm">{t('admin.company_addresses.empty')}</p>
-        </CardContent>
-      ) : (
-        <CardContent className="flex flex-col gap-4">
-          {entries.map((entry) => (
-            <AddressBookRow
-              key={entry.id}
-              address={entry}
-              canEdit={canEdit}
-              inheritedFrom={
-                entry.owner && entry.owner.id !== company.id ? (entry.owner.name ?? '') : null
-              }
-              onEdit={() => setEditing(entry)}
-              onSetDefaultBilling={() => setDefault(entry.id, 'billing')}
-              onSetDefaultShipping={() => setDefault(entry.id, 'shipping')}
-              onRemove={() => handleRemove(entry)}
-            />
-          ))}
-          {meta && meta.pages > 1 && <Pagination meta={meta} onPageChange={setPage} />}
-        </CardContent>
-      )}
+      <Card>
+        {isLoading || entries.length === 0 ? (
+          <CardContent>
+            {isLoading ? (
+              <p className="text-muted-foreground text-base">{t('admin.common.loading')}</p>
+            ) : (
+              <Empty className="p-4">
+                <EmptyHeader>
+                  <EmptyMedia variant="icon">
+                    <MapPinIcon />
+                  </EmptyMedia>
+                  <EmptyTitle>{t('admin.company_addresses.empty')}</EmptyTitle>
+                </EmptyHeader>
+              </Empty>
+            )}
+          </CardContent>
+        ) : (
+          <>
+            <AddressBookTable>
+              {entries.map((entry) => (
+                <AddressBookTableRow
+                  key={entry.id}
+                  address={entry}
+                  canEdit={canEdit}
+                  inheritedFrom={
+                    entry.owner && entry.owner.id !== company.id ? (entry.owner.name ?? '') : null
+                  }
+                  onEdit={() => setEditing(entry)}
+                  onSetDefaultBilling={() => setDefault(entry.id, 'billing')}
+                  onSetDefaultShipping={() => setDefault(entry.id, 'shipping')}
+                  onRemove={() => handleRemove(entry)}
+                />
+              ))}
+            </AddressBookTable>
+            {meta && meta.pages > 1 && <Pagination inset meta={meta} onPageChange={setPage} />}
+          </>
+        )}
+      </Card>
 
       {editing && (
         <CompanyAddressSheet
@@ -622,7 +763,7 @@ function AddressBookCard({ company, canEdit }: { company: Company; canEdit: bool
           onOpenChange={(open) => !open && setEditing(null)}
         />
       )}
-    </Card>
+    </Section>
   )
 }
 
@@ -634,16 +775,26 @@ function MembersCard({ company, canEdit }: { company: Company; canEdit: boolean 
   const { data, isLoading } = useCompanyMemberships(company.id, page)
   const deleteMutation = useDeleteCompanyMembership(company.id)
   const [addOpen, setAddOpen] = useState(false)
+  const [changingRole, setChangingRole] = useState<CompanyMembership | null>(null)
 
   const memberships = data?.data ?? []
   const meta = data?.meta
+  // Only knowable on a top-level company with every member on this page: a
+  // division's members are also managed by the Admins of the companies above.
+  const allLoaded = !company.parent_id && !isLoading && (meta?.pages ?? 1) <= 1
+  const managers = memberships.filter((membership) => managesMembers(membership.role))
+  const isLastManager = (membership: CompanyMembership) =>
+    allLoaded && managers.length === 1 && managers[0].id === membership.id
 
   async function handleRemove(membership: CompanyMembership) {
+    const email = membership.email ?? membership.customer_id
     const ok = await confirm({
-      title: t('admin.company_memberships.remove_confirm.title'),
-      message: t('admin.company_memberships.remove_confirm.message', {
-        email: membership.email ?? membership.customer_id,
-      }),
+      title: isLastManager(membership)
+        ? t('admin.company_memberships.last_manager_confirm.title')
+        : t('admin.company_memberships.remove_confirm.title'),
+      message: isLastManager(membership)
+        ? t('admin.company_memberships.last_manager_confirm.message', { email })
+        : t('admin.company_memberships.remove_confirm.message', { email }),
       variant: 'destructive',
       confirmLabel: t('admin.company_memberships.remove_action'),
     })
@@ -652,90 +803,276 @@ function MembersCard({ company, canEdit }: { company: Company; canEdit: boolean 
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
+    <Section>
+      <SectionHeader>
+        <SectionTitle>
+          <UsersIcon />
           {t('admin.company_memberships.title')}
           {meta?.count ? <Badge variant="outline">{meta.count}</Badge> : null}
-        </CardTitle>
+        </SectionTitle>
         {canEdit && (
-          <CardAction>
+          <SectionActions>
             <Button size="sm" variant="outline" onClick={() => setAddOpen(true)}>
               <PlusIcon className="size-4" />
               {t('admin.company_memberships.add_cta')}
             </Button>
-          </CardAction>
+          </SectionActions>
         )}
-      </CardHeader>
+      </SectionHeader>
 
-      {isLoading ? (
-        <CardContent>
-          <p className="text-muted-foreground text-sm">{t('admin.common.loading')}</p>
-        </CardContent>
-      ) : memberships.length === 0 ? (
-        <CardContent>
-          <p className="text-muted-foreground text-sm">{t('admin.company_memberships.empty')}</p>
-        </CardContent>
-      ) : (
-        <CardContent className="p-0">
-          <div className="flex flex-col">
-            {memberships.map((membership) => (
-              <div
-                key={membership.id}
-                className="flex items-center justify-between gap-3 border-b px-6 py-3 last:border-b-0"
-              >
-                <div className="flex min-w-0 flex-col">
-                  <Link
-                    to={'/$storeId/customers/$customerId' as string}
-                    params={{ storeId, customerId: membership.customer_id }}
-                    className="font-medium text-foreground text-sm no-underline hover:underline"
-                  >
-                    {membership.email ?? membership.customer_id}
-                  </Link>
-                  {/* Where the member's role renders once an extension owns
-                      one; OSS grants every member the same standing, so there
-                      is nothing to show without one. */}
-                  <Slot
-                    name="company_membership.row_meta"
-                    context={{ membership, companyId: company.id, canEdit }}
-                  />
-                </div>
-                {canEdit && (
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon-xs">
-                        <EllipsisVerticalIcon className="size-4" />
-                        <span className="sr-only">{t('admin.actions.actions_menu')}</span>
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      {/* Above the destructive item, so "change role" never
-                          sits next to "remove member". */}
-                      <Slot
-                        name="company_membership.row_actions"
-                        context={{ membership, companyId: company.id }}
-                      />
-                      <DropdownMenuItem
-                        variant="destructive"
-                        onClick={() => handleRemove(membership)}
-                      >
-                        <TrashIcon className="size-4" />
-                        {t('admin.company_memberships.remove_action')}
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                )}
-              </div>
-            ))}
-          </div>
-          {meta && meta.pages > 1 && <Pagination meta={meta} onPageChange={setPage} />}
-        </CardContent>
+      {allLoaded && memberships.length > 0 && managers.length === 0 && (
+        <Alert variant="info">
+          <InfoIcon />
+          <AlertDescription>{t('admin.company_memberships.no_manager_notice')}</AlertDescription>
+        </Alert>
       )}
 
-      <PendingInvitations company={company} canEdit={canEdit} />
+      {/* One card: the members as a table, then any pending invitations. */}
+      <Card>
+        {isLoading || memberships.length === 0 ? (
+          <CardContent>
+            {isLoading ? (
+              <p className="text-muted-foreground text-base">{t('admin.common.loading')}</p>
+            ) : (
+              <Empty className="p-4">
+                <EmptyHeader>
+                  <EmptyMedia variant="icon">
+                    <UsersIcon />
+                  </EmptyMedia>
+                  <EmptyTitle>{t('admin.company_memberships.empty')}</EmptyTitle>
+                </EmptyHeader>
+              </Empty>
+            )}
+          </CardContent>
+        ) : (
+          <>
+            <Table roundedTop>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t('admin.company_memberships.columns.member')}</TableHead>
+                  <TableHead>{t('admin.company_memberships.columns.role')}</TableHead>
+                  {canEdit && <TableHead className="w-10" />}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {memberships.map((membership) => (
+                  <TableRow key={membership.id}>
+                    <TableCell>
+                      <CustomerIdentity
+                        customer={membership.customer}
+                        email={membership.email}
+                        linkTo={{ storeId, customerId: membership.customer_id }}
+                      />
+                      <Slot
+                        name="company_membership.row_meta"
+                        context={{ membership, companyId: company.id, canEdit }}
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <CompanyRoleBadge role={membership.role} />
+                    </TableCell>
+                    {canEdit && (
+                      <TableCell className="w-10 text-right">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon-xs">
+                              <EllipsisVerticalIcon className="size-4" />
+                              <span className="sr-only">{t('admin.actions.actions_menu')}</span>
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            {/* Above the destructive item, so "change role"
+                                never sits next to "remove member". */}
+                            <DropdownMenuItem onClick={() => setChangingRole(membership)}>
+                              <UserPenIcon className="size-4" />
+                              {t('admin.company_memberships.change_role_action')}
+                            </DropdownMenuItem>
+                            <Slot
+                              name="company_membership.row_actions"
+                              context={{ membership, companyId: company.id }}
+                            />
+                            <DropdownMenuItem
+                              variant="destructive"
+                              onClick={() => handleRemove(membership)}
+                            >
+                              <TrashIcon className="size-4" />
+                              {t('admin.company_memberships.remove_action')}
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    )}
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+            {meta && meta.pages > 1 && <Pagination inset meta={meta} onPageChange={setPage} />}
+          </>
+        )}
+        <PendingInvitations company={company} canEdit={canEdit} />
+      </Card>
 
       {addOpen && <AddMemberDialog companyId={company.id} open onOpenChange={setAddOpen} />}
-    </Card>
+      {changingRole && (
+        <ChangeRoleDialog
+          companyId={company.id}
+          membership={changingRole}
+          isLastManager={isLastManager(changingRole)}
+          onOpenChange={(open) => !open && setChangingRole(null)}
+        />
+      )}
+    </Section>
+  )
+}
+
+// Access is decided by keys, never by a role's name.
+const MANAGE_MEMBERS_KEY = 'write_company_members'
+
+function managesMembers(role: CompanyRole | null | undefined) {
+  return !!role?.permissions.includes(MANAGE_MEMBERS_KEY)
+}
+
+/** The translated name of a seeded role (`admin`, `buyer`); any other role's own name. */
+function useCompanyRoleLabel() {
+  const { t } = useTranslation()
+  return (role: CompanyRole) =>
+    t(`admin.company_roles.names.${role.name}`, { defaultValue: role.name })
+}
+
+function CompanyRoleBadge({ role }: { role: CompanyRole | null | undefined }) {
+  const roleLabel = useCompanyRoleLabel()
+  if (!role) return null
+
+  return <Badge variant="outline">{roleLabel(role)}</Badge>
+}
+
+function CompanyRoleSelect({
+  id,
+  companyId,
+  value,
+  onChange,
+}: {
+  id: string
+  companyId: string
+  value: string | undefined
+  onChange: (roleId: string) => void
+}) {
+  const { t } = useTranslation()
+  const roleLabel = useCompanyRoleLabel()
+  const { data: roles = [], isError, refetch } = useCompanyRoles(companyId)
+  const items = roles.map((role) => ({ value: role.id, label: roleLabel(role) }))
+
+  if (isError) {
+    return (
+      <Alert variant="destructive" className="has-data-[slot=alert-action]:pr-28">
+        <CircleAlertIcon />
+        <AlertDescription>{t('admin.company_roles.load_failed')}</AlertDescription>
+        <AlertAction>
+          <Button type="button" variant="outline" size="sm" onClick={() => refetch()}>
+            {t('admin.common.retry')}
+          </Button>
+        </AlertAction>
+      </Alert>
+    )
+  }
+
+  return (
+    <Select items={items} value={value ?? null} onValueChange={(next) => next && onChange(next)}>
+      <SelectTrigger id={id}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {items.map((item) => (
+          <SelectItem key={item.value} value={item.value}>
+            {item.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
+}
+
+function ChangeRoleDialog({
+  companyId,
+  membership,
+  isLastManager,
+  onOpenChange,
+}: {
+  companyId: string
+  membership: CompanyMembership
+  isLastManager: boolean
+  onOpenChange: (open: boolean) => void
+}) {
+  const { t } = useTranslation()
+  const updateMutation = useUpdateCompanyMembershipRole(companyId)
+  const { data: roles = [] } = useCompanyRoles(companyId)
+  const [roleId, setRoleId] = useState(membership.role_id)
+  const demotesLastManager =
+    isLastManager && !managesMembers(roles.find((role) => role.id === roleId))
+
+  async function handleSubmit() {
+    await updateMutation
+      .mutateAsync({ id: membership.id, roleId })
+      .then(() => onOpenChange(false))
+      .catch(() => undefined)
+  }
+
+  return (
+    <Dialog open onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{t('admin.company_memberships.change_role_title')}</DialogTitle>
+          <DialogDescription>
+            {t('admin.company_memberships.change_role_description', {
+              email: membership.email ?? membership.customer_id,
+            })}
+          </DialogDescription>
+        </DialogHeader>
+        <DialogBody>
+          <FieldGroup>
+            <Field>
+              <FieldLabel htmlFor="member-role">
+                {t('admin.fields.company_membership.role_id.label')}
+              </FieldLabel>
+              <CompanyRoleSelect
+                id="member-role"
+                companyId={companyId}
+                value={roleId}
+                onChange={setRoleId}
+              />
+              <FieldDescription>
+                {t('admin.fields.company_membership.role_id.help')}
+              </FieldDescription>
+            </Field>
+            {demotesLastManager && (
+              <Alert variant="warning">
+                <InfoIcon />
+                <AlertDescription>
+                  {t('admin.company_memberships.last_manager_warning')}
+                </AlertDescription>
+              </Alert>
+            )}
+          </FieldGroup>
+        </DialogBody>
+        <DialogFooter>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+            disabled={updateMutation.isPending}
+          >
+            {t('admin.actions.cancel')}
+          </Button>
+          <Button
+            type="button"
+            disabled={updateMutation.isPending || roleId === membership.role_id}
+            onClick={handleSubmit}
+          >
+            {updateMutation.isPending ? t('admin.actions.saving') : t('admin.actions.save')}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }
 
@@ -765,32 +1102,38 @@ function PendingInvitations({ company, canEdit }: { company: Company; canEdit: b
   }
 
   return (
-    <CardContent className="border-t pt-4">
-      <p className="mb-2 font-medium text-muted-foreground text-xs uppercase">
+    <div className="border-border-subtle border-t">
+      <p className="px-3.5 pt-3 pb-1 font-medium text-muted-foreground text-xs">
         {t('admin.company_invitations.pending_title')}
       </p>
-      <div className="flex flex-col gap-2">
-        {pending.map((invitation) => (
-          <div key={invitation.id} className="flex items-center justify-between gap-3">
-            <span className="min-w-0 truncate text-foreground text-sm">{invitation.email}</span>
-            <span className="flex shrink-0 items-center gap-2">
-              <Badge variant="secondary">{t('admin.company_invitations.status.pending')}</Badge>
-              {canEdit && (
-                <Button
-                  variant="ghost"
-                  size="icon-xs"
-                  onClick={() => handleRevoke(invitation)}
-                  aria-label={t('admin.company_invitations.revoke_action')}
-                >
-                  <TrashIcon className="size-4" />
-                </Button>
-              )}
-            </span>
-          </div>
-        ))}
-      </div>
-      {meta && meta.pages > 1 && <Pagination meta={meta} onPageChange={setPage} />}
-    </CardContent>
+      <Table>
+        <TableBody>
+          {pending.map((invitation) => (
+            <TableRow key={invitation.id}>
+              <TableCell>
+                <CustomerIdentity email={invitation.email} />
+              </TableCell>
+              <TableCell className="w-px whitespace-nowrap text-right">
+                <span className="inline-flex items-center gap-2">
+                  <Badge variant="secondary">{t('admin.company_invitations.status.pending')}</Badge>
+                  {canEdit && (
+                    <Button
+                      variant="destructive-ghost"
+                      size="icon-xs"
+                      onClick={() => handleRevoke(invitation)}
+                      aria-label={t('admin.company_invitations.revoke_action')}
+                    >
+                      <TrashIcon className="size-4" />
+                    </Button>
+                  )}
+                </span>
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+      {meta && meta.pages > 1 && <Pagination inset meta={meta} onPageChange={setPage} />}
+    </div>
   )
 }
 
@@ -805,18 +1148,42 @@ function AddMemberDialog({
 }) {
   const { t } = useTranslation()
   const addMutation = useAddCompanyMember(companyId)
+  // An existing customer, who joins straight away, or an email to invite.
+  const [customer, setCustomer] = useState<Customer | null>(null)
   const [email, setEmail] = useState('')
-  // Written by whatever the `company_membership.form_fields` slot renders (the
-  // Enterprise role picker); merged into the create payload untouched, so core
-  // never needs to know which fields that plugin owns.
+  // Buyer until staff choose another: a member always has a role.
+  const { data: roles = [] } = useCompanyRoles(companyId)
+  const [chosenRoleId, setChosenRoleId] = useState<string>()
+  const roleId = chosenRoleId ?? roles.find((role) => role.name === 'buyer')?.id
+  // Written by whatever the `company_membership.form_fields` slot renders;
+  // merged into the create payload untouched, so core never needs to know
+  // which fields a plugin owns.
   const [extraParams, setExtraParams] = useState<Record<string, unknown>>({})
+  const serverErrors = useServerErrors()
+  const { errors } = serverErrors
+  const customerError = errors.customer_id ?? errors.customer
+  const emailError = errors.email ?? errors.customer_email
+  const roleError = errors.role_id ?? errors.role
+  // A field from a plugin, or a refusal of the whole record.
+  const summary = serverErrors.offscreenSummary([
+    'customer_id',
+    'customer',
+    'email',
+    'customer_email',
+    'role_id',
+    'role',
+  ])
 
   async function handleSubmit() {
-    if (!email) return
+    if (!customer && !email) return
     await addMutation
-      .mutateAsync({ ...extraParams, customer_email: email })
+      .mutateAsync({
+        role_id: roleId,
+        ...extraParams,
+        ...(customer ? { customer_id: customer.id } : { customer_email: email }),
+      })
       .then(() => onOpenChange(false))
-      .catch(() => undefined)
+      .catch(serverErrors.capture)
   }
 
   return (
@@ -828,31 +1195,67 @@ function AddMemberDialog({
         </DialogHeader>
         <DialogBody>
           <FieldGroup>
+            {summary && (
+              <p className="text-base text-destructive" role="alert">
+                {summary}
+              </p>
+            )}
             <Field>
-              <FieldLabel htmlFor="member-email">{t('admin.fields.email.label')}</FieldLabel>
+              <FieldLabel htmlFor="member-customer">
+                {t('admin.fields.customer_id.label')}
+              </FieldLabel>
+              <CustomerCombobox
+                queryKey="company-member-customer"
+                id="member-customer"
+                allowCreate={false}
+                value={customer?.id}
+                onChange={(_id, record) => {
+                  setCustomer(record)
+                  if (record) setEmail('')
+                  serverErrors.reset()
+                }}
+              />
+              <FieldError>{customerError}</FieldError>
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="member-email">
+                {t('admin.fields.company_membership.email.label')}
+              </FieldLabel>
               <Input
                 id="member-email"
                 type="email"
-                autoFocus
                 placeholder={t('admin.fields.company_membership.email.placeholder')}
                 value={email}
-                onChange={(event) => setEmail(event.target.value)}
+                onChange={(event) => {
+                  setEmail(event.target.value)
+                  if (event.target.value) setCustomer(null)
+                  serverErrors.reset()
+                }}
+                aria-invalid={!!emailError || undefined}
               />
+              <FieldError>{emailError}</FieldError>
               <FieldDescription>{t('admin.fields.company_membership.email.help')}</FieldDescription>
             </Field>
 
-            {/* Roles are an Enterprise capability. The slot is where its role
-                picker mounts; with no plugin installed the fallback names the
-                limit rather than leaving a gap. */}
+            <Field>
+              <FieldLabel htmlFor="member-new-role">
+                {t('admin.fields.company_membership.role_id.label')}
+              </FieldLabel>
+              <CompanyRoleSelect
+                id="member-new-role"
+                companyId={companyId}
+                value={roleId}
+                onChange={setChosenRoleId}
+              />
+              <FieldError>{roleError}</FieldError>
+              <FieldDescription>
+                {t('admin.fields.company_membership.role_id.help')}
+              </FieldDescription>
+            </Field>
+
             <Slot
               name="company_membership.form_fields"
               context={{ companyId, onChange: setExtraParams }}
-              fallback={
-                <EnterpriseUpsell
-                  title={t('admin.company_memberships.roles_enterprise_title')}
-                  description={t('admin.company_memberships.roles_enterprise_help')}
-                />
-              }
             />
           </FieldGroup>
         </DialogBody>
@@ -865,7 +1268,11 @@ function AddMemberDialog({
           >
             {t('admin.actions.cancel')}
           </Button>
-          <Button type="button" disabled={addMutation.isPending || !email} onClick={handleSubmit}>
+          <Button
+            type="button"
+            disabled={addMutation.isPending || (!customer && !email) || !roleId}
+            onClick={handleSubmit}
+          >
             {addMutation.isPending ? t('admin.actions.saving') : t('admin.actions.add')}
           </Button>
         </DialogFooter>

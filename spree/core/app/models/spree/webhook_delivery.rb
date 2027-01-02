@@ -20,6 +20,11 @@ module Spree
     scope :successful, -> { where(success: true) }
     scope :failed, -> { where(success: false) }
     scope :pending, -> { where(delivered_at: nil) }
+    # Not yet delivered: never attempted, or failed recently enough that the
+    # delivery job may still retry it. The job's five attempts finish within
+    # minutes, so a day leaves room for a backed-up queue.
+    RETRY_WINDOW = 1.day
+    scope :outstanding, -> { pending.or(failed.where(created_at: RETRY_WINDOW.ago..)) }
     scope :recent, -> { order(created_at: :desc) }
     scope :for_event, ->(event_name) { where(event_name: event_name) }
 
@@ -31,7 +36,15 @@ module Spree
     PAYLOAD_SUBJECT_CLASSES = {
       'cart' => 'Spree::Order',
       'customer' => -> { Spree.customer_class },
-      'newsletter_subscriber' => -> { Spree.customer_class }
+      'user' => -> { Spree.customer_class },
+      'newsletter_subscriber' => -> { Spree.customer_class },
+      # A payment session carries the gateway's client secret for the payment.
+      'payment_session' => 'Spree::Payment',
+      'payment_setup_session' => 'Spree::Payment',
+      'price_list_price' => 'Spree::PriceList',
+      'price_list_product' => 'Spree::PriceList',
+      'product_submission' => 'Spree::Product',
+      'seller_user' => 'Spree::Seller'
     }.freeze
 
     # Event subjects whose payload holds no record of anyone's data.
@@ -45,6 +58,14 @@ module Spree
     #
     # @return [String, nil] nil when anyone who can read the log may see it
     def payload_permission_key
+      self.class.payload_permission_key_for(event_name)
+    end
+
+    # The catalog key needed to read the payload of +event_name+.
+    #
+    # @param event_name [String]
+    # @return [String, nil]
+    def self.payload_permission_key_for(event_name)
       subject = event_name.to_s.split('.').first.to_s
       return if PUBLIC_PAYLOAD_SUBJECTS.include?(subject)
 

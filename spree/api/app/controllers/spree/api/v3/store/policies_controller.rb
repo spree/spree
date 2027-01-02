@@ -4,6 +4,11 @@ module Spree
       module Store
         class PoliciesController < Store::ResourceController
           include Spree::Api::V3::HttpCaching
+          include Spree::Api::V3::Store::PermalinkLookup
+
+          # Legal texts meant for the public: a visitor reads the terms before
+          # agreeing to them on the sign-up form.
+          allow_guest_storefront_access!
 
           protected
 
@@ -15,13 +20,8 @@ module Spree
             Spree.api.policy_serializer
           end
 
-          # Accept slug (e.g., return-policy) or prefixed ID (e.g., pol_abc123)
           def find_resource
-            if params[:id].to_s.start_with?('pol_')
-              scope.find_by_prefix_id!(params[:id])
-            else
-              scope.friendly.find(params[:id])
-            end
+            find_by_id_or_permalink!(scope, params[:id])
           end
 
           def scope

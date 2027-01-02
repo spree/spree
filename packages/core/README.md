@@ -14,11 +14,14 @@ npm install @spree/core
 
 - [Code lists](#code-lists) — countries, currencies, locales, weight and dimension units, and checking a code you received
 - [Statuses and kinds](#statuses-and-kinds) — every status and kind the API returns, and picking the ones an action accepts
+- [ID prefixes](#id-prefixes) — the prefix each kind of record has in its ID
 - [Unit systems](#unit-systems) — which weight units belong to metric and imperial
 - [Display names](#display-names) — country, currency and language names in any language
+- [Card checks](#card-checks) — what the address (AVS) and security code (CVV) results on a payment mean
 - [Money](#money) — exact arithmetic, percentages and formatting for decimal-string amounts
 - [Reading typed amounts](#reading-typed-amounts) — turning "1.234,56" into "1234.56"
 - [Filters](#filters) — types for the queries Spree list endpoints accept
+- [Random IDs](#random-ids) — UUIDs that also work on plain-HTTP pages
 - [Compatibility](#compatibility)
 
 ## Code lists
@@ -96,6 +99,18 @@ if (ACTIONABLE.includes(ret.status)) {
 
 The SDKs re-export the types each of them uses, so `import type { PaymentStatus } from '@spree/sdk'` works too.
 
+## ID prefixes
+
+An ID says what it belongs to: `prod_86Rf07xd4z` is a product. `ID_PREFIXES` holds the prefix of each kind of record, by the type name the API uses:
+
+```typescript
+import { ID_PREFIXES } from '@spree/core';
+
+ID_PREFIXES.product; // 'prod'
+
+const isProductId = id.startsWith(`${ID_PREFIXES.product}_`);
+```
+
 ## Unit systems
 
 A Spree store uses either the metric or the imperial system. `UNIT_SYSTEM_WEIGHT_UNITS` lists the weight units each one offers, the usual one first, so a settings screen can offer only the units that fit:
@@ -130,6 +145,28 @@ import { localeEndonym } from '@spree/core';
 localeEndonym('de'); // 'Deutsch'
 localeEndonym('fr'); // 'Français'
 ```
+
+## Card checks
+
+A card payment carries the gateway's address check result in `avs_response` and its security code check result in `cvv_response_code`: one-letter codes whose meanings follow ActiveMerchant's `AVSResult` and `CVVResult`. These helpers say what a code means. Whether a result is risky is decided by Spree and returned as `avs_risky` and `cvv_risky` by the Admin API.
+
+```typescript
+import { avsCodeParts, cvvCodeOutcome, normalizeCardCheckCode } from '@spree/core';
+
+avsCodeParts('A');         // { street: 'match', postal_code: 'no_match' }
+avsCodeParts('P');         // { street: 'unverified', postal_code: 'match' }
+cvvCodeOutcome('M');       // 'passed'
+cvvCodeOutcome('U');       // 'unavailable': the issuer could not process the check
+normalizeCardCheckCode(' '); // undefined: a blank code is no result at all
+```
+
+| Export | What it holds |
+| --- | --- |
+| `AVS_STREET_CODES`, `AVS_POSTAL_CODES` | The address codes saying the street line, or the postal code, matched (`match`) or did not (`no_match`). Any other code leaves that part unverified. |
+| `AVS_UNAVAILABLE_CODES` | Address codes for a check that was not run, or only in part. |
+| `AVS_UNVERIFIED_REASON_CODES` | Address codes where neither part was checked, each for a reason of its own. |
+| `CVV_CODE_OUTCOMES` | What each security code means: `passed`, `failed` or `unavailable`. |
+| `CVV_UNAVAILABLE_CODES` | Security codes for a check that was not run. |
 
 ## Money
 
@@ -260,11 +297,22 @@ const query: ProductQuery = {
 
 Amounts in `RangeFilters` are decimal strings, like everywhere else in Spree. `FILTER_PREDICATES` lists the conditions for each kind of value, if you need them at runtime, for example to build a filter editor, and `FilterPredicate` is the type of any one of them.
 
+## Random IDs
+
+`randomUUID()` returns a version 4 UUID. Browsers only provide `crypto.randomUUID` on secure pages (HTTPS or `localhost`), so code that runs on a page served over plain HTTP, for example at a server's IP address, should use this instead. It falls back to `crypto.getRandomValues`, which every browser provides.
+
+```typescript
+import { randomUUID } from '@spree/core';
+
+randomUUID(); // '3b241101-e2bb-4255-8caf-4136c566a962'
+```
+
 ## Compatibility
 
 - ES modules and CommonJS, with TypeScript types included.
 - Node.js 18 or later, and every current browser.
 - `formatMoney` uses the built-in `Intl.NumberFormat`.
+- `randomUUID` needs the Web Crypto API as the global `crypto`: built into browsers and Node.js 19 or later. Node.js 18 needs the `--experimental-global-webcrypto` flag, and React Native needs a polyfill.
 
 ## Links
 

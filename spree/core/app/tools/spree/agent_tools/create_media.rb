@@ -11,23 +11,26 @@ module Spree
     # handing over photographs usually means.
     class CreateMedia < Spree::AgentTool
       tool_name 'media_create'
+      title 'Add media'
       description 'Add an uploaded file to the media library, or straight onto a product. ' \
                   'Call upload_file first and pass the file_id it returns. Without a product ' \
                   'the file sits in the library for the merchant to place later.'
       permission 'write_media'
       mutating!
+      additive!
 
       param :file_id, description: 'The file_id upload_file returned', required: true
-      param :product_id, description: "A product's prefixed id, to place the file in its gallery"
+      param :product_id, description: "A product's prefixed id or slug, to place the file in its gallery"
       param :alt, description: 'Alt text describing the image, for accessibility and SEO'
 
       def call(file_id:, product_id: nil, alt: nil)
+        product_id = resolve_reference('products', product_id)
         # Placement is the path: nested under a product puts the file in that
         # product's gallery, the flat one leaves it in the library. The
         # endpoint resolves the parent, checks it and verifies the signed id,
         # so there is nothing to look up here first.
         path = if product_id.present?
-                 "/api/v3/admin/products/#{product_id}/media"
+                 "/api/v3/admin/products/#{ERB::Util.url_encode(product_id)}/media"
                else
                  '/api/v3/admin/media'
                end

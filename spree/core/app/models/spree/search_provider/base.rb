@@ -4,8 +4,42 @@ module Spree
       # Sort keys a provider accepts beyond the product's sortable
       # attributes. `price` also sorts descending as `-price`.
       SORT_FIELDS = %w[price best_selling manual].freeze
+      PRICE_SORTS = %w[price -price].freeze
+
+      # The price sorts are also ransackable scopes, so older callers send them
+      # as filters (`q[ascend_by_price]=1`). They are read as the sort.
+      FILTER_SORTS = { 'ascend_by_price' => 'price', 'descend_by_price' => '-price' }.freeze
+
+      # The sort a price flag among the filters asks for. Like Ransack, `0`
+      # and `false` ask for none; a list is not a flag and asks for none either.
+      #
+      # @param filters [Hash, ActionController::Parameters, nil]
+      # @return [String, nil] `price`, `-price` or nil
+      def self.filter_sort(filters)
+        return unless filters.respond_to?(:key?)
+
+        FILTER_SORTS.filter_map do |scope, sort|
+          flag = filters.key?(scope) ? filters[scope] : filters[scope.to_sym]
+          sort if !flag.is_a?(Array) && ActiveModel::Type::Boolean.new.cast(flag)
+        end.first
+      end
+
+      # The price sort a flag among the filters asks for, when this shopper may
+      # sort by price. Nil otherwise, so a caller keeps its own default.
+      #
+      # @param filters [Hash, ActionController::Parameters, nil]
+      # @return [String, nil]
+      def filter_sort(filters)
+        self.class.filter_sort(filters) unless prices_hidden?
+      end
 
       attr_reader :store, :audience
+
+      # The customer searching, or nil for a guest. The Store API assigns it,
+      # so a provider that counts in its own index can keep those counts to
+      # the catalogs this buyer sees ({#narrowing_catalogs}).
+      # @return [Object, nil]
+      attr_accessor :customer
 
       # Whether this provider requires background indexing jobs.
       # Override in subclasses. Database provider returns false.
@@ -14,9 +48,10 @@ module Spree
       end
 
       # @param store [Spree::Store]
-      # @param audience [Symbol, nil] who searches: `:store` (shoppers) limits
-      #   filters and sorts to what the storefront may see; `nil` is the back
-      #   office
+      # @param audience [Symbol, Object, nil] who searches: `:store` (shoppers)
+      #   limits filters and sorts to what the storefront may see; `nil` is the
+      #   back office, and an object is a back-office caller with limited
+      #   permissions (see Spree::RansackableAttributes)
       def initialize(store, audience: :store)
         @store = store
         @audience = audience
@@ -27,9 +62,9 @@ module Spree
         @custom_field_schema ||= CustomFieldSchema.new(store, audience: audience)
       end
 
-      # Deprecated 6.0 name, removed in 6.1.
+      # Deprecated 6.0 name, removed in 6.3.
       def metafield_schema
-        Spree::Deprecation.warn('#metafield_schema is deprecated and will be removed in Spree 6.1. Use #custom_field_schema instead.')
+        Spree::Deprecation.warn('#metafield_schema is deprecated and will be removed in Spree 6.3. Use #custom_field_schema instead.')
         custom_field_schema
       end
 
@@ -101,12 +136,40 @@ module Spree
 
       private
 
+      # Whether a shopper who may not see prices is searching
+      # ({Spree::Current#prices_hidden}). Price filters and sorts are then
+      # ignored, as the Product model ignores them in Ransack.
+      def prices_hidden?
+        audience == :store && Spree::Current.prices_hidden.present?
+      end
+
+      # The catalogs that narrow what the buyer sees, resolved as the product
+      # listing resolves them. Empty for the back office and for a buyer who
+      # sees the whole channel range.
+      #
+      # @return [Array<Spree::Catalog>]
+      def narrowing_catalogs
+        return [] unless audience == :store
+
+        Spree::Catalog.narrowing(Spree::Catalog.for_buyer(store: store, customer: customer, channel: Spree::Current.channel))
+      end
+
       def locale
         Spree::Current.locale || store.default_market&.default_locale || I18n.locale.to_s
       end
 
       def currency
         Spree::Current.currency || store.default_market&.currency
+      end
+
+      def in_stock_filter?(filters)
+        ActiveModel::Type::Boolean.new.cast(filters['in_stock'] || filters[:in_stock]) == true
+      end
+
+      def option_filter_variants(filters)
+        return unless audience == :store
+
+        Spree::Variant.for_option_filters(currency, in_stock: in_stock_filter?(filters), store: store)
       end
     end
   end

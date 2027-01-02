@@ -18,12 +18,10 @@ import {
   FieldLabel,
   Input,
   Item,
-  ItemContent,
-  ItemTitle,
   Pagination,
+  ProductIdentity,
   SearchInput,
   Textarea,
-  Thumbnail,
   toastManager,
   Wizard,
 } from '@spree/dashboard-ui'
@@ -46,7 +44,7 @@ import {
   catalogFormSchema,
   catalogValuesToParams,
 } from '../../schemas/catalog'
-import { CatalogAudienceStep } from './catalog-audience'
+import { CatalogAudienceStep, useCanSeeAudience } from './catalog-audience'
 import { CatalogPricingFields } from './catalog-pricing-fields'
 
 const STEP_KEYS = ['details', 'audience', 'products', 'pricing', 'review'] as const
@@ -99,6 +97,11 @@ function CatalogWizard({
   const [step, setStep] = useState<StepKey>('details')
   const [products, setProducts] = useState<Product[]>([])
   const [assigning, setAssigning] = useState(false)
+  // The audience is customer records, so staff who cannot read them skip it.
+  const canSeeAudience = useCanSeeAudience()
+  const stepKeys: readonly StepKey[] = canSeeAudience
+    ? STEP_KEYS
+    : STEP_KEYS.filter((key) => key !== 'audience')
 
   const form = useForm<CatalogFormValues>({
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -106,11 +109,11 @@ function CatalogWizard({
     defaultValues: CATALOG_DEFAULTS,
   })
 
-  const stepIndex = STEP_KEYS.indexOf(step)
-  const isLastStep = stepIndex === STEP_KEYS.length - 1
+  const stepIndex = stepKeys.indexOf(step)
+  const isLastStep = stepIndex === stepKeys.length - 1
   const audienceCount = (form.watch('assignments') ?? []).filter((entry) => !entry.removed).length
 
-  const steps = STEP_KEYS.map((key) => ({
+  const steps = stepKeys.map((key) => ({
     key,
     label: t(`admin.catalogs.wizard.steps.${key}`),
   }))
@@ -125,7 +128,7 @@ function CatalogWizard({
     }
 
     form.clearErrors('root')
-    setStep(STEP_KEYS[stepIndex + 1])
+    setStep(stepKeys[stepIndex + 1])
   }
 
   async function handleCreate(values: CatalogFormValues) {
@@ -191,7 +194,7 @@ function CatalogWizard({
           type="button"
           variant="outline"
           disabled={stepIndex === 0}
-          onClick={() => setStep(STEP_KEYS[stepIndex - 1])}
+          onClick={() => setStep(stepKeys[stepIndex - 1])}
         >
           {t('admin.actions.back')}
         </Button>
@@ -217,7 +220,9 @@ function CatalogWizard({
       <div className="flex items-start justify-between gap-4">
         <div>
           <h2 className="font-medium text-lg">{t(`admin.catalogs.wizard.steps.${step}`)}</h2>
-          <p className="text-muted-foreground text-sm">{t(`admin.catalogs.wizard.help.${step}`)}</p>
+          <p className="text-muted-foreground text-base">
+            {t(`admin.catalogs.wizard.help.${step}`)}
+          </p>
         </div>
         {step === 'audience' && audienceCount > 0 && (
           <Button size="sm" variant="outline" type="button" onClick={() => setAssigning(true)}>
@@ -346,7 +351,7 @@ function ProductsStep({
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <section className="flex min-w-0 flex-col gap-2">
-        <h3 className="font-medium text-sm">
+        <h3 className="font-medium text-base">
           {t('admin.catalogs.wizard.products.chosen_title')}
           <span className="ml-2 font-normal text-muted-foreground">{products.length}</span>
         </h3>
@@ -371,18 +376,14 @@ function ProductsStep({
                 size="xs"
                 className="flex-nowrap gap-3 rounded-none border-0 p-2"
               >
-                <Thumbnail
-                  src={product.thumbnail_url}
-                  alt={product.name ?? ''}
-                  className="size-8"
+                <ProductIdentity
+                  name={product.name}
+                  thumbnailUrl={product.thumbnail_url}
+                  size="sm"
+                  className="flex-1"
                 />
-                <ItemContent className="min-w-0">
-                  <ItemTitle className="block truncate text-sm font-normal">
-                    {product.name}
-                  </ItemTitle>
-                </ItemContent>
                 <Button
-                  variant="ghost"
+                  variant="destructive-ghost"
                   size="icon-xs"
                   type="button"
                   onClick={() => onChange(products.filter((row) => row.id !== product.id))}
@@ -397,7 +398,7 @@ function ProductsStep({
       </section>
 
       <section className="flex min-w-0 flex-col gap-2">
-        <h3 className="font-medium text-sm">{t('admin.catalogs.wizard.products.all_title')}</h3>
+        <h3 className="font-medium text-base">{t('admin.catalogs.wizard.products.all_title')}</h3>
 
         <SearchInput
           value={search}
@@ -407,12 +408,12 @@ function ProductsStep({
 
         <div className="flex max-h-96 flex-col divide-y overflow-y-auto rounded-md border">
           {isLoading && (
-            <p className="p-4 text-center text-muted-foreground text-sm">
+            <p className="p-4 text-center text-muted-foreground text-base">
               {t('admin.common.loading')}
             </p>
           )}
           {!isLoading && (data?.data.length ?? 0) === 0 && (
-            <p className="p-4 text-center text-muted-foreground text-sm">
+            <p className="p-4 text-center text-muted-foreground text-base">
               {t('admin.common.no_results')}
             </p>
           )}
@@ -425,16 +426,12 @@ function ProductsStep({
                 size="xs"
                 className="flex-nowrap gap-3 rounded-none border-0 p-2"
               >
-                <Thumbnail
-                  src={product.thumbnail_url}
-                  alt={product.name ?? ''}
-                  className="size-8"
+                <ProductIdentity
+                  name={product.name}
+                  thumbnailUrl={product.thumbnail_url}
+                  size="sm"
+                  className="flex-1"
                 />
-                <ItemContent className="min-w-0">
-                  <ItemTitle className="block truncate text-sm font-normal">
-                    {product.name}
-                  </ItemTitle>
-                </ItemContent>
                 {/* An added row stays visible and disabled rather than
                     disappearing: a list that reshuffles as you click it is
                     hard to work down. */}
@@ -471,7 +468,7 @@ function ReviewStep({
   const audiences = values.assignments.filter((entry) => !entry.removed)
 
   return (
-    <dl className="grid grid-cols-[10rem_1fr] gap-y-3 text-sm">
+    <dl className="grid grid-cols-[10rem_1fr] gap-y-3 text-base">
       <dt className="text-muted-foreground">{t('admin.fields.name.label')}</dt>
       <dd>{values.name}</dd>
 

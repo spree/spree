@@ -1,8 +1,10 @@
 require 'spec_helper'
 
 RSpec.describe 'draft order item services' do
-  let(:order) { create(:order, store: @default_store) }
-  let(:variant) { create(:variant) }
+  use_record_fixtures
+
+  let(:order) { spree_orders(:empty) }
+  let(:variant) { spree_variants(:large_mug) }
 
   it 'registers order-side twins of the cart item services' do
     expect(Spree.order_add_item_service).to eq(Spree::Orders::AddItem)
@@ -27,6 +29,65 @@ RSpec.describe 'draft order item services' do
     expect(line_item.quantity).to eq(3)
   end
 
+  it "corrects a line's custom fields with staff rules, and reports a refused value on the line" do
+    Spree::Orders::AddItem.call(order: order, variant: variant, quantity: 1)
+    line_item = order.line_items.sole
+    engraving = create_custom_field_definition(
+      resource_type: 'Spree::LineItem',
+      key: 'engraving',
+      label: 'Engraving',
+      storefront_writable: true,
+      store: order.store,
+      validations: { required: true, max: 5 }
+    )
+    staff_note = create_custom_field_definition(
+      label: 'Custom Field',
+      store: order.store,
+      resource_type: 'Spree::LineItem',
+      key: 'packing_note'
+    )
+
+    result = Spree::Orders::UpdateItem.call(order: order, line_item: line_item, custom_fields: [
+      { custom_field_definition_id: engraving.prefixed_id, value: 'Anna' },
+      { custom_field_definition_id: staff_note.prefixed_id, value: 'Gift box' }
+    ])
+    expect(result).to be_success
+    expect(line_item.reload.custom_fields.map(&:value)).to contain_exactly('Anna', 'Gift box')
+
+    blanked = Spree::Orders::UpdateItem.call(
+      order: order, line_item: line_item, custom_fields: [{ custom_field_definition_id: engraving.prefixed_id, value: '' }]
+    )
+    expect(blanked).to be_success
+
+    refused = Spree::Orders::UpdateItem.call(
+      order: order, line_item: line_item, custom_fields: [{ custom_field_definition_id: engraving.prefixed_id, value: 'Annabelle' }]
+    )
+    expect(refused).to be_failure
+    expect(line_item.errors.attribute_names).to include(:'custom_fields[0].value')
+  end
+
+  it 'takes custom fields back when the rest of the update is refused' do
+    Spree::Orders::AddItem.call(order: order, variant: variant, quantity: 1)
+    line_item = order.line_items.sole
+    engraving = create_custom_field_definition(
+      resource_type: 'Spree::LineItem',
+      key: 'engraving',
+      label: 'Engraving',
+      storefront_writable: true,
+      store: order.store
+    )
+    # The fields are written as they are assigned; the save then fails.
+    allow(line_item).to(receive(:update).and_wrap_original { |original, attributes| original.call(attributes) && false })
+
+    result = ActiveRecord::Base.transaction do
+      Spree::Orders::UpdateItem.call(order: order, line_item: line_item,
+                                     custom_fields: [{ custom_field_definition_id: engraving.prefixed_id, value: 'Ben' }])
+    end
+
+    expect(result).to be_failure
+    expect(Spree::CustomField.where(resource: line_item)).to be_empty
+  end
+
   it 'adds items to a draft order' do
     result = Spree::Orders::AddItem.call(order: order, variant: variant, quantity: 2)
 
@@ -34,16 +95,32 @@ RSpec.describe 'draft order item services' do
     expect(order.line_items.sole.quantity).to eq(2)
   end
 
+  it 'keeps a gift card through a quantity change and resizes it to the new total' do
+    Spree::PaymentMethod::StoreCredit.create!(name: 'Store Credit 1', auto_capture: true)
+    Spree::Orders::AddItem.call(order: order, variant: spree_variants(:large_mug).tap do |variant|
+      variant.update!(prices: [{ currency: 'USD', amount: 20 }])
+    end, quantity: 3)
+    gift_card = Spree::GiftCard.create!(amount: 100, store: order.store)
+    order.apply_gift_card(gift_card)
+    expect(order.reload.gift_card_total).to eq(60)
+
+    expect(Spree::Orders::UpdateItem.call(order: order, line_item: order.line_items.sole, quantity: 1)).to be_success
+
+    expect(order.reload.gift_card).to eq(gift_card)
+    expect(order.gift_card_total).to eq(20)
+    expect(gift_card.reload.amount_used).to eq(20)
+  end
+
   # A line's unit price can depend on how many of it are being bought, so a
   # quantity edit on a draft is a pricing question and not only an arithmetic
   # one (docs/plans/6.0-volume-pricing.md).
   describe 'quantity breaks' do
-    let(:price_list) { create(:price_list, :active, store: @default_store) }
+    let(:price_list) { Spree::PriceList.create!(name: 'Price List 1', status: 'active', store: @default_store) }
 
     before do
       variant.prices.base_prices.with_currency(order.currency).update_all(amount: 20.00)
-      create(:price, variant: variant, currency: order.currency, amount: 10.00, price_list: price_list, min_quantity: 1)
-      create(:price, variant: variant, currency: order.currency, amount: 8.00, price_list: price_list, min_quantity: 24)
+      Spree::Price.create!(variant: variant, currency: order.currency, amount: 10.00, price_list: price_list, min_quantity: 1)
+      Spree::Price.create!(variant: variant, currency: order.currency, amount: 8.00, price_list: price_list, min_quantity: 24)
     end
 
     it 'charges the deeper rung once the line reaches it' do
@@ -154,7 +231,7 @@ RSpec.describe 'draft order item services' do
       expect(result.error.to_s).to include('placed order')
       expect(line_item.reload.price_source).to be_nil
 
-      add_result = Spree::Orders::AddItem.call(order: order, variant: create(:variant), quantity: 1, price: '7.20')
+      add_result = Spree::Orders::AddItem.call(order: order, variant: spree_variants(:large_hoodie), quantity: 1, price: '7.20')
       expect(add_result).to be_failure
       expect(add_result.error.to_s).to include('placed order')
     end
@@ -164,7 +241,7 @@ RSpec.describe 'draft order item services' do
     before do
       Spree::Orders::AddItem.call(order: order, variant: variant, quantity: 1)
       order.update_columns(status: 'placed', completed_at: Time.current)
-      create(:payment, amount: order.reload.total, order: order, status: 'completed')
+      create_payment(response_code: 'BGS-1', amount: order.reload.total, order: order, status: 'completed')
       order.update_statuses!
     end
 

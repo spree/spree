@@ -8,6 +8,9 @@ module Spree
         quantity = line_item.quantity - unit_count
         return if quantity.zero?
 
+        # A cart's other lines of the variant draw on the same stock.
+        quantity += line_item.sibling_variant_quantity
+
         return if item_available?(line_item, quantity)
 
         variant = line_item.variant

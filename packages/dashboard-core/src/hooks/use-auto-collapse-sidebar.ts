@@ -1,5 +1,5 @@
 import { useSidebar } from '@spree/dashboard-ui'
-import { useEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 
 /**
  * Collapses the primary sidebar to its icon rail while `active` is true, and
@@ -23,7 +23,15 @@ export function useAutoCollapseSidebar(active: boolean) {
   openRef.current = open
   const restoreTo = useRef<boolean | null>(null)
 
-  useEffect(() => {
+  const mounted = useRef(false)
+
+  // A layout effect, and no transition on mount: a cold load straight into
+  // settings starts with the rail collapsed, instead of animating it shut
+  // while the whole page slides sideways. Entering settings from another
+  // page still animates, because the user asked for that movement.
+  useLayoutEffect(() => {
+    const firstRun = !mounted.current
+    mounted.current = true
     // On mobile the primary nav is an overlay sheet, not a column competing
     // for width, so there is nothing to reclaim. Undo any collapse this hook
     // already made before bailing out: `useIsMobile` reports false on its
@@ -41,7 +49,10 @@ export function useAutoCollapseSidebar(active: boolean) {
       // navigating between two settings pages) must not re-capture a state
       // this hook itself imposed.
       if (restoreTo.current === null) restoreTo.current = openRef.current
-      if (openRef.current) setOpenTransient(false)
+      if (openRef.current) {
+        if (firstRun) skipSidebarTransition()
+        setOpenTransient(false)
+      }
       return
     }
 
@@ -54,4 +65,12 @@ export function useAutoCollapseSidebar(active: boolean) {
       if (wasOpenOnEntry && !openRef.current) setOpenTransient(true)
     }
   }, [active, isMobile, setOpenTransient])
+}
+
+// `data-sidebar-instant` turns off the rail's width transition (see
+// `Sidebar` in dashboard-ui) until the collapsed width has been painted.
+function skipSidebarTransition() {
+  const root = document.documentElement
+  root.dataset.sidebarInstant = ''
+  requestAnimationFrame(() => requestAnimationFrame(() => delete root.dataset.sidebarInstant))
 }

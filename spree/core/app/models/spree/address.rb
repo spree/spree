@@ -65,7 +65,7 @@ module Spree
 
     # @deprecated The canonical names are +country_code+ and +state_code+,
     #   matching the tax tables. Kept because the Store API shipped
-    #   +country_iso+ and +state_abbr+; both are removed in 6.1.
+    #   +country_iso+ and +state_abbr+; both are removed in 6.3.
     alias_attribute :state_abbr, :state_code
     alias_attribute :country_iso, :country_code
 
@@ -133,9 +133,9 @@ module Spree
       value.to_s.gsub(/[\s-]/, '').upcase
     end
 
-    # @deprecated Use {.normalize_postal_code}; removed in 6.1.
+    # @deprecated Use {.normalize_postal_code}; removed in 6.3.
     def self.normalize_zipcode(value)
-      Spree::Deprecation.warn('Spree::Address.normalize_zipcode is deprecated and will be removed in Spree 6.1. Use .normalize_postal_code instead.')
+      Spree::Deprecation.warn('Spree::Address.normalize_zipcode is deprecated and will be removed in Spree 6.3. Use .normalize_postal_code instead.')
       normalize_postal_code(value)
     end
 
@@ -144,9 +144,11 @@ module Spree
       self.class.normalize_postal_code(postal_code)
     end
 
-    # @deprecated Use {#normalized_postal_code}; removed in 6.1.
+    # @deprecated Use {#normalized_postal_code}; removed in 6.3.
     def normalized_zipcode
-      Spree::Deprecation.warn('Spree::Address#normalized_zipcode is deprecated and will be removed in Spree 6.1. Use #normalized_postal_code instead.')
+      Spree::Deprecation.warn(
+        'Spree::Address#normalized_zipcode is deprecated and will be removed in Spree 6.3. Use #normalized_postal_code instead.'
+      )
       normalized_postal_code
     end
 
@@ -166,7 +168,7 @@ module Spree
       params.delete(:country_id)
       params.delete(:state_id)
 
-      # Legacy write names accepted until 6.1; the columns are country_code
+      # Legacy write names accepted until 6.5; the columns are country_code
       # and state_code. The renamed name and postal-code columns need no entry
       # here — alias_attribute resolves those inside `where` too, while these
       # two are not attribute aliases.
@@ -239,28 +241,40 @@ module Spree
 
     # @deprecated The address's owner may be a customer, a company node or a
     #   seller, so {#owner} replaces the customer-only association. Removed in
-    #   Spree 6.1.
+    #   Spree 6.3.
     def user
-      Spree::Deprecation.warn('Spree::Address#user is deprecated and will be removed in Spree 6.1. Use #owner instead.') if defined?(Spree::Deprecation)
+      if defined?(Spree::Deprecation)
+        Spree::Deprecation.warn(
+          'Spree::Address#user is deprecated and will be removed in Spree 6.3. Use #owner instead.'
+        )
+      end
       customer_owner
     end
 
     def user=(value)
-      Spree::Deprecation.warn('Spree::Address#user= is deprecated and will be removed in Spree 6.1. Use #owner= instead.') if defined?(Spree::Deprecation)
+      if defined?(Spree::Deprecation)
+        Spree::Deprecation.warn(
+          'Spree::Address#user= is deprecated and will be removed in Spree 6.3. Use #owner= instead.'
+        )
+      end
       self.owner = value
     end
 
     def user_id
-      Spree::Deprecation.warn('Spree::Address#user_id is deprecated and will be removed in Spree 6.1. Use #owner_id instead.') if defined?(Spree::Deprecation)
+      if defined?(Spree::Deprecation)
+        Spree::Deprecation.warn(
+          'Spree::Address#user_id is deprecated and will be removed in Spree 6.3. Use #owner_id instead.'
+        )
+      end
       owner_id if customer_owned?
     end
 
-    # A company node's or a seller's address: nobody is named on it, and the
-    # business is the part that cannot be left out.
+    # A company node's, a seller's or a business entity's address: nobody is
+    # named on it, and the business is the part that cannot be left out.
     #
     # @return [Boolean]
     def business_owned?
-      owner_type == 'Spree::Company' || owner_type == 'Spree::Seller'
+      %w[Spree::Company Spree::Seller Spree::BusinessEntity].include?(owner_type)
     end
 
     # The company line. A stored value wins, so an order's copied address keeps
@@ -270,10 +284,10 @@ module Spree
     #
     # @return [String, nil]
     def company
-      stored = read_attribute(:company)
+      stored = super
       return stored if stored.present?
 
-      owner.name if owner.is_a?(Spree::Company)
+      owner&.name if %w[Spree::Company Spree::BusinessEntity].include?(owner_type)
     end
 
     # Whether the owner prefills with this address. Every owner keeps the
@@ -322,11 +336,12 @@ module Spree
     # @deprecated Overriding Ruby's +Object#clone+ was a mistake: this returns
     #   a value copy with the owner, label and metadata stripped, which is not
     #   what +clone+ means anywhere else in Ruby. The override is removed in
-    #   Spree 6.1 and +clone+ becomes the standard shallow copy. Use
+    #   Spree 6.3 and +clone+ becomes the standard shallow copy. Use
     #   {#snapshot} for the ownerless copy a purchase keeps.
     def clone
       Spree::Deprecation.warn(
-        'Spree::Address#clone is deprecated. From Spree 6.1 it behaves as the standard Ruby Object#clone — a shallow copy keeping the owner and every other attribute. Use #snapshot for the ownerless copy a purchase keeps.'
+        'Spree::Address#clone is deprecated. From Spree 6.3 it behaves as the standard Ruby Object#clone — ' \
+        'a shallow copy keeping the owner and every other attribute. Use #snapshot for the ownerless copy a purchase keeps.'
       )
 
       self.class.new(value_attributes)
@@ -431,7 +446,7 @@ module Spree
       require_zipcode?
     end
 
-    # @deprecated Override {#require_postal_code?}; removed in 6.1.
+    # @deprecated Override {#require_postal_code?}; removed in 6.3.
     def require_zipcode?
       !quick_checkout && (country ? country.zipcode_required? : true)
     end
@@ -473,15 +488,35 @@ module Spree
       shipments.empty? && Order.complete.where('bill_address_id = ? OR ship_address_id = ?', id, id).none?
     end
 
+    # The default hand-over commits with the removal: a destroy that is
+    # refused or fails leaves the owner's slots on this address. A savepoint,
+    # so a refusal inside a caller's transaction rolls back only this part.
     def destroy
-      assign_new_default_address_to_user
+      destroyed = nil
 
-      if can_be_deleted?
-        unassign_from_incomplete_orders
-        super
-      else
-        update_column :deleted_at, Time.current
+      self.class.transaction(requires_new: true) do
+        lock_row
+        assign_new_default_address_to_user
+        assign_new_default_address_to_owner
+
+        destroyed = if can_be_deleted?
+                      unassign_from_incomplete_orders
+                      super
+                    else
+                      update_column :deleted_at, Time.current
+                    end
+
+        raise ActiveRecord::Rollback unless destroyed
       end
+
+      destroyed
+    end
+
+    # Locks this address's row, then its owner's: the order an edit takes
+    # them in, so an edit and a removal of one address cannot deadlock.
+    # Queried rather than reloaded, so unsaved attributes are kept.
+    def lock_row
+      self.class.unscoped.where(id: id).lock.pluck(:id) if persisted?
     end
 
     def async_geocode
@@ -519,7 +554,7 @@ module Spree
     end
 
     # The ISO code is what the address stores; the association is kept in step
-    # with it for the one release it still exists. Assigning +country+ directly
+    # with it until 6.3 removes it. Assigning +country+ directly
     # is equally supported — whichever half was set fills in the other.
     def normalize_country
       submitted_iso = self[:country_code].presence
@@ -539,6 +574,11 @@ module Spree
     # +state_validate+ decides whether that is acceptable.
     def normalize_state
       return if country_code.blank?
+
+      # A code carried over from the country the address just moved off can
+      # name a subdivision there too (NY is Nyíregyháza in Hungary), so a
+      # state_name sent with the move decides instead.
+      self[:state_code] = nil if state_name.present? && country_code_changed? && !state_code_changed?
 
       submitted_abbr = self[:state_code].presence
 
@@ -645,6 +685,29 @@ module Spree
       customer.bill_address = last_address if customer.bill_address == self
       customer.ship_address = last_address if customer.ship_address == self
       customer.save!
+    end
+
+    # The same hand-over for any other owner keeping an address book (a
+    # company node): a default slot held by this address passes to the
+    # owner's most recent remaining entry, or clears when none is left — so
+    # it never points at an address that is gone, whether this one is
+    # hard-deleted or only soft-deleted. Customers keep their own path above.
+    def assign_new_default_address_to_owner
+      # An unsaved entry holds no slot; its nil id would match empty ones.
+      return if new_record? || customer_owned? || destroyed_by_association
+
+      book_owner = owner
+      return unless book_owner.respond_to?(:default_address_columns) && book_owner.respond_to?(:addresses)
+
+      # Locked so two entries leaving the book at once take turns: otherwise
+      # one could hand the slots to the other just as that one is removed.
+      book_owner.reload(lock: true)
+      return unless %i[bill ship].any? { |kind| book_owner.default_address_id(kind) == id }
+
+      replacement = book_owner.addresses.not_deleted.where.not(id: id).
+                    reorder(created_at: :desc, id: :desc).find(&:valid?)
+
+      book_owner.replace_default_address(address_id: id, replacement_id: replacement&.id)
     end
 
     def assign_new_default_address_to_user_scope

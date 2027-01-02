@@ -1,9 +1,11 @@
 require 'spec_helper'
 
 describe Spree::Promotion::Rules::Currency, type: :model do
+  use_record_fixtures
+
   let(:store) { @default_store }
   let(:rule) { described_class.new }
-  let(:order) { create(:order, store: store) }
+  let(:order) { spree_orders(:empty) }
 
   context 'preferred currency is set' do
     before { rule.preferred_currency = 'EUR' }

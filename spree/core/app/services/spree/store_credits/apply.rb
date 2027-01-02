@@ -16,6 +16,7 @@ module Spree
         # Mirrors Spree::GiftCards::Apply, which refuses a gift card once store
         # credit is in use: the two are never combined on one order.
         return failure(nil, I18n.t('spree.store_credit_using_gift_card_error')) if @order.gift_card.present?
+        return failure(nil, I18n.t('spree.balance_buying_gift_card_error')) unless @order.payable_with_balance?
         return failure(nil, I18n.t('spree.error_user_does_not_have_any_store_credits')) unless spendable_store_credits.exists?
 
         ApplicationRecord.transaction do
@@ -33,7 +34,7 @@ module Spree
           @order.update_hooks.each { |hook| @order.send(hook) } if @order.respond_to?(:update_hooks)
           success(@order)
         else
-          failure(@order)
+          failure(@order, I18n.t('spree.store_credit_not_applied'))
         end
       end
 
@@ -57,8 +58,16 @@ module Spree
         apply_store_credits(remaining_total, except: payments.map(&:source_id)) if remaining_total.positive?
       end
 
+      # Allocates credit through an active payment method owned by the order store.
+      # No method is required when the outstanding amount is zero or negative.
+      #
+      # @param remaining_total [Numeric] maximum outstanding amount to allocate
+      # @param except [Array<Integer>] credit IDs already applied to this order
+      # @return [void]
       def apply_store_credits(remaining_total, except: [])
-        payment_method = Spree::PaymentMethod::StoreCredit.available.first
+        return unless remaining_total.positive?
+
+        payment_method = @order.store.payment_methods.store_credit.available.first
         raise 'Store credit payment method could not be found' unless payment_method
 
         spendable_store_credits.where.not(id: except).oldest_first.each do |credit|

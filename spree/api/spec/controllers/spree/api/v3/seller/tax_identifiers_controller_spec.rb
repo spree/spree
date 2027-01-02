@@ -1,12 +1,14 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Seller::TaxIdentifiersController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Seller'
 
   let(:seller_user) do
-    create(:admin_user, :without_admin_role).tap { |user| seller.add_user(user) }
+    Spree.admin_user_class.create!(email: 'seller-staff@example.com', password: 'secret123').tap { |user| seller.add_user(user) }
   end
   let(:token) do
     Spree::Api::V3::TestingSupport.generate_jwt(
@@ -25,7 +27,7 @@ RSpec.describe Spree::Api::V3::Seller::TaxIdentifiersController, type: :controll
   describe 'GET #index' do
     it "lists only this seller's registrations" do
       seller.tax_identifiers.create!(kind: 'eu_vat', value: vat_number)
-      other_seller = create(:seller, :approved, store: store)
+      other_seller = spree_sellers(:northwind)
       other_seller.tax_identifiers.create!(kind: 'eu_vat', value: corrected_vat_number)
 
       get :index, as: :json
@@ -81,7 +83,7 @@ RSpec.describe Spree::Api::V3::Seller::TaxIdentifiersController, type: :controll
     end
 
     it "refuses another seller's registration" do
-      other_seller = create(:seller, :approved, store: store)
+      other_seller = spree_sellers(:northwind)
       theirs = other_seller.tax_identifiers.create!(kind: 'eu_vat', value: vat_number)
 
       patch :update, params: { id: theirs.prefixed_id, value: corrected_vat_number }, as: :json

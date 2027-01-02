@@ -176,6 +176,10 @@ sk:
           attributes:
             origin:
               must_be_origin_only: musí byť pôvod (schéma a hostiteľ) bez cesty, dopytu alebo fragmentu
+        spree/cart:
+          attributes:
+            company:
+              not_active: zatiaľ nebola aktivovaná na nákupy
         spree/gift_card:
           attributes:
             base:
@@ -397,8 +401,26 @@ sk:
         excluding_tax: "%{name}%{amount}"
         including_tax: "%{name}%{amount} (zahrnuté v cene)"
     adjustments_deleted: Úpravy odstránené
+    agent_payments:
+      amount_exceeds_owed: Platba je vyššia ako suma, ktorú za tento košík zostáva zaplatiť.
+      purchase_not_payable: Agenti AI nemôžu tento košík zaplatiť. Kupujúci môže zaplatiť v pokladni obchodu.
     all: Všetky
     amount: Suma
+    api_key_mailer:
+      secret_key_created:
+        action: Skontrolovať kľúče API
+        created_at_label: Vytvorené
+        created_by_label: Vytvoril
+        greeting: Dobrý deň, %{name},
+        heading: Nový kľúč Admin API v %{store_name}
+        ip_address_label: IP adresa
+        key_label: Kľúč
+        message: '%{creator_name} vytvoril nový kľúč Admin API s názvom "%{key_name}" v %{store_name}.'
+        message_without_creator: V %{store_name} bol vytvorený nový kľúč Admin API s názvom "%{key_name}".
+        name_label: Názov
+        scopes_label: Oprávnenia
+        subject: V %{store_name} bol vytvorený nový kľúč Admin API
+        warning: Ak tento kľúč nepoznáte, ihneď ho zrušte a overte si to u osoby, ktorá ho vytvorila. Jej účet mohol byť napadnutý.
     api_key_no_current_key: Túto požiadavku neautentifikoval žiadny API kľúč
     api_key_scopes_immutable: nie je možné zmeniť po vytvorení kľúča; vytvorte nový kľúč s potrebnými rozsahmi a tento zrušte
     approver: Schválil
@@ -416,12 +438,18 @@ sk:
       delivery_unavailable: Položku %{li_name} nie je možné doručiť na vybranú adresu
       discontinued: "%{li_name} bol odstránený, pretože bol ukončený"
       out_of_stock: "%{li_name} bol odstránený, pretože bol vypredaný"
+    cart_total_changed: Celková suma košíka sa zmenila. Pred zaplatením ju skontrolujte.
     categories: Kategórie
     category: Kategória
     channel: Predajný kanál
     channels: Predajné kanály
     checkout: Platba
     checkout_requirements:
+      company_activation_required: Na objednávanie v tomto obchode je potrebný aktívny firemný účet
+      company_selection_required: Vyberte, pre ktorú spoločnosť je táto objednávka
+      custom_field_invalid: Pole %{label} nie je platné
+      custom_field_required: Pole %{label} je povinné
+      email_confirmation_required: Ak chcete pokračovať, potvrďte svoju e-mailovú adresu
       email_required: E-mailová adresa je povinná
       line_items_required: Pridajte do košíka aspoň jednu položku
       payment_required: Pridajte spôsob platby
@@ -429,6 +457,26 @@ sk:
     city: Mesto/Obec
     color_code: Kód farby
     company: Spoločnosť
+    company_closed: Táto firma už v tomto obchode nemôže meniť svoje daňové údaje.
+    company_invitation_accepted: Táto pozvánka už bola prijatá. Ak chcete pokračovať, prihláste sa do svojho účtu.
+    company_invitation_account_exists: už má účet. Ak chcete túto pozvánku prijať, prihláste sa doň alebo obnovte jeho heslo
+    company_invitation_expired: Platnosť tejto pozvánky vypršala. Požiadajte o novú.
+    company_invitation_revoked: Táto pozvánka bola zrušená.
+    company_member_already_member: už je členom tejto spoločnosti
+    company_member_last_manager: Tento člen je posledný, kto môže spravovať členov spoločnosti. Najprv dajte túto rolu niekomu inému.
+    company_member_not_permitted: Tohto člena už nemôžete zmeniť.
+    company_member_tree_changed: Spoločnosť bola počas ukladania tejto zmeny presunutá. Skúste to znova.
+    company_not_legal_entity: Divízia nemá vlastné daňové údaje. Platia údaje firmy, do ktorej patrí.
+    company_registration:
+      already_registered: V tomto obchode ste už spoločnosť zaregistrovali
+      disabled: Tento obchod neprijíma registrácie spoločností
+      invalid_registration: Registračné odpovede môžu mať najviac %{count} polí s textom do %{length} znakov, číslami alebo hodnotami áno/nie
+    company_role_cannot_be_deleted: Túto rolu stále majú členovia alebo pozvánky a nemožno ju odstrániť
+    company_role_name_cannot_be_changed: nemožno zmeniť pri rolách Správca a Kupujúci, ktoré má každá spoločnosť
+    company_role_not_grantable: Nemôžete udeliť rolu s oprávneniami, ktoré sami nemáte
+    company_role_not_in_company: musí byť jednou z rolí tejto spoločnosti
+    company_role_permissions_invalid: 'nie sú oprávnenia spoločnosti: %{keys}'
+    company_tree_changed: Iná zmena presunula tieto spoločnosti počas ukladania tejto zmeny. Skúste to znova.
     compare_at_amount: Porovnávacia suma
     compare_at_price: Porovnávacia cena
     complete: celkom
@@ -445,6 +493,8 @@ sk:
     default_stock_location_name: Miesto obchodu
     default_wishlist_name: Zoznam želaní
     delivery: Doručenie
+    delivery_option_changed: Spôsob doručenia, jeho cena alebo celková suma sa zmenili. Pred zaplatením skontrolujte novú celkovú sumu
+    delivery_rate_unavailable: Táto možnosť doručenia sa už neponúka. Načítajte košík znova a vyberte jednu z jeho sadzieb doručenia
     depth: Hĺbka
     description: Popis
     destination: Miesto doručenia
@@ -463,6 +513,7 @@ sk:
         no_matching_market: Tento zľavový kód nie je platný vo vašom trhu.
         wrong_country: Tento zľavový kód nie je platný vo vašej krajine
     email: Email
+    email_confirmation_required: Ak chcete pokračovať, potvrďte svoju e-mailovú adresu
     error: chyba
     error_user_destroy_with_orders: Používateľa spojeného s objednávkami nie je možné odstrániť
     error_user_does_not_have_any_store_credits: Používateľ nemá k dispozícii žiadne kredity obchodu
@@ -474,6 +525,8 @@ sk:
         invalid_order_routing_strategy: nie je registrovaná stratégia smerovania objednávok
         store_association_can_not_be_changed: Priradenie obchodu nie je možné zmeniť
         store_is_already_set: Obchod je už nastavený
+        text_filter_on_non_text: "%{filter}: %{predicate} porovnáva text, ale %{attribute} nie je text. Použite eq, not_eq, gt, gteq, lt, lteq alebo in."
+        unknown_row_attribute: typ %{type} ho neprijíma
     expired: Vypršané
     export_mailer:
       export_done:
@@ -508,6 +561,7 @@ sk:
     inactive: Neaktívny
     internal_note: Interná poznámka
     inventory: Sklad
+    invitation_email_mismatch: Táto pozvánka bola odoslaná na inú e-mailovú adresu.
     invitation_mailer:
       greeting: Ahoj %{user_name},
       invitation_accepted:
@@ -517,6 +571,9 @@ sk:
         body: "%{inviter_name} vás pozval pripojiť sa k %{resource_name}"
         link_description: 'Ak chcete prijať túto pozvánku, kliknite na odkaz nižšie:'
         subject: Pozvánka pripojiť sa k %{resource_name}
+    invitation_not_pending: Táto pozvánka už nečaká na prijatie.
+    invitation_role_not_grantable: Osoba, ktorá túto pozvánku odoslala, už nemôže udeliť jej rolu.
+    invitation_tree_changed: Spoločnosť bola počas prijímania tejto pozvánky presunutá. Skúste to znova.
     iso: ISO Alpha-2
     item: Položka
     key: Kľúč
@@ -549,6 +606,8 @@ sk:
     options: Voľby
     or: alebo
     order: Objednávka
+    order_change_fee_gone: Poplatok, položka alebo zásielka uvedená v tejto zmene už v objednávke nie je. Zrušte zmenu a vytvorte ju znova.
+    order_change_update_fee_empty: Zadajte nový názov, sumu alebo druh poplatku.
     order_routing:
       strategies:
         legacy: Staršie
@@ -651,6 +710,15 @@ sk:
     tags: Štítky
     tax: Daň
     tax_category: Kategória daní
+    tax_exemption_certificate_document_locked: poslala firma a nedá sa zmeniť. Pridajte nové osvedčenie
+    tax_exemption_certificate_limit_reached: Táto spoločnosť už má %{limit} osvedčení čakajúcich na kontrolu. Stiahnite jedno alebo počkajte na rozhodnutie obchodu.
+    tax_exemption_certificate_not_withdrawable: Toto osvedčenie už nie je možné stiahnuť.
+    tax_identifier_kinds:
+      au_abn: Austrálske obchodné číslo (ABN)
+      ch_vat: Švajčiarska DPH
+      eu_vat: DPH v EÚ
+      gb_vat: DPH v Spojenom kráľovstve
+      us_ein: EIN (USA)
     terms_of_service: Obchodné podmienky
     total: Celkom
     tracking: Sledovanie

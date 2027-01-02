@@ -168,7 +168,7 @@ module Spree
 
             return render_unknown_type unless klass
 
-            import = klass.new
+            import = klass.new(seller: current_seller)
             send_data import.template_csv,
                       filename: import.template_csv_filename,
                       type: 'text/csv',

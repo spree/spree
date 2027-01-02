@@ -90,30 +90,184 @@ module Spree
 
         base_rows, override_rows = payload.partition { |r| r[:price_list_id].nil? }
 
-        Spree::Price.transaction do
-          # MySQL treats NULL values as distinct in unique indexes, so
-          # `ON DUPLICATE KEY UPDATE` never fires for base prices —
-          # `upsert_all` would silently insert a sibling row. Route base
-          # rows through a SELECT-then-UPDATE/INSERT path on MySQL only.
-          if base_rows.any? && mysql?
-            upsert_base_rows_for_mysql(base_rows)
-          else
-            upsert_batch(base_rows, BASE_UNIQUE_BY)
-          end
-          upsert_batch(override_rows, OVERRIDE_UNIQUE_BY)
-          cleared_variant_ids = sweep(affected_keys, clear_rows)
-          # `upsert_all` and `delete_all` both skip AR callbacks, so the
-          # `Price -> Variant -> Product` `touch:` chain never fires —
-          # downstream caches (`cache_key_with_version`) would stay stale.
-          # A blank row clearing a rung that had no amount changes nothing,
-          # so only priced rows and cleared amounts touch their variant.
-          touch_variants((upsert_rows.map { |r| r[:variant_id].to_s } + cleared_variant_ids).uniq)
-        end
+        write_and_announce(base_rows, override_rows, upsert_rows, clear_rows, affected_keys, stored)
 
         success(price_count: payload.length)
       end
 
       private
+
+      def write_and_announce(base_rows, override_rows, upsert_rows, clear_rows, affected_keys, stored)
+        base_keys = announced_base_keys(affected_keys)
+        # Read before the transaction, which on MySQL must open with its locks.
+        base_price_ids = base_prices(base_keys).values.map(&:id)
+
+        Spree::Price.transaction do
+          products_before = current_products(affected_keys)
+          list_rows = (upsert_rows + clear_rows).select { |row| row[:price_list_id].present? }
+          stored = stored_rungs(upsert_rows + clear_rows) if list_rows.any? && Spree::Events.enabled?
+          base_before = lock_base_prices(base_keys, base_price_ids)
+          write_rows(base_rows, override_rows, upsert_rows, clear_rows, affected_keys)
+          register_new_products(products_before)
+          announce_price_changes(list_rows, stored)
+          announce_base_price_changes(base_keys, base_before)
+        end
+      end
+
+      # The SQL writes skip the callbacks that publish `price.*`, so a base
+      # price publishes them here. The amounts it had go in the metadata: the
+      # payload is the price as it is now, and no changeset is left to ask.
+      def announce_base_price_changes(keys, before)
+        after = base_prices(keys)
+        events = keys.filter_map { |key| base_price_event(before[key], after[key]) }
+        return if events.empty?
+
+        # Each event is published in the store of its price's product.
+        ActiveRecord::Associations::Preloader.new(records: events.map(&:first), associations: { variant: { product: :store } }).call
+
+        ActiveRecord.after_all_transactions_commit do
+          events.each { |price, *event| price.publish_event(*event) }
+        end
+      end
+
+      # @return [Array, nil] the price, then the arguments of its `publish_event`
+      def base_price_event(before, after)
+        return if before.nil? && after.nil?
+        return [after, 'price.created'] if before.nil?
+
+        previous = { previous_amount: before.amount, previous_compare_at_amount: before.compare_at_amount }
+        metadata = previous.transform_values do |amount|
+          Spree::Money::Rounding.format(amount, before.currency, unit_price: true) if amount
+        end
+        return [before, 'price.deleted', nil, metadata] if after.nil?
+        return if previous.values == [after.amount, after.compare_at_amount]
+
+        [after, 'price.updated', nil, metadata]
+      end
+
+      # The base prices this batch writes, as `[variant_id, currency]` pairs, or
+      # none when their lifecycle events are off.
+      def announced_base_keys(affected_keys)
+        return [] unless Spree::Price.publish_events && Spree::Events.lifecycle_enabled?
+
+        affected_keys.select { |key| key[2].nil? }.map { |key| key.first(2) }.uniq
+      end
+
+      # Locks the prices about to be replaced, so the amounts announced as
+      # previous are the ones this write replaces. Locked by id, since a MySQL
+      # lock on a missing row blocks its neighbours.
+      #
+      # A key with no price is read again, in case another writer has just added
+      # one. Nothing is locked for it: locking the variant before its price is
+      # the reverse of every other writer's order, and would deadlock with them.
+      #
+      # @return [Hash] as {#base_prices}
+      def lock_base_prices(keys, price_ids)
+        locked = base_prices(keys, Spree::Price.where(id: price_ids).lock)
+
+        # A request's query cache would answer with the earlier read.
+        Spree::Price.uncached { locked.merge(base_prices(keys - locked.keys)) }
+      end
+
+      # Base prices charging an amount. MySQL can hold two for one key; the
+      # oldest is the one the write changes, so it is the one returned.
+      #
+      # @param keys [Array<Array>] `[variant_id, currency]` pairs
+      # @return [Hash] `{ [variant_id, currency] => Spree::Price }`
+      def base_prices(keys, scope = Spree::Price.all)
+        return {} if keys.empty?
+
+        scope.listing.
+          where(variant_id: keys.map(&:first).uniq, currency: keys.map(&:last).uniq).
+          order(:id).
+          reverse.
+          index_by { |price| [price.variant_id.to_s, price.currency] }.
+          slice(*keys)
+      end
+
+      def announce_price_changes(rows, stored)
+        return unless Spree::Events.enabled?
+        return if rows.empty?
+
+        rows_by_list = rows.group_by { |row| row[:price_list_id].to_s }
+        products = variant_products(rows)
+
+        Spree::PriceList.where(id: rows_by_list.keys).find_each do |price_list|
+          changes = rows_by_list.fetch(price_list.id.to_s, []).filter_map do |row|
+            change_for(row, stored, products)
+          end
+
+          price_list.publish_price_events(changes)
+        end
+      end
+
+      def change_for(row, stored, products)
+        quantity = quantity_of(row)
+        previous = stored.dig(ladder_key(row), quantity)
+        return nil if previous == row[:amount]
+
+        {
+          variant_id: row[:variant_id].to_s,
+          product_id: products[row[:variant_id].to_s],
+          currency: row[:currency],
+          min_quantity: quantity,
+          amount: row[:amount],
+          previous_amount: previous
+        }
+      end
+
+      # @return [Hash{String => Integer}] variant id => product id
+      def variant_products(rows)
+        Spree::Variant.where(id: rows.pluck(:variant_id).uniq).
+          pluck(:id, :product_id).
+          to_h { |variant_id, product_id| [variant_id.to_s, product_id] }
+      end
+
+      def write_rows(base_rows, override_rows, upsert_rows, clear_rows, affected_keys)
+        # MySQL treats NULL values as distinct in unique indexes, so
+        # `ON DUPLICATE KEY UPDATE` never fires for base prices —
+        # `upsert_all` would silently insert a sibling row. Route base
+        # rows through a SELECT-then-UPDATE/INSERT path on MySQL only.
+        if base_rows.any? && mysql?
+          upsert_base_rows_for_mysql(base_rows)
+        else
+          upsert_batch(base_rows, BASE_UNIQUE_BY)
+        end
+        upsert_batch(override_rows, OVERRIDE_UNIQUE_BY)
+        cleared_variant_ids = sweep(affected_keys, clear_rows)
+        # `upsert_all` and `delete_all` both skip AR callbacks, so the
+        # `Price -> Variant -> Product` `touch:` chain never fires —
+        # downstream caches (`cache_key_with_version`) would stay stale.
+        # A blank row clearing a rung that had no amount changes nothing,
+        # so only priced rows and cleared amounts touch their variant.
+        touch_variants((upsert_rows.map { |r| r[:variant_id].to_s } + cleared_variant_ids).uniq)
+      end
+
+      def current_products(affected_keys)
+        keys_by_list = affected_keys.reject { |key| key[2].nil? }.group_by { |key| key[2] }
+        return [] if keys_by_list.empty?
+
+        # Must be first read in the transaction: MySQL fixes its repeatable-read
+        # snapshot at the first consistent read, and one taken before the lock
+        # would hide what the writer we queued behind committed.
+        price_lists = Spree::PriceList.lock.where(id: keys_by_list.keys).order(:id).to_a
+
+        products = Spree::Variant.where(id: affected_keys.pluck(0).uniq).pluck(:id, :product_id).
+                   to_h { |variant_id, product_id| [variant_id.to_s, product_id] }
+
+        price_lists.map do |price_list|
+          product_ids = keys_by_list.fetch(price_list.id.to_s, []).
+                        filter_map { |key| products[key[0]] }.uniq
+          [price_list, product_ids, price_list.products.where(id: product_ids).ids]
+        end
+      end
+
+      def register_new_products(products_before)
+        products_before.each do |price_list, product_ids, previously_priced_ids|
+          price_list.register_new_products(product_ids, previously_priced_ids)
+          price_list.register_departed_products(previously_priced_ids)
+        end
+      end
 
       # `update_only` lists only domain columns. Rails adds `updated_at`
       # automatically (when `record_timestamps` is on, which it is for
@@ -417,7 +571,8 @@ module Spree
       # We use `touch_all` rather than per-record `Variant#touch`: it bumps
       # every affected row in a single UPDATE. It also skips the product's
       # commit callbacks, so the search index, which stores prices, is
-      # refreshed here.
+      # refreshed here, collections with price or sale rules re-match the
+      # products, and the store's product feeds are regenerated.
       def touch_variants(variant_ids)
         return if variant_ids.empty?
 
@@ -425,7 +580,13 @@ module Spree
         products = Spree::Product.where(id: variants.select(:product_id))
         variants.touch_all
         products.touch_all
-        products.find_each(&:enqueue_search_index)
+        products.includes(:store).group_by(&:store).each do |store, store_products|
+          store_products.each(&:enqueue_search_index)
+          next unless store
+
+          Spree::Product.bulk_auto_match_collections(store, store_products.map(&:id), changed: [:prices])
+          ActiveRecord.after_all_transactions_commit { Spree::DataFeed.mark_stale(store) }
+        end
       end
 
       # MySQL infers conflict targets from its own unique indexes and
@@ -448,11 +609,13 @@ module Spree
       def upsert_base_rows_for_mysql(rows)
         rows_by_key = rows.index_by { |r| [r[:variant_id], r[:currency]] }
 
+        # Prices charging an amount come first: filling in a placeholder
+        # beside one would leave the variant with two prices.
         Spree::Price.where(
           variant_id: rows.map { |r| r[:variant_id] }.uniq,
           currency: rows.map { |r| r[:currency] }.uniq,
           price_list_id: nil
-        ).find_each do |price|
+        ).sort_by { |price| [price.amount.nil? ? 1 : 0, price.id] }.each do |price|
           # The `IN (...)` query can return cross-pairs (e.g. `v=1,c=EUR`
           # exists in the DB even though the caller only passed `v=1,c=USD`
           # and `v=2,c=EUR`). Skip rows the caller didn't request.

@@ -1,0 +1,5 @@
+capacity:
+  store_id: <%= Spree::Store.default.id %>
+  name: capacity
+  label: Capacity
+  position: 1

@@ -1,13 +1,61 @@
 ---
 ca:
   spree:
+    company_mailer:
+      approved_email:
+        action: Comença a comprar
+        heading: La teva empresa està aprovada
+        instructions: "%{company} ja pot fer comandes a %{store}. Inicia la sessió per veure els teus preus i fer una comanda."
+        subject: "%{company} està aprovada a %{store}"
+      certificate_revoked_email:
+        heading: El vostre certificat d'exempció no s'aplica
+        instructions: "%{store} no accepta el certificat d'exempció %{number} de %{company}, de manera que no eximeix cap comanda nova. Contacteu amb la botiga si teniu preguntes."
+        subject: 'El vostre certificat d''exempció no s''aplica: %{company}'
+      certificate_submitted_email:
+        action: Revisa el certificat
+        heading: Nou certificat d'exempció per revisar
+        instructions: "%{company} ha enviat el certificat d'exempció %{number} a %{store}. No eximeix de res fins que l'accepteu."
+        subject: 'Nou certificat d''exempció per revisar: %{company}'
+      certificate_verified_email:
+        heading: El vostre certificat d'exempció s'ha acceptat
+        instructions: "%{store} ha acceptat el certificat d'exempció %{number} de %{company}. Les comandes que cobreix ja no porten impostos."
+        subject: 'Certificat d''exempció acceptat: %{company}'
+      store_owner_notification_email:
+        action: Revisa l'empresa
+        answers: Respostes del registre
+        heading: Nova empresa per revisar
+        instructions: "%{company} s'ha registrat a %{store} i espera la teva aprovació."
+        registered_by: Registrada per
+        subject: 'Nova empresa per revisar: %{company}'
     customer_mailer:
+      email_confirmation_email:
+        action: Confirma l'adreça de correu electrònic
+        expiry_notice: Aquest enllaç caduca el %{date}.
+        ignore_notice: Si no us heu registrat, ignoreu aquest correu i no premeu el botó.
+        instructions: Gràcies per registrar-vos a la nostra botiga. Confirmeu que aquesta és la vostra adreça de correu electrònic per completar el registre.
+        subject: Confirmeu la vostra adreça de correu electrònic
       password_reset_email:
         action: Restableix la contrasenya
         expiry_notice: Aquest enllaç per restablir la contrasenya caducarà aviat. Si no ho heu sol·licitat, no cal fer res.
         greeting: Hola %{name},
         ignore_notice: Si no heu sol·licitat restablir la contrasenya, podeu ignorar aquest correu electrònic amb tota tranquil·litat. La vostra contrasenya no es canviarà.
         instructions: Hem rebut una sol·licitud per restablir la vostra contrasenya. Feu clic al botó de sota per triar-ne una de nova.
+    fulfillment_mailer:
+      delivered_email:
+        dear_customer: Benvolgut/da %{name},
+        instructions: S'ha lliurat un paquet de la teva comanda %{number}.
+        items_heading: Articles d'aquest lliurament
+        let_us_know: Fes-nos-ho saber
+        not_received: Encara no has rebut el paquet?
+        subject: El teu paquet s'ha lliurat
+        track_information: 'Informació de seguiment: %{tracking}'
+      fulfilled_email:
+        dear_customer: Benvolgut/da %{name},
+        delivery_method: 'Mètode d''enviament: %{delivery_method}'
+        fulfillment_summary: Resum de l'enviament de la comanda
+        instructions: La teva comanda %{number} s'ha enviat
+        subject: Avís d'enviament
+        track_information: 'Informació de seguiment: %{tracking}'
     newsletter_mailer:
       email_confirmation:
         dear_customer: Hola,

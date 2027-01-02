@@ -7,7 +7,13 @@ RSpec.describe Spree::Api::V3::Admin::MaintenanceTaskRuns::CancellationsControll
 
   before { request.headers.merge!(headers) }
 
-  let(:run) { create(:maintenance_task_run, task_name: 'Spree::MaintenanceTasks::UpgradeStep', status: 'running') }
+  let(:run) do
+    Spree::MaintenanceTaskRun.create!(
+      initiated_via: 'api',
+      task_name: 'Spree::MaintenanceTasks::UpgradeStep',
+      status: 'running'
+    )
+  end
 
   describe 'POST #create' do
     it 'asks the runner to stop for good' do

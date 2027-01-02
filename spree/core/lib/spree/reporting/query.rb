@@ -28,11 +28,14 @@ module Spree
       # other count/unit pair is accepted through LAST_N_RANGE.
       RELATIVE_PRESETS = %w[last_7_days last_30_days last_4_weeks last_90_days last_12_months].freeze
 
-      attr_reader :store, :registry, :currency, :metrics, :dimensions, :filters,
+      attr_reader :store, :seller, :registry, :currency, :metrics, :dimensions, :filters,
                   :metric_filters, :time_range, :compare, :sort, :limit
 
-      def initialize(store:, params:, registry: Spree.reporting)
+      # @param seller [Spree::Seller, nil] limits every figure to this seller's own
+      #   orders. A metric that cannot be limited that way is refused.
+      def initialize(store:, params:, registry: Spree.reporting, seller: nil)
         @store = store
+        @seller = seller
         @registry = registry
         raise InvalidQuery, 'query must be an object' unless params.respond_to?(:to_h)
 
@@ -51,9 +54,14 @@ module Spree
         validate_include_empty_filters!
         validate_bucket_count!
         validate_lifetime_metrics!
+        validate_seller_bases!
       end
 
       def execute(adapter: Spree::Dependencies.reporting_adapter.constantize.new)
+        # An adapter that does not know about sellers would answer with the
+        # whole store's figures.
+        raise InvalidQuery, "#{adapter.class.name} cannot report on one seller" if seller && !adapter.try(:supports_seller?)
+
         resolve_filter_values!
         adapter.execute(self)
       end
@@ -65,7 +73,7 @@ module Spree
         return if @filter_values_resolved
 
         filters.each do |filter|
-          filter[:values] = filter[:values].map { |value| resolve_filter_value(filter[:dimension], value) }
+          filter[:values] = filter[:values].flat_map { |value| resolve_filter_value(filter[:dimension], value) }
         end
         @filter_values_resolved = true
       end
@@ -201,7 +209,10 @@ module Spree
           dimension = registry.dimension!(member_name(name, 'dimension'))
 
           if dimension.time?
-            grain = (grain || dimension.grains.first).to_sym
+            grain = dimension.grains.first if ['', nil].include?(grain)
+            raise InvalidQuery, "grain for #{dimension.name} must be a string" unless grain.is_a?(String) || grain.is_a?(Symbol)
+
+            grain = grain.to_sym
             unless dimension.grains.include?(grain)
               raise InvalidQuery, "invalid grain #{grain} for #{dimension.name}. Valid grains: #{dimension.grains.join(', ')}"
             end
@@ -270,7 +281,7 @@ module Spree
           value = filter[:value]
           raise InvalidQuery, "metric filter on #{metric.name} requires a numeric value" unless numeric?(value)
 
-          { metric: metric, op: op.to_sym, value: BigDecimal(value.to_s) }
+          { metric: metric, op: op.to_sym, value: Spree::RansackDecimalLimit.cap(BigDecimal(value.to_s)) }
         end
       end
 
@@ -293,9 +304,26 @@ module Spree
           dimension = registry.dimension!(member_name(filter[:dimension], 'dimension'))
           op = filter[:op].to_s
           raise InvalidQuery, "invalid filter op #{op}. Valid ops: #{FILTER_OPS.join(', ')}" unless FILTER_OPS.include?(op)
-          raise InvalidQuery, "filter on #{dimension.name} requires a value" if filter[:value].blank?
+          # `false` is a value (`false.blank?` is true); nil, "" and [] are not.
+          raise InvalidQuery, "filter on #{dimension.name} requires a value" if filter[:value] != false && filter[:value].blank?
 
-          { dimension: dimension, op: op.to_sym, values: Array(filter[:value]) }
+          { dimension: dimension, op: op.to_sym, values: filter_values(dimension, filter[:value]) }
+        end
+      end
+
+      # Every dimension a filter can match is an identifier, a code or a
+      # status, compared as text. A JSON number (`"value": 123` against a
+      # country code) or a nested array/object would otherwise reach the
+      # statement as a non-string bind and fail in the database (PG cannot
+      # compare varchar to integer; Arel cannot quote an Array), so each value
+      # must be a scalar and is passed on as a string.
+      def filter_values(dimension, value)
+        Array(value).map do |item|
+          unless item.is_a?(String) || item.is_a?(Numeric) || item == true || item == false
+            raise InvalidQuery, "filter on #{dimension.name} takes a string or a list of strings"
+          end
+
+          item.to_s
         end
       end
 
@@ -399,6 +427,16 @@ module Spree
 
         offenders = metrics.reject { |m| incompatible.all? { |d| registry.compatible?(m, d) } }
         raise InvalidQuery, incompatible_base_message(offenders, incompatible)
+      end
+
+      def validate_seller_bases!
+        return if seller.nil?
+
+        # A per-group metric reads a customer's whole history, whoever sold to them.
+        shared = aggregated_metrics.select { |metric| metric.per_group? || registry.base!(metric.base).seller_column.nil? }
+        return if shared.empty?
+
+        raise InvalidQuery, "#{shared.map(&:name).join(', ')} cannot be reported for one seller"
       end
 
       def incompatible_base_message(offenders, dimensions)

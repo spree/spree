@@ -38,8 +38,9 @@ export function ShippingLabelRow({
   isRefunding = false,
 }: {
   label: ShippingLabel
-  onRefund: () => void
-  onDelete: () => void
+  /** Left out, with `onDelete`, when the caller may not change labels. */
+  onRefund?: () => void
+  onDelete?: () => void
   isRefunding?: boolean
 }) {
   const { t } = useTranslation()
@@ -50,13 +51,16 @@ export function ShippingLabelRow({
   // Mirrors Spree::ShippingLabel#refundable? — a label the carrier is still
   // deciding on stays askable, because re-filing is the only way to re-drive a
   // refund whose confirmation never arrived.
-  const refundable = label.source === 'purchased' && label.status !== 'refunded'
+  const refundable = !!onRefund && label.source === 'purchased' && label.status !== 'refunded'
   // A refund already filed and not yet settled: the same action re-files it.
   const refundPending = label.status === 'refund_requested'
+  // An uploaded label may have no tracking number; the carrier and service still name it.
+  const labelName =
+    label.tracking_number || [label.carrier_name, label.service].filter(Boolean).join(' ') || null
   const refundLabelKey = refundPending
     ? 'admin.orders.detail.fulfillments.retry_refund_label'
     : 'admin.orders.detail.fulfillments.refund_label'
-  const deletable = label.source === 'uploaded'
+  const deletable = !!onDelete && label.source === 'uploaded'
 
   async function print() {
     if (!label.download_url) return
@@ -80,7 +84,7 @@ export function ShippingLabelRow({
   }
 
   return (
-    <CardContent className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle py-3 text-sm">
+    <CardContent className="mx-4 px-0 flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle py-3.5 text-base">
       <div className="flex flex-wrap items-center gap-2">
         <ReceiptIcon className="size-4 text-muted-foreground" />
         <span className="text-muted-foreground">
@@ -122,12 +126,16 @@ export function ShippingLabelRow({
             onClick={async () => {
               if (
                 await confirm({
-                  message: t('admin.orders.detail.fulfillments.confirm_refund_label'),
+                  message: labelName
+                    ? t('admin.orders.detail.fulfillments.confirm_refund_label_tracking', {
+                        tracking: labelName,
+                      })
+                    : t('admin.orders.detail.fulfillments.confirm_refund_label'),
                   variant: 'destructive',
                   confirmLabel: t(refundLabelKey),
                 })
               ) {
-                onRefund()
+                onRefund?.()
               }
             }}
           >
@@ -154,12 +162,16 @@ export function ShippingLabelRow({
                   onClick={async () => {
                     if (
                       await confirm({
-                        message: t('admin.orders.detail.fulfillments.confirm_delete_label'),
+                        message: labelName
+                          ? t('admin.orders.detail.fulfillments.confirm_delete_label_tracking', {
+                              tracking: labelName,
+                            })
+                          : t('admin.orders.detail.fulfillments.confirm_delete_label'),
                         variant: 'destructive',
                         confirmLabel: t('admin.actions.delete'),
                       })
                     ) {
-                      onDelete()
+                      onDelete?.()
                     }
                   }}
                 >

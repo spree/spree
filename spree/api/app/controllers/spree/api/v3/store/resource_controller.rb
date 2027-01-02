@@ -10,6 +10,9 @@ module Spree
           include Spree::Api::V3::ChannelResolution
           include Spree::Api::V3::StorefrontGating
           include Spree::Api::V3::StorefrontAccess
+          include Spree::Api::V3::CompanyResolution
+
+          self.accepts_buyer_ip = true
 
           # The inherited +set_parent+/+set_resource+ callbacks were registered
           # before the two concerns above, so they'd run resource lookups ahead

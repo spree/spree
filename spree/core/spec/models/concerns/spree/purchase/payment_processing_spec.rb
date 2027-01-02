@@ -47,6 +47,7 @@ RSpec.shared_examples 'a payment processing host' do
       context 'when there is other unprocessed payment' do
         let(:other_payment) { create_payment(record, amount: 5, status: 'checkout') }
         let(:unprocessed_payments) { [other_payment] }
+        let(:total) { 15 }
 
         before do
           record.payments << other_payment
@@ -96,7 +97,15 @@ RSpec.shared_examples 'a payment processing host' do
     subject { record.authorize_payments! }
 
     let(:record) { new_record_with_line_items }
-    let(:payment) { create(:payment) }
+    let(:payment) do
+      Spree::Payment.create!(
+        order: spree_orders(:placed),
+        payment_method: spree_payment_methods(:credit_card),
+        source: valid_card,
+        amount: 45.75,
+        response_code: 'BGS-1'
+      )
+    end
 
     before { allow(record).to receive_messages unprocessed_payments: [payment], total: 10 }
 
@@ -112,7 +121,15 @@ RSpec.shared_examples 'a payment processing host' do
     subject { record.capture_payments! }
 
     let(:record) { new_record_with_line_items }
-    let(:payment) { create(:payment) }
+    let(:payment) do
+      Spree::Payment.create!(
+        order: spree_orders(:placed),
+        payment_method: spree_payment_methods(:credit_card),
+        source: valid_card,
+        amount: 45.75,
+        response_code: 'BGS-2'
+      )
+    end
 
     before { allow(record).to receive_messages unprocessed_payments: [payment], total: 10 }
 
@@ -128,7 +145,7 @@ RSpec.shared_examples 'a payment processing host' do
     let(:record) { new_record_with_line_items }
 
     it 'partitions payments by state' do
-      # Pending first — creating a new payment invalidates existing
+      # Pending first — on a cart, creating a new payment invalidates existing
       # checkout-state payments (Payment#invalidate_old_payments).
       pending_payment = create_payment(record, amount: 5, status: 'pending')
       checkout_payment = create_payment(record, amount: 5, status: 'checkout')
@@ -138,14 +155,38 @@ RSpec.shared_examples 'a payment processing host' do
     end
   end
 
+  describe '#amount_left_to_pay' do
+    let(:record) { new_record_with_line_items }
+
+    before { record.update_columns(total: BigDecimal('49.99'), payment_total: 0) }
+
+    it 'is the outstanding balance when nothing is recorded' do
+      expect(record.amount_left_to_pay).to eq(BigDecimal('49.99'))
+    end
+
+    it 'takes off live payments not yet settled, and leaves out invalid ones' do
+      create_payment(record, amount: 40, status: 'pending')
+      create_payment(record, amount: 5, status: 'void')
+
+      expect(record.amount_left_to_pay).to eq(BigDecimal('9.99'))
+    end
+
+    it 'is never negative' do
+      create_payment(record, amount: 40, status: 'pending')
+      record.update_columns(payment_total: 20)
+
+      expect(record.amount_left_to_pay).to eq(0)
+    end
+  end
+
   describe '#payment_methods' do
     let(:record) { new_record_with_line_items }
     let(:store) { record.store }
 
     it 'lists active front-end methods available for this record' do
-      available = create(:credit_card_payment_method, store: store)
-      inactive = create(:credit_card_payment_method, store: store, active: false)
-      back_office_only = create(:credit_card_payment_method, store: store, storefront_visible: false)
+      available = Spree::Gateway::Bogus.create!(name: 'Credit Card 1', store: store)
+      inactive = Spree::Gateway::Bogus.create!(name: 'Credit Card 2', store: store, active: false)
+      back_office_only = Spree::Gateway::Bogus.create!(name: 'Credit Card 3', store: store, storefront_visible: false)
 
       expect(record.payment_methods).to include(available)
       expect(record.payment_methods).not_to include(inactive)
@@ -153,20 +194,33 @@ RSpec.shared_examples 'a payment processing host' do
     end
 
     it 'excludes methods that report themselves unavailable for the record' do
-      unavailable = create(:credit_card_payment_method, store: store)
+      unavailable = Spree::Gateway::Bogus.create!(name: 'Credit Card 4', store: store)
       allow_any_instance_of(unavailable.class).to receive(:available_for_order?).and_return(false)
 
       expect(record.payment_methods).not_to include(unavailable)
     end
 
     it 'never lists store credit, which is applied through its own endpoint' do
-      store_credit_method = create(:store_credit_payment_method, store: store)
-      customer = create(:customer)
+      store_credit_method = Spree::PaymentMethod::StoreCredit.create!(name: 'Store Credit 1', auto_capture: true, store: store)
+      customer = spree_customers(:jane)
       record.update!(customer: customer)
-      create(:store_credit, customer: customer, store: store, currency: record.currency)
+      create_store_credit(amount: 150, customer: customer, store: store, currency: record.currency)
 
       expect(store_credit_method.available_for_order?(record)).to be(true)
       expect(record.payment_methods).not_to include(store_credit_method)
+    end
+
+    it 'offers a method only when every rule passes' do
+      channel = Spree::Channel.create!(name: 'Channel 1', code: 'channel-1', store: store)
+      other_channel = Spree::Channel.create!(name: 'Channel 2', code: 'channel-2', store: store)
+      record.update!(channel: channel)
+      restricted = Spree::Gateway::Bogus.create!(name: 'Credit Card 5', store: store)
+      rule = Spree::PaymentMethodRules::ChannelRule.create!(payment_method: restricted, preferred_channel_ids: [other_channel.id])
+
+      expect(record.payment_methods).not_to include(restricted)
+
+      rule.update!(preferred_channel_ids: [channel.id])
+      expect(record.reload.payment_methods).to include(restricted)
     end
   end
 
@@ -239,13 +293,32 @@ RSpec.shared_examples 'a payment processing host' do
 end
 
 RSpec.describe Spree::Purchase::PaymentProcessing do
+  use_record_fixtures
+
+  # One the gateway accepts.
+  def valid_card
+    Spree::CreditCard.create!(
+      payment_method: spree_payment_methods(:credit_card),
+      number: '4111111111111111',
+      verification_value: 123,
+      month: 12,
+      year: 1.year.from_now.year,
+      name: 'Spree Commerce'
+    )
+  end
+
+  def create_payment(record, **attributes)
+    Spree::Payment.create!(
+      "#{record.model_name.element}": record,
+      payment_method: spree_payment_methods(:credit_card),
+      source: valid_card,
+      **attributes
+    )
+  end
+
   context 'included in Spree::Cart' do
     def new_record_with_line_items
-      create(:cart_with_line_items, store: @default_store)
-    end
-
-    def create_payment(record, **attributes)
-      create(:payment, cart: record, order: nil, **attributes)
+      spree_carts(:filled)
     end
 
     it_behaves_like 'a payment processing host'
@@ -253,18 +326,14 @@ RSpec.describe Spree::Purchase::PaymentProcessing do
 
   context 'included in Spree::Order' do
     def new_record_with_line_items
-      create(:order_with_line_items, store: @default_store)
-    end
-
-    def create_payment(record, **attributes)
-      create(:payment, order: record, **attributes)
+      spree_orders(:draft)
     end
 
     it_behaves_like 'a payment processing host'
 
     it 'bridges the deprecated collect_frontend_payment_methods to payment_methods' do
       order = new_record_with_line_items
-      available = create(:credit_card_payment_method, store: order.store)
+      available = Spree::Gateway::Bogus.create!(name: 'Credit Card 6', store: order.store)
 
       expect(Spree::Deprecation).to receive(:warn).with(/collect_frontend_payment_methods/)
       expect(order.collect_frontend_payment_methods).to include(available)

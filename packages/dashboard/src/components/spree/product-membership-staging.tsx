@@ -4,14 +4,23 @@ import { createContext, type ReactNode, useCallback, useContext, useMemo } from 
 import { type FieldValues, type Path, type UseFormReturn, useController } from 'react-hook-form'
 
 /**
+ * What a staged addition keeps of a product: enough to list and add it.
+ * Deliberately not the SDK `Product`: this lives in form values, and
+ * react-hook-form's `Path<T>` walks every nested key of the form type (see
+ * `RuleEmbedRecord` in schemas/price-list.ts). A whole `Product` is still
+ * assignable to it.
+ */
+export type StagedProduct = Pick<Product, 'id' | 'name' | 'thumbnail_url'>
+
+/**
  * The staged membership edits a deferred products card reads and writes.
  * Held in the surrounding form rather than in the card, so the page's Save
  * and Discard govern them like any other field.
  */
 export interface ProductMembershipStaging {
-  adds: Product[]
+  adds: StagedProduct[]
   removes: string[]
-  setAdds: (products: Product[]) => void
+  setAdds: (products: StagedProduct[]) => void
   setRemoves: (ids: string[]) => void
   /** True when anything is staged — drives the "applies on save" hint. */
   dirty: boolean
@@ -23,7 +32,7 @@ const StagingContext = createContext<ProductMembershipStaging | null>(null)
 
 /** The staged value as it lives in form state. */
 export interface ProductMembershipStagingValue {
-  adds: Product[]
+  adds: StagedProduct[]
   removes: string[]
 }
 
@@ -34,7 +43,7 @@ export const EMPTY_STAGING: ProductMembershipStagingValue = { adds: [], removes:
  * owns it: `isDirty` flips when a product is staged (enabling Save and the
  * unsaved-changes guards), and Discard rolls it back with everything else.
  *
- * The field holds `Product` records rather than ids alone, because a staged
+ * The field holds products rather than ids alone, because a staged
  * addition has to render a name and thumbnail before it exists server-side.
  * Keep the field out of the schema's parsed output — `useController` reads
  * and writes it directly, and the submit handler consumes it before the Zod
@@ -54,7 +63,7 @@ export function ProductMembershipStagingProvider<TFieldValues extends FieldValue
   const value = (field.value as ProductMembershipStagingValue | undefined) ?? EMPTY_STAGING
 
   const setAdds = useCallback(
-    (adds: Product[]) => field.onChange({ ...value, adds }),
+    (adds: StagedProduct[]) => field.onChange({ ...value, adds }),
     [field, value],
   )
   const setRemoves = useCallback(

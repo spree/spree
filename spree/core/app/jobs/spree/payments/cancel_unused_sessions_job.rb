@@ -19,20 +19,28 @@ module Spree
       # commits, the job could read the order before its sessions moved onto it.
       self.enqueue_after_transaction_commit = true
 
-      def perform(order_id)
+      # @param order_id [Integer, nil] a placed order: cancels every unused session
+      # @param cart_id [Integer, nil] a cart whose currency changed: cancels the
+      #   unused sessions opened in another currency, which can no longer pay it
+      def perform(order_id = nil, cart_id: nil)
         # Outside the step on purpose: runs on every execution, resumes included.
-        @order = Spree::Order.find_by(id: order_id)
-        return if @order.nil?
+        @owner = cart_id ? Spree::Cart.find_by(id: cart_id) : Spree::Order.find_by(id: order_id)
+        return if @owner.nil?
 
-        Spree::Current.store = @order.store
+        Spree::Current.store = @owner.store
 
         step :cancel_sessions
       end
 
       private
 
+      def unused_sessions
+        sessions = @owner.payment_sessions.unused
+        @owner.is_a?(Spree::Cart) ? sessions.in_other_currency_than(@owner.currency) : sessions
+      end
+
       def cancel_sessions(step)
-        payment_sessions = @order.payment_sessions.unused.order(:id)
+        payment_sessions = unused_sessions.order(:id)
         payment_sessions = payment_sessions.where(Spree::PaymentSession.arel_table[:id].gt(step.cursor)) if step.cursor
 
         payment_sessions.each do |payment_session|
@@ -52,7 +60,7 @@ module Spree
         # cannot change that, and the order is placed either way.
         Rails.error.report(
           error,
-          context: { payment_session_id: payment_session.id, order_id: @order.id },
+          context: { payment_session_id: payment_session.id, @owner.model_name.element.foreign_key => @owner.id },
           source: 'spree.payments.cancel_unused_sessions'
         )
       end

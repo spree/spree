@@ -1,7 +1,7 @@
 import type { ValidationErrorDetail } from '@spree/admin-sdk'
-import { SpreeError } from '@spree/admin-sdk'
 import i18n from 'i18next'
 import type { FieldValues, Path, UseFormSetError } from 'react-hook-form'
+import { isSpreeError } from './spree-error'
 
 /**
  * Text for one validation failure, in the admin's own language.
@@ -179,7 +179,7 @@ export function mapSpreeErrorsToForm<TFieldValues extends FieldValues>(
   setError: UseFormSetError<TFieldValues>,
   options?: MapSpreeErrorsToFormOptions<TFieldValues>,
 ): boolean {
-  if (!(error instanceof SpreeError)) return false
+  if (!isSpreeError(error)) return false
 
   const { details, message } = error
   const fieldAliases = options?.fieldAliases as Record<string, string> | undefined

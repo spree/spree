@@ -24,6 +24,18 @@ export const SLOT_PROBES_INITIALIZER = resolve(
   E2E_DIR,
   '../../../spree/api/spec/dummy/config/initializers/zz_dashboard_e2e_slot_probes.rb',
 )
+// Lets the E2E server remember idempotency keys. Written and removed alongside
+// the files above.
+export const IDEMPOTENCY_CACHE_INITIALIZER = resolve(
+  E2E_DIR,
+  '../../../spree/api/spec/dummy/config/initializers/zz_dashboard_e2e_idempotency_cache.rb',
+)
+// Quietens the E2E server's logging. Written and removed alongside the files
+// above.
+export const QUIET_SERVER_INITIALIZER = resolve(
+  E2E_DIR,
+  '../../../spree/api/spec/dummy/config/initializers/zz_dashboard_e2e_quiet_server.rb',
+)
 // The first-run setup suite runs its own Rails against its own database, so
 // its state files live apart from the main suite's.
 export const FIRST_RUN_CREDENTIALS_FILE = resolve(E2E_DIR, '.first-run.json')

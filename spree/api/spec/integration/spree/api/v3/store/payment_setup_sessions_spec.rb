@@ -5,12 +5,16 @@ require 'swagger_helper'
 RSpec.describe 'Payment Setup Sessions API', type: :request, swagger_doc: 'api-reference/store.yaml' do
   include_context 'API v3 Store'
 
-  let(:payment_method) { create(:bogus_payment_method) }
+  let(:payment_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 1') }
   let!(:payment_setup_session) do
-    create(:payment_setup_session,
-           customer: user,
-           payment_method: payment_method,
-           external_data: { 'client_secret' => 'secret_123' })
+    Spree::PaymentSetupSession.create!(
+      status: 'pending',
+      external_id: 'seti_test_1',
+      external_client_secret: 'seti_secret_1',
+      customer: user,
+      payment_method: payment_method,
+      external_data: { 'client_secret' => 'secret_123' }
+    )
   end
 
   path '/api/v3/store/customers/me/payment_setup_sessions' do

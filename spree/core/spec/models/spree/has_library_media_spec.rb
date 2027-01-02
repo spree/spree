@@ -1,7 +1,7 @@
 require 'spec_helper'
 
 RSpec.shared_examples 'library media slots' do
-  let(:record) { create(described_factory) }
+  let(:record) { described_class.create!(name: 'Summer') }
 
   def fixture_upload(filename = 'thinking-cat.jpg')
     Rack::Test::UploadedFile.new(
@@ -19,6 +19,15 @@ RSpec.shared_examples 'library media slots' do
     expect(placement.attachment.blob).to eq(record.image.blob)
     expect(placement.store_id).to eq(record.store_id)
     expect(placement.alt).to eq('thinking-cat.jpg')
+  end
+
+  it 'reads the alt text of the file placed in a slot' do
+    record.image.attach(fixture_upload('wide.jpg'))
+    record.save!
+    record.media.sole.update!(alt: 'A linen shirt on a hanger')
+
+    expect(record.reload.library_media_alt(:image)).to eq('A linen shirt on a hanger')
+    expect(record.library_media_alt(:square_image)).to be_nil
   end
 
   it 'places each slot with its own file' do
@@ -67,7 +76,7 @@ RSpec.shared_examples 'library media slots' do
   # A picked library file arrives as an existing blob; placing it must not
   # duplicate the file in storage.
   it 'shares the blob when a library file is picked into a slot' do
-    library_file = create(:media, viewable: nil)
+    library_file = Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: nil)
 
     expect {
       record.image.attach(library_file.attachment.blob)
@@ -99,14 +108,10 @@ end
 
 describe Spree::HasLibraryMedia do
   describe Spree::Category do
-    let(:described_factory) { :category }
-
     include_examples 'library media slots'
   end
 
   describe Spree::Collection do
-    let(:described_factory) { :collection }
-
     include_examples 'library media slots'
   end
 end

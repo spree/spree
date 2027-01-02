@@ -13,7 +13,10 @@ interface ResourceTranslationsCardProps {
   resourceType: TranslatableResourceType
   /** Prefixed id of the resource being translated. */
   resourceId: string
-  /** Limits the editor and the coverage summary to these field keys. */
+  /**
+   * Limits the record's own rows, and the coverage summary, to these field
+   * keys. Records translated with it (its text custom fields) are always listed.
+   */
   fields?: readonly string[]
 }
 
@@ -56,9 +59,9 @@ export function ResourceTranslationsCard({
       </CardHeader>
       <CardContent>
         {targetLocales.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t('admin.translations.no_locales')}</p>
+          <p className="text-base text-muted-foreground">{t('admin.translations.no_locales')}</p>
         ) : (
-          <p className="text-sm text-muted-foreground">
+          <p className="text-base text-muted-foreground">
             {t('admin.translations.coverage_summary', {
               translated: translatedCount,
               total: targetLocales.length,

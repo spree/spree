@@ -53,7 +53,7 @@ defineTable<OptionType>('option-types', {
       render: (ot) => {
         const count = ot.option_values?.length ?? 0
         return (
-          <span className="text-sm text-muted-foreground">
+          <span className="text-base text-muted-foreground">
             {i18n.t('admin.option_types.value_count', { count })}
           </span>
         )
@@ -64,6 +64,20 @@ defineTable<OptionType>('option-types', {
       label: i18n.t('admin.fields.option_type.filterable.label'),
       default: true,
       render: (ot) => <ActiveBadge active={ot.filterable ?? false} dashWhenInactive />,
+    },
+    {
+      // The type, or any of its values, was added by a seller.
+      key: 'with_seller_additions',
+      label: i18n.t('admin.option_types.seller_additions.label'),
+      ransackAttribute: 'with_seller_additions',
+      ransackScope: true,
+      filterable: true,
+      filterType: 'boolean',
+      booleanLabels: {
+        true: i18n.t('admin.option_types.seller_additions.true'),
+        false: i18n.t('admin.option_types.seller_additions.false'),
+      },
+      displayable: false,
     },
   ],
 })

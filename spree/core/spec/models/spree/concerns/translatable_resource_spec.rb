@@ -2,8 +2,10 @@ require 'spec_helper'
 
 # Exercised through Spree::Product, which includes Spree::TranslatableResource.
 RSpec.describe Spree::TranslatableResource, type: :model do
+  use_record_fixtures :catalog
+
   let(:store) { @default_store }
-  let!(:product) { create(:product, name: 'Espresso Machine', store: store) }
+  let!(:product) { spree_products(:shirt).tap { |product| product.update!(name: 'Espresso Machine') } }
 
   before do
     store.update_column(:supported_locales, 'en,de,fr')
@@ -56,7 +58,7 @@ RSpec.describe Spree::TranslatableResource, type: :model do
 
     context 'when the last translated value of a locale is cleared' do
       it 'removes the translation without leaving a blank row behind' do
-        option_type = create(:option_type, label: 'Size')
+        option_type = Spree::OptionType.create!(name: 'option-type-1', label: 'Size')
         option_type.upsert_translations('de' => { 'label' => 'Größe' })
         option_type.reload.upsert_translations('de' => { 'label' => nil })
 
@@ -64,7 +66,9 @@ RSpec.describe Spree::TranslatableResource, type: :model do
       end
 
       context 'on a store, whose translation rows are soft deleted' do
-        let(:translated_store) { create(:store, default_locale: 'en') }
+        let(:translated_store) do
+          create_store(name: 'Other Store 1', code: 'other-1', url: 'other1.example.com', default_locale: 'en')
+        end
 
         before { allow(translated_store).to receive(:supported_locales_list).and_return(%w[en de]) }
 
@@ -85,7 +89,7 @@ RSpec.describe Spree::TranslatableResource, type: :model do
   # OptionType's translatable column and public name are both `label` since
   # 6.0, so this covers the identity case the alias mechanism falls back to.
   describe 'public translatable fields' do
-    let!(:option_type) { create(:option_type, name: 'size', label: 'Size') }
+    let!(:option_type) { Spree::OptionType.create!(name: 'size', label: 'Size') }
 
     it 'exposes the public field name' do
       expect(Spree::OptionType.public_translatable_fields).to eq([:label])
@@ -105,13 +109,13 @@ RSpec.describe Spree::TranslatableResource, type: :model do
   end
 
   describe '.with_translation_fallback_order' do
-    let!(:alpha) { create(:product, name: 'Alpha', store: store) }
-    let!(:bravo) { create(:product, name: 'Bravo', store: store) }
-    let!(:charlie) { create(:product, name: 'Charlie', store: store) }
+    let!(:alpha) { spree_products(:cap).tap { |product| product.update!(name: 'Alpha') } }
+    let!(:bravo) { spree_products(:belt).tap { |product| product.update!(name: 'Bravo') } }
+    let!(:charlie) { spree_products(:scarf).tap { |product| product.update!(name: 'Charlie') } }
 
     before do
-      create(:product_translation, translated_model: charlie, locale: 'de', name: 'Anton')
-      create(:product_translation, translated_model: bravo, locale: 'de', name: '')
+      Spree::Product::Translation.create!(translated_model: charlie, locale: 'de', name: 'Anton')
+      Spree::Product::Translation.create!(translated_model: bravo, locale: 'de', name: '')
     end
 
     def sorted(direction, distinct: true)

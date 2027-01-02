@@ -3,22 +3,31 @@ import {
   AppShellProvider,
   adminClient,
   CommandPaletteProvider,
+  DeveloperInspectorProvider,
+  exportLinkSearchSchema,
+  JsonLinkResolverProvider,
   StoreProvider,
+  useExportLink,
 } from '@spree/dashboard-core'
 import { createFileRoute, Outlet, useRouterState } from '@tanstack/react-router'
-import { useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { CommandPalette } from '../../components/spree/command-palette/command-palette'
+import { FeedbackDialog } from '../../components/spree/feedback-dialog'
 import { GettingStartedWidget } from '../../components/spree/getting-started-widget'
 import { Notifications } from '../../components/spree/notifications'
 import { PluginRoutePage, usePluginRouteClaim } from '../../components/spree/plugin-route-page'
 import { ProfileDialog } from '../../components/spree/profile-dialog'
 import { useDashboardCounters } from '../../hooks/use-dashboard-counters'
+import { useSetupCompleteToast } from '../../hooks/use-setup-complete-toast'
 import { getAvailableUiLocales } from '../../i18n-setup'
+import type { FeedbackKind } from '../../lib/feedback-link'
+import { spreeJsonLinkResolver } from '../../lib/json-link-resolver'
 
 // Derived once from the shipped locale bundles — stable for the app lifetime.
 const UI_LOCALES = getAvailableUiLocales()
 
 export const Route = createFileRoute('/_authenticated/$storeId')({
+  validateSearch: exportLinkSearchSchema,
   // The X-Spree-Store-Id header must be set before ANY query under this route
   // fires — child effects (where React Query starts fetches) run before a
   // parent effect would, so an effect here is too late and the first fetch
@@ -37,15 +46,37 @@ function StoreLayout() {
   // now keys its query by the active store — so switching store refetches them
   // on its own. The manual reload this used to run here is not just redundant
   // but harmful: it re-ran whenever its callback changed identity.
+  const resolveLink = useMemo(() => spreeJsonLinkResolver(storeId), [storeId])
+  const [feedback, setFeedback] = useState<{ open: boolean; kind: FeedbackKind }>({
+    open: false,
+    kind: 'bug',
+  })
+  const sendFeedback = useCallback(
+    (kind?: 'bug') => setFeedback((current) => ({ open: true, kind: kind ?? current.kind })),
+    [],
+  )
 
   return (
     <StoreProvider storeId={storeId}>
-      <CommandPaletteProvider>
-        <AppShellProvider>
-          <StoreShell storeId={storeId} inSettings={inSettings} />
-        </AppShellProvider>
-        <CommandPalette />
-      </CommandPaletteProvider>
+      <JsonLinkResolverProvider resolveLink={resolveLink}>
+        <DeveloperInspectorProvider
+          systemInfoPath={`/${storeId}/settings/system-info`}
+          onSendFeedback={sendFeedback}
+        >
+          <CommandPaletteProvider>
+            <AppShellProvider>
+              <StoreShell storeId={storeId} inSettings={inSettings} />
+            </AppShellProvider>
+            <CommandPalette />
+            <FeedbackDialog
+              open={feedback.open}
+              onOpenChange={(open) => setFeedback((current) => ({ ...current, open }))}
+              kind={feedback.kind}
+              onKindChange={(kind) => setFeedback((current) => ({ ...current, kind }))}
+            />
+          </CommandPaletteProvider>
+        </DeveloperInspectorProvider>
+      </JsonLinkResolverProvider>
     </StoreProvider>
   )
 }
@@ -56,6 +87,8 @@ function StoreShell({ storeId, inSettings }: { storeId: string; inSettings: bool
   // the request to a badge means no counts at all on every other page. One
   // query key, so the badges and the home screen's card share this one request.
   useDashboardCounters()
+  useSetupCompleteToast()
+  useExportLink(storeId, Route.useSearch().export)
   // The profile is edited in a dialog rather than a page, so the shell owns its
   // open state — the trigger sits in the sidebar's account menu, which is
   // mounted here and stays put across route changes.

@@ -45,14 +45,34 @@ module Spree
     end
 
     # Records what PayPal issued against the order, which refunds and the
-    # dashboard link cannot read from the order id alone.
+    # dashboard link cannot read from the order id alone, and the card checks
+    # the issuer answered with.
     def apply_settlement_metadata(payment, metadata)
       super
 
       capture = payment_method.captures(paypal_order).first
-      authorization = payment_method.authorizations(paypal_order).first
+      authorizations = payment_method.authorizations(paypal_order)
+      authorization = authorizations.first
       payment.metadata['paypal_capture_id'] = capture['id'] if capture
       payment.metadata['paypal_authorization_id'] = authorization['id'] if authorization
+
+      # A reauthorized order lists the expired authorization first.
+      checked = authorizations.find { |candidate| candidate['status'].in?(SpreePaypalCheckout::Gateway::MOVED_AUTHORIZATION_STATUSES) } ||
+                authorization || capture
+      payment.assign_attributes(SpreePaypalCheckout::CardChecks.risk_codes(checked&.dig('processor_response'), brand: card_brand))
+    end
+
+    private
+
+    # A card typed in, or one inside an Apple Pay or Google Pay wallet.
+    def card_brand
+      Hash(paypal_order['payment_source']).each_value do |details|
+        next unless details.is_a?(Hash)
+
+        brand = details['brand'] || details.dig('card', 'brand')
+        return brand if brand
+      end
+      nil
     end
   end
 end

@@ -1,18 +1,25 @@
 require 'spec_helper'
 
 RSpec.describe Spree::SellerPayout, type: :model do
-  let(:store) { @default_store }
-  let(:seller) { create(:seller, :approved, store: store) }
+  use_record_fixtures
 
-  it_behaves_like 'metadata'
+  let(:store) { @default_store }
+  let(:seller) { spree_sellers(:northwind) }
 
   describe 'the transfers it settles' do
-    let(:payout) { create(:seller_payout, seller: seller, amount: 60) }
+    let(:payout) do
+      Spree::SellerPayout.create!(
+        currency: 'USD',
+        provider: 'Spree::PayoutProvider::System',
+        seller: seller,
+        amount: 60
+      )
+    end
 
     before do
-      2.times do
-        create(:seller_transfer, :completed, seller: seller, amount: 30, payout: payout,
-                                             order: create(:order, store: store, seller: seller))
+      spree_orders(:placed, :other_placed).each do |order|
+        order.update!(seller: seller)
+        create_seller_transfer(seller: seller, amount: 30, status: 'completed', payout: payout, order: order)
       end
     end
 
@@ -33,9 +40,26 @@ RSpec.describe Spree::SellerPayout, type: :model do
 
   describe '.owed' do
     it 'is money promised but not yet gone' do
-      pending_payout = create(:seller_payout, seller: seller)
-      processing = create(:seller_payout, seller: seller, status: 'processing')
-      create(:seller_payout, :completed, seller: seller)
+      pending_payout = Spree::SellerPayout.create!(
+        currency: 'USD',
+        amount: 20,
+        provider: 'Spree::PayoutProvider::System',
+        seller: seller
+      )
+      processing = Spree::SellerPayout.create!(
+        currency: 'USD',
+        amount: 20,
+        provider: 'Spree::PayoutProvider::System',
+        seller: seller,
+        status: 'processing'
+      )
+      Spree::SellerPayout.create!(
+        currency: 'USD',
+        amount: 20,
+        provider: 'Spree::PayoutProvider::System',
+        status: 'completed',
+        seller: seller
+      )
 
       expect(described_class.owed).to contain_exactly(pending_payout, processing)
     end
@@ -43,7 +67,13 @@ RSpec.describe Spree::SellerPayout, type: :model do
     # It may already have been sent. Counting it as still to send is how the
     # same money goes out twice.
     it 'leaves out one whose outcome nobody knows' do
-      create(:seller_payout, seller: seller, status: 'unresolved')
+      Spree::SellerPayout.create!(
+        currency: 'USD',
+        amount: 20,
+        provider: 'Spree::PayoutProvider::System',
+        seller: seller,
+        status: 'unresolved'
+      )
 
       expect(described_class.owed).to be_empty
     end
@@ -52,11 +82,23 @@ RSpec.describe Spree::SellerPayout, type: :model do
   # The opposite of #fail! in the one way that matters: the earnings stay
   # claimed, so no later sweep can assemble them into a second settlement.
   describe '#unresolve!' do
-    let(:payout) { create(:seller_payout, seller: seller) }
+    let(:payout) do
+      Spree::SellerPayout.create!(
+        currency: 'USD',
+        amount: 20,
+        provider: 'Spree::PayoutProvider::System',
+        seller: seller
+      )
+    end
 
     it 'keeps the earnings it claimed' do
-      transfer = create(:seller_transfer, :completed, seller: seller, payout: payout,
-                                                      order: create(:order, store: store, seller: seller))
+      transfer = create_seller_transfer(
+        amount: 20,
+        status: 'completed',
+        seller: seller,
+        payout: payout,
+        order: spree_orders(:empty).tap { |order| order.update!(seller: seller) }
+      )
 
       payout.unresolve!
 

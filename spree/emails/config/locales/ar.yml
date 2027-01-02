@@ -1,7 +1,39 @@
 ---
 ar:
   spree:
+    company_mailer:
+      approved_email:
+        action: ابدأ التسوق
+        heading: تمت الموافقة على شركتك
+        instructions: يمكن لشركة %{company} الآن الطلب من %{store}. سجّل الدخول للاطلاع على أسعارك وتقديم طلب.
+        subject: تمت الموافقة على %{company} في %{store}
+      certificate_revoked_email:
+        heading: شهادة الإعفاء الخاصة بك غير سارية
+        instructions: لا يقبل %{store} شهادة الإعفاء %{number} الخاصة بـ %{company}، لذلك لا تعفي أي طلبات جديدة. تواصل مع المتجر إذا كانت لديك أسئلة.
+        subject: 'شهادة الإعفاء الخاصة بك غير سارية: %{company}'
+      certificate_submitted_email:
+        action: مراجعة الشهادة
+        heading: شهادة إعفاء جديدة للمراجعة
+        instructions: أرسلت %{company} شهادة الإعفاء %{number} على %{store}. لا تعفي من أي ضريبة حتى تقبلها.
+        subject: 'شهادة إعفاء جديدة للمراجعة: %{company}'
+      certificate_verified_email:
+        heading: تم قبول شهادة الإعفاء الخاصة بك
+        instructions: قبل %{store} شهادة الإعفاء %{number} الخاصة بـ %{company}. لم تعد الطلبات التي تشملها خاضعة للضريبة.
+        subject: 'تم قبول شهادة الإعفاء: %{company}'
+      store_owner_notification_email:
+        action: مراجعة الشركة
+        answers: إجابات التسجيل
+        heading: شركة جديدة للمراجعة
+        instructions: سجّلت شركة %{company} في %{store} وهي في انتظار موافقتك.
+        registered_by: سجّلها
+        subject: 'شركة جديدة للمراجعة: %{company}'
     customer_mailer:
+      email_confirmation_email:
+        action: تأكيد عنوان البريد الإلكتروني
+        expiry_notice: تنتهي صلاحية هذا الرابط في %{date}.
+        ignore_notice: إذا لم تسجّل في متجرنا، فتجاهل هذه الرسالة ولا تضغط على الزر.
+        instructions: شكرًا لتسجيلك في متجرنا. أكّد أن هذا هو عنوان بريدك الإلكتروني لإكمال تسجيلك.
+        subject: أكّد عنوان بريدك الإلكتروني
       password_reset_email:
         action: إعادة تعيين كلمة المرور
         expiry_notice: ستنتهي صلاحية رابط إعادة تعيين كلمة المرور هذا قريبًا. إذا لم تطلب ذلك، فلا داعي لاتخاذ أي إجراء.
@@ -9,6 +41,22 @@ ar:
         ignore_notice: إذا لم تطلب إعادة تعيين كلمة المرور، فيمكنك تجاهل هذا البريد الإلكتروني بأمان. لن يتم تغيير كلمة مرورك.
         instructions: تلقينا طلبًا لإعادة تعيين كلمة مرورك. انقر على الزر أدناه لاختيار كلمة مرور جديدة.
         subject: تعليمات إعادة تعيين كلمة المرور
+    fulfillment_mailer:
+      delivered_email:
+        dear_customer: عزيزي %{name}،
+        instructions: تم تسليم طرد من طلبك %{number}.
+        items_heading: المنتجات في هذا التسليم
+        let_us_know: أخبرنا
+        not_received: لم يصلك طردك بعد؟
+        subject: تم تسليم طردك
+        track_information: 'معلومات التتبع: %{tracking}'
+      fulfilled_email:
+        dear_customer: عزيزي %{name}،
+        delivery_method: 'طريقة التوصيل: %{delivery_method}'
+        fulfillment_summary: ملخص الشحنة للطلب
+        instructions: تم شحن طلبك %{number}
+        subject: إشعار الشحن
+        track_information: 'معلومات التتبع: %{tracking}'
     newsletter_mailer:
       email_confirmation:
         dear_customer: مرحبًا،

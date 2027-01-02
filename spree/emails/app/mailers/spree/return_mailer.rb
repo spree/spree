@@ -6,6 +6,7 @@ module Spree
       @return = return_record.respond_to?(:id) ? return_record : Spree::Return.find(return_record)
       @order = @return.order
       @current_store = @return.store || Spree::Store.default
+      publishes_when_sent @return, 'return.refund_notification_sent', resend: resend
 
       with_store_locale(current_store, @order.locale) do
         mail_template(

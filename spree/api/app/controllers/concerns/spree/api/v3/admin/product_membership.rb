@@ -59,7 +59,7 @@ module Spree
               added = scope.where(id: new_products.map(&:id)).reorder(nil).distinct.count
             end
 
-            render json: { added_count: added }, status: :created
+            render json: Spree.api.admin_product_membership_result_serializer.new({ added_count: added }).to_h, status: :created
           end
 
           # DELETE /{parents}/:parent_id/products
@@ -74,7 +74,7 @@ module Spree
               removed = products.size - still_members
             end
 
-            render json: { removed_count: removed }
+            render json: Spree.api.admin_product_membership_result_serializer.new({ removed_count: removed }).to_h
           end
 
           protected
@@ -85,6 +85,16 @@ module Spree
 
           def serializer_class
             Spree.api.admin_product_serializer
+          end
+
+          # A filter that joins makes this list DISTINCT, and PostgreSQL refuses
+          # to order that by a column outside its select list. The id keeps
+          # products that tie in one order across pages.
+          def apply_collection_sort(collection)
+            return super unless collection.distinct_value && sort_param.present?
+
+            collection.sort_filtered(ransack_params['s'], auth_object: filter_audience).
+              order(Spree::Product.arel_table[:id].asc)
           end
 
           # @abstract Persist membership for products verified as new members.
@@ -100,6 +110,26 @@ module Spree
           # Products the caller may act on, regardless of membership.
           def product_scope
             current_store.products.accessible_by(current_ability, :show)
+          end
+
+          # The parent's members in their hand-set order, joined through an
+          # aliased membership table. A filter scope joining the same
+          # association (`in_collection`, `in_categories`) gets a join of its
+          # own instead of sharing this one, where a single membership row had
+          # to match both parents and a product in a sibling was dropped.
+          #
+          # @param membership_class [Class] e.g. Spree::ProductCollection
+          # @param parent_key [Symbol] the membership column naming the parent
+          # @param parent_id [Integer]
+          # @return [ActiveRecord::Relation<Spree::Product>]
+          def positioned_members(membership_class, parent_key, parent_id)
+            products = Spree::Product.arel_table
+            membership = membership_class.arel_table.alias("parent_#{membership_class.table_name}")
+            join = products.join(membership).
+                   on(membership[:product_id].eq(products[:id]).and(membership[parent_key].eq(parent_id))).
+                   join_sources
+
+            product_scope.joins(join).order(membership[:position].asc)
           end
 
           private

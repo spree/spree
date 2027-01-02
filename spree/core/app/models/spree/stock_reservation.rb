@@ -28,7 +28,7 @@ module Spree
       joins(:order).where(spree_orders: { store_id: store.id })
     }
 
-    # `stock_item_id` rides along for one release beside the name that replaced
+    # `stock_item_id` rides along until 6.5 beside the name that replaced
     # it — see the same allowlist on Spree::StockMovement.
     self.whitelisted_ransackable_attributes = %w[stock_level_id stock_item_id line_item_id order_id
                                                  quantity expires_at]
@@ -73,15 +73,15 @@ module Spree
       order || cart
     end
 
-    # @deprecated Use {#stock_level}; removed in 6.1.
+    # @deprecated Use {#stock_level}; removed in 6.3.
     def stock_item
-      Spree::Deprecation.warn('Spree::StockReservation#stock_item is deprecated and will be removed in Spree 6.1. Use #stock_level instead.')
+      Spree::Deprecation.warn('Spree::StockReservation#stock_item is deprecated and will be removed in Spree 6.3. Use #stock_level instead.')
       stock_level
     end
 
-    # @deprecated Use {#stock_level=}; removed in 6.1.
+    # @deprecated Use {#stock_level=}; removed in 6.3.
     def stock_item=(record)
-      Spree::Deprecation.warn('Spree::StockReservation#stock_item= is deprecated and will be removed in Spree 6.1. Use #stock_level= instead.')
+      Spree::Deprecation.warn('Spree::StockReservation#stock_item= is deprecated and will be removed in Spree 6.3. Use #stock_level= instead.')
       self.stock_level = record
     end
 
@@ -98,6 +98,24 @@ module Spree
 
     def active?
       expires_at > Time.current
+    end
+
+    # Units active holds keep on each level for every checkout but +owner+'s.
+    # Handoff to a draft clears the cart reference, so a SQL inequality alone
+    # would drop those holds instead of counting them.
+    #
+    # @param stock_level_ids [Array<Integer>]
+    # @param owner [Spree::Cart, Spree::Order, nil] whose own holds are left out
+    # @return [Hash{Integer => Integer}] held quantity by stock level id
+    def self.held_by_others(stock_level_ids, owner)
+      return {} if stock_level_ids.empty?
+
+      scope = active.where(stock_level_id: stock_level_ids)
+      if owner&.persisted?
+        owner_reference = arel_table[owner.is_a?(Spree::Cart) ? :cart_id : :order_id]
+        scope = scope.where(owner_reference.eq(nil).or(owner_reference.not_eq(owner.id)))
+      end
+      scope.group(:stock_level_id).sum(:quantity)
     end
 
     # Resolves the reservation TTL from the store, falling back to 10 minutes

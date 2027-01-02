@@ -32,6 +32,16 @@ RSpec.describe Spree::Api::V3::Admin::PayoutProvidersController, type: :controll
       expect(json_response['data'].first).to include('requires_payout_account')
     end
 
+    # The dashboard words its settle prompt on this: the built-in provider
+    # leaves the bank transfer to the operator.
+    it 'says whether each sends the money itself' do
+      get :index, as: :json
+
+      system = json_response['data'].find { |row| row['id'] == 'system' }
+
+      expect(system['sends_payouts']).to be(false)
+    end
+
     it 'says which are usable by this store today' do
       get :index, as: :json
 

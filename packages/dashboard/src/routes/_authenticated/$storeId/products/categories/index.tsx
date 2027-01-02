@@ -3,10 +3,10 @@ import { Can, PageHeader, Subject } from '@spree/dashboard-core'
 import {
   Button,
   Card,
-  CardContent,
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
+  useConfirm,
 } from '@spree/dashboard-ui'
 import { PlusIcon, SearchIcon } from '@spree/dashboard-ui/icons'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
@@ -32,6 +32,7 @@ function CategoriesPage() {
   const navigate = useNavigate()
   const { data, isLoading, error } = useCategories()
   const deleteMutation = useDeleteCategory()
+  const confirm = useConfirm()
   const repositionMutation = useRepositionCategory()
 
   const [translateId, setTranslateId] = useState<string | null>(null)
@@ -54,7 +55,13 @@ function CategoriesPage() {
   }
 
   async function handleDelete(category: Category) {
-    if (!window.confirm(t('admin.categories.delete_confirm', { name: category.name }))) return
+    const ok = await confirm({
+      title: t('admin.categories.delete_label'),
+      message: t('admin.categories.delete_confirm', { name: category.name }),
+      variant: 'destructive',
+      confirmLabel: t('admin.actions.delete'),
+    })
+    if (!ok) return
     await deleteMutation.mutateAsync(category.id)
   }
 
@@ -72,7 +79,7 @@ function CategoriesPage() {
   return (
     <>
       {/* The same shell `ResourceTable` builds: the page's own header on the
-          sheet, the search under it, and the card holding only the tree. */}
+          sheet, the search under it, and a borderless card holding only the tree. */}
       <div className="flex flex-col gap-3">
         <PageHeader
           sticky={false}
@@ -104,28 +111,28 @@ function CategoriesPage() {
           />
         </InputGroup>
 
-        <Card className="-mx-4 gap-0 overflow-x-clip rounded-none border-0 bg-transparent py-0 shadow-none sm:mx-0 sm:rounded-xl sm:border">
-          <CardContent className="p-0">
-            {activeError ? (
-              <p className="p-6 text-destructive" role="alert">
-                {t('admin.categories.load_failed')}
-              </p>
-            ) : searching ? (
-              searchLoading ? (
-                <p className="p-6 text-muted-foreground">{t('admin.common.loading')}</p>
-              ) : (
-                <CategoryList categories={searchData?.data ?? []} {...rowHandlers} />
-              )
-            ) : isLoading ? (
-              <p className="p-6 text-muted-foreground">{t('admin.common.loading')}</p>
-            ) : (
-              <CategoryTree
-                categories={data?.data ?? []}
-                {...rowHandlers}
-                onReorder={handleReorder}
-              />
-            )}
-          </CardContent>
+        <Card className="gap-0 overflow-x-clip rounded-none border-0 bg-transparent shadow-none">
+          {activeError ? (
+            <p className="p-6 text-destructive" role="alert">
+              {t('admin.categories.load_failed')}
+            </p>
+          ) : searching ? (
+            <CategoryList
+              categories={searchData?.data ?? []}
+              loading={searchLoading}
+              {...rowHandlers}
+            />
+          ) : (
+            <CategoryTree
+              // Collapsed branches are seeded on mount, so mount again once
+              // the categories arrive.
+              key={isLoading ? 'loading' : 'loaded'}
+              categories={data?.data ?? []}
+              loading={isLoading}
+              {...rowHandlers}
+              onReorder={handleReorder}
+            />
+          )}
         </Card>
       </div>
 

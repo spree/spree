@@ -1,8 +1,18 @@
 require 'spec_helper'
 
 describe Spree::Promotion::Actions::FreeShipping, type: :model do
-  let(:order) { create(:order_with_line_items, line_items_count: 1) }
-  let(:promotion) { create(:promotion, kind: :automatic, code: nil, store: order.store) }
+  use_record_fixtures
+
+  let(:order) { spree_orders(:draft) }
+  let(:promotion) do
+    Spree::Promotion.create!(
+      name: 'Promo',
+      starts_at: 1.hour.ago,
+      kind: :automatic,
+      code: nil,
+      store: order.store
+    )
+  end
   let(:action) { described_class.create!(promotion: promotion) }
 
   describe '#perform' do

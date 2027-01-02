@@ -1,5 +1,8 @@
 // This file is auto-generated from the request schemas in docs/api-reference by `pnpm generate:params`. Do not edit directly.
 
+import type { CompanyRegistrationParams } from './CompanyRegistrationParams'
+import type { CustomFieldEntryParams } from './CustomFieldEntryParams'
+
 export type RegisterParams = {
   email: string
   password: string
@@ -11,7 +14,19 @@ export type RegisterParams = {
   /** Write-only key-value metadata. */
   metadata?: Record<string, unknown>
   /**
+   * Values for the customer fields shoppers fill in, listed by
+   * `GET /store/custom_field_definitions?q[resource_type_eq]=customer`. Each is checked against its
+   * field's rules; an unknown key is refused, and a required field cannot be left out at
+   * registration or blanked later. Fields not named keep their values.
+   */
+  custom_fields?: CustomFieldEntryParams[]
+  /**
    * Whether the customer ticked the storefront's terms of service box. Recorded as their consent.
    */
   terms_of_service?: boolean
+  /**
+   * A company to register with the account, with the customer as its Admin. Both are created, or
+   * neither. Refused unless the store turned `company_registration` on.
+   */
+  company?: CompanyRegistrationParams | null
 }

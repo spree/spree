@@ -6,12 +6,11 @@ RSpec.describe 'Admin Tax Exemption Certificates API', type: :request, swagger_d
   include_context 'API v3 Admin'
 
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
-  let!(:company) { create(:company, store: store) }
-  let!(:resale) { create(:tax_exemption_reason, store: store, code: 'RESALE', name: 'Resale') }
-  let(:germany) { create(:country, iso: 'DE', name: 'Germany') }
+  let!(:company) { Spree::Company.create!(name: 'Acme Corp 1', store: store) }
+  let!(:resale) { Spree::TaxExemptionReason.create!(store: store, code: 'RESALE', name: 'Resale') }
+  let(:germany) { Spree::Country.by_iso('DE') }
   let!(:certificate) do
-    create(:tax_exemption_certificate, company: company,
-                                       certificate_number: 'DE-RESALE-1', tax_exemption_reason: resale)
+    Spree::TaxExemptionCertificate.create!(company: company, certificate_number: 'DE-RESALE-1', tax_exemption_reason: resale)
   end
 
   def pdf_blob
@@ -165,7 +164,15 @@ RSpec.describe 'Admin Tax Exemption Certificates API', type: :request, swagger_d
 
   path '/api/v3/admin/companies/{company_id}/tax_exemption_certificates/{id}/revoke' do
     let(:company_id) { company.prefixed_id }
-    let(:id) { create(:tax_exemption_certificate, :verified, company: company).prefixed_id }
+    let(:id) do
+      Spree::TaxExemptionCertificate.create!(
+        certificate_number: "CERT-#{SecureRandom.hex(3)}",
+        tax_exemption_reason: Spree::TaxExemptionReason.find_or_create_by!(store: @default_store, code: 'RESALE', name: 'Resale'),
+        status: 'verified',
+        verified_at: Time.current,
+        company: company
+      ).prefixed_id
+    end
     let(:'x-spree-api-key') { secret_api_key.plaintext_token }
 
     parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
@@ -213,7 +220,11 @@ RSpec.describe 'Admin Tax Exemption Certificates API', type: :request, swagger_d
 
       response '200', 'document streamed' do
         let(:id) do
-          create(:tax_exemption_certificate, company: company).tap do |record|
+          Spree::TaxExemptionCertificate.create!(
+            certificate_number: "CERT-#{SecureRandom.hex(3)}",
+            tax_exemption_reason: Spree::TaxExemptionReason.find_or_create_by!(store: @default_store, code: 'RESALE', name: 'Resale'),
+            company: company
+          ).tap do |record|
             record.document.attach(pdf_blob.signed_id)
           end.prefixed_id
         end

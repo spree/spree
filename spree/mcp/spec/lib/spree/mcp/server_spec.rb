@@ -3,10 +3,12 @@ require 'spec_helper'
 # The protocol layer, exercised the way a client exercises it: by handing the
 # server a JSON-RPC string and reading what comes back. No LLM anywhere — an
 # MCP client is a JSON-RPC sender, so the whole surface is testable with
-# factories and strings.
+# records and strings.
 RSpec.describe Spree::Mcp::Server do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:api_key) { create(:api_key, :secret, store: store, scopes: scopes) }
+  let(:api_key) { create_api_key(name: 'API key 1', store: store, scopes: scopes) }
   let(:scopes) { ['read_all'] }
   # A tool that dispatches authenticates as the caller did, so a context
   # built by hand carries the credential a real request would have.
@@ -34,6 +36,15 @@ RSpec.describe Spree::Mcp::Server do
       expect(result.dig('serverInfo', 'name')).to eq('spree-admin')
       expect(result['instructions']).to include('describe_resource')
     end
+
+    # Not every client asks for the templates, so the addresses of the files
+    # a model may read are in the instructions it is always given.
+    it 'tells the model how the files it may read are addressed' do
+      instructions = call('initialize', protocolVersion: '2026-07-28', capabilities: {},
+                                        clientInfo: { name: 'rspec', version: '1' }).dig('result', 'instructions')
+
+      expect(instructions).to include('spree+invoice://', 'spree+order-document://')
+    end
   end
 
   describe 'tools/list' do
@@ -45,6 +56,19 @@ RSpec.describe Spree::Mcp::Server do
 
       it 'offers the read tools' do
         expect(names).to include('search_resources', 'get_resource', 'describe_resource')
+      end
+
+      it 'offers a way to send feedback, without asking for approval' do
+        feedback = tools.find { |tool| tool['name'] == 'send_feedback' }
+
+        expect(feedback.dig('annotations', 'readOnlyHint')).to be(true)
+      end
+
+      # Listed first, so a model states what it is doing before it fills in
+      # the rest; optional, so a client that leaves it out still works.
+      it 'asks every tool call for its intent, first and optional' do
+        expect(tools).to all(satisfy { |tool| tool.dig('inputSchema', 'properties').keys.first == 'intent' })
+        expect(tools.flat_map { |tool| Array(tool.dig('inputSchema', 'required')) }).not_to include('intent')
       end
 
       it 'offers no tool that changes store data' do
@@ -62,13 +86,21 @@ RSpec.describe Spree::Mcp::Server do
         expect(search.dig('annotations', 'destructiveHint')).to be(false)
       end
 
+      it 'marks a search as staying inside the store' do
+        search = tools.find { |tool| tool['name'] == 'search_resources' }
+
+        expect(search.dig('annotations', 'openWorldHint')).to be(false)
+      end
+
       # An export changes nothing, but it produces a file of store data and
       # mails a link to it — that leaves the building, so it is annotated for
       # confirmation even though the key only reads.
-      it 'still marks an export for confirmation' do
+      it 'still marks an export for confirmation, as additive and leaving the store' do
         export = tools.find { |tool| tool['name'] == 'create_export' }
 
-        expect(export.dig('annotations', 'destructiveHint')).to be(true)
+        expect(export.dig('annotations', 'readOnlyHint')).to be(false)
+        expect(export.dig('annotations', 'destructiveHint')).to be(false)
+        expect(export.dig('annotations', 'openWorldHint')).to be(true)
       end
     end
 
@@ -92,22 +124,44 @@ RSpec.describe Spree::Mcp::Server do
 
         expect(cancel.dig('annotations', 'destructiveHint')).to be(true)
         expect(cancel.dig('annotations', 'readOnlyHint')).to be(false)
+        expect(cancel.dig('annotations', 'openWorldHint')).to be(true)
       end
 
-      it 'derives each workflow tool\'s schema from the workflow itself' do
+      it 'gives each tool a title people can read beside its name' do
+        title = ->(name) { tools.find { |tool| tool['name'] == name }['title'] }
+
+        expect(title.call('orders_cancel')).to eq('Cancel an order')
+        expect(title.call('search_resources')).to eq('Search records')
+        expect(tools).to all(include('title'))
+      end
+
+      it 'tells an upload apart from a delete' do
+        upload = tools.find { |tool| tool['name'] == 'upload_file' }
+        delete = tools.find { |tool| tool['name'] == 'delete_resource' }
+
+        expect(upload.dig('annotations', 'destructiveHint')).to be(false)
+        expect(delete.dig('annotations', 'destructiveHint')).to be(true)
+      end
+
+      # A create reaches every writable resource, refunds and payments
+      # among them, so it is warned about like any other write.
+      it 'keeps the generic create destructive' do
+        create = tools.find { |tool| tool['name'] == 'create_resource' }
+
+        expect(create.dig('annotations', 'destructiveHint')).to be(true)
+      end
+
+      it 'builds each action tool\'s schema from its Admin API operation' do
         cancel = tools.find { |tool| tool['name'] == 'orders_cancel' }
         properties = cancel.dig('inputSchema', 'properties')
 
-        expect(properties).to include('order', 'refund_payments', 'note')
-        expect(cancel.dig('inputSchema', 'required')).to eq(['order'])
+        expect(properties).to include('id', 'refund_payments', 'cancel_note')
       end
 
       it 'never offers the principal or the store as a parameter' do
-        cancel = tools.find { |tool| tool['name'] == 'orders_cancel' }
-        create = tools.find { |tool| tool['name'] == 'variants_create' }
+        offered = tools.flat_map { |tool| tool.dig('inputSchema', 'properties').to_h.keys }
 
-        expect(cancel.dig('inputSchema', 'properties')).not_to have_key('canceler')
-        expect(create.dig('inputSchema', 'properties')).not_to have_key('store')
+        expect(offered).not_to include('canceler', 'store', 'store_id')
       end
 
       it 'hides a deprecated parameter the allowlist excludes' do
@@ -152,9 +206,10 @@ RSpec.describe Spree::Mcp::Server do
     # way round once: a search answered "Found 1 match." with the match
     # stripped out, and the model could not name what it had just found.
     it 'carries the records in the text, not only in structured content' do
-      create(:product, store: store, name: 'Context Budget')
+      spree_products(:shirt).tap { |product| product.update!(name: 'Context Budget') }
 
-      response = call('tools/call', name: 'search_resources', arguments: { 'resource' => 'products' })
+      response = call('tools/call', name: 'search_resources',
+                                    arguments: { 'resource' => 'products', 'filters' => { 'name_cont' => 'Context' } })
       text = response.dig('result', 'content', 0, 'text').to_s
 
       expect(text).to include('Context Budget')
@@ -178,9 +233,10 @@ RSpec.describe Spree::Mcp::Server do
     # say so in a sentence, but a result holding records has to hand them
     # over — the model cannot act on "Found 2 matches."
     it 'never reduces a page of records to a count' do
-      create_list(:product, 2, store: store)
+      spree_products(:shirt, :cap).each { |product| product.update!(name: "Rotary #{product.name}") }
 
-      response = call('tools/call', name: 'search_resources', arguments: { 'resource' => 'products' })
+      response = call('tools/call', name: 'search_resources',
+                                    arguments: { 'resource' => 'products', 'filters' => { 'name_cont' => 'Rotary' } })
       text = response.dig('result', 'content', 0, 'text').to_s
 
       expect(text).not_to match(/\AFound \d+ match(es)?\.\z/)
@@ -188,7 +244,7 @@ RSpec.describe Spree::Mcp::Server do
     end
 
     it 'returns structured content from a read tool' do
-      create(:product, store: store, name: 'Rotary Shaver 9000')
+      spree_products(:shirt).tap { |product| product.update!(name: 'Rotary Shaver 9000') }
 
       response = call('tools/call', name: 'search_resources',
                                     arguments: { 'resource' => 'products', 'filters' => { 'name_cont' => 'Rotary' } })
@@ -234,17 +290,79 @@ RSpec.describe Spree::Mcp::Server do
     end
 
     it 'refuses an id belonging to another store' do
-      other_product = create(:product, store: create(:store, code: "other-#{SecureRandom.hex(4)}"), name: 'Not Ours')
+      other_product = create_product(
+        sku: 'PRODUCT-1',
+        store: spree_stores(:other),
+        name: 'Not Ours'
+      )
 
       response = call('tools/call', name: 'get_resource', arguments: { 'resource' => 'products', 'id' => other_product.prefixed_id })
 
       expect(response.dig('result', 'isError')).to be(true)
     end
 
+    # The intent is the server's to record. A tool that does not declare one
+    # would refuse an unknown keyword if it were passed on.
+    it 'accepts an intent on a tool that does not declare one' do
+      response = call('tools/call', name: 'describe_reporting', arguments: { 'intent' => 'Check the revenue metrics' })
+
+      expect(response.dig('result', 'isError')).to be(false)
+    end
+
     it 'names the parameter when the arguments do not fit the schema' do
       response = call('tools/call', name: 'get_resource', arguments: { 'resource' => 'products' })
 
       expect(response.to_s).to include('id')
+    end
+
+    # The gem answers a crash with a generic error and hands the exception to
+    # a reporter that does nothing unless set, so this once reached no one.
+    it 'reports a tool that raises, without telling the client why' do
+      allow_any_instance_of(Spree::AgentTools::DescribeReporting).to receive(:call).and_raise(RuntimeError, 'boom')
+      allow(Rails.error).to receive(:report)
+
+      response = call('tools/call', name: 'describe_reporting', arguments: {})
+
+      expect(Rails.error).to have_received(:report).with(
+        an_instance_of(RuntimeError),
+        hash_including(source: 'spree.mcp',
+                       context: hash_including(store_id: store.prefixed_id, mcp_method: 'tools/call', tool: 'describe_reporting'))
+      )
+      expect(response).to have_key('error')
+      expect(response.to_s).not_to include('boom')
+    end
+
+    # The gem takes its validation switches from the per-server configuration
+    # whether set or not, so a host's own global settings have to be carried.
+    context 'when the host app configured the gem itself' do
+      let(:host_reports) { [] }
+      let(:host_configuration) do
+        MCP::Configuration.new(
+          validate_tool_call_arguments: false,
+          exception_reporter: ->(exception, _details) { host_reports << exception }
+        )
+      end
+
+      before { allow(MCP).to receive(:configuration).and_return(host_configuration) }
+
+      it 'keeps its settings and its reporter' do
+        allow(Rails.error).to receive(:report)
+
+        call('tools/call', name: 'not_a_tool', arguments: {})
+
+        expect(server.configuration.validate_tool_call_arguments).to be(false)
+        expect(host_reports.size).to eq(1)
+        expect(Rails.error).not_to have_received(:report)
+      end
+    end
+
+    # A client can name a tool that does not exist as often as it likes.
+    it 'does not report a call to a tool that does not exist' do
+      allow(Rails.error).to receive(:report)
+
+      call('tools/call', name: 'not_a_tool', arguments: {})
+
+      expect(Rails.error).not_to have_received(:report)
     end
   end
 end

@@ -5,8 +5,22 @@ require 'swagger_helper'
 RSpec.describe 'Policies API', type: :request, swagger_doc: 'api-reference/store.yaml' do
   include_context 'API v3 Store'
 
-  let!(:return_policy) { create(:policy, owner: store, name: 'Return Policy', slug: 'return-policy', body: 'You can return items within 30 days.') }
-  let!(:privacy_policy) { create(:policy, owner: store, name: 'Privacy Policy', slug: 'privacy-policy', body: 'We respect your privacy.') }
+  let!(:return_policy) do
+    Spree::Policy.create!(
+      owner: store,
+      name: 'Return Policy',
+      slug: 'return-policy',
+      body: 'You can return items within 30 days.'
+    )
+  end
+  let!(:privacy_policy) do
+    Spree::Policy.create!(
+      owner: store,
+      name: 'Privacy Policy',
+      slug: 'privacy-policy',
+      body: 'We respect your privacy.'
+    )
+  end
 
   path '/api/v3/store/policies' do
     get 'List store policies' do
@@ -15,7 +29,8 @@ RSpec.describe 'Policies API', type: :request, swagger_doc: 'api-reference/store
       security [api_key: []]
       description <<~DESC
         Returns all policies for the current store (e.g., return policy, privacy policy, terms of service).
-        Policies are managed in Spree Admin and contain rich text content.
+        Policies are managed in Spree Admin and contain rich text content. Guests can read them on every
+        channel, also one whose storefront access is `login_required`.
       DESC
 
       sdk_example 'policies/list'
@@ -59,7 +74,7 @@ RSpec.describe 'Policies API', type: :request, swagger_doc: 'api-reference/store
       tags 'Policies'
       produces 'application/json'
       security [api_key: []]
-      description 'Returns a single policy by slug or prefixed ID. Includes the full rich text body.'
+      description 'Returns a single policy by slug or prefixed ID. Includes the full rich text body. Open to guests on every channel.'
 
       sdk_example 'policies/get'
 

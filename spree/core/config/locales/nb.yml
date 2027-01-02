@@ -208,6 +208,10 @@ nb:
           attributes:
             origin:
               must_be_origin_only: må være et opphav (skjema og vert) uten sti, spørring eller fragment
+        spree/cart:
+          attributes:
+            company:
+              not_active: er ikke aktivert for kjøp ennå
         spree/classification:
           attributes:
             taxon_id:
@@ -439,8 +443,26 @@ nb:
         excluding_tax: "%{name}%{amount}"
         including_tax: "%{name}%{amount} (Inkludert i prisen) "
     adjustments_deleted: Justeringer slettet
+    agent_payments:
+      amount_exceeds_owed: Betalingen er på mer enn det som gjenstår å betale for denne handlekurven.
+      purchase_not_payable: KI-agenter kan ikke betale for denne handlekurven. Kjøperen kan betale i butikkens kasse.
     all: Alle
     amount: Beløp
+    api_key_mailer:
+      secret_key_created:
+        action: Gå gjennom API-nøkler
+        created_at_label: Opprettet
+        created_by_label: Opprettet av
+        greeting: Hei %{name},
+        heading: Ny Admin API-nøkkel i %{store_name}
+        ip_address_label: IP-adresse
+        key_label: Nøkkel
+        message: '%{creator_name} opprettet en ny Admin API-nøkkel med navnet "%{key_name}" i %{store_name}.'
+        message_without_creator: En ny Admin API-nøkkel med navnet "%{key_name}" ble opprettet i %{store_name}.
+        name_label: Navn
+        scopes_label: Tillatelser
+        subject: Ny Admin API-nøkkel opprettet i %{store_name}
+        warning: Hvis du ikke kjenner igjen denne nøkkelen, tilbakekall den nå og ta kontakt med personen som opprettet den. Kontoen deres kan være kompromittert.
     api_key_no_current_key: Ingen API-nøkkel autentiserte denne forespørselen
     api_key_scopes_immutable: kan ikke endres etter at nøkkelen er opprettet; opprett en ny nøkkel med de tilgangsnivåene du trenger og tilbakekall denne
     approver: Godkjent av
@@ -461,12 +483,18 @@ nb:
       delivery_unavailable: "%{li_name} kan ikke leveres til den valgte adressen"
       discontinued: "%{li_name} ble fjernet fordi den er utgått"
       out_of_stock: "%{li_name} ble fjernet fordi den er utsolgt"
+    cart_total_changed: Totalsummen for handlekurven er endret. Kontroller den før du betaler.
     categories: Kategorier
     category: Kategori
     channel: Kanal
     channels: Salgskanaler
     checkout: Til kassen
     checkout_requirements:
+      company_activation_required: Du må ha en aktiv firmakonto for å bestille i denne butikken
+      company_selection_required: Velg hvilket firma bestillingen er for
+      custom_field_invalid: "%{label} er ugyldig"
+      custom_field_required: "%{label} er påkrevd"
+      email_confirmation_required: Bekreft e-postadressen din for å fortsette
       email_required: E-postadresse er påkrevd
       line_items_required: Legg minst én vare i handlekurven
       payment_required: Legg til en betalingsmåte
@@ -474,6 +502,26 @@ nb:
     city: Sted
     color_code: Fargekode
     company: Firma
+    company_closed: Dette firmaet kan ikke lenger endre skatteopplysningene sine i denne butikken.
+    company_invitation_accepted: Denne invitasjonen er allerede godtatt. Logg inn på kontoen din for å fortsette.
+    company_invitation_account_exists: har allerede en konto. Logg inn på den, eller tilbakestill passordet, for å godta denne invitasjonen
+    company_invitation_expired: Denne invitasjonen er utløpt. Be om en ny.
+    company_invitation_revoked: Denne invitasjonen er trukket tilbake.
+    company_member_already_member: er allerede medlem av dette firmaet
+    company_member_last_manager: Dette medlemmet er det siste som kan administrere firmaets medlemmer. Gi først noen andre den rollen.
+    company_member_not_permitted: Du kan ikke lenger endre dette medlemmet.
+    company_member_tree_changed: Firmaet ble flyttet mens denne endringen ble lagret. Prøv igjen.
+    company_not_legal_entity: En avdeling har ingen egne skatteopplysninger. Opplysningene til firmaet den tilhører, gjelder.
+    company_registration:
+      already_registered: Du har allerede registrert et firma i denne butikken
+      disabled: Denne butikken tar ikke imot firmaregistreringer
+      invalid_registration: Registreringssvar kan ha høyst %{count} felter med tekst på opptil %{length} tegn, tall eller ja/nei-verdier
+    company_role_cannot_be_deleted: Denne rollen brukes fortsatt av medlemmer eller invitasjoner og kan ikke slettes
+    company_role_name_cannot_be_changed: kan ikke endres for rollene Administrator og Kjøper, som alle firmaer har
+    company_role_not_grantable: Du kan ikke gi en rolle med tillatelser du ikke har selv
+    company_role_not_in_company: må være en av rollene i dette firmaet
+    company_role_permissions_invalid: 'er ikke firmatillatelser: %{keys}'
+    company_tree_changed: En annen endring flyttet disse firmaene mens denne ble lagret. Prøv igjen.
     compare_at_amount: Sammenlign med beløp
     compare_at_price: Sammenlign til pris
     complete: Fullført
@@ -501,6 +549,8 @@ nb:
     default_stock_location_name: Butikkplassering
     default_wishlist_name: Ønskeliste
     delivery: Levering
+    delivery_option_changed: Leveringsalternativet, prisen eller totalsummen er endret. Sjekk den nye totalsummen før du betaler
+    delivery_rate_unavailable: Dette leveringsalternativet tilbys ikke lenger. Hent handlekurven på nytt og velg en av leveringsprisene
     depth: Dybde
     description: Beskrivelse
     destination: Destinasjon
@@ -515,7 +565,6 @@ nb:
     draft: Utkast
     eligibility_errors:
       messages:
-        has_excluded_product: Handlekurven din inneholder et produkt som forhindrer at denne kupongkoden blir brukt.
         item_total_more_than_or_equal: This coupon code can't be applied to orders higher than or equal to %{amount}.
         limit_once_per_user: Denne kupongkoden kan bare brukes én gang per bruker.
         missing_product: Denne kupongkoden kan ikke brukes fordi du ikke har alle nødvendige produkter i handlekurven.
@@ -527,8 +576,10 @@ nb:
         no_user_or_email_specified: Du må logge på eller oppgi e-posten din før du bruker denne kupongkoden.
         no_user_specified: Du må logge på før du bruker denne kupongkoden.
         not_first_order: Denne kupongkoden kan bare brukes på din første bestilling.
+        only_excluded_products: Denne kupongkoden gjelder ikke for produktene i handlekurven din.
         wrong_country: Denne rabattkoden gjelder ikke i landet ditt
     email: Epost
+    email_confirmation_required: Bekreft e-postadressen din for å fortsette
     error: feil
     error_user_destroy_with_orders: Bruker tilknyttet bestillinger kan ikke ødelegges
     error_user_does_not_have_any_store_credits: Brukeren har ingen tilgjengelig butikkreditt
@@ -540,6 +591,8 @@ nb:
         invalid_order_routing_strategy: er ikke en registrert strategi for ordreruting
         store_association_can_not_be_changed: Butikktilknytningen kan ikke endres
         store_is_already_set: Butikk er allerede angitt
+        text_filter_on_non_text: "%{filter}: %{predicate} sammenligner tekst, og %{attribute} er ikke tekst. Bruk eq, not_eq, gt, gteq, lt, lteq eller in."
+        unknown_row_attribute: godtas ikke av typen %{type}
     expired: Utløpt
     export_mailer:
       export_done:
@@ -576,6 +629,7 @@ nb:
     insufficient_stock_lines_present: Noen ordrelinjer i denne bestillingen har ikke tilstrekkelig antall.
     internal_note: Intern merknad
     inventory: Varelager
+    invitation_email_mismatch: Denne invitasjonen ble sendt til en annen e-postadresse.
     invitation_mailer:
       greeting: Hei %{user_name},
       invitation_accepted:
@@ -585,6 +639,9 @@ nb:
         body: "%{inviter_name} har invitert deg til å bli med i %{resource_name}"
         link_description: 'Klikk på lenken nedenfor for å godta denne invitasjonen:'
         subject: Invitasjon til å bli med i %{resource_name}
+    invitation_not_pending: Denne invitasjonen venter ikke lenger på svar.
+    invitation_role_not_grantable: Personen som sendte denne invitasjonen, kan ikke lenger gi rollen i den.
+    invitation_tree_changed: Firmaet ble flyttet mens denne invitasjonen ble godtatt. Prøv igjen.
     iso: ISO Alpha-2
     item: Artikkel
     items_cannot_be_shipped: Varene kan ikke sendes!
@@ -623,6 +680,8 @@ nb:
     or: eller
     order: Ordre
     order_canceled: Bestillingen kansellert
+    order_change_fee_gone: Gebyret, varen eller leveringen denne endringen gjelder, finnes ikke lenger på bestillingen. Avbryt endringen og gjør den på nytt.
+    order_change_update_fee_empty: Gi gebyret et nytt navn, beløp eller en ny type.
     order_routing:
       strategies:
         legacy: Eldre
@@ -786,6 +845,15 @@ nb:
     tags: Etiketter
     tax: Avgift
     tax_category: Avgiftsklasse
+    tax_exemption_certificate_document_locked: er sendt av bedriften og kan ikke endres. Legg til et nytt sertifikat i stedet
+    tax_exemption_certificate_limit_reached: Denne bedriften har allerede %{limit} sertifikater som venter på gjennomgang. Trekk tilbake ett eller vent på butikkens avgjørelse.
+    tax_exemption_certificate_not_withdrawable: Dette sertifikatet kan ikke lenger trekkes tilbake.
+    tax_identifier_kinds:
+      au_abn: Australsk bedriftsnummer (ABN)
+      ch_vat: Sveitsisk mva.
+      eu_vat: EU-mva.
+      gb_vat: Britisk mva.
+      us_ein: EIN (USA)
     terms_of_service: Vilkår for bruk
     there_are_no_items_for_this_order: Det er ingen enheter for denne ordren
     tiered_flat_rate: Trinnvis fast pris

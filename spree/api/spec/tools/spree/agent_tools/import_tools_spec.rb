@@ -2,8 +2,10 @@ require 'spec_helper'
 require 'csv'
 
 RSpec.describe 'assistant import tools' do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:admin) { create(:admin_user) }
+  let(:admin) { spree_admin_users(:admin) }
   let(:context) { Spree::AgentTools::Context.new(store: store, user: admin, ability: ability,
                                    request_headers: agent_headers_for(admin)) }
   let(:ability) do

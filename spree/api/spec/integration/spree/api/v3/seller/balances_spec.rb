@@ -3,20 +3,37 @@
 require 'swagger_helper'
 
 RSpec.describe 'Seller Balances API', type: :request, swagger_doc: 'api-reference/seller.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Seller'
 
   let(:seller_role) do
-    create(:role, name: 'Seller', resource: seller, permissions: %w[read_seller_earnings])
+    Spree::Role.create!(name: 'Seller', resource: seller, permissions: %w[read_seller_earnings])
   end
 
   before do
-    create(:seller_transfer, :completed, seller: seller, amount: 25,
-                                         order: create(:completed_order_with_totals, store: store, seller: seller))
+    create_seller_transfer(
+      status: 'completed',
+      seller: seller,
+      amount: 25,
+      order: spree_orders(:placed).tap { |order| order.update!(seller: seller) }
+    )
     # A settlement claims the earnings it covers; one claiming none is not
     # something the sweep can produce, and it is the claim that debits.
-    settled = create(:seller_payout, :completed, seller: seller, amount: 15)
-    create(:seller_transfer, :completed, seller: seller, amount: 15, payout: settled,
-                                         order: create(:completed_order_with_totals, store: store, seller: seller))
+    settled = Spree::SellerPayout.create!(
+      currency: 'USD',
+      provider: 'Spree::PayoutProvider::System',
+      status: 'completed',
+      seller: seller,
+      amount: 15
+    )
+    create_seller_transfer(
+      status: 'completed',
+      seller: seller,
+      amount: 15,
+      payout: settled,
+      order: spree_orders(:other_placed).tap { |order| order.update!(seller: seller) }
+    )
   end
 
   path '/api/v3/seller/balances' do

@@ -1,12 +1,14 @@
 import { PRODUCT_STATUSES } from '@spree/core'
-import { defineTable, formatPrice } from '@spree/dashboard-core'
-import { ResourceNameCell, StatusBadge, Thumbnail } from '@spree/dashboard-ui'
+import { defineTable, formatPrice, ProductStockSummary } from '@spree/dashboard-core'
+import { ProductIdentity, StatusBadge } from '@spree/dashboard-ui'
 import { PackageIcon } from '@spree/dashboard-ui/icons'
 import type { Product } from '@spree/seller-sdk'
 import i18n from 'i18next'
 
 defineTable<Product>('seller-products', {
   title: i18n.t('products.title'),
+  description: i18n.t('products.subtitle'),
+  docsPath: 'sellers/seller-panel#products',
   searchParam: 'search',
   searchPlaceholder: i18n.t('products.search_placeholder'),
   defaultSort: { field: 'created_at', direction: 'desc' },
@@ -15,14 +17,15 @@ defineTable<Product>('seller-products', {
   columns: [
     {
       key: 'name',
-      label: i18n.t('products.columns.name'),
+      label: i18n.t('admin.fields.name.label'),
       sortable: true,
       default: true,
       render: (product) => (
-        <div className="flex items-center gap-3">
-          <Thumbnail src={product.thumbnail_url} alt={product.name} />
-          <ResourceNameCell id={product.id} dataAttr="data-product-id" name={product.name} />
-        </div>
+        <ProductIdentity
+          name={product.name}
+          thumbnailUrl={product.thumbnail_url}
+          render={<button type="button" data-product-id={product.id} />}
+        />
       ),
     },
     {
@@ -45,9 +48,19 @@ defineTable<Product>('seller-products', {
       ),
     },
     {
+      key: 'inventory',
+      label: i18n.t('products.columns.inventory'),
+      default: true,
+      render: (product) => <ProductStockSummary product={product} />,
+    },
+    {
       key: 'price',
       label: i18n.t('products.columns.price'),
+      sortable: true,
+      filterable: true,
+      filterType: 'number',
       default: true,
+      className: 'text-right tabular-nums whitespace-nowrap',
       render: (product) => formatPrice(product.price ?? null),
     },
   ],

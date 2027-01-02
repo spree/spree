@@ -1,16 +1,10 @@
+import { PNPM_VERSION } from '../constants.js'
 import type { PackageManager } from '../types.js'
 import { runCommand } from '../utils.js'
 
 /**
- * Root CLAUDE.md for a generated project. Claude Code reads CLAUDE.md, not
- * AGENTS.md, so it imports AGENTS.md — the one file every agent shares.
- */
-export function claudeMdContent(): string {
-  return '@AGENTS.md\n'
-}
-
-/**
- * Root AGENTS.md for a generated project. Command examples are rendered for
+ * Root AGENTS.md for a generated project — the one instruction file every
+ * agent reads, Claude Code included. Command examples are rendered for
  * the scaffold's package manager `pm` (default pnpm, matching detection).
  */
 export function agentsMdContent(
@@ -23,7 +17,7 @@ export function agentsMdContent(
   const lines = [
     '# Spree Commerce Project',
     '',
-    'Instructions for coding agents. `CLAUDE.md` only imports this file — edit this one.',
+    'Instructions for coding agents. This is the only agent instruction file in this project.',
     '',
     '## Project Structure',
     '',
@@ -43,7 +37,7 @@ export function agentsMdContent(
   }
 
   if (hasStorefront) {
-    lines.push('| `apps/storefront/` | Next.js storefront | `apps/storefront/CLAUDE.md` |')
+    lines.push('| `apps/storefront/` | Next.js storefront | `apps/storefront/AGENTS.md` |')
   }
 
   lines.push(
@@ -57,14 +51,21 @@ export function agentsMdContent(
     'way to run commands against the API.',
     '',
     `- Run it from this directory as \`${spree} <command>\`.`,
+    ...(pm === 'pnpm'
+      ? [
+          `  If \`pnpm\` is not installed, use \`npx pnpm@${PNPM_VERSION}\` in its place (the version \`package.json\` pins),`,
+          `  e.g. \`npx pnpm@${PNPM_VERSION} spree <command>\` — and the same in every \`pnpm\` command below.`,
+        ]
+      : []),
     '- **Never run `bin/rails`, `bin/rake`, `rake`, `bundle`, `rspec`, `bin/setup`, `bin/dev`, `ruby` or `rails` directly** —',
     '  not on the host and not through `docker compose exec`. They run against the wrong Ruby, the',
     '  wrong database, or no database at all.',
     '- **Never call `docker compose` directly.** The CLI picks the right compose files and environment.',
     `- **Don't use the \`package.json\` scripts in this directory** (\`${pm} run dev\`, \`${pm} run console\`, …).`,
     '  They are shortcuts for humans that wrap the CLI — call the CLI command itself.',
-    `- When no dedicated command exists, fall back to \`${spree} rails <args>\`, \`${spree} rake <task>\` or`,
-    `  \`${spree} exec <command>\`, which run inside the container.`,
+    `- When no dedicated command exists, fall back to \`${spree} task <task>\` for a \`spree:\` rake task, or`,
+    `  \`${spree} exec <command>\` (\`${spree} exec bin/rails <args>\`, \`${spree} exec bin/rake <task>\`), which run`,
+    '  inside the container.',
     '',
     'The apps under `apps/` are ordinary JavaScript projects with their own tooling — inside them,',
     'follow their own instructions.',
@@ -78,23 +79,27 @@ export function agentsMdContent(
     `${spree} migrate                # run pending migrations`,
     `${spree} generate <generator>   # Rails and Spree generators`,
     `${spree} add <extension>        # install an extension end to end (stripe, paypal, avatax, …)`,
-    `${spree} bundle add <gem>       # add any other gem`,
-    `${spree} rspec [path]           # run tests against the test database`,
-    `${spree} routes                 # list routes`,
+    `${spree} add --gem <gem>        # add any other gem`,
+    `${spree} test [path]            # run tests against the test database`,
+    `${spree} api endpoints          # list API endpoints (\`${spree} exec bin/rails routes\` for Rails routes)`,
     `${spree} --help                 # every command`,
     '```',
     '',
     '`server/AGENTS.md` maps every Rails command to its CLI equivalent.',
     '',
-    `Never run \`${spree} db:reset\` or \`${spree} eject\` without asking the developer first. The same goes for`,
-    `\`${spree} add <extension>\` on a project that is not ejected, because it ejects the project.`,
+    `Never run \`${spree} db:reset\` or \`${spree} eject\` without asking the developer first. Commands that`,
+    'need an ejected project ask before ejecting; with no terminal they stop and print the `--yes` command',
+    'to run once the developer agrees. Edits you make by hand in `server/` take effect only in an ejected',
+    'project, which is one whose `docker-compose.yml` mounts `./server:/rails`.',
     '',
-    '### Changes to `server/` need an ejected project',
+    'Spree publishes its Docker images only at `ghcr.io/spree` (`ghcr.io/spree/spree`, `ghcr.io/spree/spree-base`).',
+    'Always write the registry host. Nothing on Docker Hub is official: `spree/...` and `spreecommerce/...` there',
+    'are not maintained by Spree.',
     '',
-    'A new project runs the prebuilt Spree Docker image, so edits in `server/` — including files',
-    `written by \`${spree} generate\` and gems added with \`${spree} bundle\` — have no effect until the`,
-    `developer runs \`${spree} eject\`, which builds the API from \`server/\` with live reloading. The`,
-    'project is ejected when `docker-compose.yml` mounts `./server:/rails`.',
+    'The project builds on the Spree base image (`ghcr.io/spree/spree-base:6`), which Spree rebuilds every week',
+    `with operating system, Ruby and Node.js fixes. Docker keeps using its cached copy until it pulls: \`${spree} build\``,
+    'pulls the newer one for development, and production images are built with `docker build --pull` (or',
+    `\`${spree} build --production\`). When \`${spree} dev\` reports a newer base image, tell the developer.`,
     '',
     '## Querying the Admin API',
     '',
@@ -116,7 +121,10 @@ export function agentsMdContent(
     '',
     '## Spree Documentation',
     '',
-    'The full developer documentation is installed locally as Markdown:',
+    'The developer documentation for the Spree version this project runs is installed locally as',
+    'Markdown, by the `@spree/docs` package in `package.json` (it carries the Spree version, and',
+    `\`${spree} upgrade\` moves it with the server). Read it before writing Spree code. Spree 6 differs`,
+    'from the Spree 4 and 5 code you may remember, and the online docs can be ahead of this project:',
     '',
     '```',
     'node_modules/@spree/docs/dist/',
@@ -133,16 +141,27 @@ export function agentsMdContent(
     '│   ├── admin-api/         # Admin API v3 guides',
     '│   ├── store.yaml         # Store API OpenAPI spec (endpoints, params, schemas)',
     '│   └── admin.yaml         # Admin API OpenAPI spec',
-    '└── integrations/          # Stripe, Meilisearch, etc.',
+    '├── integrations/          # Stripe, Meilisearch, etc.',
+    '└── CHANGELOG.md           # What each Spree release changed, newest first',
     '```',
     '',
-    'Read these files when you need Spree-specific guidance.',
+    `\`${spree} docs <words>\` searches the Markdown pages and prints the matching ones, offline (\`--json\` for JSON).`,
+    `It does not search the \`.yaml\` specs: read those for endpoints and schemas, or run \`${spree} api schema "POST /orders"\``,
+    'for one Admin API operation.',
+    '',
+    `The \`@spree/docs\` range spans the Spree major, so check \`${spree} info\` first: when its`,
+    "`@spree/docs` version differs from the server's Spree version, the running server wins. Otherwise,",
+    'when these files and anything else disagree, these files are right for this project.',
+    `\`${spree} info\` needs Spree 6.0.4 or newer on the server; on an older server, read the`,
+    `version from \`${spree} exec bundle list\` (the \`spree_core\` line) instead.`,
     '',
     '## Spree agent skills',
     '',
     'The official Spree skills cover API conventions, the data model, events, testing,',
-    'security, deployment, the Admin Dashboard and the storefront. If `.agents/skills/`',
-    `is missing, install them with \`${spree} add ai --no-mcp\`.`,
+    'security, deployment, the Admin Dashboard and the storefront. They are installed in',
+    '`.agents/skills/` from the release of `spree/agent-skills` written for this Spree version,',
+    `which \`skills-lock.json\` records; \`${spree} upgrade\` moves them with the server. If`,
+    `\`.agents/skills/\` is missing, install them with \`${spree} add ai --no-mcp\`.`,
     '',
   )
 

@@ -149,8 +149,8 @@ RSpec.describe Spree::Preferences::Masking do
     end
 
     it 'returns an id list as prefixed ids, the form a write accepts' do
-      channel = create(:channel)
-      rule = Spree::PriceRules::ChannelRule.new(price_list: create(:price_list))
+      channel = Spree::Channel.create!(name: 'Channel 1', code: 'channel-1')
+      rule = Spree::PriceRules::ChannelRule.new(price_list: Spree::PriceList.create!(name: 'Price List 1'))
       rule.preferred_channel_ids = [channel.prefixed_id]
 
       expect(rule.preferences[:channel_ids]).to eq([channel.id.to_s])

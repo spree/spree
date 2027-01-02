@@ -90,4 +90,25 @@ describe('listAllMarkets', () => {
     expect(result.data.map((record) => record.id)).toEqual(['mkt_1', 'mkt_2', 'mkt_3'])
     expect(adminClient.markets.list).toHaveBeenCalledTimes(3)
   })
+
+  it('keeps one copy of a market that shifted onto the next page between reads', async () => {
+    vi.mocked(adminClient.markets.list).mockImplementation(async (params) => ({
+      data: [market({ id: 'mkt_1' }), market({ id: `mkt_${(params?.page ?? 1) + 1}` })],
+      meta: {
+        page: params?.page ?? 1,
+        pages: 2,
+        limit: 100,
+        count: 4,
+        from: 1,
+        to: 2,
+        in: 2,
+        previous: null,
+        next: null,
+      },
+    }))
+
+    const result = await listAllMarkets()
+
+    expect(result.data.map((record) => record.id)).toEqual(['mkt_1', 'mkt_2', 'mkt_3'])
+  })
 })

@@ -5,6 +5,7 @@ export const ActorSchema = z.object({
   id: z.string(),
   type: z.string(),
   label: z.string().nullable(),
+  avatar_url: z.string().nullable(),
 });
 
 export type Actor = z.infer<typeof ActorSchema>;

@@ -6,6 +6,12 @@ interface ImportWizardDialogProps {
   /** Prefixed id of the import to drive; `null` keeps the dialog closed. */
   importId: string | null
   onClose: () => void
+  /**
+   * Where "View records" goes, overriding the type's default destination. A
+   * page that owns the records sends the merchant back to itself rather than
+   * to an index that does not list them.
+   */
+  destination?: { to: string; params?: Record<string, string> }
 }
 
 /**
@@ -16,7 +22,7 @@ interface ImportWizardDialogProps {
  * the single thing that cannot be shared: the two panels file their catalogs
  * under different route trees.
  */
-export function ImportWizardDialog({ importId, onClose }: ImportWizardDialogProps) {
+export function ImportWizardDialog({ importId, onClose, destination }: ImportWizardDialogProps) {
   const navigate = useNavigate()
 
   return (
@@ -24,7 +30,7 @@ export function ImportWizardDialog({ importId, onClose }: ImportWizardDialogProp
       importId={importId}
       onClose={onClose}
       onViewRecords={(type, imp) => {
-        const { to, params } = importTypeDestination(type, imp)
+        const { to, params } = destination ?? importTypeDestination(type, imp)
         navigate({
           to,
           params: (prev: Record<string, string>) => ({ ...prev, ...params }),

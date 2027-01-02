@@ -42,11 +42,58 @@ RSpec.describe Spree::Api::V3::Seller::AuthController, type: :controller do
     end
 
     it 'refuses a store staff member who runs no seller' do
-      staff = create(:admin_user, password: 'secret123', password_confirmation: 'secret123')
+      staff = Spree.admin_user_class.create!(
+        email: 'admin1@example.com',
+        first_name: 'Ada',
+        last_name: 'Admin',
+        password: 'secret123',
+        password_confirmation: 'secret123'
+      ).tap { |admin| Spree::RoleUser.create!(user: admin, role: Spree::Role.default_admin_role) }
 
       post :create, params: { email: staff.email, password: 'secret123' }, as: :json
 
       expect(response).to have_http_status(:unauthorized)
+    end
+  end
+  # The same origin rule as the admin sign-in: a page the store does not
+  # allow cannot trade a seller's cookie for an access token.
+  describe 'request origin' do
+    let(:refresh_token) do
+      Spree::RefreshToken.create!(
+        expires_at: Spree::RefreshToken.default_expiry.from_now,
+        user: seller_user,
+        audience: 'seller_api'
+      )
+    end
+
+    before do
+      request.cookie_jar.signed[Spree::Api::V3::Seller::AuthCookies::REFRESH_COOKIE_NAME] = refresh_token.token
+      request.headers['Sec-Fetch-Site'] = 'cross-site'
+    end
+
+    it 'refuses a refresh from a page on an origin the store does not allow' do
+      request.headers['Origin'] = 'https://attacker.example'
+
+      post :refresh
+
+      expect(response).to have_http_status(:forbidden)
+    end
+
+    it 'refuses a login from a page on an origin the store does not allow' do
+      request.headers['Origin'] = 'https://attacker.example'
+
+      post :create, params: { email: seller_user.email, password: 'secret123' }, as: :json
+
+      expect(response).to have_http_status(:forbidden)
+    end
+
+    it 'answers a page on one of the store allowed origins' do
+      Spree::AllowedOrigin.create!(store: store, origin: 'https://sellers.example.com')
+      request.headers['Origin'] = 'https://sellers.example.com'
+
+      post :refresh
+
+      expect(response).to have_http_status(:ok)
     end
   end
 end

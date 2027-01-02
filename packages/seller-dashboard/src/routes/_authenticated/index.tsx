@@ -1,6 +1,7 @@
+import { pendingExportTenant } from '@spree/dashboard-core'
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { rememberedSeller, sellerClient } from '../../api-client'
 import { CenteredMessage } from '../../components/centered-message'
@@ -15,8 +16,8 @@ export const Route = createFileRoute('/_authenticated/')({
  *
  * Unlike the operator's dashboard, which always redirects into a store, a
  * seller may genuinely run several sellers — so the picker is a real page.
- * It is skipped in the two cases where the answer is already known: a
- * remembered choice from last session, or exactly one seller.
+ * It is skipped where the answer is already known: the seller whose export an
+ * email linked to, a remembered choice from last session, or exactly one seller.
  */
 function SellerEntry() {
   const { t } = useTranslation()
@@ -28,12 +29,12 @@ function SellerEntry() {
   })
 
   const sellers = data?.sellers ?? []
-  const remembered = rememberedSeller()
-  // A remembered id is only honoured if the seller still runs that seller —
+  const [exportSellerId] = useState(pendingExportTenant)
+  // A linked or remembered id is only honoured if the seller still runs that seller —
   // access can be revoked between sessions, and following a stale id would
   // land them on a page that 403s.
   const target =
-    (remembered && sellers.some((seller) => seller.id === remembered) ? remembered : null) ??
+    [exportSellerId, rememberedSeller()].find((id) => sellers.some((seller) => seller.id === id)) ??
     (sellers.length === 1 ? sellers[0].id : null)
 
   useEffect(() => {

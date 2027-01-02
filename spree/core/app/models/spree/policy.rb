@@ -4,6 +4,7 @@ module Spree
 
     extend FriendlyId
     include Spree::TranslatableResource
+    include Spree::TranslatableResourceSlug
 
     # Policies are store settings — see Admin::PoliciesController.
     def self.translation_write_permission

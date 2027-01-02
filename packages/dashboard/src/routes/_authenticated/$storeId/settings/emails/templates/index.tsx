@@ -66,7 +66,7 @@ function EmailTemplatesPage() {
             <Skeleton className="h-96 w-full" />
           ) : data.data.length === 0 ? (
             <Card>
-              <CardContent className="py-10 text-center text-sm text-muted-foreground">
+              <CardContent className="py-10 text-center text-base text-muted-foreground">
                 {t('admin.email_templates.list.empty')}
               </CardContent>
             </Card>
@@ -105,7 +105,7 @@ function TemplateGroup({
         </CardDescription>
       </CardHeader>
       <CardContent className="p-0">
-        <ul className="divide-y divide-border">
+        <ul className="divide-y divide-border-subtle">
           {templates.map((template) => (
             <li key={template.id}>
               <Item
@@ -115,7 +115,7 @@ function TemplateGroup({
                     params={{ storeId, templateId: template.id }}
                   />
                 }
-                className="flex-nowrap gap-3 rounded-none px-4 py-3 hover:bg-accent"
+                className="flex-nowrap gap-3 rounded-none border-0 px-3.5 py-3 hover:bg-accent"
               >
                 <ItemContent className="min-w-0 gap-0">
                   <ItemTitle>{emailTemplateName(t, template.key)}</ItemTitle>

@@ -3,6 +3,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::ProductMetricsSubscriber do
+  use_record_fixtures
+
   include ActiveJob::TestHelper
 
   describe '.subscription_patterns' do
@@ -19,14 +21,14 @@ RSpec.describe Spree::ProductMetricsSubscriber do
 
   describe '#refresh_product_metrics' do
     let(:store) { @default_store }
-    let(:product_1) { create(:product) }
-    let(:product_2) { create(:product) }
+    let(:product_1) { spree_products(:shirt) }
+    let(:product_2) { spree_products(:cap) }
     let(:subscriber) { described_class.new }
 
     let(:order) do
-      create(:completed_order_with_totals, store: store).tap do |o|
+      spree_orders(:placed).tap do |o|
         o.line_items.first.update!(product: product_1, variant: product_1.default_variant)
-        create(:line_item, order: o, product: product_2, variant: product_2.default_variant)
+        Spree::LineItem.create!(order: o, variant: product_2.default_variant, quantity: 1, price: 10)
       end
     end
 
@@ -81,7 +83,7 @@ RSpec.describe Spree::ProductMetricsSubscriber do
     end
 
     context 'when order has no line items' do
-      let(:order_without_items) { create(:order, store: store, completed_at: Time.current) }
+      let(:order_without_items) { spree_orders(:empty).tap { |order| order.update!(completed_at: Time.current) } }
 
       let(:event) do
         Spree::Event.new(
@@ -99,9 +101,9 @@ RSpec.describe Spree::ProductMetricsSubscriber do
 
     context 'when order has duplicate products' do
       let(:order_with_duplicates) do
-        create(:completed_order_with_totals, store: store).tap do |o|
+        spree_orders(:other_placed).tap do |o|
           o.line_items.first.update!(product: product_1, variant: product_1.default_variant)
-          create(:line_item, order: o, product: product_1, variant: product_1.default_variant)
+          Spree::LineItem.create!(order: o, variant: product_1.default_variant, quantity: 1, price: 10)
         end
       end
 

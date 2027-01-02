@@ -21,7 +21,7 @@ module Spree
           prefixed_id_attributes :assignable
 
           attribute :assignable_name do |assignment|
-            assignment.assignable.try(:name)
+            assignment.assignable.try(:name) if params[:customer_records]
           end
         end
       end

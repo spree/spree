@@ -4,10 +4,10 @@ import {
   ClipboardCheckIcon,
   HandCoinsIcon,
   HomeIcon,
+  InboxIcon,
   PackageIcon,
+  ReceiptTextIcon,
   SettingsIcon,
-  StoreIcon,
-  TagIcon,
 } from '@spree/dashboard-ui/icons'
 import { OnboardingNavBadge } from '../components/onboarding-nav-badge'
 
@@ -48,7 +48,7 @@ nav.add({
   key: 'products',
   label: i18n.t('nav.products'),
   path: '/products',
-  icon: TagIcon,
+  icon: PackageIcon,
   position: 110,
   subject: Subject.Product,
 })
@@ -57,8 +57,41 @@ nav.add({
   key: 'orders',
   label: i18n.t('nav.orders'),
   path: '/orders',
-  icon: PackageIcon,
+  icon: InboxIcon,
   position: 120,
+  subject: Subject.Order,
+  // Under Orders, as on the operator's dashboard: each is always about one.
+  children: [
+    {
+      key: 'returns',
+      label: i18n.t('nav.returns'),
+      path: '/returns',
+      subject: Subject.Order,
+      position: 100,
+    },
+    {
+      key: 'exchanges',
+      label: i18n.t('nav.exchanges'),
+      path: '/exchanges',
+      subject: Subject.Order,
+      position: 200,
+    },
+    {
+      key: 'claims',
+      label: i18n.t('nav.claims'),
+      path: '/claims',
+      subject: Subject.Order,
+      position: 300,
+    },
+  ],
+})
+
+nav.add({
+  key: 'invoices',
+  label: i18n.t('nav.invoices'),
+  path: '/invoices',
+  icon: ReceiptTextIcon,
+  position: 125,
   subject: Subject.Order,
 })
 
@@ -82,15 +115,6 @@ nav.add({
   icon: HandCoinsIcon,
   position: 140,
   subject: 'seller_earnings',
-})
-
-nav.add({
-  key: 'profile',
-  label: i18n.t('nav.profile'),
-  path: '/profile',
-  icon: StoreIcon,
-  position: 150,
-  subject: 'seller_profile',
 })
 
 // Settings opens the landing page (and the secondary rail on wide viewports).

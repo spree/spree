@@ -1,92 +1,112 @@
 ---
 title: Environment Variables
-description: Every environment variable the Spree Next.js Storefront reads, with defaults and when to set it
+description: Every environment variable the Next.js storefront reads in Spree 6.2, with defaults and when to set it
 ---
 
-Configuration lives in `.env.local` (copy `.env.example` to start). Variables **without** a `NEXT_PUBLIC_` prefix are server-side only and never reach the browser; `NEXT_PUBLIC_` variables are inlined into the client bundle at build time, so only put non-secret values there.
+Set these in `.env.local` on your computer (copy `.env.example` to start), and in your hosting platform's settings in production. This page covers Spree 6.2 and the current storefront.
+
+Two things decide where a value ends up:
+
+- **`NEXT_PUBLIC_` variables reach the browser.** Never put a secret in one. Every other variable stays on the server, except the ones marked as public below.
+- **Some values are fixed when the storefront is built.** They are marked **Build** in the tables. Set them before you build, and build again after changing one. The rest are read while the storefront runs, so a restart is enough.
 
 ## Required
 
-| Variable | Description |
-|----------|-------------|
-| `SPREE_API_URL` | Your Spree API endpoint (e.g. `http://localhost:3000` in dev, `https://api.mystore.com` in production) |
-| `SPREE_PUBLISHABLE_KEY` | Publishable API key from your Spree admin |
+| Variable | Description | Read at |
+|----------|-------------|---------|
+| `SPREE_API_URL` | The address of your Spree server, e.g. `http://localhost:3000` in development or `https://api.mystore.com` in production. Use its final address, because product feeds don't follow redirects | Build and run |
+| `SPREE_PUBLISHABLE_KEY` | A publishable API key, from **Settings → API keys** in the dashboard. Keep **Server-side key** ticked, as it is on new keys | Build and run |
 
-<Note>
-  In a Docker build these two are also required at **build time** — the storefront prerenders pages against the Spree API. See [Deployment](/developer/storefront/nextjs/deployment).
-</Note>
+The storefront calls Spree only from its own server, so the key never reaches a browser. A server-side key lets Spree [count each shopper separately](/api-reference/store-api/rate-limitting#server-side-storefronts) for rate limits. [Product feeds](/developer/storefront/product-feeds) and the storefront's [MCP server](/developer/mcp/store) don't work without one.
+
+Spree must be running and reachable while you build, because the storefront prepares pages from its data.
+
+## Images
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `SPREE_IMAGES_URL` | URL of the host in the image URLs Spree returns, when that host isn't the `SPREE_API_URL` host — e.g. `https://cdn.mystore.com`. Most stores leave it unset, including stores that keep files on S3. See [Image host](#image-host). **Build** | _(the `SPREE_API_URL` host)_ |
+
+### Image host
+
+The storefront only loads images from a host it has been told about. That host is the `SPREE_API_URL` host unless you set `SPREE_IMAGES_URL`, which replaces it.
+
+Spree serves every image from its own host, at a path under `/rails/active_storage/`, whichever storage service holds the files. A bucket address never appears in an API response, so **the storage service doesn't decide this setting** — a store on [AWS S3, Cloudflare R2](/developer/deployment/assets) or local disk needs the same value, and pointing `SPREE_IMAGES_URL` at a bucket breaks images rather than fixing them.
+
+| Your setup | `SPREE_IMAGES_URL` |
+|------------|--------------------|
+| The storefront calls Spree at its public address, and Spree has no `CDN_HOST` — files on local disk, S3, R2 or any other storage service | Leave unset |
+| Spree has [`CDN_HOST`](/developer/deployment/cdn#dedicated-cdn-host) set, e.g. `cdn.mystore.com` | `https://cdn.mystore.com` |
+| `SPREE_API_URL` is an internal address, e.g. `http://web:3000` on a Docker network, while Spree's [`SPREE_HOST`](/developer/deployment/environment_variables#urls-and-hosts) is `api.mystore.com` | `https://api.mystore.com` |
+
+To find the value for your store, look at any image URL in a Store API response:
+
+```json
+{
+  "thumbnail_url": "https://cdn.mystore.com/rails/active_storage/representations/proxy/…/tote-front.webp"
+}
+```
+
+The host of that URL — `cdn.mystore.com` here — is the one the storefront has to allow. If it is the same host as `SPREE_API_URL`, leave `SPREE_IMAGES_URL` unset.
+
+A few rules for the value:
+
+- **Write a full URL, protocol included** — `https://cdn.mystore.com`, not `cdn.mystore.com`. This differs from Spree's `CDN_HOST`, which takes the bare host. A value without a protocol is ignored and the storefront allows only `localhost`.
+- Only the host is used. The storefront allows it over both `http` and `https` and on any port, and ignores a path.
+- It takes one host, and that host replaces the `SPREE_API_URL` host rather than adding to it.
+- It is read when the storefront is built, so rebuild after changing it. A [Docker build](/developer/storefront/nextjs/deployment#other-build-time-settings) needs it as a build argument.
+
+<Tip>
+  Images that fail with `400 "url" parameter is not allowed` from `/_next/image` — or, in development, a hostname that "is not configured under images" — mean the image host and this setting disagree. If the image URLs point at `localhost` in production, the fix is on the Spree side: set [`SPREE_HOST`](/developer/deployment/environment_variables#urls-and-hosts).
+</Tip>
 
 ## Store defaults
 
-Used by the middleware for initial redirects before API data loads, and as build-time fallbacks for sitemap/SEO generation.
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `NEXT_PUBLIC_SITE_URL` | The storefront's public address, e.g. `https://mystore.com`. Used for page addresses in search results, the sitemap, `robots.txt`, `llms.txt` and links in emails. **Build** | The project's production address on Vercel, `http://localhost:3001` in development. Set it everywhere else |
+| `NEXT_PUBLIC_DEFAULT_COUNTRY` | Two-letter code of the country a visitor gets when nothing else decides it. Use the default country of your store's default market. **Build** | `us` |
+| `NEXT_PUBLIC_DEFAULT_LOCALE` | The language a visitor gets when nothing else decides it. Use your store's default language. **Build** | `en` |
+
+See [Multi-Region](/developer/storefront/nextjs/multi-region) for how the storefront picks a visitor's country and language.
+
+The store's name, logo, search engine title and description, social accounts and support email have no variables. Set them in the dashboard under **Settings → Store**.
+
+## Storefront sync and emails
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `NEXT_PUBLIC_DEFAULT_COUNTRY` | Default country ISO code — should match your store's `default_country_iso` | `us` |
-| `NEXT_PUBLIC_DEFAULT_LOCALE` | Default locale code — should match your store's `default_locale` | `en` |
-| `NEXT_PUBLIC_SITE_URL` | Public site URL, used for sitemap and `robots.txt` generation (e.g. `https://mystore.com`) | _(required for sitemap)_ |
-| `NEXT_PUBLIC_STORE_NAME` | Store name used in metadata fallbacks | `Spree Store` |
-| `NEXT_PUBLIC_STORE_DESCRIPTION` | Store description used in metadata fallbacks | _(sample text)_ |
+| `SPREE_WEBHOOK_SECRET` | The secret that proves a webhook came from Spree. It is the **sync key** that Spree shows when you save your [storefront URL](/user/settings/storefront#storefront-sync) | _(webhooks are refused)_ |
+| `RESEND_API_KEY` | [Resend](https://resend.com) API key, which sends emails in production | _(emails are saved as files in `.next/emails/`)_ |
+| `EMAIL_FROM` | The sender of those emails, e.g. `My Store <orders@mystore.com>` | `orders@example.com`, which Resend is likely to reject |
 
-## SEO & social
-
-Optional overrides for site metadata and the Organization JSON-LD. When unset, values fall back to store settings from the Spree API.
-
-| Variable | Description |
-|----------|-------------|
-| `STORE_SEO_TITLE` | Default `<title>` |
-| `STORE_META_DESCRIPTION` | Default meta description |
-| `STORE_META_KEYWORDS` | Default meta keywords |
-| `STORE_TWITTER` | Twitter/X handle or URL |
-| `STORE_FACEBOOK` | Facebook page URL |
-| `STORE_INSTAGRAM` | Instagram URL |
-| `STORE_LOGO_URL` | Logo URL for Organization JSON-LD |
-| `STORE_SUPPORT_EMAIL` | Customer support email |
-
-## Wholesale B2B portal
-
-The [wholesale portal](/developer/storefront/nextjs/wholesale) is an opt-in addon, off by default.
-
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `SPREE_WHOLESALE_CHANNEL` | Enable switch — the code of a gated Spree channel to bind the `/wholesale` surface to. Unset means DTC-only: every wholesale entry point is hidden and the routes 404 | _(disabled)_ |
-| `SPREE_WHOLESALE_PUBLISHABLE_KEY` | Channel-scoped publishable key for the wholesale surface. Optional — the channel header selects the channel, so this falls back to `SPREE_PUBLISHABLE_KEY` | _(falls back to `SPREE_PUBLISHABLE_KEY`)_ |
-
-## Transactional emails
-
-See the [Transactional Emails](/developer/storefront/nextjs/emails) guide for the full setup.
-
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `SPREE_WEBHOOK_SECRET` | Webhook endpoint secret key that signs incoming Spree webhooks | _(disabled)_ |
-| `RESEND_API_KEY` | [Resend](https://resend.com) API key for sending emails in production | _(dev: writes to disk)_ |
-| `EMAIL_FROM` | "From" address for transactional emails (e.g. `Store <orders@mystore.com>`) | `orders@example.com` |
+Without `SPREE_WEBHOOK_SECRET`, product and store changes show only once the storefront's cache expires, and the storefront sends no emails. See [Transactional Emails](/developer/storefront/nextjs/emails) for the full setup.
 
 ## Payments
 
-Publishable keys for client-side payment SDKs, read when the matching gateway is enabled. Set the key for whichever provider(s) you use.
-
-| Variable | Description |
-|----------|-------------|
-| `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | Stripe publishable key (`pk_…`) |
+Payments need no variables. Connect [Stripe](/integrations/payments/stripe), [Adyen](/integrations/payments/adyen) or [PayPal](/integrations/payments/paypal) in the dashboard, and Spree sends each provider's public key to the checkout.
 
 ## Analytics
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `GTM_ID` | Google Tag Manager container ID (e.g. `GTM-XXXXXXX`). Leave empty to disable | _(disabled)_ |
+| `GTM_ID` | Google Tag Manager container ID, e.g. `GTM-XXXXXXX`. Public | _(off)_ |
+| `KLAVIYO_COMPANY_ID` | Your Klaviyo account's six-character public API key. Loads Klaviyo's script for [storefront tracking](/integrations/marketing/klaviyo#storefront-tracking). Public | _(off)_ |
+| `VERCEL_ANALYTICS` | `true` or `false` to turn Vercel Web Analytics and Speed Insights on or off. They only work on Vercel. **Build** | On when deployed to Vercel, off elsewhere |
 
-## Error tracking (Sentry)
+Google Tag Manager and Klaviyo can set tracking cookies. Collecting the shopper's consent for them is up to you.
+
+## Error tracking
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `SENTRY_DSN` | Sentry DSN — set to enable error tracking (e.g. `https://key@o0.ingest.sentry.io/0`) | _(disabled)_ |
-| `SENTRY_ORG` | Sentry organization slug (for source map uploads) | _(none)_ |
-| `SENTRY_PROJECT` | Sentry project slug (for source map uploads) | _(none)_ |
-| `SENTRY_AUTH_TOKEN` | Sentry auth token (for source map uploads in CI) | _(none)_ |
-| `SENTRY_SEND_DEFAULT_PII` | Send PII (IP addresses, cookies, user data) to Sentry server-side | `false` |
-| `NEXT_PUBLIC_SENTRY_SEND_DEFAULT_PII` | Send PII to Sentry client-side | `false` |
+| `SENTRY_DSN` | Your [Sentry](https://sentry.io) project's DSN, e.g. `https://key@o0.ingest.sentry.io/0`. Turns on error tracking on the server and in the browser. Public. **Build**, and set it while running too | _(off)_ |
+| `SENTRY_ORG` | Sentry organization, for readable stack traces. **Build** | _(none)_ |
+| `SENTRY_PROJECT` | Sentry project, for readable stack traces. **Build** | _(none)_ |
+| `SENTRY_AUTH_TOKEN` | Sentry token that uploads the source maps behind readable stack traces. Secret. **Build** | _(none)_ |
+| `SENTRY_SEND_DEFAULT_PII` | `true` sends personal data, such as IP addresses and cookies, with errors on the server | `false` |
+| `NEXT_PUBLIC_SENTRY_SEND_DEFAULT_PII` | The same for errors in the browser. **Build** | `false` |
 
 <Warning>
-  PII collection is disabled by default. Only set the `SENTRY_SEND_DEFAULT_PII` variables to `true` if you have appropriate user consent or a privacy policy covering this data.
+  Send personal data to Sentry only with your shoppers' consent, or when your privacy policy covers it.
 </Warning>

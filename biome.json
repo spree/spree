@@ -1,5 +1,5 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.5.15/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.6.6/schema.json",
   "vcs": {
     "enabled": true,
     "clientKind": "git",
@@ -8,7 +8,7 @@
   "linter": {
     "enabled": true,
     "rules": {
-      "recommended": true,
+      "preset": "recommended",
       "correctness": {
         "noUnusedImports": "warn",
         "noUnusedVariables": "warn"
@@ -17,7 +17,18 @@
         "noExplicitAny": "off"
       },
       "style": {
-        "noNonNullAssertion": "off"
+        "noNonNullAssertion": "off",
+        "noRestrictedImports": {
+          "level": "error",
+          "options": {
+            "patterns": [
+              {
+                "group": ["@spree/server", "@spree/server/**"],
+                "message": "@spree/server connects to the database and runs on a server only."
+              }
+            ]
+          }
+        }
       }
     }
   },
@@ -35,6 +46,12 @@
   },
   "css": {
     "linter": { "enabled": false },
+    "formatter": { "enabled": false }
+  },
+  "yaml": {
+    "formatter": { "quoteStyle": "single" }
+  },
+  "markdown": {
     "formatter": { "enabled": false }
   },
   "assist": {

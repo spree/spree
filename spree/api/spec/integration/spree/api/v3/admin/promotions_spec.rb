@@ -3,9 +3,11 @@
 require 'swagger_helper'
 
 RSpec.describe 'Admin Promotions API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Admin'
 
-  let!(:promotion) { create(:promotion, name: 'Summer Sale', code: 'SUMMER') }
+  let!(:promotion) { Spree::Promotion.create!(starts_at: 1.hour.ago, name: 'Summer Sale', code: 'SUMMER') }
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
 
   path '/api/v3/admin/promotions' do
@@ -67,8 +69,12 @@ RSpec.describe 'Admin Promotions API', type: :request, swagger_doc: 'api-referen
 
       response '201', 'promotion created with rules and actions' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
-        let(:product_a) { create(:product) }
-        let(:product_b) { create(:product) }
+        let(:product_a) do
+          create_product(name: "Product #{SecureRandom.hex(3)}", sku: "PRODUCT-#{SecureRandom.hex(3)}")
+        end
+        let(:product_b) do
+          create_product(name: "Product #{SecureRandom.hex(3)}", sku: "PRODUCT-#{SecureRandom.hex(3)}")
+        end
         let(:body) do
           {
             name: 'Black Friday',
@@ -146,6 +152,8 @@ RSpec.describe 'Admin Promotions API', type: :request, swagger_doc: 'api-referen
       parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
       parameter name: :Authorization, in: :header, type: :string, required: true
       parameter name: :id, in: :path, type: :string, required: true
+      parameter name: :expand, in: :query, type: :string, required: false,
+                description: 'Comma-separated associations to expand: `rules`, `actions` (each under the same shape the write accepts), `custom_fields`.'
 
       response '200', 'promotion found' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
@@ -297,6 +305,8 @@ RSpec.describe 'Admin Promotions API', type: :request, swagger_doc: 'api-referen
       response '200', 'action types found' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
 
+        schema SwaggerSchemaHelpers.list(SwaggerSchemaHelpers.ref('ResourceTypeDefinition'))
+
         run_test! do |response|
           data = JSON.parse(response.body)['data']
           expect(data).to be_an(Array)
@@ -321,6 +331,8 @@ RSpec.describe 'Admin Promotions API', type: :request, swagger_doc: 'api-referen
 
       response '200', 'rule types found' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
+
+        schema SwaggerSchemaHelpers.list(SwaggerSchemaHelpers.ref('ResourceTypeDefinition'))
 
         run_test! do |response|
           data = JSON.parse(response.body)['data']

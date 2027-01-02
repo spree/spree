@@ -4,14 +4,18 @@ require 'spec_helper'
 # all before: setting a count needs an endpoint, and reaching the workflow
 # directly skipped the store scoping its one caller performed.
 RSpec.describe 'agent stock setting' do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:api_key) { create(:api_key, :secret, store: store, scopes: ['write_all']) }
+  let(:api_key) { create_api_key(name: 'API key 1', store: store, scopes: ['write_all']) }
   let(:context) do
     Spree::AgentTools::Context.new(store: store, api_key: api_key,
                                    request_headers: agent_headers_for_key(api_key))
   end
-  let(:variant) { create(:product, store: store).variants.first }
-  let(:location) { store.stock_locations.first || create(:stock_location, store: store) }
+  let(:variant) { spree_products(:shirt).variants.first }
+  let(:location) do
+    store.stock_locations.first || create_stock_location(name: 'Location 1', store: store)
+  end
   let(:level) do
     Spree::StockLevel.find_or_create_by!(variant: variant, stock_location: location) do |record|
       record.count_on_hand = 5
@@ -53,6 +57,24 @@ RSpec.describe 'agent stock setting' do
       expect { tool.call(rows: [row(count_on_hand: 40, reason: 'received')]) }.
         to change { level.reload.stock_movements.count }.by(1)
     end
+
+    it 'labels each movement with the reason given' do
+      level.update!(count_on_hand: 25)
+
+      tool.call(rows: [row(adjustment: 10, reason: 'received')])
+      tool.call(rows: [row(adjustment: -1, reason: 'damaged')])
+
+      expect(level.reload.count_on_hand).to eq(34)
+      expect(level.stock_movements.order(:id).last(2).map(&:reason)).to eq(%w[Received Damaged])
+    end
+
+    it 'labels a set figure with the reason given' do
+      level
+
+      tool.call(rows: [row(count_on_hand: 40, reason: 'count')])
+
+      expect(level.reload.stock_movements.order(:id).last.reason).to eq('Count')
+    end
   end
 
   describe 'refusals' do
@@ -83,7 +105,7 @@ RSpec.describe 'agent stock setting' do
     end
 
     it 'is withheld from a caller who cannot write stock' do
-      read_only = create(:api_key, :secret, store: store, scopes: ['read_stock'])
+      read_only = create_api_key(name: 'API key 2', store: store, scopes: ['read_stock'])
       read_context = Spree::AgentTools::Context.new(store: store, api_key: read_only,
                                                     request_headers: agent_headers_for_key(read_only))
 
@@ -93,8 +115,12 @@ RSpec.describe 'agent stock setting' do
     # Another store's shelf is resolved through this store's scope, so the row
     # names nothing and nothing changes.
     it 'leaves another store\'s shelf alone' do
-      theirs = create(:product, store: create(:store, code: "other-#{SecureRandom.hex(4)}")).variants.first
-      their_location = create(:stock_location, store: theirs.product.store)
+      theirs = create_product(
+        name: 'Product 1',
+        sku: 'PRODUCT-1',
+        store: spree_stores(:other)
+      ).variants.first
+      their_location = create_stock_location(name: 'Location 2', store: theirs.product.store)
       their_level = Spree::StockLevel.find_or_create_by!(variant: theirs, stock_location: their_location) do |record|
         record.count_on_hand = 7
       end

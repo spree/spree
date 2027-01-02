@@ -5,7 +5,9 @@ require 'spec_helper'
 load Spree::Core::Engine.root.join('lib', 'tasks', 'migrate_returns.rake') unless defined?(Spree::ReturnsMigrator)
 
 RSpec.describe Spree::ReturnsMigrator do
-  let(:order) { create(:shipped_order, store: @default_store) }
+  use_record_fixtures
+
+  let(:order) { spree_orders(:shipped) }
   let(:fulfillment_item) { order.fulfillment_items.first }
   let(:stock_location) { order.fulfillments.first.stock_location }
 
@@ -75,7 +77,7 @@ RSpec.describe Spree::ReturnsMigrator do
   end
 
   context 'when a return item names an exchange variant' do
-    let(:replacement) { create(:variant) }
+    let(:replacement) { spree_variants(:large_mug) }
 
     before do
       id = insert_authorization(number: 'RA200')

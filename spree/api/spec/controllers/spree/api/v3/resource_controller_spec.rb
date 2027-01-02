@@ -14,9 +14,11 @@ RSpec.describe Spree::Api::V3::ResourceController, type: :controller do
     public :scope
   end
 
-  let(:store) { @default_store || create(:store, default: true) }
-  let!(:default_tax_category) { create(:tax_category, name: 'Default', is_default: true) }
-  let!(:other_tax_category) { create(:tax_category, name: 'Other') }
+  let(:store) do
+    @default_store || create_store(name: 'Other Store 1', code: 'other-1', url: 'other1.example.com', default: true)
+  end
+  let!(:default_tax_category) { Spree::TaxCategory.create!(name: 'Default', is_default: true) }
+  let!(:other_tax_category) { Spree::TaxCategory.create!(name: 'Other') }
 
   before do
     allow(controller).to receive(:current_store).and_return(store)
@@ -38,7 +40,7 @@ RSpec.describe Spree::Api::V3::ResourceController, type: :controller do
     end
 
     it 'uses the parent association when @parent is present' do
-      promotion = create(:promotion)
+      promotion = Spree::Promotion.create!(name: 'Promo', code: 'CODE-1', starts_at: 1.hour.ago)
       controller.instance_variable_set(:@parent, promotion)
       allow(controller).to receive(:parent_association).and_return(:promotion_rules)
 
@@ -111,9 +113,13 @@ RSpec.describe Spree::Api::V3::ResourceController, type: :controller do
       expect(resolve(Spree::Order)).to eq(:orders)
     end
 
+    it 'resolves an option type to option_types' do
+      expect(resolve(Spree::OptionType)).to eq(:option_types)
+    end
+
     # Global data has no store association at all, so it builds on the class.
     it 'declines a model the store does not own' do
-      expect(resolve(Spree::OptionType)).to be_nil
+      expect(resolve(Spree::Country)).to be_nil
     end
   end
 end

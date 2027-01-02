@@ -1,0 +1,140 @@
+---
+title: Running a Marketplace
+description: How shoppers find sellers, buy from several at once and follow their orders in the Next.js storefront
+---
+
+On a [marketplace](/developer/how-to/build-a-marketplace), shoppers browse the products of all your sellers together and pay once. The same storefront serves a marketplace and a store that sells only its own products: there is no separate edition to deploy and no environment variable to set.
+
+| Where | What it does |
+|---|---|
+| `/sellers` | A directory of your sellers, each with their logo, cover photo and about text. Sorted by name, 24 on a page |
+| `/sellers/[slug]` | A seller's profile: cover photo, logo, about text and their own policies, such as returns, followed by their products with the usual filters and sorting |
+| Product page | **Sold by** and the seller's name, linked to their profile. Your own products show no such line |
+| Header, mobile menu and footer | A **Sellers** link to the directory |
+| Header search | Matching sellers beside products, categories and collections |
+| `sitemap.xml` and `llms.txt` | The sitemap lists the directory and every profile, and `llms.txt` links to the directory, so search engines and AI agents find them |
+| Cart, checkout and orders | One checkout for products from several sellers, shown as one purchase |
+
+Everything but the last row is the *seller pages*, which you turn on. This page needs Spree 6.2. To set up sellers, commissions and payouts, follow [Build a Multi-Vendor Marketplace](/developer/how-to/build-a-marketplace).
+
+## Showing your sellers
+
+The seller pages are off by default, because most stores sell only their own products. Turn on **Settings → Storefront & checkout → Seller pages** in the dashboard, or `seller_pages` in the Admin API:
+
+<Tabs>
+  <Tab title="Admin SDK">
+    ```typescript
+    await adminClient.store.update({ seller_pages: true })
+    ```
+  </Tab>
+  <Tab title="cURL">
+    ```bash
+    curl -X PATCH 'https://api.mystore.com/api/v3/admin/store' \
+      -H 'X-Spree-API-Key: sk_xxx' \
+      -H 'Content-Type: application/json' \
+      -d '{ "seller_pages": true }'
+    ```
+  </Tab>
+</Tabs>
+
+![The Storefront section of the Storefront & checkout settings, with the Seller pages switch turned on](/docs/images/developer/storefront/nextjs/marketplace/1-seller-pages-setting.webp)
+
+The storefront follows a change within a minute or two, without a new deployment. With [storefront sync](/user/settings/storefront#storefront-sync) on, it follows right away.
+
+While the setting is off:
+
+- every `/sellers` address answers with a 404,
+- the menus, the footer and search don't mention sellers,
+- product pages don't say who sells the product,
+- the sitemap and `llms.txt` leave sellers out.
+
+<Note>
+The setting only decides what the storefront displays. Your sellers, their orders, commissions and payouts work the same either way, and so do the seller endpoints of the Store API.
+</Note>
+
+## The seller pages
+
+The directory shows a card for each seller:
+
+![The seller directory with six sellers, each with a cover photo, logo, name, about text and a Visit shop link](/docs/images/developer/storefront/nextjs/marketplace/2-seller-directory.webp)
+
+A card leads to the seller's profile, with their policies and products:
+
+![A seller's profile with their logo, about text, returns and shipping policies, cover photo, filters and products](/docs/images/developer/storefront/nextjs/marketplace/3-seller-profile.webp)
+
+On a product page, **Sold by** links to the profile:
+
+![A product page with the line Sold by Northern Oak under the price](/docs/images/developer/storefront/nextjs/marketplace/4-sold-by.webp)
+
+## Which sellers appear
+
+The Store API returns only sellers a shopper can buy from, and the storefront shows those:
+
+- **Approved** sellers appear in the directory and have a profile page.
+- Sellers still **onboarding**, **suspended**, **rejected**, or **on holiday** are left out of the directory, and their profile URL returns a 404.
+- A seller's product listing shows only their **active** products — drafts, proposals awaiting review and rejected listings stay hidden, exactly as on the rest of the storefront.
+
+See [Sellers](/developer/core-concepts/sellers) for the seller lifecycle.
+
+## Buying from several sellers
+
+This part needs no setting. A cart can hold products from several sellers, and the customer checks out once. Spree then creates one order for each seller and keeps them together as an [order group](/developer/core-concepts/sellers#one-checkout-several-sellers). The storefront shows the group as one purchase:
+
+- the confirmation page has one order number and one total, with each seller's delivery listed,
+- **Account → Orders** shows one row for the purchase, not one for each seller,
+- the order's page lists each seller's part, with its own delivery.
+
+## Caching
+
+Seller data is cached like the rest of the catalog:
+
+| Data | Cache tags | Lifetime |
+|---|---|---|
+| Seller directory and profiles | `sellers`, `seller:<slug>` | 10 minutes |
+| A seller's product listing | `products`, `seller-products:<id>` | 10 minutes |
+
+The storefront clears these when Spree reports a change, so a listing you approve or a seller you suspend shows right away. [Storefront sync](/user/settings/storefront#storefront-sync) sets that up. If you create the webhook endpoint by hand, subscribe it to `product.*`, `seller.*` and `store.updated`. Without webhooks, a change shows once the 10 minutes are over.
+
+## Customizing
+
+| File | What it does |
+|---|---|
+| `src/lib/data/seller-pages.ts` | `showsSellers()`, which every link to a seller asks, and `requireSellerPages()`, which guards the seller routes |
+| `src/lib/data/sellers.ts` | Server actions and cached fetches: `getSellers`, `getSeller`, `getSellerProducts` |
+| `src/app/[country]/[locale]/(storefront)/sellers/page.tsx` | The `/sellers` directory |
+| `src/app/[country]/[locale]/(storefront)/sellers/[slug]/page.tsx` | The seller profile and product listing |
+| `src/components/sellers/SellerCard.tsx` | A seller's card in the directory |
+| `src/components/sellers/SellerHeader.tsx` | The profile header: cover photo, logo, about text and policies |
+| `messages/*.json` (`sellers` namespace) | Seller page copy in every shipped language |
+
+To show more about a seller, add the field to `SELLER_CARD_FIELDS` in `src/lib/data/sellers.ts` (the directory requests only the fields a card needs, to keep the cached payload small) or to the `expand` list on the profile page, then render it in the component.
+
+If you build your own storefront, the same data is available from any Store API client. Read the setting from the store before you show sellers:
+
+```ts
+import { createClient } from '@spree/sdk'
+
+const client = createClient({
+  baseUrl: process.env.SPREE_API_URL,
+  publishableKey: process.env.SPREE_PUBLISHABLE_KEY,
+})
+
+// Whether the store shows its sellers
+const { seller_pages } = await client.store.get()
+
+// Directory
+const { data: sellers } = await client.sellers.list({ sort: 'name', limit: 24 })
+
+// Profile, with the seller's policies
+const seller = await client.sellers.get('acme-goods', { expand: ['policies'] })
+
+// The seller's products
+const { data: products } = await client.products.list({ seller_id_eq: seller.id })
+```
+
+## Related
+
+- [Storefront & Checkout settings](/user/settings/storefront) — the switch, and storefront sync
+- [Build a Multi-Vendor Marketplace](/developer/how-to/build-a-marketplace) — setting up sellers, commissions and payouts on the backend
+- [Sellers](/developer/core-concepts/sellers) — the seller model, lifecycle and order splitting
+- [Environment Variables](/developer/storefront/nextjs/environment-variables) — every variable the storefront reads

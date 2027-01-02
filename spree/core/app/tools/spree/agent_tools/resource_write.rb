@@ -46,7 +46,7 @@ module Spree
         # own words. This check only avoids offering a tool that cannot work
         # — a resource the caller cannot even read.
         return [nil, { error: "You do not have permission to change #{entry.key}." }] unless
-          context.permitted?(entry.permission)
+          entry.readable_by?(context)
 
         [entry, nil]
       end
@@ -65,9 +65,9 @@ module Spree
       # that generates it, not worked around here.
       #
       # @return [Array(Hash, nil), Array(nil, Hash)]
-      def body_for(entry, attributes)
+      def body_for(entry, attributes, action = nil)
         body = (attributes || {}).to_h.deep_transform_keys(&:to_s)
-        accepted = entry.writable_attribute_names
+        accepted = entry.writable_attribute_names(action)
         return [body, nil] if accepted.blank?
 
         unknown = body.keys - accepted
@@ -75,6 +75,19 @@ module Spree
 
         [nil, { error: "#{entry.key} does not accept #{unknown.to_sentence}.",
                 accepted_attributes: accepted }]
+      end
+
+      # The path for this write, or the refusal saying which record a nested
+      # resource needs.
+      #
+      # @return [Array(String, nil), Array(nil, Hash)]
+      def write_path(entry, action, id: nil, parent_id: nil)
+        id = resolve_reference(entry.key, id)
+        parent_id = resolve_reference(entry.parent_key(action), parent_id)
+        path = entry.path_for(action, id: id, parent_id: parent_id)
+        return [path, nil] if path
+
+        [nil, nested_resource_error(entry, verb_for(action), action)]
       end
 
       def result_for(response, entry, summary:)
@@ -90,9 +103,11 @@ module Spree
       end
 
       def not_writable(entry, action)
-        verb = { create: 'created', update: 'updated', destroy: 'deleted' }.fetch(action, 'changed')
+        "#{entry.key} cannot be #{verb_for(action)} this way — call describe_resource to see what can."
+      end
 
-        "#{entry.key} cannot be #{verb} this way — call describe_resource to see what can."
+      def verb_for(action)
+        { create: 'created', update: 'updated', destroy: 'deleted' }.fetch(action, 'changed')
       end
     end
   end

@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import {
+  omitUnchangedListFields,
   prepareVariantsTaxForProductSave,
+  productToFormValues,
   variantHasTaxCategoryOverride,
+  variantTaxCategoryDiffersFromProduct,
   variantToFormValues,
   variantToWirePayload,
 } from './product-form-mapping'
-import type { VariantFormValues } from './product-schema'
-import type { PanelVariant } from './product-types'
+import type { ProductFormValues, VariantFormValues } from './product-schema'
+import type { PanelProduct, PanelVariant } from './product-types'
 
 // variantToFormValues reads a handful of fields; cast a minimal fixture rather
 // than fabricating the whole serialized variant it ignores.
@@ -116,6 +119,15 @@ describe('variant tax category overrides', () => {
     expect(variantHasTaxCategoryOverride(baseVariant())).toBe(false)
   })
 
+  it('only counts an override that differs from the product category', () => {
+    const variant = { ...baseVariant(), tax_category_id: 'taxcat_1' }
+
+    expect(variantTaxCategoryDiffersFromProduct(variant, 'taxcat_2')).toBe(true)
+    expect(variantTaxCategoryDiffersFromProduct(variant, null)).toBe(true)
+    expect(variantTaxCategoryDiffersFromProduct(variant, 'taxcat_1')).toBe(false)
+    expect(variantTaxCategoryDiffersFromProduct(baseVariant(), 'taxcat_1')).toBe(false)
+  })
+
   it('clears inheriting variants and keeps overrides on save prep', () => {
     const variants = [
       { ...baseVariant(), tax_category_id: null },
@@ -127,5 +139,90 @@ describe('variant tax category overrides', () => {
     expect(prepared[0].tax_category_id).toBeNull()
     expect(prepared[1].tax_category_id).toBe('taxcat_override')
     expect(variantToWirePayload(prepared[0], 0).tax_category_id).toBeNull()
+  })
+})
+
+describe('omitUnchangedListFields', () => {
+  const payload = {
+    name: 'Linen shirt',
+    category_ids: ['ctg_1'],
+    collection_ids: ['coll_1'],
+    tags: ['summer'],
+  }
+
+  it('sends a list when its field changed', () => {
+    expect(omitUnchangedListFields(payload, { category_ids: true })).toEqual({
+      name: 'Linen shirt',
+      category_ids: ['ctg_1'],
+    })
+    expect(omitUnchangedListFields(payload, { tags: true, collection_ids: true })).toEqual({
+      name: 'Linen shirt',
+      collection_ids: ['coll_1'],
+      tags: ['summer'],
+    })
+  })
+
+  // React Hook Form marks an array field dirty per item when it compares item by item.
+  it('reads a per-item dirty flag', () => {
+    expect(omitUnchangedListFields(payload, { category_ids: [false, true] })).toEqual({
+      name: 'Linen shirt',
+      category_ids: ['ctg_1'],
+    })
+    expect(omitUnchangedListFields(payload, { category_ids: [false] })).toEqual({
+      name: 'Linen shirt',
+    })
+  })
+
+  // Another tab, a bulk action or an import may have added to a list since the
+  // page loaded; sending the loaded list back would remove those additions.
+  it('leaves the lists out when their fields did not change', () => {
+    const dirtyFields: Partial<Record<keyof ProductFormValues, boolean>> = { name: true }
+
+    expect(omitUnchangedListFields(payload, dirtyFields)).toEqual({ name: 'Linen shirt' })
+  })
+})
+
+describe('productToFormValues market availability', () => {
+  const product = (fields: Partial<PanelProduct>) =>
+    ({ id: 'prod_1', name: 'Kettle', ...fields }) as unknown as PanelProduct
+
+  it('reads a product with no restriction as sold in every market', () => {
+    const values = productToFormValues(product({}))
+
+    expect(values.market_availability).toBe('all')
+    expect(values.market_ids).toEqual([])
+  })
+
+  it('reads back the mode and the markets it names', () => {
+    const values = productToFormValues(
+      product({ market_availability: 'all_except', market_ids: ['mkt_1'] }),
+    )
+
+    expect(values.market_availability).toBe('all_except')
+    expect(values.market_ids).toEqual(['mkt_1'])
+  })
+})
+
+describe('variant cost', () => {
+  it('round-trips the cost and its currency', () => {
+    const values = variantToFormValues(
+      { ...variantWith([]), cost_price: '12.5000', cost_currency: 'EUR' } as PanelVariant,
+      0,
+    )
+    expect(values.cost_price).toBe('12.5000')
+    expect(values.cost_currency).toBe('EUR')
+
+    const payload = variantToWirePayload(values, 0)
+    expect(payload.cost_price).toBe('12.5000')
+    expect(payload.cost_currency).toBe('EUR')
+  })
+
+  // A cleared cost is sent as null so it is removed; an unset currency is left
+  // out so the server falls back to the store's default rather than refusing it.
+  it('clears a blank cost and leaves an unset currency to the server', () => {
+    const values = variantToFormValues(variantWith([]), 0)
+    const payload = variantToWirePayload({ ...values, cost_price: '' }, 0)
+    expect(payload.cost_price).toBeNull()
+    expect(payload).not.toHaveProperty('cost_currency')
   })
 })

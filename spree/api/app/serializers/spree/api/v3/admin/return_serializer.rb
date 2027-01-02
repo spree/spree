@@ -11,7 +11,6 @@ module Spree
 
           typelize memo: [:string, nullable: true],
                    metadata: 'Record<string, unknown>',
-                   documents: "Array<{ kind: string; url: string }>",
                    stock_location_id: [:string, nullable: true],
                    created_by_id: [:string, nullable: true],
                    created_by_type: [:string, nullable: true, enum: Spree::Actor::BUILT_IN_KINDS, enum_type_name: 'ActorKind'],
@@ -37,18 +36,24 @@ module Spree
           one :stock_location, resource: proc { Spree.api.admin_stock_location_serializer }, if: proc { expand?('stock_location') }
           many :refunds, resource: proc { Spree.api.admin_refund_serializer }, if: proc { expand?('refunds') }
 
+          # Labels, their paperwork and deliveries are fulfillment records,
+          # left out for a caller who may not read them. A webhook, which
+          # passes no permissions, keeps them.
+          #
           # Paperwork the provider produced beside the label: a cross-border
           # return is declared like any other export.
-          attribute :documents do |return_record|
+          typelize({ kind: :string, url: :string }, multi: true)
+          attribute :documents, if: proc { params[:fulfillment_records] != false } do |return_record|
             return_record.provider.documents(return_record).map(&:as_json)
           end
 
           # The prepaid label for the parcel coming back, refunded ones
           # included — the postage history of the return.
-          many :shipping_labels, key: :labels, resource: proc { Spree.api.admin_shipping_label_serializer }
+          many :shipping_labels, key: :labels, resource: proc { Spree.api.admin_shipping_label_serializer },
+                                 if: proc { params[:fulfillment_records] != false }
 
           # Where the inbound parcel is, as the carrier last reported it.
-          many :deliveries, resource: proc { Spree.api.admin_delivery_serializer }
+          many :deliveries, resource: proc { Spree.api.admin_delivery_serializer }, if: proc { params[:fulfillment_records] != false }
 
           expandable_custom_fields admin: true
         end

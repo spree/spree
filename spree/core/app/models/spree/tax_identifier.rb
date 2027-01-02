@@ -40,18 +40,33 @@ module Spree
 
     has_prefix_id :txi
 
+    # The registrations Spree has names for, offered wherever somebody picks one.
+    KINDS = %w[eu_vat gb_vat ch_vat au_abn us_ein].freeze
+
     # Statuses the platform records rather than the buyer chooses: nil means
     # validation was never attempted, which includes having no validator
     # registered for the kind.
     VALIDATION_STATUSES = %w[pending verified unverified unavailable unsupported].freeze
 
+    # What a payment session keeps of the number its amount was taxed with.
+    SNAPSHOT_ATTRIBUTES = %w[id kind value validation_status validated_at validation_evidence].freeze
+
     # Which link of the resolution chain produced an order's snapshot.
     SOURCES = %w[override company customer].freeze
+
+    # Owners that may hold several numbers of one kind, one per country: a
+    # company the store sells as is often registered for VAT wherever it
+    # keeps stock (docs/plans/6.1-invoices-and-receipts.md, Decision 20).
+    # A buyer's number decides tax, so buyers keep one per kind. The unique
+    # index that backs one per kind leaves these owners out by name, so a new
+    # entry here needs a migration.
+    PER_COUNTRY_OWNER_TYPES = %w[Spree::BusinessEntity].freeze
 
     # Whoever holds this registration. Polymorphic rather than one nullable FK
     # per owner: there is one relationship here with two cardinalities — a
     # customer, company or seller holds one per kind, a cart or order holds
-    # one — and a further owner should cost no schema change.
+    # one — and a further owner should cost no schema change. A business
+    # entity holds one per kind and country.
     belongs_to :owner, polymorphic: true
 
     # Whitespace and case only. Punctuation is deliberately kept: for several
@@ -65,13 +80,15 @@ module Spree
     # ends it. Reset as part of the write, not afterwards: the response to the
     # request that made the change has to report the new state, not a stale
     # verdict or a blank one.
-    before_save :reset_validation_verdict, if: :number_changing?
+    before_save :mark_number_changed, if: :number_changing?
     after_commit :publish_number_changed, on: %i[create update]
 
     validates :kind, :value, presence: true
     # One per kind per owner — what the storefront upsert assumes, and what
-    # makes resolution deterministic.
-    validates :kind, uniqueness: { scope: [:owner_type, :owner_id] }
+    # makes resolution deterministic. A business entity may hold one per
+    # country of a kind whose numbers name their country.
+    validates :kind, uniqueness: { scope: [:owner_type, :owner_id] }, unless: :per_country_owner?
+    validate :one_per_kind_and_country, if: :per_country_owner?
     # Data hygiene, not a format claim — no tax regime issues numbers this long.
     validates :value, length: { maximum: 64 }
     validates :validation_status, inclusion: { in: VALIDATION_STATUSES }, allow_nil: true
@@ -86,8 +103,34 @@ module Spree
     # by relaxing this alone.
     validate :company_is_legal_entity
 
+    # Set by the storefront's write path on a company's number.
+    attr_accessor :changed_by_customer
+
     scope :for_kind, ->(kind) { where(kind: kind) }
     scope :verified, -> { where(validation_status: 'verified') }
+
+    # Every kind a form can offer: the ones Spree names, then those an extension
+    # registered a validator for.
+    #
+    # @return [Array<Spree::TaxIdentifierKind>]
+    def self.available_kinds
+      (KINDS | Spree.tax_identifier_validators.keys.map(&:to_s)).map { |kind| Spree::TaxIdentifierKind.new(kind: kind) }
+    end
+
+    # What a sale is taxed with, as plain values, naming whose number it was.
+    #
+    # @return [Hash]
+    def to_snapshot
+      whose = { 'Spree::Cart' => 'override', 'Spree::Company' => 'company' }.fetch(owner_type, 'customer')
+
+      slice(*SNAPSHOT_ATTRIBUTES).merge('source' => source || whose).as_json
+    end
+
+    # @param snapshot [Hash]
+    # @return [Spree::TaxIdentifier, nil] an unsaved copy under the original's id, nil for a sale that had no number
+    def self.from_snapshot(snapshot)
+      new(snapshot.slice(*SNAPSHOT_ATTRIBUTES, 'source')) if snapshot['value'].present?
+    end
 
     # An order-owned row is a completion snapshot: immutable once written, so
     # the tax treatment of a placed order can always be explained.
@@ -97,6 +140,16 @@ module Spree
 
     def verified?
       validation_status == 'verified'
+    end
+
+    # The country that issued the number, when its kind's validator can read
+    # one from it: +GR+ for a Greek +EL+ number, +GB+ for Northern Ireland's
+    # +XI+.
+    #
+    # @return [String, nil] ISO 3166-1 alpha-2
+    def country_code
+      validator = validator_class
+      validator.country_code(value) if value.present? && validator.respond_to?(:country_code)
     end
 
     # Whether a registry can be asked about a number of this kind here. What
@@ -130,6 +183,32 @@ module Spree
       owner_type == 'Spree::Order'
     end
 
+    def per_country_owner?
+      PER_COUNTRY_OWNER_TYPES.include?(owner_type)
+    end
+
+    # Read from the owner's own list rather than the database: its numbers are
+    # saved together, so two new ones for one country have to see each other.
+    # Of two being saved, the later takes the error. A saved number that is
+    # not changing is never validated, so it refuses a rival wherever it sits
+    # in the list.
+    def one_per_kind_and_country
+      return if owner.nil?
+
+      listed = owner.tax_identifiers.reject(&:marked_for_destruction?)
+      position = listed.index(self) || listed.size
+      taken = listed.each_with_index.any? do |other, index|
+        next false if other == self || other.kind != kind || other.country_code != country_code
+
+        index < position || !other.changed_for_autosave?
+      end
+      return unless taken
+      return errors.add(:value, :kind_taken, kind: kind_label) if country_code.nil?
+
+      country = Spree::Country.by_iso(country_code)&.name || country_code
+      errors.add(:value, :country_taken, kind: kind_label, country: country)
+    end
+
     # Format knowledge lives entirely in the registered validator, so a kind
     # with none is accepted as entered: a single rule spanning every tax regime
     # on earth would be a guess, and its failure mode is turning away a real
@@ -152,7 +231,7 @@ module Spree
     # The kind as the dashboard shows it, falling back to the raw key so an
     # extension's kind reads as itself rather than blank.
     def kind_label
-      I18n.t("spree.tax_identifier_kinds.#{kind}", default: kind.to_s.humanize)
+      Spree::TaxIdentifierKind.new(kind: kind).name
     end
 
     # The class registered for this kind, or nil when nothing is registered and
@@ -173,6 +252,11 @@ module Spree
 
     def number_changing?
       !order_owned? && (will_save_change_to_value? || will_save_change_to_kind?)
+    end
+
+    def mark_number_changed
+      self.customer_changed_at = changed_by_customer ? Time.current : nil
+      reset_validation_verdict
     end
 
     # `pending` when something here can answer for the new number, and nothing at

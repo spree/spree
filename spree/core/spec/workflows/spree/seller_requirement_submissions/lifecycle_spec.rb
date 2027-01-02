@@ -1,15 +1,17 @@
 require 'spec_helper'
 
 RSpec.describe 'seller requirement submission workflows' do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:seller) { create(:seller, :onboarding, store: store) }
-  let(:staff) { create(:admin_user) }
+  let(:seller) { Spree::Seller.create!(name: 'Seller 1', status: 'onboarding', store: store) }
+  let(:staff) { spree_admin_users(:admin) }
 
   before { store.seller_requirements.destroy_all }
 
   describe Spree::SellerRequirementSubmissions::Create do
     it 'takes an attestation at the seller’s word' do
-      requirement = create(:attestation_requirement, store: store)
+      requirement = Spree::SellerRequirements::Attestation.create!(name: 'Confirm something 1', store: store)
 
       result = described_class.call(seller: seller, requirement: requirement)
 
@@ -19,7 +21,7 @@ RSpec.describe 'seller requirement submission workflows' do
     end
 
     it 'queues a manual check for whoever reviews it' do
-      requirement = create(:operator_review_requirement, store: store)
+      requirement = Spree::SellerRequirements::OperatorReview.create!(name: 'Manual check 1', store: store)
 
       result = described_class.call(seller: seller, requirement: requirement, note: 'VAT PL123')
 
@@ -28,13 +30,13 @@ RSpec.describe 'seller requirement submission workflows' do
     end
 
     it 'refuses a submission against a requirement computed from the seller’s data' do
-      requirement = create(:accept_terms_requirement, store: store)
+      requirement = Spree::SellerRequirements::AcceptTerms.create!(store: store)
 
       expect(described_class.call(seller: seller, requirement: requirement)).to be_failure
     end
 
     it 'refuses a document with nothing attached' do
-      requirement = create(:document_requirement, store: store)
+      requirement = Spree::SellerRequirements::Document.create!(name: 'Document 1', store: store)
 
       result = described_class.call(seller: seller, requirement: requirement)
 
@@ -43,7 +45,7 @@ RSpec.describe 'seller requirement submission workflows' do
     end
 
     it 'refuses a file in a format a document cannot arrive as' do
-      requirement = create(:document_requirement, store: store)
+      requirement = Spree::SellerRequirements::Document.create!(name: 'Document 2', store: store)
 
       result = described_class.call(
         seller: seller,
@@ -63,7 +65,7 @@ RSpec.describe 'seller requirement submission workflows' do
     # marketplace's lower-trust writer and an operator opens these documents
     # on their own machine, so the bytes have to decide.
     it 'refuses a script wearing a PDF content type and filename' do
-      requirement = create(:document_requirement, store: store)
+      requirement = Spree::SellerRequirements::Document.create!(name: 'Document 3', store: store)
 
       result = described_class.call(
         seller: seller,
@@ -80,7 +82,7 @@ RSpec.describe 'seller requirement submission workflows' do
     end
 
     it 'refuses a document larger than the configured limit' do
-      requirement = create(:document_requirement, store: store)
+      requirement = Spree::SellerRequirements::Document.create!(name: 'Document 4', store: store)
       allow(Spree::Config).to receive(:max_seller_document_upload_size).and_return(64)
 
       result = described_class.call(
@@ -111,7 +113,7 @@ RSpec.describe 'seller requirement submission workflows' do
       # a state no operator acts on, so quarantining it is a status change
       # rather than a race.
       it 'lets a handler quarantine a file it has read' do
-        requirement = create(:document_requirement, store: store)
+        requirement = Spree::SellerRequirements::Document.create!(name: 'Document 5', store: store)
         scanned = nil
 
         Spree.hooks.register('seller_requirement_submissions.create.after_create') do |workflow|
@@ -136,7 +138,7 @@ RSpec.describe 'seller requirement submission workflows' do
     end
 
     it 'accepts a real PDF' do
-      requirement = create(:document_requirement, store: store)
+      requirement = Spree::SellerRequirements::Document.create!(name: 'Document 6', store: store)
 
       result = described_class.call(
         seller: seller,
@@ -153,7 +155,7 @@ RSpec.describe 'seller requirement submission workflows' do
     end
 
     it 'takes a scan of one' do
-      requirement = create(:document_requirement, store: store)
+      requirement = Spree::SellerRequirements::Document.create!(name: 'Document 7', store: store)
 
       result = described_class.call(
         seller: seller,
@@ -172,8 +174,8 @@ RSpec.describe 'seller requirement submission workflows' do
 
   describe Spree::SellerRequirementSubmissions::Accept do
     it 'settles the requirement and records who decided' do
-      requirement = create(:operator_review_requirement, store: store)
-      submission = create(:seller_requirement_submission, seller: seller, requirement: requirement)
+      requirement = Spree::SellerRequirements::OperatorReview.create!(name: 'Manual check 2', store: store)
+      submission = Spree::SellerRequirementSubmission.create!(seller: seller, requirement: requirement)
 
       result = described_class.call(submission: submission, reviewed_by: staff, review_note: 'Checked')
 
@@ -187,8 +189,8 @@ RSpec.describe 'seller requirement submission workflows' do
 
   describe Spree::SellerRequirementSubmissions::Reject do
     it 'sends it back with a reason the seller can act on' do
-      requirement = create(:operator_review_requirement, store: store)
-      submission = create(:seller_requirement_submission, seller: seller, requirement: requirement)
+      requirement = Spree::SellerRequirements::OperatorReview.create!(name: 'Manual check 3', store: store)
+      submission = Spree::SellerRequirementSubmission.create!(seller: seller, requirement: requirement)
 
       described_class.call(submission: submission, reviewed_by: staff, review_note: 'Wrong number')
 
@@ -198,9 +200,14 @@ RSpec.describe 'seller requirement submission workflows' do
     end
 
     it 'refuses to reject a waiver, which would erase who granted it' do
-      requirement = create(:operator_review_requirement, store: store)
-      waiver = create(:seller_requirement_submission, :waived, seller: seller, requirement: requirement,
-                                                               reviewed_by: staff)
+      requirement = Spree::SellerRequirements::OperatorReview.create!(name: 'Manual check 4', store: store)
+      waiver = Spree::SellerRequirementSubmission.create!(
+        status: 'waived',
+        reviewed_at: Time.current,
+        seller: seller,
+        requirement: requirement,
+        reviewed_by: staff
+      )
 
       expect(described_class.call(submission: waiver, reviewed_by: staff)).to be_failure
       expect(waiver.reload).to be_waived
@@ -210,7 +217,7 @@ RSpec.describe 'seller requirement submission workflows' do
 
   describe Spree::SellerRequirementSubmissions::Waive do
     it 'excuses one seller without pretending they did it' do
-      requirement = create(:document_requirement, store: store)
+      requirement = Spree::SellerRequirements::Document.create!(name: 'Document 8', store: store)
 
       result = described_class.call(seller: seller, requirement: requirement, reviewed_by: staff,
                                     review_note: 'Verified offline')
@@ -221,8 +228,8 @@ RSpec.describe 'seller requirement submission workflows' do
     end
 
     it 'leaves what the seller sent earlier readable' do
-      requirement = create(:operator_review_requirement, store: store)
-      earlier = create(:seller_requirement_submission, seller: seller, requirement: requirement, note: 'my note')
+      requirement = Spree::SellerRequirements::OperatorReview.create!(name: 'Manual check 5', store: store)
+      earlier = Spree::SellerRequirementSubmission.create!(seller: seller, requirement: requirement, note: 'my note')
 
       described_class.call(seller: seller, requirement: requirement, reviewed_by: staff)
 
@@ -231,13 +238,13 @@ RSpec.describe 'seller requirement submission workflows' do
     end
 
     it 'refuses a requirement belonging to another marketplace' do
-      other = create(:document_requirement, store: create(:store))
+      other = Spree::SellerRequirements::Document.create!(name: 'Document 9', store: spree_stores(:other))
 
       expect(described_class.call(seller: seller, requirement: other)).to be_failure
     end
 
     it 'refuses a requirement the store has switched off' do
-      requirement = create(:document_requirement, store: store, active: false)
+      requirement = Spree::SellerRequirements::Document.create!(name: 'Document 10', store: store, active: false)
 
       expect(described_class.call(seller: seller, requirement: requirement)).to be_failure
     end
@@ -247,7 +254,7 @@ RSpec.describe 'seller requirement submission workflows' do
     # the operator saw a "Waived" badge next to a requirement that still
     # counted as unmet and still blocked approval.
     it 'settles a computed requirement the operator excuses the seller from' do
-      requirement = create(:accept_terms_requirement, store: store)
+      requirement = Spree::SellerRequirements::AcceptTerms.create!(store: store)
       expect(requirement.satisfied?(seller)).to be false
 
       described_class.call(seller: seller, requirement: requirement, reviewed_by: staff)
@@ -258,8 +265,8 @@ RSpec.describe 'seller requirement submission workflows' do
 
     it 'counts a waived requirement as done in the seller’s progress' do
       store.seller_requirements.destroy_all
-      requirement = create(:accept_terms_requirement, store: store)
-      create(:billing_address_requirement, store: store)
+      requirement = Spree::SellerRequirements::AcceptTerms.create!(store: store)
+      Spree::SellerRequirements::BillingAddress.create!(store: store)
 
       described_class.call(seller: seller, requirement: requirement, reviewed_by: staff)
 

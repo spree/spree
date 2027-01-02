@@ -87,6 +87,12 @@ Opening a payout from the list shows the amount, the status and the seller in th
 - **Provider** - What settled it. A marketplace keeping its own books reads `Spree::PayoutProvider::System` here.
 - **Period** - From the oldest earning in the payout to the moment the payout was created.
 
+## Commission Invoices
+
+A payout also holds the commission invoices you issued the seller for it. The **Commission invoices** card on a payout's page lists them with their number, type, issue date and total, and **Upload invoice** adds one from your own invoicing software.
+
+The seller is emailed each invoice you upload, and finds it in the **Invoices** list of their panel. See [<u>Seller Invoices & Documents</u>](/user/sellers/invoices#commission-invoices).
+
 ## How to Mark a Payout as Paid
 
 Marking a payout as paid records that the money reached the seller. It is what clears the amount from the seller's balance, moving it from **Owed** to **Paid out**, so it is done after the payment has been sent rather than before.
@@ -163,3 +169,4 @@ A refund writes its reversal against the seller's ledger in the usual way, so ba
 - [<u>Marketplace Settings</u>](/user/settings/marketplace) - The payout schedule, provider and minimum
 - [<u>Sellers</u>](/user/sellers/sellers) - The seller pages carrying the Balance card
 - [<u>Commission Rates</u>](/user/sellers/commission-rates) - What is deducted before a seller earns
+- [<u>Seller Invoices & Documents</u>](/user/sellers/invoices) - Commission invoices, and the invoices sellers issue themselves

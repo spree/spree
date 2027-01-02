@@ -5,7 +5,7 @@ require 'swagger_helper'
 RSpec.describe 'Admin Customer Privacy API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
   include_context 'API v3 Admin'
 
-  let!(:customer) { create(:user, email: 'jane@example.com', first_name: 'Jane', last_name: 'Doe') }
+  let!(:customer) { create_customer(email: 'jane@example.com') }
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
 
   path '/api/v3/admin/customers/{id}/export' do
@@ -59,6 +59,7 @@ RSpec.describe 'Admin Customer Privacy API', type: :request, swagger_doc: 'api-r
   path '/api/v3/admin/customers/{id}/anonymize' do
     post 'Erase a customer\'s personal data' do
       tags 'Customers'
+      agent_tool false, reason: "Irreversible erasure of a person's data under GDPR Art. 17, which is not something to offer a model behind one confirmation prompt."
       produces 'application/json'
       security [api_key: [], bearer_auth: []]
       description <<~DESC
@@ -116,7 +117,15 @@ RSpec.describe 'Admin Customer Privacy API', type: :request, swagger_doc: 'api-r
 
       response '200', 'consent records found' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
-        let!(:consent_record) { create(:consent_record, store: store, owner: customer) }
+        let!(:consent_record) do
+          Spree::ConsentRecord.create!(
+            purpose: Spree::ConsentRecord::TERMS_OF_SERVICE,
+            source: 'registration',
+            accepted: true,
+            store: store,
+            owner: customer
+          )
+        end
 
         schema SwaggerSchemaHelpers.paginated('ConsentRecord')
 
@@ -144,7 +153,7 @@ RSpec.describe 'Admin Customer Privacy API', type: :request, swagger_doc: 'api-r
 
       response '200', 'data requests found' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
-        let!(:data_request) { create(:data_request, store: store, customer: customer) }
+        let!(:data_request) { Spree::DataRequest.create!(kind: 'access', store: store, customer: customer) }
 
         schema SwaggerSchemaHelpers.paginated('DataRequest')
 

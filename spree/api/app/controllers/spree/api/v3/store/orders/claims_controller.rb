@@ -10,6 +10,8 @@ module Spree
           # Whether a customer may file a claim is store policy and belongs in
           # a `claims.create.validate` hook rather than here.
           class ClaimsController < Store::ResourceController
+            renders_receipts!
+
             request_params 'CreateClaimParams', action: :create do |body|
               body.attribute :items, :array, required: true do |item|
                 item.attribute :line_item_id, :id, required: true

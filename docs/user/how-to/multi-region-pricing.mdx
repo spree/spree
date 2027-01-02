@@ -16,90 +16,73 @@ Before you start, you should have:
 - At least one active market already configured with EUR as its currency. In this example, a Germany market with EUR is already set up and your products have EUR prices.
 - Familiarity with how Price Lists work. See [<u>Price Lists</u>](https://spreecommerce.org/docs/user/pricing/price-lists) for a full reference.
 
-## 1. Create Markets for France and Spain
+## 1. Create a Market for Each Country
 
-Each region needs its own Market in Spree before you can target it with a Price List.
+Each country needs its own market before a price list can target it. Go to **Settings → Markets** and click **Add market**.
 
-To create Markets, navigate to **Settings → Markets** in the admin dashboard.
+![The Add market form, filled in for Italy, with EUR as its currency](/docs/images/user/how-to/market-prices/1-new-market-form.png)
 
-![The Markets overview page showing the existing Germany (EUR) market](/docs/images/user/how-to/multi-region-pricing/1-markets-overview.png)
+The picture shows Italy. For France, fill in:
 
-Click **New Market** to open the creation form.
+- **Name** - `France`
+- **Currency** - `EUR`
+- **Default locale** - The language customers see first, such as `FR — French`
+- **Countries** - `France`. A country can belong to one market only.
+- **Prices include tax** - Turn this on if the prices you enter include VAT, which is usual in the EU
 
-![The New Market creation form in Spree Commerce](/docs/images/user/how-to/multi-region-pricing/2-new-market-form.png)
+Leave **Default market** off and click **Create market**. Then do the same for Spain.
 
-Fill in the details for France:
+![The Markets list, with Germany, France and Spain all using EUR](/docs/images/user/how-to/market-prices/2-markets-configured.png)
 
-- **Name** — `France`
-- **Default Country** — `France`
-- **Currency** — `EUR`
-- **Default Locale** — `FR` for French, or `DE` if your storefront runs in German
-- **Tax Inclusive** — check this if prices should display with VAT included, which is standard practice in EU markets
-- **Default** — leave unchecked
-
-Click **Create**, then repeat this process to create the Spanish market, setting **Default Country** to `Spain` and **Default Locale** to `ES`.
-
-Once done, all three markets — Germany, France, and Spain — will appear in your Markets list.
-
-![The Markets overview showing Germany, France, and Spain markets, all using EUR](/docs/images/user/how-to/multi-region-pricing/3-markets-configured.png)
+See [<u>Markets</u>](/user/settings/markets) for the other fields.
 
 ## 2. Create a Price List for Each Market
 
-With your markets in place, you'll now create a Price List for each one. A Price List targeted at a specific market will override your base EUR prices for customers shopping in that market.
+A price list that targets a market replaces your normal EUR prices for customers who shop there.
 
-To create Price Lists, navigate to **Products → Price Lists** in the admin dashboard and click **New Price List**.
+1. Go to **Products → Price Lists** and click **New price list**.
+2. Enter a **Name**, such as `France pricing`. Leave **Starts** and **Ends** empty if the prices have no end date.
+3. Under **Rules**, click **Add rule**, choose **Market** and pick **France**.
+4. Click **Create**.
 
-![The New Price List form in Spree Commerce](/docs/images/user/how-to/multi-region-pricing/4-new-price-list-form.png)
-
-Fill in the details for France:
-
-- **Name** — e.g., `France Pricing`
-- **Description** — optional, but useful for other admins (e.g., `Regional EUR prices for the French market`)
-- **Start Date / End Date** — leave blank if this pricing should apply indefinitely
-
-Click **Create** to open the price list editor.
-
-### Add a Market Rule
-
-In the price list editor, click **Add Rule** and select **Market** from the rule type dropdown. Select **France** from the market options.
-
-![The price list editor showing a Market rule targeting France](/docs/images/user/how-to/multi-region-pricing/5-market-rule.png)
-
-This ensures the price list only applies to customers browsing in the French market.
+![The France price list, with a Market rule for France](/docs/images/user/how-to/market-prices/3-market-rule.png)
 
 ### Add Products and Set Prices
 
-Click **Add Products** to open the product selector. Search for and select the products you want to price differently for France, then click **Add Selected**.
+1. Click **Add products**, tick the products that cost something else in France and click **Add**. Then click **Save**.
+2. Click **Edit prices** and choose **EUR** at the top.
+3. Enter the French prices under **Price** and click **Save prices**.
 
-Once the products appear in the list, click **Edit Prices** to open the price editor. Make sure **EUR** is selected in the currency switcher, then enter the regional prices for France in the **Price** column.
+![The price grid of the France list, with prices in euros](/docs/images/user/how-to/market-prices/4-edit-prices.png)
 
-![The price editor showing EUR prices entered for the France price list](/docs/images/user/how-to/multi-region-pricing/6-edit-prices.png)
+Here the Kiln Dinner Plate costs €31 in France instead of its normal €30.
 
-Click **Save** to apply the prices, then click **Activate** in the top right to make the price list live (or **Schedule** if it has a future start date).
+Click **Activate** to make the prices live. If the list starts in the future, the button reads **Schedule**.
 
-Repeat this entire process to create a second price list for Spain — name it `Spain Pricing`, set the Market rule to **Spain**, and enter the appropriate EUR prices for Spanish customers.
+Then create a second list for Spain: name it `Spain pricing`, pick **Spain** in the **Market** rule, and enter the Spanish prices.
 
-<Warning>Any product you don't add to a regional price list will fall back to its base EUR price. If you want France and Spain customers to see different prices, every relevant product needs to be included in the respective price list.</Warning>
+<Warning>A product that isn't on a market's price list keeps its normal EUR price there.</Warning>
 
 ## 3. Verify on the Storefront
 
 Once your markets and price lists are active, verify that the correct prices appear for each region.
 
-1. Visit your storefront and look for the market switcher in the navigation. If you're using the Spree Next.js Storefront, this appears in the navigation bar.
-2. Switch to **France / EUR** and note the price shown for a product you included in the France price list.
-3. Switch to **Spain / EUR** and confirm the price changes to reflect the Spain price list.
-4. Switch back to **Germany / EUR** and confirm the base EUR price is shown (since Germany has no regional price list).
+1. Open your storefront and find the region choice. In the Spree Next.js storefront, it is the country name at the top right of every page.
+2. Choose **France (EUR)**, click **Update preferences**, and note the price of a product on the France list.
+3. Do the same with **Spain (EUR)**. The price changes to the one on the Spain list.
+4. Choose **Germany (EUR)**. You see the normal EUR price, because Germany has no price list.
 
-![The market switcher in the Spree Next.js storefront navigation bar, switching between France, Spain, and Germany](/docs/images/user/how-to/multi-region-pricing/7-storefront-switcher.png)
+![The Region and language choice in the Spree Next.js storefront, set to France in euros](/docs/images/user/how-to/market-prices/5-storefront-switcher.png)
 
 If a product shows the base EUR price instead of the regional price, check that:
 
 - The product has been added to the correct price list
 - The price list is set to **Active**
-- The Market rule on the price list is correctly set to the intended market
+- The Market rule on the price list is set to the right market
+- No list higher up in **Products → Price Lists** also has a price for the product, because the first matching list wins
 
 ## Next Steps
 
 - [<u>Set Up Multi-Currency Pricing</u>](https://spreecommerce.org/docs/user/how-to/multi-currency-pricing) — sell in different currencies for different regions
-- [<u>Price Lists</u>](https://spreecommerce.org/docs/user/pricing/price-lists) — full reference for rules, volume pricing, and customer group pricing
+- [<u>Price Lists</u>](https://spreecommerce.org/docs/user/pricing/price-lists) — full reference for rules, scheduling, and quantity breaks
 - [<u>Markets</u>](https://spreecommerce.org/docs/user/settings/markets) — full reference for configuring Markets

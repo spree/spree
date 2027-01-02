@@ -1,9 +1,12 @@
+import type { OptionTypeKind } from '@spree/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useCallback } from 'react'
 import type {
   PanelCollection,
   PanelDeliveryProfile,
   PanelNamedRecord,
   PanelOptionType,
+  PanelOptionValue,
   PanelPackageType,
   PanelProductType,
 } from '../api-client'
@@ -42,6 +45,18 @@ export function useFormOptionTypes(enabled = true) {
     queryFn: async (): Promise<{ data: PanelOptionType[] }> =>
       (await client.optionTypes?.list({ limit: 100 })) ?? { data: [] },
     enabled: enabled && Boolean(client.optionTypes),
+    staleTime: FIVE_MINUTES,
+  })
+}
+
+export function useFormMarkets(enabled = true) {
+  const client = getApiClient()
+
+  return useQuery({
+    queryKey: useResourceKey('markets', 'panel-form'),
+    queryFn: async (): Promise<{ data: PanelNamedRecord[] }> =>
+      (await client.markets?.list({ limit: 100 })) ?? { data: [] },
+    enabled: enabled && Boolean(client.markets),
     staleTime: FIVE_MINUTES,
   })
 }
@@ -95,20 +110,32 @@ export function useFormProductType(id?: string) {
 }
 
 /**
- * Option types named by a product type, resolved from the full list rather
- * than fetched by id — the list is already cached and small enough that a
- * second round trip buys nothing.
+ * Fetches the option types a product type names, by id, through the
+ * registered client. Both the Admin and the Seller option-types endpoints
+ * filter on `id_in`, so this works in either panel.
+ */
+export async function fetchOptionTypesByIds(ids: string[]): Promise<{ data: PanelOptionType[] }> {
+  const client = getApiClient()
+  if (!client.optionTypes || ids.length === 0) return { data: [] }
+
+  return client.optionTypes.list({ id_in: ids, limit: ids.length })
+}
+
+/**
+ * Option types named by a product type, fetched by id rather than picked out
+ * of the form's list: that list is one page, so a type naming an option type
+ * past it would otherwise offer nothing.
  */
 export function useFormOptionTypesByIds(ids?: string[]) {
-  const { data, ...rest } = useFormOptionTypes(Boolean(ids?.length))
-  const wanted = new Set(ids ?? [])
+  const client = getApiClient()
+  const wanted = ids ?? []
 
-  return {
-    ...rest,
-    data: ids?.length
-      ? { data: (data?.data ?? []).filter((type) => wanted.has(type.id)) }
-      : undefined,
-  }
+  return useQuery({
+    queryKey: useResourceKey('option-types', 'panel-form', 'by-ids', wanted),
+    queryFn: () => fetchOptionTypesByIds(wanted),
+    enabled: wanted.length > 0 && Boolean(client.optionTypes),
+    staleTime: FIVE_MINUTES,
+  })
 }
 
 export function useFormTaxCategories() {
@@ -162,9 +189,35 @@ export function useFormCartonPackageTypes() {
 }
 
 /**
- * Removing a file already on the product. A panel whose client registers no
- * deletion answers a no-op mutation, so the gallery still drops the row from
- * the form and the save reconciles it.
+ * Deletes the media a product form marked for removal, after the product
+ * itself saved. Resolves to how many deletes failed, so the form can say so.
+ */
+export function useCommitRemovedProductMedia(productId: string) {
+  const client = getApiClient()
+  const queryClient = useQueryClient()
+  const mediaKey = useResourceKey('products', productId, 'media')
+
+  return useCallback(
+    async (mediaIds: string[] | undefined) => {
+      // Independent deletes, so all at once: a bulk removal of twenty files
+      // waits on one round trip rather than twenty.
+      const results = await Promise.allSettled(
+        (mediaIds ?? []).map((mediaId) => client.deleteProductMedia?.(productId, mediaId)),
+      )
+      const failed = results.filter((result) => result.status === 'rejected').length
+      if (mediaIds?.length) await queryClient.invalidateQueries({ queryKey: mediaKey })
+      return failed
+    },
+    [client, productId, queryClient, mediaKey],
+  )
+}
+
+/**
+ * Removing a file already on the product, straight away.
+ *
+ * @deprecated The product form now removes files on save — mark them in
+ * `removed_media_ids` and commit with `useCommitRemovedProductMedia`. Kept
+ * until the next minor release.
  */
 export function useFormDeleteProductMedia(productId: string) {
   const client = getApiClient()
@@ -184,20 +237,103 @@ export function useFormDeleteProductMedia(productId: string) {
   })
 }
 
-export function useCreateOptionType() {
+/**
+ * Option types a product's variants use, fetched by name: the form's list is
+ * one page, so a product using a type past it would otherwise lose its row.
+ */
+export function useFormOptionTypesByNames(names: string[]) {
   const client = getApiClient()
-  const queryClient = useQueryClient()
-  const optionTypesKey = useResourceKey('option-types', 'panel-form')
 
-  return useMutation({
-    mutationFn: (params: { name: string; label: string } & Record<string, unknown>) =>
-      client.optionTypes?.create?.(params) as Promise<PanelOptionType>,
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: optionTypesKey })
-    },
+  return useQuery({
+    queryKey: useResourceKey('option-types', 'panel-form', 'by-names', names),
+    queryFn: async (): Promise<{ data: PanelOptionType[] }> =>
+      (await client.optionTypes?.list({ name_in: names, limit: names.length })) ?? { data: [] },
+    enabled: names.length > 0 && Boolean(client.optionTypes),
+    staleTime: FIVE_MINUTES,
   })
 }
 
+type OptionTypeList = { data: PanelOptionType[] } | undefined
+
+/**
+ * Writes an added option into every cached list the form reads, rather than
+ * refetching: a refetch reads one page and would drop a new type past it. A
+ * fetch already under way is cancelled, so its older list cannot overwrite
+ * the write.
+ */
+function useWriteOptionIntoForm() {
+  const queryClient = useQueryClient()
+  const optionTypesKey = useResourceKey('option-types', 'panel-form')
+
+  return async (update: (optionTypes: PanelOptionType[]) => PanelOptionType[]) => {
+    // Only lists already loaded: a first load cancelled here would never
+    // finish, and its option types would drop out of the form.
+    await queryClient.cancelQueries({
+      queryKey: optionTypesKey,
+      predicate: (query) => query.state.data !== undefined,
+    })
+    queryClient.setQueriesData<OptionTypeList>({ queryKey: optionTypesKey }, (list) =>
+      list && Array.isArray(list.data) ? { ...list, data: update(list.data) } : list,
+    )
+    // A first load still under way may answer with the list from before the
+    // write: stop it and start it again, so it reads the new option too. A
+    // refetch alone would reuse the pending request.
+    const pending = queryClient
+      .getQueryCache()
+      .findAll({ queryKey: optionTypesKey })
+      .filter((query) => query.state.data === undefined && query.state.fetchStatus === 'fetching')
+    for (const query of pending) {
+      await queryClient.cancelQueries({ queryKey: query.queryKey, exact: true })
+      void queryClient.refetchQueries({ queryKey: query.queryKey, exact: true })
+    }
+  }
+}
+
+export function useCreateOptionType() {
+  const client = getApiClient()
+  const writeIntoForm = useWriteOptionIntoForm()
+
+  return useMutation({
+    mutationFn: async (params: { label: string; name?: string; kind?: OptionTypeKind }) => {
+      const created = (await client.optionTypes?.create?.(params)) as PanelOptionType
+      if (created.option_values) return created
+
+      // A name already taken answers that type without its values: read them,
+      // or the picker would offer none of the values it already has.
+      const { data } = await fetchOptionTypesByIds([created.id])
+      return data[0] ?? created
+    },
+    onSuccess: (created) =>
+      // A type already cached is replaced: the answer carries its current values.
+      writeIntoForm((optionTypes) =>
+        optionTypes.some((optionType) => optionType.id === created.id)
+          ? optionTypes.map((optionType) => (optionType.id === created.id ? created : optionType))
+          : [...optionTypes, created],
+      ),
+  })
+}
+
+export function useCreateOptionValue(optionTypeId: string) {
+  const client = getApiClient()
+  const writeIntoForm = useWriteOptionIntoForm()
+
+  return useMutation({
+    mutationFn: (params: { label: string; name?: string; color_code?: string }) =>
+      client.optionTypes?.optionValues?.create(optionTypeId, params) as Promise<PanelOptionValue>,
+    onSuccess: (created) =>
+      writeIntoForm((optionTypes) =>
+        optionTypes.map((optionType) => {
+          const values = optionType.option_values ?? []
+          if (optionType.id !== optionTypeId || values.some((value) => value.id === created.id)) {
+            return optionType
+          }
+          return { ...optionType, option_values: [...values, created] }
+        }),
+      ),
+  })
+}
+
+/** @deprecated Replaces the whole value list. Use `useCreateOptionValue`. Removed in 6.5. */
 export function useUpdateOptionType(id: string) {
   const client = getApiClient()
   const queryClient = useQueryClient()

@@ -1,10 +1,13 @@
-import { RETURN_STATUSES, subsetOf } from '@spree/core'
+import { type CurrencyCode, RETURN_STATUSES, subsetOf } from '@spree/core'
 import {
   currencyParts,
   formatMoney,
   isPositiveMoney,
+  postSaleItemRow,
+  returnAwaitsGoods,
   returnOwesNothing,
   returnRefundSummary,
+  unitsToReceive,
   useMoneyLocale,
 } from '@spree/dashboard-core'
 import {
@@ -12,7 +15,7 @@ import {
   Button,
   Card,
   CardAction,
-  CardContent,
+  CardFooter,
   CardHeader,
   CardTitle,
   DropdownMenu,
@@ -20,12 +23,26 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  FulfillmentItemList,
   ReturnReceiveDialog,
   ReturnRefundDialog,
+  Section,
+  SectionActions,
+  SectionHeader,
+  SectionTitle,
   StatusBadge,
   useConfirm,
 } from '@spree/dashboard-ui'
-import { EllipsisVerticalIcon, PlusIcon, RotateCcwIcon } from '@spree/dashboard-ui/icons'
+import {
+  BanknoteIcon,
+  CheckCircleIcon,
+  ClipboardCheckIcon,
+  EllipsisVerticalIcon,
+  PackageCheckIcon,
+  PlusIcon,
+  RotateCcwIcon,
+  XCircleIcon,
+} from '@spree/dashboard-ui/icons'
 import type { Order, Return, ReturnLineItem } from '@spree/seller-sdk'
 import i18n from 'i18next'
 import { useState } from 'react'
@@ -33,10 +50,13 @@ import { useTranslation } from 'react-i18next'
 import { useOrderReturns, useReturnActions } from '../../hooks/use-post-sale'
 import { lineLabel } from './line-label'
 import { CreateReturnDialog, fulfilledUnits } from './post-sale-create-dialogs'
+import { useProductLink } from './use-product-link'
 
 // Refunded and canceled returns are finished; offering a menu on them would
 // open onto nothing.
 const ACTIONABLE = subsetOf(RETURN_STATUSES, ['requested', 'approved', 'received'])
+// Once goods have arrived the return can no longer be canceled.
+const CANCELABLE = subsetOf(RETURN_STATUSES, ['requested', 'approved'])
 
 /**
  * Goods coming back on this order.
@@ -45,13 +65,22 @@ const ACTIONABLE = subsetOf(RETURN_STATUSES, ['requested', 'approved', 'received
  * each carries different arguments — receiving records what actually arrived,
  * refunding decides where the money goes.
  */
-export function ReturnsCard({ order }: { order: Order }) {
+export function ReturnsCard({
+  order,
+  creating,
+  onCreatingChange,
+}: {
+  order: Order
+  /** Whether the create dialog is open. Held by the caller, which offers it while there are none. */
+  creating: boolean
+  onCreatingChange: (creating: boolean) => void
+}) {
+  const productLink = useProductLink()
   const { t } = useTranslation()
   const confirm = useConfirm()
-  const { data } = useOrderReturns(order.id)
+  const { data, isError } = useOrderReturns(order.id)
   const { approve, cancel } = useReturnActions(order.id)
 
-  const [createOpen, setCreateOpen] = useState(false)
   const [receiving, setReceiving] = useState<Return | null>(null)
   const [refunding, setRefunding] = useState<Return | null>(null)
 
@@ -60,7 +89,7 @@ export function ReturnsCard({ order }: { order: Order }) {
 
   async function handleCancel(returnRecord: Return) {
     const ok = await confirm({
-      title: t('orders.post_sale.returns.cancel_title'),
+      title: t('orders.post_sale.returns.cancel_title', { number: returnRecord.number }),
       message: t('orders.post_sale.returns.cancel_message'),
       variant: 'destructive',
       confirmLabel: t('orders.post_sale.cancel'),
@@ -70,88 +99,113 @@ export function ReturnsCard({ order }: { order: Order }) {
   }
 
   return (
-    <Card variant="container">
-      <CardHeader className="items-center">
-        <CardTitle>
-          <RotateCcwIcon className="size-4" />
-          {t('orders.post_sale.returns.title')}
-        </CardTitle>
-        {canCreate && (
-          <CardAction>
-            <Button variant="outline" size="sm" onClick={() => setCreateOpen(true)}>
-              <PlusIcon className="size-4" />
-              {t('orders.post_sale.returns.create')}
-            </Button>
-          </CardAction>
-        )}
-      </CardHeader>
+    <>
+      {(returns.length > 0 || isError) && (
+        <Section>
+          <SectionHeader>
+            <SectionTitle>
+              <RotateCcwIcon className="size-4" />
+              {t('orders.post_sale.returns.title')}
+              {returns.length > 0 && <Badge variant="outline">{returns.length}</Badge>}
+            </SectionTitle>
+            {canCreate && (
+              <SectionActions>
+                <Button variant="outline" size="sm" onClick={() => onCreatingChange(true)}>
+                  <PlusIcon className="size-4" />
+                  {t('orders.post_sale.returns.create')}
+                </Button>
+              </SectionActions>
+            )}
+          </SectionHeader>
 
-      <CardContent className="flex flex-col gap-4">
-        {returns.length === 0 ? (
-          <p className="text-muted-foreground text-sm">{t('orders.post_sale.returns.empty')}</p>
-        ) : (
-          returns.map((returnRecord) => (
-            <Card key={returnRecord.id} variant="nested">
-              <CardHeader>
-                <CardTitle className="text-sm font-medium">{returnRecord.number}</CardTitle>
-                <CardAction className="flex items-center gap-2">
-                  <StatusBadge
-                    status={returnRecord.status}
-                    label={t(`orders.post_sale.statuses.${returnRecord.status}`, {
-                      defaultValue: returnRecord.status,
-                    })}
-                  />
-                  {ACTIONABLE.includes(returnRecord.status) && (
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon-xs">
-                          <EllipsisVerticalIcon className="size-4" />
-                          <span className="sr-only">{t('admin.actions.actions_menu')}</span>
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        {returnRecord.status === 'requested' && (
-                          <DropdownMenuItem onClick={() => approve.mutate(returnRecord.id)}>
-                            {t('orders.post_sale.approve')}
-                          </DropdownMenuItem>
-                        )}
-                        {returnRecord.status === 'approved' && (
-                          <DropdownMenuItem onClick={() => setReceiving(returnRecord)}>
-                            {t('orders.post_sale.returns.receive')}
-                          </DropdownMenuItem>
-                        )}
-                        {returnRecord.status === 'received' && (
-                          <DropdownMenuItem onClick={() => setRefunding(returnRecord)}>
-                            {returnOwesNothing(returnRecord.refundable_total)
-                              ? t('admin.pages.orders.detail.returns.actions.complete')
-                              : t('orders.post_sale.returns.refund')}
-                          </DropdownMenuItem>
-                        )}
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                          variant="destructive"
-                          onClick={() => handleCancel(returnRecord)}
-                        >
-                          {t('orders.post_sale.cancel')}
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  )}
-                </CardAction>
-              </CardHeader>
+          <div className="flex flex-col gap-4">
+            {returns.length === 0 && (
+              <p role="alert" className="text-base text-destructive">
+                {t('admin.errors.failed_to_load')}
+              </p>
+            )}
+            {returns.map((returnRecord) => (
+              <Card key={returnRecord.id}>
+                <CardHeader>
+                  <CardTitle className="text-base font-medium">
+                    <StatusBadge
+                      status={returnRecord.status}
+                      label={t(`orders.post_sale.statuses.${returnRecord.status}`, {
+                        defaultValue: returnRecord.status,
+                      })}
+                    />
+                    <span className="text-base font-medium">{returnRecord.number}</span>
+                  </CardTitle>
+                  <CardAction>
+                    {ACTIONABLE.includes(returnRecord.status) && (
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon-xs">
+                            <EllipsisVerticalIcon className="size-4" />
+                            <span className="sr-only">{t('admin.actions.actions_menu')}</span>
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          {returnRecord.status === 'requested' && (
+                            <DropdownMenuItem onClick={() => approve.mutate(returnRecord.id)}>
+                              <CheckCircleIcon className="size-4" />
+                              {t('orders.post_sale.approve')}
+                            </DropdownMenuItem>
+                          )}
+                          {returnAwaitsGoods(returnRecord) && (
+                            <DropdownMenuItem onClick={() => setReceiving(returnRecord)}>
+                              <PackageCheckIcon className="size-4" />
+                              {t('orders.post_sale.returns.receive')}
+                            </DropdownMenuItem>
+                          )}
+                          {returnRecord.status === 'received' && (
+                            <DropdownMenuItem onClick={() => setRefunding(returnRecord)}>
+                              {returnOwesNothing(returnRecord.refundable_total) ? (
+                                <>
+                                  <ClipboardCheckIcon className="size-4" />
+                                  {t('admin.pages.orders.detail.returns.actions.complete')}
+                                </>
+                              ) : (
+                                <>
+                                  <BanknoteIcon className="size-4" />
+                                  {t('orders.post_sale.returns.refund')}
+                                </>
+                              )}
+                            </DropdownMenuItem>
+                          )}
+                          {CANCELABLE.includes(returnRecord.status) && (
+                            <>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem
+                                variant="destructive"
+                                onClick={() => handleCancel(returnRecord)}
+                              >
+                                <XCircleIcon className="size-4" />
+                                {t('orders.post_sale.cancel')}
+                              </DropdownMenuItem>
+                            </>
+                          )}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    )}
+                  </CardAction>
+                </CardHeader>
 
-              <CardContent className="flex flex-col gap-1.5">
-                {returnRecord.return_line_items?.map((line) => (
-                  <ReturnLineRow key={line.id} line={line} />
-                ))}
-                <RefundSummary returnRecord={returnRecord} currency={order.currency} />
-              </CardContent>
-            </Card>
-          ))
-        )}
-      </CardContent>
+                <FulfillmentItemList
+                  productLink={productLink}
+                  rows={(returnRecord.return_line_items ?? []).map((line) => ({
+                    ...postSaleItemRow(line.id, line, order.items ?? []),
+                    badges: <ReturnLineBadges line={line} />,
+                  }))}
+                />
+                <RefundSummaryFooter returnRecord={returnRecord} currency={order.currency} />
+              </Card>
+            ))}
+          </div>
+        </Section>
+      )}
 
-      <CreateReturnDialog order={order} open={createOpen} onOpenChange={setCreateOpen} />
+      <CreateReturnDialog order={order} open={creating} onOpenChange={onCreatingChange} />
       {receiving && (
         <ReceiveDialog
           orderId={order.id}
@@ -167,53 +221,64 @@ export function ReturnsCard({ order }: { order: Order }) {
           onOpenChange={() => setRefunding(null)}
         />
       )}
-    </Card>
+    </>
   )
 }
 
-function RefundSummary({ returnRecord, currency }: { returnRecord: Return; currency: string }) {
+function RefundSummaryFooter({
+  returnRecord,
+  currency,
+}: {
+  returnRecord: Return
+  currency: CurrencyCode
+}) {
   const { t } = useTranslation()
   const locale = useMoneyLocale()
   const summary = returnRefundSummary(returnRecord, currency, locale)
 
   return (
-    <p className="text-muted-foreground text-sm">
-      {summary.kind === 'owed' &&
-        t('orders.post_sale.returns.refund_total', { amount: summary.amount })}
-      {summary.kind === 'refunded' &&
-        t('orders.post_sale.returns.refunded', { amount: summary.amount })}
-      {summary.kind === 'refunded_short' &&
-        t('orders.post_sale.returns.refunded_of', { amount: summary.amount, total: summary.total })}
-    </p>
+    <CardFooter className="justify-between text-base">
+      <span className="text-muted-foreground">
+        {summary.kind === 'owed'
+          ? t('orders.post_sale.returns.refund_total')
+          : t('orders.post_sale.returns.refunded')}
+      </span>
+      <span className="font-medium">
+        {summary.kind === 'refunded_short'
+          ? t('orders.post_sale.returns.refunded_of', {
+              amount: summary.amount,
+              total: summary.total,
+            })
+          : summary.amount}
+      </span>
+    </CardFooter>
   )
 }
 
-function ReturnLineRow({ line }: { line: ReturnLineItem }) {
+/** What arrived back against a line. */
+function ReturnLineBadges({ line }: { line: ReturnLineItem }) {
   const { t } = useTranslation()
-  const label = lineLabel(line.name, line.variant, line.variant_id)
 
   return (
-    <div className="flex items-center justify-between gap-3 text-sm">
-      <span className="truncate">{label}</span>
-      <span className="flex shrink-0 items-center gap-2 text-muted-foreground">
-        {line.received_quantity > 0 && line.received_quantity < line.quantity && (
-          <Badge variant="outline">
-            {t('orders.post_sale.returns.partially_received', {
-              received: line.received_quantity,
-              quantity: line.quantity,
-            })}
-          </Badge>
-        )}
-        {!line.resellable && (
-          <Badge variant="outline">{t('orders.post_sale.returns.not_resellable')}</Badge>
-        )}
-        × {line.quantity}
-      </span>
-    </div>
+    <>
+      {line.received_quantity > 0 && line.received_quantity < line.quantity && (
+        <Badge variant="outline">
+          {t('orders.post_sale.returns.partially_received', {
+            received: line.received_quantity,
+            quantity: line.quantity,
+          })}
+        </Badge>
+      )}
+      {line.received_quantity > line.resellable_quantity && (
+        <Badge variant="outline">
+          {t('orders.post_sale.returns.not_resellable_count', {
+            count: line.received_quantity - line.resellable_quantity,
+          })}
+        </Badge>
+      )}
+    </>
   )
 }
-
-/** What actually turned up, and whether it can go back on the shelf. */
 
 /** What the seller records as having arrived back. */
 function ReceiveDialog({
@@ -229,11 +294,13 @@ function ReceiveDialog({
 
   return (
     <ReturnReceiveDialog
-      lines={(returnRecord.return_line_items ?? []).map((line) => ({
-        id: line.id,
-        label: lineLabel(line.name, line.variant, line.variant_id),
-        quantity: line.quantity,
-      }))}
+      lines={(returnRecord.return_line_items ?? [])
+        .filter((line) => unitsToReceive(line) > 0)
+        .map((line) => ({
+          id: line.id,
+          label: lineLabel(line.name, line.variant, line.variant_id),
+          quantity: unitsToReceive(line),
+        }))}
       onClose={() => onOpenChange(false)}
       pending={receive.isPending}
       onSubmit={(items) => {

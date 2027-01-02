@@ -1,15 +1,25 @@
 require 'spec_helper'
 
 describe 'Digital auto-fulfillment on order completion', type: :model do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:digital_product) { create(:digital_product, store: store) }
-  let(:digital_variant) { create(:variant, product: digital_product, digitals: [create(:digital_asset)]) }
-  let(:order) { create(:order_with_line_items, store: store, variants: [digital_variant], line_items_count: 1) }
+  let(:digital_profile) { Spree::DeliveryProfiles::Digital.find_or_create_by!(store: store) { |profile| profile.name = 'Digital' } }
+  let(:order) { spree_orders(:draft) }
 
   before do
+    variant = spree_variants(:draft_goods)
+    variant.product.update!(delivery_profile: digital_profile)
+    Spree::DigitalAsset.create!(attachment: attachable_fixture('thinking-cat.jpg'), variant: variant)
+
     # Route the fulfillment through a digital delivery method so the provider
     # strategy resolves to Digital.
-    digital_method = create(:digital_delivery_method)
+    digital_method = create_delivery_method(
+      name: 'Download',
+      delivery_profile: digital_profile,
+      fulfillment_provider: 'Spree::FulfillmentProvider::Digital',
+      calculator: Spree::Calculator::Shipping::DigitalDelivery.new(preferred_amount: 0)
+    )
     order.fulfillments.each do |fulfillment|
       rate = fulfillment.delivery_rates.create!(delivery_method: digital_method, cost: 0, selected: false)
       fulfillment.delivery_rates.where.not(id: rate.id).update_all(selected: false)

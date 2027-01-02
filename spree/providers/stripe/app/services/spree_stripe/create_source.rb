@@ -38,8 +38,23 @@ module SpreeStripe
         SpreeStripe::PaymentSources::Affirm.create!(source_params)
       when 'customer_balance', 'us_bank_account'
         SpreeStripe::PaymentSources::BankTransfer.create!(source_params)
+      when 'blik'
+        SpreeStripe::PaymentSources::Blik.create!(source_params)
+      when 'bancontact'
+        SpreeStripe::PaymentSources::Bancontact.create!(source_params)
+      when 'eps'
+        SpreeStripe::PaymentSources::Eps.create!(source_params)
+      when 'twint'
+        SpreeStripe::PaymentSources::Twint.create!(source_params)
+      when 'mb_way'
+        SpreeStripe::PaymentSources::MbWay.create!(source_params)
+      when 'revolut_pay'
+        SpreeStripe::PaymentSources::RevolutPay.create!(source_params)
+      when 'mobilepay'
+        SpreeStripe::PaymentSources::Mobilepay.create!(source_params)
       else
-        Spree::PaymentSource.create!(source_params)
+        # No source class yet: keep Stripe's name for it, so the API still says what was paid with.
+        Spree::PaymentSource.create!(source_params.merge(provider_kind: stripe_payment_method_details.type))
       end
     end
 
@@ -50,15 +65,23 @@ module SpreeStripe
 
     def find_or_create_credit_card
       if customer
-        exact_source = customer.credit_cards.where(payment_method: gateway).
-                       find_by(gateway_payment_profile_id: stripe_payment_method_id)
-        return exact_source if exact_source
-
-        matching_source = match_credit_card_by_fingerprint
-        return matching_source if matching_source
+        saved_card = customer.credit_cards.where(payment_method: gateway).
+                     find_by(gateway_payment_profile_id: stripe_payment_method_id) || match_credit_card_by_fingerprint
+        return with_latest_checks(saved_card) if saved_card
       end
 
       Spree::CreditCard.create!(credit_card_params)
+    end
+
+    # The payment created from a saved card reads its checks
+    # (Gateway#risk_codes_for), so they must be this charge's, not the ones
+    # from when the card was first used.
+    def with_latest_checks(credit_card)
+      checks = stripe_payment_method_details.card&.checks
+      # A column write: a card saved before deduplication would fail its
+      # fingerprint validation, and with it the settlement.
+      credit_card.update_columns(metadata: credit_card.metadata.merge('checks' => checks.to_hash.deep_stringify_keys)) if checks
+      credit_card
     end
 
     # Stripe issues a fresh PaymentMethod id every time a card is entered, even

@@ -1,5 +1,8 @@
 module Spree
   class CustomerMailer < BaseMailer
+    # Reset and confirmation tokens are mail arguments; keep them out of the job log.
+    self.delivery_job = Spree::CredentialMailDeliveryJob
+
     # Password reset requested through the Store API (`customer.password_reset_requested`).
     # The link goes to the validated redirect URL when the storefront supplied one,
     # falling back to the store's storefront URL, with the reset token appended.
@@ -13,6 +16,27 @@ module Spree
         mail_template(
           { customer: email_data(user, Spree::Emails::CustomerSerializer), reset_url: @reset_url },
           to: user.email, store_url: store.storefront_url
+        )
+      end
+    end
+
+    # Asks a customer who registered a company to confirm their address
+    # (`customer.email_confirmation_requested`). The storefront owns the page
+    # the link opens. An unsaved customer is a preview's sample.
+    def email_confirmation_email(customer, confirmation_token, store, expires_at: Spree::Config.customer_email_confirmation_expires_in.minutes.from_now)
+      # The address may have been confirmed or changed while the job waited.
+      if customer.persisted?
+        addressee = store.customers.find_by_token_for(:email_confirmation, confirmation_token)
+        return message.perform_deliveries = false unless addressee == customer && addressee.email == customer.email
+      end
+
+      @current_store = store
+      @confirmation_url = append_token("#{store.storefront_url.to_s.chomp('/')}/account/confirm-email", confirmation_token)
+
+      with_store_locale(store) do
+        mail_template(
+          { confirmation_url: @confirmation_url, expires_at: expires_at.iso8601 },
+          to: customer.email, store_url: store.storefront_url
         )
       end
     end

@@ -1,4 +1,5 @@
 import {
+  type Cell,
   type ColumnDef,
   flexRender,
   type Row,
@@ -20,7 +21,12 @@ import { useDataGridKeyboard } from './use-data-grid-keyboard'
 const dataGridFeatures = tableFeatures({})
 type DataGridFeatures = typeof dataGridFeatures
 
-/** A column of a `DataGrid`. */
+/**
+ * A column of a `DataGrid`.
+ *
+ * A function `cell` is called as a render function, not mounted as a
+ * component, so it must not call hooks: return a component that does.
+ */
 // biome-ignore lint/suspicious/noExplicitAny: each column reads a value of its own type
 export type DataGridColumn<T extends RowData> = ColumnDef<DataGridFeatures, T, any>
 
@@ -236,7 +242,7 @@ function DataGridShell<T extends RowData>({
           // key after it lands on nothing (docs/plans/6.0-volume-pricing.md).
           tabIndex={-1}
           className={cn(
-            'w-full border-collapse text-sm outline-none [&_td]:border [&_th]:border [&_td]:border-border [&_th]:border-border',
+            'w-full border-collapse text-base outline-none [&_td]:border [&_th]:border [&_td]:border-border [&_th]:border-border',
             // Internal rules only. `border` on every cell also draws the grid's
             // outer edge — `border-collapse` merges neighbours, so the outermost
             // cells' outer sides become the table's own frame, doubling the
@@ -347,7 +353,7 @@ function DataGridRow<T extends RowData>({
   if (headerContent) {
     return (
       <tr>
-        <td colSpan={columnCount} className="bg-muted/60 px-3 py-2 text-sm">
+        <td colSpan={columnCount} className="bg-muted/60 px-3 py-2 text-base">
           {headerContent}
         </td>
       </tr>
@@ -357,11 +363,32 @@ function DataGridRow<T extends RowData>({
     <tr>
       {row.getAllCells().map((cell) => (
         <td key={cell.id} className="h-9 p-0 align-middle">
-          {flexRender(cell.column.columnDef.cell, cell.getContext())}
+          <DataGridCellContent render={cell.column.columnDef.cell} context={cell.getContext()} />
         </td>
       ))}
     </tr>
   )
+}
+
+/**
+ * Renders a column's `cell` through a component whose identity never changes.
+ *
+ * `flexRender` mounts a function `cell` as a component type of its own, so a
+ * caller that rebuilds its columns — a `labels` object made fresh each render
+ * is enough — hands React a new type and every cell remounts. The input the
+ * merchant just clicked is replaced, focus falls to the page, and what they
+ * type goes nowhere. Calling the function from here keeps the inputs mounted
+ * however often the columns are rebuilt.
+ */
+function DataGridCellContent<T extends RowData>({
+  render,
+  context,
+}: {
+  render: DataGridColumn<T>['cell']
+  context: ReturnType<Cell<DataGridFeatures, T, unknown>['getContext']>
+}) {
+  if (typeof render === 'function') return <>{render(context)}</>
+  return flexRender(render, context)
 }
 
 function DataGridKeyboardMount({ gridRef }: { gridRef: React.RefObject<HTMLElement | null> }) {

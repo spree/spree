@@ -3,11 +3,16 @@ require 'spec_helper'
 module Spree
   module Calculator::Shipping
     describe FlexiRate, type: :model do
-      let(:variant1) { create(:variant, price: 10) }
-      let(:variant2) { create(:variant, price: 20) }
+      use_record_fixtures
+
+      let(:variant1) { spree_variants(:large_poster) }
+      let(:variant2) { spree_variants(:large_mug).tap { |variant| variant.update!(prices: [{ currency: 'USD', amount: 20 }]) } }
 
       let(:package) do
-        build(:stock_package, variants_contents: { variant1 => 4, variant2 => 6 })
+        ::Spree::Stock::Package.new(spree_stock_locations(:warehouse)).tap do |package|
+          package.add_multiple(Array.new(4) { ::Spree::FulfillmentItem.new(quantity: 1, status: 'on_hand', variant: variant1) })
+          package.add_multiple(Array.new(6) { ::Spree::FulfillmentItem.new(quantity: 1, status: 'on_hand', variant: variant2) })
+        end
       end
 
       let(:subject) { FlexiRate.new }

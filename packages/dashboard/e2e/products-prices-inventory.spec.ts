@@ -7,6 +7,7 @@ import {
   addOptionToVariants,
   card,
   createProduct,
+  fillGridCell,
   inventoryCard,
   pricesCard,
   seedOptionType,
@@ -24,18 +25,6 @@ async function createStockLocation(page: Page, storeId: string, name: string): P
   await expect(page.getByRole('heading', { name: /add stock location/i })).toBeHidden({
     timeout: 15_000,
   })
-}
-
-/**
- * DataGrid `<MoneyCell>` and `<NumberCell>` render `<input readonly>` until
- * the cell is in edit mode — `dblclick` triggers `setEditing(coords)` which
- * focuses the input and clears `readOnly`. After that, `fill()` works as
- * usual. Blur commits.
- */
-async function fillGridCell(cell: Locator, value: string): Promise<void> {
-  await cell.dblclick()
-  await cell.fill(value)
-  await cell.blur()
 }
 
 /**
@@ -86,6 +75,32 @@ test.describe('product prices — multi-variant', () => {
     await expect(
       pricesCard(page).getByRole('textbox', { name: /^price for .*\bblue$/i }),
     ).toHaveValue(/^29[.,]99$/)
+  })
+
+  // Enter commits a price and moves down, like a spreadsheet. The grid used to
+  // treat that same Enter as a request to edit the cell below, so it opened in
+  // edit mode and the arrow keys only moved its caret.
+  test('moves with the arrow keys right after Enter commits a price', async ({ page }) => {
+    const creds = await login(page)
+    const colorLabel = await seedOptionType(page, creds.store_id, 'color', ['red', 'blue', 'green'])
+    await createProduct(page, creds.store_id, `E2E Prices Arrows ${Date.now()}`)
+    await addOptionToVariants(page, colorLabel, ['Red', 'Blue', 'Green'])
+
+    const prices = pricesCard(page)
+    const price = (color: string) =>
+      prices.getByRole('textbox', { name: new RegExp(`^price for .*\\b${color}$`, 'i') })
+
+    await price('blue').click()
+    await page.keyboard.type('4')
+    await page.keyboard.press('Enter')
+    await expect(price('blue')).toHaveValue(/^4([.,]00?)?$/)
+    await expect(price('green')).toBeFocused()
+    await expect(price('green')).toHaveAttribute('readonly', '')
+
+    await page.keyboard.press('ArrowUp')
+    await expect(price('blue')).toBeFocused()
+    await page.keyboard.press('ArrowDown')
+    await expect(price('green')).toBeFocused()
   })
 })
 
@@ -154,6 +169,32 @@ test.describe('product prices — single variant', () => {
         .getByRole('textbox', { name: /^on hand at /i })
         .first(),
     ).toHaveValue('12')
+  })
+
+  // A merchant clicks a price once and types, as in a spreadsheet. The cell
+  // used to stay read-only until a double-click or Enter, so the keystrokes
+  // went nowhere and the Prices card looked broken.
+  test('takes a price typed straight into a clicked cell', async ({ page }) => {
+    const creds = await login(page)
+
+    const productName = `E2E Type To Edit ${Date.now()}`
+    await createProduct(page, creds.store_id, productName)
+
+    const price = pricesCard(page).getByRole('textbox', { name: /^price for default$/i })
+    await price.click()
+    await page.keyboard.type('24.75')
+    await expect(price).toHaveValue('24.75')
+    await page.keyboard.press('Enter')
+
+    await page.getByRole('button', { name: /save product/i }).click()
+    await expect(page.getByRole('button', { name: /save product/i })).toBeDisabled({
+      timeout: 30_000,
+    })
+
+    await page.reload()
+    await expect(
+      pricesCard(page).getByRole('textbox', { name: /^price for default$/i }),
+    ).toHaveValue(/^24[.,]75$/)
   })
 
   // Multi-currency. The inline Prices card switches currency via its header
@@ -234,6 +275,45 @@ test.describe('product prices — single variant', () => {
     await expect(reloaded.getByRole('textbox', { name: /^price for default$/i })).toHaveValue(
       /^34[.,]56$/,
     )
+  })
+})
+
+// A tapped price on a phone. iOS raises no on-screen keyboard for a field that
+// is read-only when it takes focus, and a selected cell's input is read-only
+// until edited — with no double-click on iOS, prices could not be entered at
+// all. A tap now opens the edit before the browser focuses the input.
+test.describe('product prices — touch', () => {
+  test.use({ hasTouch: true })
+
+  test('opens a tapped price for editing', async ({ page }) => {
+    const creds = await login(page)
+
+    const productName = `E2E Tap To Edit ${Date.now()}`
+    await createProduct(page, creds.store_id, productName)
+
+    const price = pricesCard(page).getByRole('textbox', { name: /^price for default$/i })
+    await price.evaluate((el) => {
+      el.addEventListener(
+        'focus',
+        () => el.setAttribute('data-read-only-at-focus', String((el as HTMLInputElement).readOnly)),
+        { once: true },
+      )
+    })
+    await price.tap()
+    await expect(price).toBeFocused()
+    await expect(price).toHaveAttribute('data-read-only-at-focus', 'false')
+
+    await page.keyboard.type('31.5')
+    await page.keyboard.press('Enter')
+    await page.getByRole('button', { name: /save product/i }).click()
+    await expect(page.getByRole('button', { name: /save product/i })).toBeDisabled({
+      timeout: 30_000,
+    })
+
+    await page.reload()
+    await expect(
+      pricesCard(page).getByRole('textbox', { name: /^price for default$/i }),
+    ).toHaveValue(/^31[.,]50?$/)
   })
 })
 
@@ -383,6 +463,23 @@ test.describe('product prices — number format', () => {
       await expect(priceCell(reloaded)).toHaveValue(shown)
       await showCurrency(page, reloaded, 'USD')
       await expect(priceCell(reloaded)).toHaveValue(shown)
+    })
+  }
+
+  // Japanese and Chinese input methods can type full-width digits, and Arabic
+  // keyboards type their own digits and decimal mark. Both were refused.
+  for (const [script, typed] of [
+    ['full-width', '１２．５０'],
+    ['Arabic', '١٢٫٥٠'],
+  ] as const) {
+    test(`saves a price typed in ${script} digits`, async ({ page }) => {
+      const creds = await login(page)
+      await createProduct(page, creds.store_id, `E2E Prices ${script} ${Date.now()}`)
+      await fillGridCell(priceCell(pricesCard(page)), typed)
+      await saveProduct(page)
+
+      await page.reload()
+      await expect(priceCell(pricesCard(page))).toHaveValue(/^12\.50?$/)
     })
   }
 })

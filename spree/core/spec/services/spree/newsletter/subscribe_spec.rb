@@ -2,6 +2,8 @@ require 'spec_helper'
 
 module Spree
   describe Newsletter::Subscribe do
+    use_record_fixtures
+
     subject(:service) { described_class.new(**params).call }
 
     let(:params) do
@@ -17,7 +19,7 @@ module Spree
     let(:user) { nil }
     let(:store) { nil }
     let(:redirect_url) { nil }
-    let(:default_store) { @default_store || create(:store) }
+    let(:default_store) { @default_store || spree_stores(:other) }
 
     before do
       allow(Spree::Current).to receive(:store).and_return(default_store)
@@ -42,7 +44,7 @@ module Spree
     end
 
     context 'when logged in user has the same email as inputed email' do
-      let(:user) { create(:user) }
+      let(:user) { spree_customers(:jane) }
       let(:email) { user.email }
 
       it 'returns an instance of NewsletterSubscriber' do
@@ -60,8 +62,42 @@ module Spree
       end
     end
 
+    context 'when logged in user email differs from inputed email only in casing' do
+      let(:user) { create_customer(email: 'Ada@Example.com') }
+      let(:email) { 'ada@example.com' }
+
+      it 'auto-verifies without double opt-in' do
+        expect_any_instance_of(Spree::NewsletterSubscriber).not_to receive(:publish_event).with('newsletter_subscriber.subscription_requested', anything)
+
+        expect(service).to be_verified
+      end
+    end
+
+    context 'when the submitted email has surrounding whitespace and different casing' do
+      let(:user) { create_customer(email: 'Ada@Example.com') }
+      let(:email) { ' ada@example.com ' }
+
+      it 'links the signed-in customer and skips double opt-in' do
+        expect_any_instance_of(Spree::NewsletterSubscriber).not_to receive(:publish_event).with('newsletter_subscriber.subscription_requested', anything)
+
+        expect(service).to be_verified
+        expect(service.email).to eq('ada@example.com')
+        expect(service.customer).to eq(user)
+      end
+    end
+
+    context 'when a guest submits the address of a customer stored with mixed casing' do
+      let!(:customer) { create_customer(email: 'Ada@Example.com') }
+      let(:email) { ' Ada@Example.com ' }
+
+      it 'links the existing customer' do
+        expect(service.customer).to eq(customer)
+        expect(service.email).to eq('ada@example.com')
+      end
+    end
+
     context 'when logged in user inputs another email' do
-      let(:user) { create(:user) }
+      let(:user) { spree_customers(:jane) }
       let(:email) { 'test@example.com' }
 
       it 'publishes subscription_requested with the verification token' do
@@ -96,7 +132,7 @@ module Spree
     end
 
     context 'when verified subscription already exists' do
-      let!(:subscriber) { create(:newsletter_subscriber, :verified, email: email, store: default_store) }
+      let!(:subscriber) { Spree::NewsletterSubscriber.create!(verified_at: Time.current, email: email, store: default_store) }
 
       it 'returns an instance of NewsletterSubscriber' do
         expect(service).to be_a(NewsletterSubscriber)
@@ -113,7 +149,7 @@ module Spree
       end
 
       context 'when a logged in user matches the subscription email' do
-        let(:user) { create(:user, email: email, accepts_email_marketing: false) }
+        let(:user) { create_customer(email: email, accepts_email_marketing: false) }
 
         it 'links the existing subscriber to the user and preserves consent' do
           expect(service.customer).to eq(user)
@@ -122,8 +158,8 @@ module Spree
       end
 
       context 'when a logged in user with another email subscribes it' do
-        let(:owner) { create(:user, email: email) }
-        let(:user) { create(:user, email: 'someone-else@example.com') }
+        let(:owner) { create_customer(email: email) }
+        let(:user) { create_customer(email: 'someone-else@example.com') }
 
         before { subscriber.update!(customer: owner) }
 
@@ -134,7 +170,7 @@ module Spree
     end
 
     context 'when unverified subscription has been already created' do
-      let!(:subscriber) { create(:newsletter_subscriber, :unverified, email: email, store: default_store) }
+      let!(:subscriber) { Spree::NewsletterSubscriber.create!(email: email, store: default_store) }
 
       it 'returns an instance of NewsletterSubscriber' do
         expect(service).to be_a(NewsletterSubscriber)
@@ -151,7 +187,7 @@ module Spree
       end
 
       context 'when a logged in user matches the subscription email' do
-        let(:user) { create(:user, email: email, accepts_email_marketing: false) }
+        let(:user) { create_customer(email: email, accepts_email_marketing: false) }
 
         it 'links and verifies the existing subscriber' do
           expect(service.customer).to eq(user)
@@ -168,7 +204,13 @@ module Spree
     end
 
     context 'when subscription exists but for a different store' do
-      let!(:subscriber) { create(:newsletter_subscriber, :verified, email: email, store: create(:store)) }
+      let!(:subscriber) do
+        Spree::NewsletterSubscriber.create!(verified_at: Time.current, email: email, store: create_store(
+          name: 'Other Store 1',
+          code: 'other-1',
+          url: 'other1.example.com'
+        ))
+      end
 
       it 'creates a new subscriber for the given store' do
         expect { service }.to change(Spree::NewsletterSubscriber, :count).by(1)

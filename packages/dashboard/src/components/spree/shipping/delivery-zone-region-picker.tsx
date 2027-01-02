@@ -1,10 +1,11 @@
 import type { DeliveryZone } from '@spree/admin-sdk'
-import type { CountryCode } from '@spree/core'
+import { type CountryCode, randomUUID } from '@spree/core'
 import { useCountryDisplayName, useSortByCountryName, useStore } from '@spree/dashboard-core'
 import {
   Button,
   Checkbox,
   Input,
+  Item,
   Select,
   SelectContent,
   SelectItem,
@@ -26,6 +27,7 @@ import type { DeliveryZoneMemberValues } from '../../../schemas/delivery-zone'
 import {
   type CountryRow,
   claimedByOtherZones,
+  postalRuleCountries,
   readSelection,
   type Selection,
   supersedeCountry,
@@ -146,7 +148,7 @@ export function DeliveryZoneRegionPicker({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="font-medium text-sm">{t('admin.delivery_zones.regions_title')}</span>
+        <span className="font-medium text-base">{t('admin.delivery_zones.regions_title')}</span>
         <span className="text-muted-foreground text-xs">
           {t('admin.delivery_zones.selection_summary', {
             countries: selection.countries.size,
@@ -169,11 +171,11 @@ export function DeliveryZoneRegionPicker({
 
       <div className="max-h-72 overflow-y-auto rounded-md border">
         {isLoading && (
-          <p className="p-3 text-muted-foreground text-sm">{t('admin.common.loading')}</p>
+          <p className="p-3 text-muted-foreground text-base">{t('admin.common.loading')}</p>
         )}
 
         {!isLoading && visibleRows.length === 0 && (
-          <p className="p-3 text-muted-foreground text-sm">
+          <p className="p-3 text-muted-foreground text-base">
             {t('admin.delivery_zones.no_regions_found')}
           </p>
         )}
@@ -201,7 +203,7 @@ export function DeliveryZoneRegionPicker({
         ))}
       </div>
 
-      <Link to="/$storeId/settings/markets" params={{ storeId }} className="link text-sm">
+      <Link to="/$storeId/settings/markets" params={{ storeId }} className="link text-base">
         {t('admin.delivery_zones.add_countries_in_markets')}
       </Link>
 
@@ -209,7 +211,7 @@ export function DeliveryZoneRegionPicker({
         <button
           type="button"
           onClick={() => setPostalOpen((open) => !open)}
-          className="flex w-full items-center gap-2 p-3 text-left font-medium text-sm"
+          className="flex w-full items-center gap-2 p-3 text-left font-medium text-base"
           aria-expanded={postalOpen}
         >
           {postalOpen ? (
@@ -230,9 +232,7 @@ export function DeliveryZoneRegionPicker({
         {postalOpen && (
           <PostalRulesSection
             rules={selection.postalRules}
-            // A checked country already matches every address in it, so a
-            // postal rule for it would be dead config — members OR together.
-            countries={rows.filter((row) => !selection.countries.has(row.iso))}
+            countries={postalRuleCountries(rows, selection, (iso) => countryName({ iso }))}
             onChange={(postalRules) => apply({ postalRules })}
           />
         )}
@@ -278,7 +278,7 @@ function CountryListRow({
           aria-label={row.name}
         />
         <span
-          className={`flex-1 text-sm ${row.claimed ? 'text-muted-foreground' : ''}`}
+          className={`flex-1 text-base ${row.claimed ? 'text-muted-foreground' : ''}`}
           data-testid="country-name"
         >
           {row.name}
@@ -327,10 +327,10 @@ function CountryListRow({
       {expanded && row.statesRequired && !row.claimed && (
         <div className="border-t bg-muted/30 pl-9">
           {isLoading && (
-            <p className="px-3 py-2 text-muted-foreground text-sm">{t('admin.common.loading')}</p>
+            <p className="px-3 py-2 text-muted-foreground text-base">{t('admin.common.loading')}</p>
           )}
           {!isLoading && states.length === 0 && (
-            <p className="px-3 py-2 text-muted-foreground text-sm">
+            <p className="px-3 py-2 text-muted-foreground text-base">
               {t('admin.delivery_zones.no_states')}
             </p>
           )}
@@ -350,7 +350,7 @@ function CountryListRow({
                   }
                   aria-label={state.name}
                 />
-                <span className={`flex-1 text-sm ${stateClaimed ? 'text-muted-foreground' : ''}`}>
+                <span className={`flex-1 text-base ${stateClaimed ? 'text-muted-foreground' : ''}`}>
                   {state.name}
                 </span>
                 {stateClaimed && (
@@ -382,16 +382,19 @@ function PostalRulesSection({
   onChange: (rules: DeliveryZoneMemberValues[]) => void
 }) {
   const { t } = useTranslation()
+  const countryName = useCountryDisplayName()
   // Postal rules carry no id until they are saved, and the submitted payload
   // must not gain one, so React keys are minted here and kept out of the value.
   const keys = useRef<string[]>([])
   while (keys.current.length < rules.length) {
-    keys.current = [...keys.current, `postal-rule-${crypto.randomUUID()}`]
+    keys.current = [...keys.current, `postal-rule-${randomUUID()}`]
   }
 
-  const countryOptions = countries
-    .filter((country) => !country.claimed)
-    .map((country) => ({ value: country.iso, label: country.name }))
+  const countryOptions = countries.map((country) => ({ value: country.iso, label: country.name }))
+  // A new rule starts on a country a market covers. Off-market options only
+  // exist so saved rules keep showing their country, so none is picked for the
+  // merchant.
+  const defaultCountry = countries.find((country) => !country.offMarket)?.iso
 
   function update(index: number, patch: Partial<DeliveryZoneMemberValues>) {
     onChange(rules.map((rule, position) => (position === index ? { ...rule, ...patch } : rule)))
@@ -405,13 +408,13 @@ function PostalRulesSection({
   return (
     <div className="flex flex-col gap-2 border-t p-3">
       {rules.length === 0 && (
-        <p className="text-muted-foreground text-sm">
+        <p className="text-muted-foreground text-base">
           {t('admin.delivery_zones.no_postal_rules_hint')}
         </p>
       )}
 
       {rules.map((rule, index) => (
-        <div key={keys.current[index]} className="flex flex-col gap-2 rounded-md border p-2">
+        <Item variant="outline" key={keys.current[index]} className="flex-col items-stretch gap-2">
           <div className="flex items-center gap-2">
             <Select
               items={countryOptions}
@@ -426,7 +429,12 @@ function PostalRulesSection({
                 <SelectValue>
                   {(value) =>
                     countryOptions.find((option) => option.value === value)?.label ??
-                    t('admin.delivery_zones.select_country')
+                    // A rule saved through the API may name a country this zone
+                    // also covers whole — not offered for new rules, but still
+                    // the rule's country.
+                    (value
+                      ? countryName({ iso: value as CountryCode })
+                      : t('admin.delivery_zones.select_country'))
                   }
                 </SelectValue>
               </SelectTrigger>
@@ -440,7 +448,7 @@ function PostalRulesSection({
             </Select>
             <Button
               type="button"
-              variant="ghost"
+              variant="destructive-ghost"
               size="icon-sm"
               onClick={() => remove(index)}
               aria-label={t('admin.delivery_zones.remove_postal_rule')}
@@ -469,7 +477,7 @@ function PostalRulesSection({
               aria-label={t('admin.delivery_zones.to_placeholder')}
             />
           </div>
-        </div>
+        </Item>
       ))}
 
       <div>
@@ -477,12 +485,15 @@ function PostalRulesSection({
           type="button"
           variant="outline"
           size="sm"
+          // With every market country already covered whole there is nothing a
+          // rule could narrow, and a rule without a country is refused on save.
+          disabled={!defaultCountry}
           onClick={() =>
             onChange([
               ...rules,
               {
                 member_type: 'postal_code',
-                country_code: countryOptions[0]?.value ?? '',
+                country_code: defaultCountry ?? '',
                 postal_code_prefix: '',
                 postal_code_from: '',
                 postal_code_to: '',

@@ -19,7 +19,11 @@ module Spree
         step :ensure_verifiable
         run_hooks :validate
 
+        # Decided again under the lock: a member may withdraw the certificate,
+        # or a colleague revoke it, while the hook runs.
         ApplicationRecord.transaction do
+          step :lock_certificate
+          step :ensure_verifiable
           step :mark_verified
         end
 
@@ -34,6 +38,10 @@ module Spree
       # revoked one would resurrect evidence somebody withdrew.
       def ensure_verifiable
         failure(certificate, :not_pending) unless certificate.pending?
+      end
+
+      def lock_certificate
+        certificate.lock!
       end
 
       def mark_verified

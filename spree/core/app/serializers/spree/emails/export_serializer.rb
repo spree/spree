@@ -1,7 +1,9 @@
 module Spree
   module Emails
     class ExportSerializer < BaseSerializer
-      attributes :number, :results_url
+      attributes :number
+
+      attribute :results_url, &:results_page_url
 
       attribute :filename do |export|
         export.attachment.filename.to_s if export.attachment.attached?

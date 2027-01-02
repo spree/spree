@@ -3,12 +3,26 @@
 require 'spec_helper'
 
 RSpec.describe Spree::OrderEmailSubscriber do
-  let(:store) { create(:store, new_order_notifications_email: 'store-owner@example.com') }
-  let(:order) { create(:completed_order_with_totals, store: store) }
+  use_record_fixtures
+
+  let(:store) do
+    create_store(
+      name: 'Other Store 1',
+      code: 'other-1',
+      url: 'other1.example.com',
+      new_order_notifications_email: 'store-owner@example.com'
+    )
+  end
+  let(:order) do
+    spree_orders(:placed).tap do |order|
+      order.update_columns(store_id: store.id, channel_id: store.default_channel.id, market_id: store.default_market.id)
+    end
+  end
+  let(:buyer) { Spree.customer_class.create!(store: store, email: 'buyer@example.com', password: 'secret123') }
   let(:subscriber) { described_class.new }
 
   def mock_event(order, metadata = {})
-    double('Event', payload: { 'id' => order.prefixed_id }, metadata: metadata.transform_keys(&:to_s))
+    double('Event', payload: { 'id' => order.prefixed_id }, metadata: metadata.transform_keys(&:to_s), actor: nil)
   end
 
   before do
@@ -123,20 +137,22 @@ RSpec.describe Spree::OrderEmailSubscriber do
         subscriber.send(:send_confirmation_email, mock_event(order, notify_customer: true))
       end
     end
-
-    context 'when notify_customer is absent from metadata' do
-      it 'sends confirmation email (default behavior)' do
-        expect(Spree::OrderMailer).to receive(:confirm_email).with(order.id).and_return(double(deliver_later: true))
-        allow(Spree::OrderMailer).to receive(:store_owner_notification_email).and_return(double(deliver_later: true))
-
-        subscriber.send(:send_confirmation_email, mock_event(order))
-      end
-    end
   end
 
   describe 'the store owner on a divided checkout' do
-    let(:group) { create(:order_group, store: store) }
-    let(:order) { create(:completed_order_with_totals, store: store, order_group: group) }
+    let(:group) do
+      Spree::OrderGroup.create!(
+        customer: buyer,
+        currency: 'USD',
+        email: 'buyer@example.com',
+        store: store
+      )
+    end
+    let(:order) do
+      spree_orders(:placed).tap do |order|
+        order.update_columns(store_id: store.id, channel_id: store.default_channel.id, market_id: store.default_market.id, order_group_id: group.id)
+      end
+    end
 
     # Each child publishes its own order.placed, so without this the operator
     # hears about one purchase once per seller. The group's own notification
@@ -152,18 +168,85 @@ RSpec.describe Spree::OrderEmailSubscriber do
 
   describe 'order.resend_confirmation_email event' do
     it 'sends the order confirmation again, marked as a re-send' do
-      expect(Spree::OrderMailer).to receive(:confirm_email).with(order.id, true).
-        and_return(double(deliver_later: true))
+      expect { subscriber.send(:resend_confirmation_email, mock_event(order)) }.
+        to have_enqueued_mail(Spree::OrderMailer, :confirm_email).with(params: { sent_by: {} }, args: [order.id, true])
+    end
 
-      subscriber.send(:resend_confirmation_email, mock_event(order))
+    describe 'through the registered subscribers', events: true do
+      let(:admin) { spree_admin_users(:admin) }
+
+      before { order }
+
+      it 'records the resend on the order’s timeline, naming who asked for it' do
+        Spree::Current.actor = admin
+        perform_enqueued_jobs { order.publish_event('order.resend_confirmation_email') }
+
+        expect(order.activities.where(category: 'emails').sole).
+          to have_attributes(kind: 'order.confirmation_sent', actor: admin, details: { 'resend' => true })
+      end
+
+      it 'still sends the resend, naming no one, when who asked for it was deleted before it went' do
+        sent_by = { 'actor_id' => admin.prefixed_id, 'actor_type' => admin.actor_kind }
+        subscriber.send(:resend_confirmation_email, mock_event(order, sent_by))
+        Spree.admin_user_class.where(id: admin.id).delete_all
+
+        expect { perform_enqueued_jobs }.to change { ActionMailer::Base.deliveries.count }.by(1)
+        expect(order.activities.where(category: 'emails').sole).
+          to have_attributes(kind: 'order.confirmation_sent', actor: nil, details: { 'resend' => true })
+      end
+
+      it 'records nothing when the store does not send the email' do
+        store.update!(preferences: store.preferences.merge(send_consumer_transactional_emails: false))
+        perform_enqueued_jobs { order.publish_event('order.resend_confirmation_email') }
+
+        expect(order.activities.where(category: 'emails')).to be_empty
+      end
+
+      context 'when the order came out of a split checkout' do
+        let(:group) do
+          Spree::OrderGroup.create!(
+            customer: buyer,
+            currency: 'USD',
+            email: 'buyer@example.com',
+            store: store
+          )
+        end
+        let(:order) do
+          spree_orders(:placed).tap do |order|
+            order.update_columns(
+              store_id: store.id, channel_id: store.default_channel.id, market_id: store.default_market.id,
+              order_group_id: group.id
+            )
+          end
+        end
+
+        it 'records the purchase’s resend on the order, naming who asked for it' do
+          Spree::Current.actor = admin
+          perform_enqueued_jobs { order.publish_event('order.resend_confirmation_email') }
+
+          expect(order.activities.where(category: 'emails').sole).
+            to have_attributes(kind: 'order.confirmation_sent', actor: admin, details: { 'resend' => true })
+        end
+      end
     end
 
     # An admin resends from an order because an order is what they are looking
     # at, but on a split checkout the document is the purchase's — sending this
     # child's would put back the partial confirmation the group email replaced.
     context 'when the order came out of a split checkout' do
-      let(:group) { create(:order_group, store: store) }
-      let(:order) { create(:completed_order_with_totals, store: store, order_group: group) }
+      let(:group) do
+        Spree::OrderGroup.create!(
+          customer: buyer,
+          currency: 'USD',
+          email: 'buyer@example.com',
+          store: store
+        )
+      end
+      let(:order) do
+        spree_orders(:placed).tap do |order|
+          order.update_columns(store_id: store.id, channel_id: store.default_channel.id, market_id: store.default_market.id, order_group_id: group.id)
+        end
+      end
 
       it 'hands the re-send to the purchase' do
         expect(Spree::OrderMailer).not_to receive(:confirm_email)

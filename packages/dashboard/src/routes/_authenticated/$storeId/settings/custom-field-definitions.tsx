@@ -32,10 +32,12 @@ import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod/v4'
 import { DefinitionFormFields } from '../../../../components/spree/custom-fields/definition-form'
+import { ManageTranslationsButton } from '../../../../components/spree/translations/manage-translations-button'
 import {
   CUSTOM_FIELD_DEFINITION_DEFAULTS,
   type CustomFieldDefinitionFormValues,
   customFieldDefinitionSchema,
+  customFieldDefinitionToFormValues,
   customFieldDefinitionValuesToCreateParams,
   customFieldDefinitionValuesToUpdateParams,
 } from '../../../../schemas/custom-field-definition'
@@ -229,16 +231,7 @@ function EditSheet({
 
   useEffect(() => {
     if (definition) {
-      form.reset({
-        label: definition.label,
-        namespace: definition.namespace,
-        key: definition.key,
-        field_type: definition.field_type,
-        resource_type: definition.resource_type,
-        storefront_visible: definition.storefront_visible,
-        searchable: definition.searchable,
-        sortable: definition.sortable,
-      })
+      form.reset(customFieldDefinitionToFormValues(definition))
     }
   }, [definition, form])
 
@@ -256,16 +249,21 @@ function EditSheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent>
         <SheetHeader>
-          <SheetTitle>
-            {definition?.label ??
-              t('admin.pages.settings.custom_field_definitions.edit_sheet_title')}
-          </SheetTitle>
-          <SheetDescription>
-            {t('admin.custom_field_definitions.edit_description')}
-          </SheetDescription>
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <SheetTitle>
+                {definition?.label ??
+                  t('admin.pages.settings.custom_field_definitions.edit_sheet_title')}
+              </SheetTitle>
+              <SheetDescription>
+                {t('admin.custom_field_definitions.edit_description')}
+              </SheetDescription>
+            </div>
+            <ManageTranslationsButton resourceType="custom_field_definition" resourceId={id} />
+          </div>
         </SheetHeader>
         {isLoading ? (
-          <div className="p-4 text-sm text-muted-foreground">{t('admin.common.loading')}</div>
+          <div className="p-4 text-base text-muted-foreground">{t('admin.common.loading')}</div>
         ) : (
           <form onSubmit={form.handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col">
             <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">

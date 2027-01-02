@@ -27,7 +27,7 @@ describe 'spree:upgrade:backfill_library_media_placements' do
   end
 
   it 'places a category image that predates the library' do
-    category = create(:category)
+    category = Spree::Category.create!(name: 'Category 1')
     attach_image(category)
     category.save!
     strip_placements(category)
@@ -38,7 +38,7 @@ describe 'spree:upgrade:backfill_library_media_placements' do
   end
 
   it 'places a collection image that predates the library' do
-    collection = create(:collection)
+    collection = Spree::Collection.create!(name: 'Collection 1')
     attach_image(collection)
     collection.save!
     strip_placements(collection)
@@ -49,7 +49,7 @@ describe 'spree:upgrade:backfill_library_media_placements' do
   end
 
   it 'can be run twice' do
-    category = create(:category)
+    category = Spree::Category.create!(name: 'Category 2')
     attach_image(category)
     category.save!
 
@@ -61,7 +61,7 @@ describe 'spree:upgrade:backfill_library_media_placements' do
   end
 
   it 'leaves records without images alone' do
-    category = create(:category)
+    category = Spree::Category.create!(name: 'Category 3')
 
     subject.invoke
 

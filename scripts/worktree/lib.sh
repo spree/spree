@@ -86,7 +86,13 @@ branch_slug() {
 db_name() { echo "spree_dev_$(branch_slug | tr '-' '_')"; }
 test_db_name() { echo "spree_test_$(branch_slug | tr '-' '_')"; }
 
-db_exists() { psql "${PG_ARGS[@]}" -lqt | cut -d'|' -f1 | tr -d ' ' | grep -qx "$1"; }
+# Reads the whole list before matching: grep -q closes a pipe at the first match,
+# which pipefail turns into "missing" when there are many databases.
+db_exists() {
+  local databases
+  databases=$(psql "${PG_ARGS[@]}" -lqt | cut -d'|' -f1 | tr -d ' ') || return 1
+  grep -qx "$1" <<<"$databases"
+}
 
 # portless serves https on 443 when its proxy could bind it, otherwise on the
 # fallback port recorded in ~/.portless/proxy.port — derive URLs dynamically so
@@ -109,32 +115,20 @@ rails_host() { echo "$(rails_name).localhost$(url_suffix)"; }
 
 port_free() { ! lsof -iTCP:"$1" -sTCP:LISTEN -n -P >/dev/null 2>&1; }
 
-# Publishable API keys of the default store, read straight from Postgres — the
+# Publishable API key of the default store, read straight from Postgres — the
 # token column is plaintext for publishable keys (only secret keys are hashed),
-# so the storefront can be wired up without booting Rails.
-#
-# $1 selects the channel binding: "default" for the unbound key the DTC
-# storefront uses, or a channel code for a bound one (the wholesale portal).
-# Prints nothing when there is no such key, which callers treat as "skip".
+# so the storefront can be wired up without booting Rails. The key bound to no
+# channel is the one the storefront uses. Prints nothing when there is none.
 publishable_key() {
-  local binding="${1:-default}" filter
-
-  if [ "$binding" = "default" ]; then
-    filter="k.channel_id IS NULL"
-  else
-    filter="c.code = '${binding//\'/\'\'}'"
-  fi
-
   psql "${PG_ARGS[@]}" -d "$(db_name)" -tAc "
     SELECT k.token
     FROM spree_api_keys k
     JOIN spree_stores s ON s.id = k.store_id
-    LEFT JOIN spree_channels c ON c.id = k.channel_id
     WHERE k.key_type = 'publishable'
       AND k.revoked_at IS NULL
       AND k.token IS NOT NULL
       AND s.default
-      AND $filter
+      AND k.channel_id IS NULL
     ORDER BY k.id
     LIMIT 1;
   " 2>/dev/null | tr -d '[:space:]'
@@ -158,7 +152,7 @@ e2e_base_port() {
   return 1
 }
 
-# Write storefront/.env.local from this worktree's Rails URL and seeded keys.
+# Write storefront/.env.local from this worktree's Rails URL and seeded key.
 #
 # Called on every storefront boot, not just at provisioning: the publishable key
 # lives in the worktree's database, so it changes whenever the database is
@@ -167,19 +161,18 @@ e2e_base_port() {
 # than a stale config, so it is cheaper to rewrite the file than to detect drift.
 # Anything a developer adds below the generated block is preserved.
 write_storefront_env() {
-  local env_file="storefront/.env.local" key wholesale_key
+  local env_file="storefront/.env.local" key
   local marker="# --- your own settings below; everything above is regenerated on boot ---"
 
-  key="$(publishable_key default)"
+  key="$(publishable_key)"
   if [ -z "$key" ]; then
     echo "  ! No publishable API key in $(db_name) — storefront will not authenticate." >&2
     echo "    Seed the database (cd server && bin/rails db:seed), then re-run." >&2
   fi
-  wholesale_key="$(publishable_key wholesale)"
 
-  # Keep whatever the developer put below the marker (Stripe test keys, GTM, a
-  # different wholesale channel). grep -F and awk index() both match literally,
-  # so the marker needs no regex escaping.
+  # Keep whatever the developer put below the marker (Stripe test keys, GTM).
+  # grep -F and awk index() both match literally, so the marker needs no regex
+  # escaping.
   local custom=""
   if [ -f "$env_file" ] && grep -qF "$marker" "$env_file"; then
     custom=$(awk -v m="$marker" 'found { print } index($0, m) { found = 1 }' "$env_file")
@@ -189,12 +182,6 @@ write_storefront_env() {
     printf 'SPREE_API_URL=%s\n' "$(rails_url)"
     printf 'SPREE_PUBLISHABLE_KEY=%s\n' "$key"
     printf 'NEXT_PUBLIC_SITE_URL=%s\n' "$(storefront_url)"
-    # The wholesale channel only exists in seeded databases; without the code the
-    # storefront runs DTC-only and its /wholesale routes 404 by design.
-    if [ -n "$wholesale_key" ]; then
-      printf 'SPREE_WHOLESALE_CHANNEL=wholesale\n'
-      printf 'SPREE_WHOLESALE_PUBLISHABLE_KEY=%s\n' "$wholesale_key"
-    fi
     printf '\n%s\n' "$marker"
     # printf '%s\n' rather than '%s': $(...) strips trailing newlines, so the
     # last custom line would otherwise lose its own and merge with whatever a
@@ -224,6 +211,32 @@ warn_unless_mailpit() {
   port_free "$MAILPIT_SMTP_PORT" || return 0
   echo "  ! Mailpit is not running — email will fail to deliver."
   echo "    brew install mailpit && brew services start mailpit"
+}
+
+# What the template database is built from.
+TEMPLATE_SOURCES=(
+  ':(glob)spree/**/db/**'
+  spree/core/app/services/spree/seeds
+  spree/core/app/services/spree/stores/provision_defaults.rb
+  spree/core/lib/spree/upgrades
+)
+
+# Fails when there is no template, its last rebuild did not finish, or it was
+# built from uncommitted files or other sources than the current commit's.
+template_is_current() {
+  local commit
+  commit=$(template_commit)
+  [ -n "$commit" ] && git diff --quiet "$commit" HEAD -- "${TEMPLATE_SOURCES[@]}" 2>/dev/null
+}
+
+# The commit the template database was built from, kept as the database's comment
+# so that dropping it for a rebuild also drops the record.
+template_commit() {
+  psql "${PG_ARGS[@]}" -d postgres -tAc \
+    "SELECT shobj_description(oid, 'pg_database') FROM pg_database WHERE datname = '$TEMPLATE_DB'"
+}
+record_template_commit() {
+  psql "${PG_ARGS[@]}" -d postgres -qc "COMMENT ON DATABASE $TEMPLATE_DB IS '$1'"
 }
 
 # Versions the template database has recorded but the primary checkout has no

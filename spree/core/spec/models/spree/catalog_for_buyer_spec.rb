@@ -1,14 +1,16 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Catalog, '.for_buyer' do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:customer) { create(:user) }
-  let(:company) { create(:company, store: store) }
-  let!(:catalog) { create(:catalog, store: store, minimum_order_quantity: 48) }
+  let(:customer) { spree_customers(:jane) }
+  let(:company) { Spree::Company.create!(name: 'Acme Corp 1', store: store) }
+  let!(:catalog) { Spree::Catalog.create!(name: 'Wholesale Catalog 1', active: true, store: store, minimum_order_quantity: 48) }
 
   before do
-    create(:company_membership, company: company, customer: customer)
-    create(:catalog_assignment, catalog: catalog, assignable: company)
+    Spree::CompanyMembership.create!(company: company, customer: customer)
+    Spree::CatalogAssignment.create!(catalog: catalog, assignable: company)
     Spree::Current.reset_catalog_memos
   end
 
@@ -24,21 +26,26 @@ RSpec.describe Spree::Catalog, '.for_buyer' do
   end
 
   it 'resolves nothing for a customer with no standing' do
-    expect(described_class.for_buyer(store: store, customer: create(:user))).to be_empty
+    expect(described_class.for_buyer(store: store, customer: spree_customers(:sam))).to be_empty
   end
 
   # Guessing would put one business's agreement on another's purchase.
   it 'refuses to guess between two memberships' do
-    create(:company_membership, company: create(:company, store: store), customer: customer)
+    Spree::CompanyMembership.create!(company: Spree::Company.create!(name: 'Acme Corp 2', store: store), customer: customer)
 
     expect(described_class.for_buyer(store: store, customer: customer)).to be_empty
   end
 
-  # Customers are global; a membership in another store must not reach here.
+  # A membership carried over from an older multi-store install must not
+  # reach here.
   it 'ignores a membership at a company in another store' do
-    other_customer = create(:user)
-    other_company = create(:company, store: create(:store))
-    create(:company_membership, company: other_company, customer: other_customer)
+    other_customer = spree_customers(:sam)
+    other_company = Spree::Company.create!(name: 'Acme Corp 3', store: spree_stores(:other))
+    Spree::CompanyMembership.new(
+      company: other_company,
+      customer: other_customer,
+      role: other_company.buyer_role
+    ).tap { |legacy| legacy.save!(validate: false) }
 
     expect(described_class.for_buyer(store: store, customer: other_customer)).to be_empty
   end
@@ -83,14 +90,37 @@ RSpec.describe Spree::Catalog, '.for_buyer' do
     expect(Spree::Current.standing_company_for(customer)).to eq(company)
   end
 
+  describe 'a request that names one of several companies' do
+    let(:second) { Spree::Company.create!(name: 'Second', store: store) }
+
+    before do
+      Spree::CompanyMembership.create!(company: second, customer: customer)
+      Spree::Current.store = store
+      Spree::Current.buy_for(second, customer: customer)
+    end
+
+    it 'answers for that company, also after the memos are dropped' do
+      expect(Spree::Current.standing_company_for(customer)).to eq(second)
+
+      Spree::Current.reset_catalog_memos
+      expect(Spree::Current.standing_company_for(customer)).to eq(second)
+    end
+
+    it 'answers for no one else and in no other store' do
+      expect(Spree::Current.standing_company_for(spree_customers(:sam))).to be_nil
+
+      Spree::Current.with_store(spree_stores(:other)) { expect(Spree::Current.standing_company_for(customer)).to be_nil }
+    end
+  end
+
   # The same collision one level up: the catalog memo is keyed on an id too,
   # so a non-customer must not reach it in either order.
   it 'keeps a non-customer out of the catalog memo in either order' do
-    group = create(:customer_group, store: store)
-    grouped = create(:user)
+    group = Spree::CustomerGroup.create!(name: 'Customer Group 1', store: store)
+    grouped = spree_customers(:sam)
     grouped.customer_groups << group
-    group_catalog = create(:catalog, store: store)
-    create(:catalog_assignment, catalog: group_catalog, assignable: group)
+    group_catalog = Spree::Catalog.create!(name: 'Wholesale Catalog 2', active: true, store: store)
+    Spree::CatalogAssignment.create!(catalog: group_catalog, assignable: group)
     Spree::Current.store = store
     impostor = Struct.new(:id).new(grouped.id)
 
@@ -105,5 +135,41 @@ RSpec.describe Spree::Catalog, '.for_buyer' do
 
   it 'is empty without a store' do
     expect(described_class.for_buyer(store: nil, customer: customer)).to eq([])
+  end
+
+  # An inactive company has no agreements — its catalogs neither price nor
+  # narrow, whichever way the buyer reaches them
+  # (docs/plans/6.2-b2b-company-self-registration.md).
+  describe 'the activation policy' do
+    it 'resolves no catalogs for an explicitly named inactive company' do
+      with_company_activation_policy(inactive: [company]) do
+        Spree::Current.reset_catalog_memos
+
+        expect(described_class.for_buyer(store: store, customer: customer, company: company)).to be_empty
+      end
+    end
+
+    it 'does not resolve a sole standing over an inactive company' do
+      with_company_activation_policy(inactive: [company]) do
+        Spree::Current.reset_catalog_memos
+
+        expect(Spree::Company.sole_standing_for(store: store, customer: customer)).to be_nil
+        expect(described_class.for_buyer(store: store, customer: customer)).to be_empty
+      end
+    end
+
+    # A buyer whose second membership is on a not-yet-activated business is
+    # still unambiguous.
+    it 'resolves the one active membership past an inactive second one' do
+      pending_company = Spree::Company.create!(name: 'Acme Corp 21', store: store)
+      Spree::CompanyMembership.create!(company: pending_company, customer: customer)
+
+      with_company_activation_policy(inactive: [pending_company]) do
+        Spree::Current.reset_catalog_memos
+
+        expect(Spree::Company.sole_standing_for(store: store, customer: customer)).to eq(company)
+        expect(described_class.for_buyer(store: store, customer: customer)).to eq([catalog])
+      end
+    end
   end
 end

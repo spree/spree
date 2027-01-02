@@ -16,20 +16,20 @@ import { Route as resetPasswordRouteImport } from './routes/reset-password'
 import { Route as setupRouteImport } from './routes/setup'
 import { Route as authenticatedIndexRouteImport } from './routes/_authenticated/index'
 import { Route as authenticatedStoreIdRouteImport } from './routes/_authenticated/$storeId'
+import { Route as authenticatedConnectRouteImport } from './routes/_authenticated/connect'
 import { Route as acceptInvitationDotinvitationIdRouteImport } from './routes/accept-invitation.$invitationId'
 import { Route as IndexRouteImport } from './routes/_authenticated/$storeId/index'
 import { Route as SplatRouteImport } from './routes/_authenticated/$storeId/$'
 import { Route as ClaimsRouteImport } from './routes/_authenticated/$storeId/claims'
 import { Route as ExchangesRouteImport } from './routes/_authenticated/$storeId/exchanges'
 import { Route as GettingStartedRouteImport } from './routes/_authenticated/$storeId/getting-started'
+import { Route as InvoicesRouteImport } from './routes/_authenticated/$storeId/invoices'
 import { Route as ReturnsRouteImport } from './routes/_authenticated/$storeId/returns'
 import { Route as SettingsRouteImport } from './routes/_authenticated/$storeId/settings'
-import { Route as SuppliersRouteImport } from './routes/_authenticated/$storeId/suppliers'
 import { Route as CompaniesIndexRouteImport } from './routes/_authenticated/$storeId/companies/index'
 import { Route as CompaniesCompanyIdRouteImport } from './routes/_authenticated/$storeId/companies/$companyId'
 import { Route as CustomersIndexRouteImport } from './routes/_authenticated/$storeId/customers/index'
 import { Route as CustomersCustomerIdRouteImport } from './routes/_authenticated/$storeId/customers/$customerId'
-import { Route as CustomersGroupsRouteImport } from './routes/_authenticated/$storeId/customers/groups'
 import { Route as InventoryIndexRouteImport } from './routes/_authenticated/$storeId/inventory/index'
 import { Route as LoyaltyGiftCardsRouteImport } from './routes/_authenticated/$storeId/loyalty/gift-cards'
 import { Route as LoyaltyStoreCreditsRouteImport } from './routes/_authenticated/$storeId/loyalty/store-credits'
@@ -60,10 +60,10 @@ import { Route as SettingsIndexRouteImport } from './routes/_authenticated/$stor
 import { Route as SettingsAiAgentsRouteImport } from './routes/_authenticated/$storeId/settings/ai-agents'
 import { Route as SettingsAllowedOriginsRouteImport } from './routes/_authenticated/$storeId/settings/allowed-origins'
 import { Route as SettingsApiKeysRouteImport } from './routes/_authenticated/$storeId/settings/api-keys'
+import { Route as SettingsBusinessEntitiesRouteImport } from './routes/_authenticated/$storeId/settings/business-entities'
 import { Route as SettingsChannelsRouteImport } from './routes/_authenticated/$storeId/settings/channels'
 import { Route as SettingsCommissionRatesRouteImport } from './routes/_authenticated/$storeId/settings/commission-rates'
 import { Route as SettingsCustomFieldDefinitionsRouteImport } from './routes/_authenticated/$storeId/settings/custom-field-definitions'
-import { Route as SettingsIntegrationsRouteImport } from './routes/_authenticated/$storeId/settings/integrations'
 import { Route as SettingsMaintenanceTasksRouteImport } from './routes/_authenticated/$storeId/settings/maintenance-tasks'
 import { Route as SettingsMarketplaceRouteImport } from './routes/_authenticated/$storeId/settings/marketplace'
 import { Route as SettingsMarketsRouteImport } from './routes/_authenticated/$storeId/settings/markets'
@@ -79,11 +79,19 @@ import { Route as SettingsSellerRequirementsRouteImport } from './routes/_authen
 import { Route as SettingsStaffRouteImport } from './routes/_authenticated/$storeId/settings/staff'
 import { Route as SettingsStockLocationsRouteImport } from './routes/_authenticated/$storeId/settings/stock-locations'
 import { Route as SettingsStoreRouteImport } from './routes/_authenticated/$storeId/settings/store'
+import { Route as SettingsStorefrontRouteImport } from './routes/_authenticated/$storeId/settings/storefront'
+import { Route as SettingsSystemInfoRouteImport } from './routes/_authenticated/$storeId/settings/system-info'
 import { Route as SettingsTaxesRouteImport } from './routes/_authenticated/$storeId/settings/taxes'
+import { Route as SuppliersIndexRouteImport } from './routes/_authenticated/$storeId/suppliers/index'
+import { Route as SuppliersSupplierIdRouteImport } from './routes/_authenticated/$storeId/suppliers/$supplierId'
 import { Route as TransfersIndexRouteImport } from './routes/_authenticated/$storeId/transfers/index'
 import { Route as TransfersNewRouteImport } from './routes/_authenticated/$storeId/transfers/new'
+import { Route as CustomersGroupsIndexRouteImport } from './routes/_authenticated/$storeId/customers/groups/index'
+import { Route as CustomersGroupsGroupIdRouteImport } from './routes/_authenticated/$storeId/customers/groups/$groupId'
 import { Route as OrdersOrderIdIndexRouteImport } from './routes/_authenticated/$storeId/orders/$orderId/index'
 import { Route as OrdersOrderIdEditRouteImport } from './routes/_authenticated/$storeId/orders/$orderId/edit'
+import { Route as OrdersCartsIndexRouteImport } from './routes/_authenticated/$storeId/orders/carts/index'
+import { Route as OrdersCartsCartIdRouteImport } from './routes/_authenticated/$storeId/orders/carts/$cartId'
 import { Route as ProductsCatalogsIndexRouteImport } from './routes/_authenticated/$storeId/products/catalogs/index'
 import { Route as ProductsCatalogsCatalogIdRouteImport } from './routes/_authenticated/$storeId/products/catalogs/$catalogId'
 import { Route as ProductsCategoriesIndexRouteImport } from './routes/_authenticated/$storeId/products/categories/index'
@@ -101,6 +109,9 @@ import { Route as SellersPayoutsPayoutIdRouteImport } from './routes/_authentica
 import { Route as SettingsDeliveryProfilesIndexRouteImport } from './routes/_authenticated/$storeId/settings/delivery-profiles/index'
 import { Route as SettingsEmailsIndexRouteImport } from './routes/_authenticated/$storeId/settings/emails/index'
 import { Route as SettingsImportsIndexRouteImport } from './routes/_authenticated/$storeId/settings/imports/index'
+import { Route as SettingsIntegrationsIndexRouteImport } from './routes/_authenticated/$storeId/settings/integrations/index'
+import { Route as SettingsProductFeedsIndexRouteImport } from './routes/_authenticated/$storeId/settings/product-feeds/index'
+import { Route as SettingsProductFeedsDataFeedIdRouteImport } from './routes/_authenticated/$storeId/settings/product-feeds/$dataFeedId'
 import { Route as SettingsTaxesIndexRouteImport } from './routes/_authenticated/$storeId/settings/taxes/index'
 import { Route as SettingsTaxesCategoriesRouteImport } from './routes/_authenticated/$storeId/settings/taxes/categories'
 import { Route as SettingsTaxesExemptionReasonsRouteImport } from './routes/_authenticated/$storeId/settings/taxes/exemption-reasons'
@@ -113,6 +124,7 @@ import { Route as ProductsPriceListsPriceListIdIndexRouteImport } from './routes
 import { Route as SettingsDeliveryProfilesProfileIdIndexRouteImport } from './routes/_authenticated/$storeId/settings/delivery-profiles/$profileId/index'
 import { Route as SettingsEmailsTemplatesIndexRouteImport } from './routes/_authenticated/$storeId/settings/emails/templates/index'
 import { Route as SettingsEmailsTemplatesTemplateIdRouteImport } from './routes/_authenticated/$storeId/settings/emails/templates/$templateId'
+import { Route as SettingsIntegrationsIntegrationIdDotlogsRouteImport } from './routes/_authenticated/$storeId/settings/integrations/$integrationId.logs'
 import { Route as SettingsDeliveryProfilesProfileIdMethodsMethodIdRouteImport } from './routes/_authenticated/$storeId/settings/delivery-profiles/$profileId/methods/$methodId'
 import { Route as SettingsDeliveryProfilesProfileIdMethodsNewRouteImport } from './routes/_authenticated/$storeId/settings/delivery-profiles/$profileId/methods/new'
 
@@ -150,6 +162,11 @@ const authenticatedStoreIdRoute = authenticatedStoreIdRouteImport.update({
   path: '/$storeId',
   getParentRoute: () => authenticatedRoute,
 } as any)
+const authenticatedConnectRoute = authenticatedConnectRouteImport.update({
+  id: '/connect',
+  path: '/connect',
+  getParentRoute: () => authenticatedRoute,
+} as any)
 const acceptInvitationDotinvitationIdRoute =
   acceptInvitationDotinvitationIdRouteImport.update({
     id: '/accept-invitation/$invitationId',
@@ -181,6 +198,11 @@ const GettingStartedRoute = GettingStartedRouteImport.update({
   path: '/getting-started',
   getParentRoute: () => authenticatedStoreIdRoute,
 } as any)
+const InvoicesRoute = InvoicesRouteImport.update({
+  id: '/invoices',
+  path: '/invoices',
+  getParentRoute: () => authenticatedStoreIdRoute,
+} as any)
 const ReturnsRoute = ReturnsRouteImport.update({
   id: '/returns',
   path: '/returns',
@@ -189,11 +211,6 @@ const ReturnsRoute = ReturnsRouteImport.update({
 const SettingsRoute = SettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
-  getParentRoute: () => authenticatedStoreIdRoute,
-} as any)
-const SuppliersRoute = SuppliersRouteImport.update({
-  id: '/suppliers',
-  path: '/suppliers',
   getParentRoute: () => authenticatedStoreIdRoute,
 } as any)
 const CompaniesIndexRoute = CompaniesIndexRouteImport.update({
@@ -214,11 +231,6 @@ const CustomersIndexRoute = CustomersIndexRouteImport.update({
 const CustomersCustomerIdRoute = CustomersCustomerIdRouteImport.update({
   id: '/customers/$customerId',
   path: '/customers/$customerId',
-  getParentRoute: () => authenticatedStoreIdRoute,
-} as any)
-const CustomersGroupsRoute = CustomersGroupsRouteImport.update({
-  id: '/customers/groups',
-  path: '/customers/groups',
   getParentRoute: () => authenticatedStoreIdRoute,
 } as any)
 const InventoryIndexRoute = InventoryIndexRouteImport.update({
@@ -371,6 +383,12 @@ const SettingsApiKeysRoute = SettingsApiKeysRouteImport.update({
   path: '/api-keys',
   getParentRoute: () => SettingsRoute,
 } as any)
+const SettingsBusinessEntitiesRoute =
+  SettingsBusinessEntitiesRouteImport.update({
+    id: '/business-entities',
+    path: '/business-entities',
+    getParentRoute: () => SettingsRoute,
+  } as any)
 const SettingsChannelsRoute = SettingsChannelsRouteImport.update({
   id: '/channels',
   path: '/channels',
@@ -387,11 +405,6 @@ const SettingsCustomFieldDefinitionsRoute =
     path: '/custom-field-definitions',
     getParentRoute: () => SettingsRoute,
   } as any)
-const SettingsIntegrationsRoute = SettingsIntegrationsRouteImport.update({
-  id: '/integrations',
-  path: '/integrations',
-  getParentRoute: () => SettingsRoute,
-} as any)
 const SettingsMaintenanceTasksRoute =
   SettingsMaintenanceTasksRouteImport.update({
     id: '/maintenance-tasks',
@@ -469,10 +482,30 @@ const SettingsStoreRoute = SettingsStoreRouteImport.update({
   path: '/store',
   getParentRoute: () => SettingsRoute,
 } as any)
+const SettingsStorefrontRoute = SettingsStorefrontRouteImport.update({
+  id: '/storefront',
+  path: '/storefront',
+  getParentRoute: () => SettingsRoute,
+} as any)
+const SettingsSystemInfoRoute = SettingsSystemInfoRouteImport.update({
+  id: '/system-info',
+  path: '/system-info',
+  getParentRoute: () => SettingsRoute,
+} as any)
 const SettingsTaxesRoute = SettingsTaxesRouteImport.update({
   id: '/taxes',
   path: '/taxes',
   getParentRoute: () => SettingsRoute,
+} as any)
+const SuppliersIndexRoute = SuppliersIndexRouteImport.update({
+  id: '/suppliers/',
+  path: '/suppliers/',
+  getParentRoute: () => authenticatedStoreIdRoute,
+} as any)
+const SuppliersSupplierIdRoute = SuppliersSupplierIdRouteImport.update({
+  id: '/suppliers/$supplierId',
+  path: '/suppliers/$supplierId',
+  getParentRoute: () => authenticatedStoreIdRoute,
 } as any)
 const TransfersIndexRoute = TransfersIndexRouteImport.update({
   id: '/transfers/',
@@ -484,6 +517,16 @@ const TransfersNewRoute = TransfersNewRouteImport.update({
   path: '/transfers/new',
   getParentRoute: () => authenticatedStoreIdRoute,
 } as any)
+const CustomersGroupsIndexRoute = CustomersGroupsIndexRouteImport.update({
+  id: '/customers/groups/',
+  path: '/customers/groups/',
+  getParentRoute: () => authenticatedStoreIdRoute,
+} as any)
+const CustomersGroupsGroupIdRoute = CustomersGroupsGroupIdRouteImport.update({
+  id: '/customers/groups/$groupId',
+  path: '/customers/groups/$groupId',
+  getParentRoute: () => authenticatedStoreIdRoute,
+} as any)
 const OrdersOrderIdIndexRoute = OrdersOrderIdIndexRouteImport.update({
   id: '/orders/$orderId/',
   path: '/orders/$orderId/',
@@ -492,6 +535,16 @@ const OrdersOrderIdIndexRoute = OrdersOrderIdIndexRouteImport.update({
 const OrdersOrderIdEditRoute = OrdersOrderIdEditRouteImport.update({
   id: '/orders/$orderId/edit',
   path: '/orders/$orderId/edit',
+  getParentRoute: () => authenticatedStoreIdRoute,
+} as any)
+const OrdersCartsIndexRoute = OrdersCartsIndexRouteImport.update({
+  id: '/orders/carts/',
+  path: '/orders/carts/',
+  getParentRoute: () => authenticatedStoreIdRoute,
+} as any)
+const OrdersCartsCartIdRoute = OrdersCartsCartIdRouteImport.update({
+  id: '/orders/carts/$cartId',
+  path: '/orders/carts/$cartId',
   getParentRoute: () => authenticatedStoreIdRoute,
 } as any)
 const ProductsCatalogsIndexRoute = ProductsCatalogsIndexRouteImport.update({
@@ -586,6 +639,24 @@ const SettingsImportsIndexRoute = SettingsImportsIndexRouteImport.update({
   path: '/imports/',
   getParentRoute: () => SettingsRoute,
 } as any)
+const SettingsIntegrationsIndexRoute =
+  SettingsIntegrationsIndexRouteImport.update({
+    id: '/integrations/',
+    path: '/integrations/',
+    getParentRoute: () => SettingsRoute,
+  } as any)
+const SettingsProductFeedsIndexRoute =
+  SettingsProductFeedsIndexRouteImport.update({
+    id: '/product-feeds/',
+    path: '/product-feeds/',
+    getParentRoute: () => SettingsRoute,
+  } as any)
+const SettingsProductFeedsDataFeedIdRoute =
+  SettingsProductFeedsDataFeedIdRouteImport.update({
+    id: '/product-feeds/$dataFeedId',
+    path: '/product-feeds/$dataFeedId',
+    getParentRoute: () => SettingsRoute,
+  } as any)
 const SettingsTaxesIndexRoute = SettingsTaxesIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -653,6 +724,12 @@ const SettingsEmailsTemplatesTemplateIdRoute =
     path: '/emails/templates/$templateId',
     getParentRoute: () => SettingsRoute,
   } as any)
+const SettingsIntegrationsIntegrationIdDotlogsRoute =
+  SettingsIntegrationsIntegrationIdDotlogsRouteImport.update({
+    id: '/integrations/$integrationId/logs',
+    path: '/integrations/$integrationId/logs',
+    getParentRoute: () => SettingsRoute,
+  } as any)
 const SettingsDeliveryProfilesProfileIdMethodsMethodIdRoute =
   SettingsDeliveryProfilesProfileIdMethodsMethodIdRouteImport.update({
     id: '/delivery-profiles/$profileId/methods/$methodId',
@@ -673,18 +750,18 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof resetPasswordRoute
   '/setup': typeof setupRoute
   '/$storeId': typeof authenticatedStoreIdRouteWithChildren
+  '/connect': typeof authenticatedConnectRoute
   '/accept-invitation/$invitationId': typeof acceptInvitationDotinvitationIdRoute
   '/$storeId/$': typeof SplatRoute
   '/$storeId/claims': typeof ClaimsRoute
   '/$storeId/exchanges': typeof ExchangesRoute
   '/$storeId/getting-started': typeof GettingStartedRoute
+  '/$storeId/invoices': typeof InvoicesRoute
   '/$storeId/returns': typeof ReturnsRoute
   '/$storeId/settings': typeof SettingsRouteWithChildren
-  '/$storeId/suppliers': typeof SuppliersRoute
   '/$storeId/': typeof IndexRoute
   '/$storeId/companies/$companyId': typeof CompaniesCompanyIdRoute
   '/$storeId/customers/$customerId': typeof CustomersCustomerIdRoute
-  '/$storeId/customers/groups': typeof CustomersGroupsRoute
   '/$storeId/loyalty/gift-cards': typeof LoyaltyGiftCardsRoute
   '/$storeId/loyalty/store-credits': typeof LoyaltyStoreCreditsRoute
   '/$storeId/oauth/authorize': typeof OauthAuthorizeRoute
@@ -707,10 +784,10 @@ export interface FileRoutesByFullPath {
   '/$storeId/settings/ai-agents': typeof SettingsAiAgentsRoute
   '/$storeId/settings/allowed-origins': typeof SettingsAllowedOriginsRoute
   '/$storeId/settings/api-keys': typeof SettingsApiKeysRoute
+  '/$storeId/settings/business-entities': typeof SettingsBusinessEntitiesRoute
   '/$storeId/settings/channels': typeof SettingsChannelsRoute
   '/$storeId/settings/commission-rates': typeof SettingsCommissionRatesRoute
   '/$storeId/settings/custom-field-definitions': typeof SettingsCustomFieldDefinitionsRoute
-  '/$storeId/settings/integrations': typeof SettingsIntegrationsRoute
   '/$storeId/settings/maintenance-tasks': typeof SettingsMaintenanceTasksRoute
   '/$storeId/settings/marketplace': typeof SettingsMarketplaceRoute
   '/$storeId/settings/markets': typeof SettingsMarketsRoute
@@ -726,7 +803,10 @@ export interface FileRoutesByFullPath {
   '/$storeId/settings/staff': typeof SettingsStaffRoute
   '/$storeId/settings/stock-locations': typeof SettingsStockLocationsRoute
   '/$storeId/settings/store': typeof SettingsStoreRoute
+  '/$storeId/settings/storefront': typeof SettingsStorefrontRoute
+  '/$storeId/settings/system-info': typeof SettingsSystemInfoRoute
   '/$storeId/settings/taxes': typeof SettingsTaxesRouteWithChildren
+  '/$storeId/suppliers/$supplierId': typeof SuppliersSupplierIdRoute
   '/$storeId/transfers/new': typeof TransfersNewRoute
   '/$storeId/companies/': typeof CompaniesIndexRoute
   '/$storeId/customers/': typeof CustomersIndexRoute
@@ -738,8 +818,11 @@ export interface FileRoutesByFullPath {
   '/$storeId/reports/': typeof ReportsIndexRoute
   '/$storeId/sellers/': typeof SellersIndexRoute
   '/$storeId/settings/': typeof SettingsIndexRoute
+  '/$storeId/suppliers/': typeof SuppliersIndexRoute
   '/$storeId/transfers/': typeof TransfersIndexRoute
+  '/$storeId/customers/groups/$groupId': typeof CustomersGroupsGroupIdRoute
   '/$storeId/orders/$orderId/edit': typeof OrdersOrderIdEditRoute
+  '/$storeId/orders/carts/$cartId': typeof OrdersCartsCartIdRoute
   '/$storeId/products/catalogs/$catalogId': typeof ProductsCatalogsCatalogIdRoute
   '/$storeId/products/categories/$categoryId': typeof ProductsCategoriesCategoryIdRoute
   '/$storeId/products/categories/new': typeof ProductsCategoriesNewRoute
@@ -748,12 +831,15 @@ export interface FileRoutesByFullPath {
   '/$storeId/products/price-lists/new': typeof ProductsPriceListsNewRoute
   '/$storeId/purchase-orders/$purchaseOrderId/edit': typeof PurchaseOrdersPurchaseOrderIdEditRoute
   '/$storeId/sellers/payouts/$payoutId': typeof SellersPayoutsPayoutIdRoute
+  '/$storeId/settings/product-feeds/$dataFeedId': typeof SettingsProductFeedsDataFeedIdRoute
   '/$storeId/settings/taxes/categories': typeof SettingsTaxesCategoriesRoute
   '/$storeId/settings/taxes/exemption-reasons': typeof SettingsTaxesExemptionReasonsRoute
   '/$storeId/settings/taxes/rates': typeof SettingsTaxesRatesRoute
   '/$storeId/settings/webhooks/$webhookEndpointId': typeof SettingsWebhooksWebhookEndpointIdRoute
   '/$storeId/transfers/$transferId/edit': typeof TransfersTransferIdEditRoute
+  '/$storeId/customers/groups/': typeof CustomersGroupsIndexRoute
   '/$storeId/orders/$orderId/': typeof OrdersOrderIdIndexRoute
+  '/$storeId/orders/carts/': typeof OrdersCartsIndexRoute
   '/$storeId/products/catalogs/': typeof ProductsCatalogsIndexRoute
   '/$storeId/products/categories/': typeof ProductsCategoriesIndexRoute
   '/$storeId/products/collections/': typeof ProductsCollectionsIndexRoute
@@ -763,10 +849,13 @@ export interface FileRoutesByFullPath {
   '/$storeId/settings/delivery-profiles/': typeof SettingsDeliveryProfilesIndexRoute
   '/$storeId/settings/emails/': typeof SettingsEmailsIndexRoute
   '/$storeId/settings/imports/': typeof SettingsImportsIndexRoute
+  '/$storeId/settings/integrations/': typeof SettingsIntegrationsIndexRoute
+  '/$storeId/settings/product-feeds/': typeof SettingsProductFeedsIndexRoute
   '/$storeId/settings/taxes/': typeof SettingsTaxesIndexRoute
   '/$storeId/settings/webhooks/': typeof SettingsWebhooksIndexRoute
   '/$storeId/transfers/$transferId/': typeof TransfersTransferIdIndexRoute
   '/$storeId/settings/emails/templates/$templateId': typeof SettingsEmailsTemplatesTemplateIdRoute
+  '/$storeId/settings/integrations/$integrationId/logs': typeof SettingsIntegrationsIntegrationIdDotlogsRoute
   '/$storeId/products/price-lists/$priceListId/': typeof ProductsPriceListsPriceListIdIndexRoute
   '/$storeId/settings/delivery-profiles/$profileId/': typeof SettingsDeliveryProfilesProfileIdIndexRoute
   '/$storeId/settings/emails/templates/': typeof SettingsEmailsTemplatesIndexRoute
@@ -778,18 +867,18 @@ export interface FileRoutesByTo {
   '/login': typeof loginRoute
   '/reset-password': typeof resetPasswordRoute
   '/setup': typeof setupRoute
+  '/connect': typeof authenticatedConnectRoute
   '/accept-invitation/$invitationId': typeof acceptInvitationDotinvitationIdRoute
   '/': typeof authenticatedIndexRoute
   '/$storeId/$': typeof SplatRoute
   '/$storeId/claims': typeof ClaimsRoute
   '/$storeId/exchanges': typeof ExchangesRoute
   '/$storeId/getting-started': typeof GettingStartedRoute
+  '/$storeId/invoices': typeof InvoicesRoute
   '/$storeId/returns': typeof ReturnsRoute
-  '/$storeId/suppliers': typeof SuppliersRoute
   '/$storeId': typeof IndexRoute
   '/$storeId/companies/$companyId': typeof CompaniesCompanyIdRoute
   '/$storeId/customers/$customerId': typeof CustomersCustomerIdRoute
-  '/$storeId/customers/groups': typeof CustomersGroupsRoute
   '/$storeId/loyalty/gift-cards': typeof LoyaltyGiftCardsRoute
   '/$storeId/loyalty/store-credits': typeof LoyaltyStoreCreditsRoute
   '/$storeId/oauth/authorize': typeof OauthAuthorizeRoute
@@ -812,10 +901,10 @@ export interface FileRoutesByTo {
   '/$storeId/settings/ai-agents': typeof SettingsAiAgentsRoute
   '/$storeId/settings/allowed-origins': typeof SettingsAllowedOriginsRoute
   '/$storeId/settings/api-keys': typeof SettingsApiKeysRoute
+  '/$storeId/settings/business-entities': typeof SettingsBusinessEntitiesRoute
   '/$storeId/settings/channels': typeof SettingsChannelsRoute
   '/$storeId/settings/commission-rates': typeof SettingsCommissionRatesRoute
   '/$storeId/settings/custom-field-definitions': typeof SettingsCustomFieldDefinitionsRoute
-  '/$storeId/settings/integrations': typeof SettingsIntegrationsRoute
   '/$storeId/settings/maintenance-tasks': typeof SettingsMaintenanceTasksRoute
   '/$storeId/settings/marketplace': typeof SettingsMarketplaceRoute
   '/$storeId/settings/markets': typeof SettingsMarketsRoute
@@ -831,6 +920,9 @@ export interface FileRoutesByTo {
   '/$storeId/settings/staff': typeof SettingsStaffRoute
   '/$storeId/settings/stock-locations': typeof SettingsStockLocationsRoute
   '/$storeId/settings/store': typeof SettingsStoreRoute
+  '/$storeId/settings/storefront': typeof SettingsStorefrontRoute
+  '/$storeId/settings/system-info': typeof SettingsSystemInfoRoute
+  '/$storeId/suppliers/$supplierId': typeof SuppliersSupplierIdRoute
   '/$storeId/transfers/new': typeof TransfersNewRoute
   '/$storeId/companies': typeof CompaniesIndexRoute
   '/$storeId/customers': typeof CustomersIndexRoute
@@ -842,8 +934,11 @@ export interface FileRoutesByTo {
   '/$storeId/reports': typeof ReportsIndexRoute
   '/$storeId/sellers': typeof SellersIndexRoute
   '/$storeId/settings': typeof SettingsIndexRoute
+  '/$storeId/suppliers': typeof SuppliersIndexRoute
   '/$storeId/transfers': typeof TransfersIndexRoute
+  '/$storeId/customers/groups/$groupId': typeof CustomersGroupsGroupIdRoute
   '/$storeId/orders/$orderId/edit': typeof OrdersOrderIdEditRoute
+  '/$storeId/orders/carts/$cartId': typeof OrdersCartsCartIdRoute
   '/$storeId/products/catalogs/$catalogId': typeof ProductsCatalogsCatalogIdRoute
   '/$storeId/products/categories/$categoryId': typeof ProductsCategoriesCategoryIdRoute
   '/$storeId/products/categories/new': typeof ProductsCategoriesNewRoute
@@ -852,12 +947,15 @@ export interface FileRoutesByTo {
   '/$storeId/products/price-lists/new': typeof ProductsPriceListsNewRoute
   '/$storeId/purchase-orders/$purchaseOrderId/edit': typeof PurchaseOrdersPurchaseOrderIdEditRoute
   '/$storeId/sellers/payouts/$payoutId': typeof SellersPayoutsPayoutIdRoute
+  '/$storeId/settings/product-feeds/$dataFeedId': typeof SettingsProductFeedsDataFeedIdRoute
   '/$storeId/settings/taxes/categories': typeof SettingsTaxesCategoriesRoute
   '/$storeId/settings/taxes/exemption-reasons': typeof SettingsTaxesExemptionReasonsRoute
   '/$storeId/settings/taxes/rates': typeof SettingsTaxesRatesRoute
   '/$storeId/settings/webhooks/$webhookEndpointId': typeof SettingsWebhooksWebhookEndpointIdRoute
   '/$storeId/transfers/$transferId/edit': typeof TransfersTransferIdEditRoute
+  '/$storeId/customers/groups': typeof CustomersGroupsIndexRoute
   '/$storeId/orders/$orderId': typeof OrdersOrderIdIndexRoute
+  '/$storeId/orders/carts': typeof OrdersCartsIndexRoute
   '/$storeId/products/catalogs': typeof ProductsCatalogsIndexRoute
   '/$storeId/products/categories': typeof ProductsCategoriesIndexRoute
   '/$storeId/products/collections': typeof ProductsCollectionsIndexRoute
@@ -867,10 +965,13 @@ export interface FileRoutesByTo {
   '/$storeId/settings/delivery-profiles': typeof SettingsDeliveryProfilesIndexRoute
   '/$storeId/settings/emails': typeof SettingsEmailsIndexRoute
   '/$storeId/settings/imports': typeof SettingsImportsIndexRoute
+  '/$storeId/settings/integrations': typeof SettingsIntegrationsIndexRoute
+  '/$storeId/settings/product-feeds': typeof SettingsProductFeedsIndexRoute
   '/$storeId/settings/taxes': typeof SettingsTaxesIndexRoute
   '/$storeId/settings/webhooks': typeof SettingsWebhooksIndexRoute
   '/$storeId/transfers/$transferId': typeof TransfersTransferIdIndexRoute
   '/$storeId/settings/emails/templates/$templateId': typeof SettingsEmailsTemplatesTemplateIdRoute
+  '/$storeId/settings/integrations/$integrationId/logs': typeof SettingsIntegrationsIntegrationIdDotlogsRoute
   '/$storeId/products/price-lists/$priceListId': typeof ProductsPriceListsPriceListIdIndexRoute
   '/$storeId/settings/delivery-profiles/$profileId': typeof SettingsDeliveryProfilesProfileIdIndexRoute
   '/$storeId/settings/emails/templates': typeof SettingsEmailsTemplatesIndexRoute
@@ -885,19 +986,19 @@ export interface FileRoutesById {
   '/reset-password': typeof resetPasswordRoute
   '/setup': typeof setupRoute
   '/_authenticated/$storeId': typeof authenticatedStoreIdRouteWithChildren
+  '/_authenticated/connect': typeof authenticatedConnectRoute
   '/accept-invitation/$invitationId': typeof acceptInvitationDotinvitationIdRoute
   '/_authenticated/': typeof authenticatedIndexRoute
   '/_authenticated/$storeId/$': typeof SplatRoute
   '/_authenticated/$storeId/claims': typeof ClaimsRoute
   '/_authenticated/$storeId/exchanges': typeof ExchangesRoute
   '/_authenticated/$storeId/getting-started': typeof GettingStartedRoute
+  '/_authenticated/$storeId/invoices': typeof InvoicesRoute
   '/_authenticated/$storeId/returns': typeof ReturnsRoute
   '/_authenticated/$storeId/settings': typeof SettingsRouteWithChildren
-  '/_authenticated/$storeId/suppliers': typeof SuppliersRoute
   '/_authenticated/$storeId/': typeof IndexRoute
   '/_authenticated/$storeId/companies/$companyId': typeof CompaniesCompanyIdRoute
   '/_authenticated/$storeId/customers/$customerId': typeof CustomersCustomerIdRoute
-  '/_authenticated/$storeId/customers/groups': typeof CustomersGroupsRoute
   '/_authenticated/$storeId/loyalty/gift-cards': typeof LoyaltyGiftCardsRoute
   '/_authenticated/$storeId/loyalty/store-credits': typeof LoyaltyStoreCreditsRoute
   '/_authenticated/$storeId/oauth/authorize': typeof OauthAuthorizeRoute
@@ -920,10 +1021,10 @@ export interface FileRoutesById {
   '/_authenticated/$storeId/settings/ai-agents': typeof SettingsAiAgentsRoute
   '/_authenticated/$storeId/settings/allowed-origins': typeof SettingsAllowedOriginsRoute
   '/_authenticated/$storeId/settings/api-keys': typeof SettingsApiKeysRoute
+  '/_authenticated/$storeId/settings/business-entities': typeof SettingsBusinessEntitiesRoute
   '/_authenticated/$storeId/settings/channels': typeof SettingsChannelsRoute
   '/_authenticated/$storeId/settings/commission-rates': typeof SettingsCommissionRatesRoute
   '/_authenticated/$storeId/settings/custom-field-definitions': typeof SettingsCustomFieldDefinitionsRoute
-  '/_authenticated/$storeId/settings/integrations': typeof SettingsIntegrationsRoute
   '/_authenticated/$storeId/settings/maintenance-tasks': typeof SettingsMaintenanceTasksRoute
   '/_authenticated/$storeId/settings/marketplace': typeof SettingsMarketplaceRoute
   '/_authenticated/$storeId/settings/markets': typeof SettingsMarketsRoute
@@ -939,7 +1040,10 @@ export interface FileRoutesById {
   '/_authenticated/$storeId/settings/staff': typeof SettingsStaffRoute
   '/_authenticated/$storeId/settings/stock-locations': typeof SettingsStockLocationsRoute
   '/_authenticated/$storeId/settings/store': typeof SettingsStoreRoute
+  '/_authenticated/$storeId/settings/storefront': typeof SettingsStorefrontRoute
+  '/_authenticated/$storeId/settings/system-info': typeof SettingsSystemInfoRoute
   '/_authenticated/$storeId/settings/taxes': typeof SettingsTaxesRouteWithChildren
+  '/_authenticated/$storeId/suppliers/$supplierId': typeof SuppliersSupplierIdRoute
   '/_authenticated/$storeId/transfers/new': typeof TransfersNewRoute
   '/_authenticated/$storeId/companies/': typeof CompaniesIndexRoute
   '/_authenticated/$storeId/customers/': typeof CustomersIndexRoute
@@ -951,8 +1055,11 @@ export interface FileRoutesById {
   '/_authenticated/$storeId/reports/': typeof ReportsIndexRoute
   '/_authenticated/$storeId/sellers/': typeof SellersIndexRoute
   '/_authenticated/$storeId/settings/': typeof SettingsIndexRoute
+  '/_authenticated/$storeId/suppliers/': typeof SuppliersIndexRoute
   '/_authenticated/$storeId/transfers/': typeof TransfersIndexRoute
+  '/_authenticated/$storeId/customers/groups/$groupId': typeof CustomersGroupsGroupIdRoute
   '/_authenticated/$storeId/orders/$orderId/edit': typeof OrdersOrderIdEditRoute
+  '/_authenticated/$storeId/orders/carts/$cartId': typeof OrdersCartsCartIdRoute
   '/_authenticated/$storeId/products/catalogs/$catalogId': typeof ProductsCatalogsCatalogIdRoute
   '/_authenticated/$storeId/products/categories/$categoryId': typeof ProductsCategoriesCategoryIdRoute
   '/_authenticated/$storeId/products/categories/new': typeof ProductsCategoriesNewRoute
@@ -961,12 +1068,15 @@ export interface FileRoutesById {
   '/_authenticated/$storeId/products/price-lists/new': typeof ProductsPriceListsNewRoute
   '/_authenticated/$storeId/purchase-orders/$purchaseOrderId/edit': typeof PurchaseOrdersPurchaseOrderIdEditRoute
   '/_authenticated/$storeId/sellers/payouts/$payoutId': typeof SellersPayoutsPayoutIdRoute
+  '/_authenticated/$storeId/settings/product-feeds/$dataFeedId': typeof SettingsProductFeedsDataFeedIdRoute
   '/_authenticated/$storeId/settings/taxes/categories': typeof SettingsTaxesCategoriesRoute
   '/_authenticated/$storeId/settings/taxes/exemption-reasons': typeof SettingsTaxesExemptionReasonsRoute
   '/_authenticated/$storeId/settings/taxes/rates': typeof SettingsTaxesRatesRoute
   '/_authenticated/$storeId/settings/webhooks/$webhookEndpointId': typeof SettingsWebhooksWebhookEndpointIdRoute
   '/_authenticated/$storeId/transfers/$transferId/edit': typeof TransfersTransferIdEditRoute
+  '/_authenticated/$storeId/customers/groups/': typeof CustomersGroupsIndexRoute
   '/_authenticated/$storeId/orders/$orderId/': typeof OrdersOrderIdIndexRoute
+  '/_authenticated/$storeId/orders/carts/': typeof OrdersCartsIndexRoute
   '/_authenticated/$storeId/products/catalogs/': typeof ProductsCatalogsIndexRoute
   '/_authenticated/$storeId/products/categories/': typeof ProductsCategoriesIndexRoute
   '/_authenticated/$storeId/products/collections/': typeof ProductsCollectionsIndexRoute
@@ -976,10 +1086,13 @@ export interface FileRoutesById {
   '/_authenticated/$storeId/settings/delivery-profiles/': typeof SettingsDeliveryProfilesIndexRoute
   '/_authenticated/$storeId/settings/emails/': typeof SettingsEmailsIndexRoute
   '/_authenticated/$storeId/settings/imports/': typeof SettingsImportsIndexRoute
+  '/_authenticated/$storeId/settings/integrations/': typeof SettingsIntegrationsIndexRoute
+  '/_authenticated/$storeId/settings/product-feeds/': typeof SettingsProductFeedsIndexRoute
   '/_authenticated/$storeId/settings/taxes/': typeof SettingsTaxesIndexRoute
   '/_authenticated/$storeId/settings/webhooks/': typeof SettingsWebhooksIndexRoute
   '/_authenticated/$storeId/transfers/$transferId/': typeof TransfersTransferIdIndexRoute
   '/_authenticated/$storeId/settings/emails/templates/$templateId': typeof SettingsEmailsTemplatesTemplateIdRoute
+  '/_authenticated/$storeId/settings/integrations/$integrationId/logs': typeof SettingsIntegrationsIntegrationIdDotlogsRoute
   '/_authenticated/$storeId/products/price-lists/$priceListId/': typeof ProductsPriceListsPriceListIdIndexRoute
   '/_authenticated/$storeId/settings/delivery-profiles/$profileId/': typeof SettingsDeliveryProfilesProfileIdIndexRoute
   '/_authenticated/$storeId/settings/emails/templates/': typeof SettingsEmailsTemplatesIndexRoute
@@ -995,18 +1108,18 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/setup'
     | '/$storeId'
+    | '/connect'
     | '/accept-invitation/$invitationId'
     | '/$storeId/$'
     | '/$storeId/claims'
     | '/$storeId/exchanges'
     | '/$storeId/getting-started'
+    | '/$storeId/invoices'
     | '/$storeId/returns'
     | '/$storeId/settings'
-    | '/$storeId/suppliers'
     | '/$storeId/'
     | '/$storeId/companies/$companyId'
     | '/$storeId/customers/$customerId'
-    | '/$storeId/customers/groups'
     | '/$storeId/loyalty/gift-cards'
     | '/$storeId/loyalty/store-credits'
     | '/$storeId/oauth/authorize'
@@ -1029,10 +1142,10 @@ export interface FileRouteTypes {
     | '/$storeId/settings/ai-agents'
     | '/$storeId/settings/allowed-origins'
     | '/$storeId/settings/api-keys'
+    | '/$storeId/settings/business-entities'
     | '/$storeId/settings/channels'
     | '/$storeId/settings/commission-rates'
     | '/$storeId/settings/custom-field-definitions'
-    | '/$storeId/settings/integrations'
     | '/$storeId/settings/maintenance-tasks'
     | '/$storeId/settings/marketplace'
     | '/$storeId/settings/markets'
@@ -1048,7 +1161,10 @@ export interface FileRouteTypes {
     | '/$storeId/settings/staff'
     | '/$storeId/settings/stock-locations'
     | '/$storeId/settings/store'
+    | '/$storeId/settings/storefront'
+    | '/$storeId/settings/system-info'
     | '/$storeId/settings/taxes'
+    | '/$storeId/suppliers/$supplierId'
     | '/$storeId/transfers/new'
     | '/$storeId/companies/'
     | '/$storeId/customers/'
@@ -1060,8 +1176,11 @@ export interface FileRouteTypes {
     | '/$storeId/reports/'
     | '/$storeId/sellers/'
     | '/$storeId/settings/'
+    | '/$storeId/suppliers/'
     | '/$storeId/transfers/'
+    | '/$storeId/customers/groups/$groupId'
     | '/$storeId/orders/$orderId/edit'
+    | '/$storeId/orders/carts/$cartId'
     | '/$storeId/products/catalogs/$catalogId'
     | '/$storeId/products/categories/$categoryId'
     | '/$storeId/products/categories/new'
@@ -1070,12 +1189,15 @@ export interface FileRouteTypes {
     | '/$storeId/products/price-lists/new'
     | '/$storeId/purchase-orders/$purchaseOrderId/edit'
     | '/$storeId/sellers/payouts/$payoutId'
+    | '/$storeId/settings/product-feeds/$dataFeedId'
     | '/$storeId/settings/taxes/categories'
     | '/$storeId/settings/taxes/exemption-reasons'
     | '/$storeId/settings/taxes/rates'
     | '/$storeId/settings/webhooks/$webhookEndpointId'
     | '/$storeId/transfers/$transferId/edit'
+    | '/$storeId/customers/groups/'
     | '/$storeId/orders/$orderId/'
+    | '/$storeId/orders/carts/'
     | '/$storeId/products/catalogs/'
     | '/$storeId/products/categories/'
     | '/$storeId/products/collections/'
@@ -1085,10 +1207,13 @@ export interface FileRouteTypes {
     | '/$storeId/settings/delivery-profiles/'
     | '/$storeId/settings/emails/'
     | '/$storeId/settings/imports/'
+    | '/$storeId/settings/integrations/'
+    | '/$storeId/settings/product-feeds/'
     | '/$storeId/settings/taxes/'
     | '/$storeId/settings/webhooks/'
     | '/$storeId/transfers/$transferId/'
     | '/$storeId/settings/emails/templates/$templateId'
+    | '/$storeId/settings/integrations/$integrationId/logs'
     | '/$storeId/products/price-lists/$priceListId/'
     | '/$storeId/settings/delivery-profiles/$profileId/'
     | '/$storeId/settings/emails/templates/'
@@ -1100,18 +1225,18 @@ export interface FileRouteTypes {
     | '/login'
     | '/reset-password'
     | '/setup'
+    | '/connect'
     | '/accept-invitation/$invitationId'
     | '/'
     | '/$storeId/$'
     | '/$storeId/claims'
     | '/$storeId/exchanges'
     | '/$storeId/getting-started'
+    | '/$storeId/invoices'
     | '/$storeId/returns'
-    | '/$storeId/suppliers'
     | '/$storeId'
     | '/$storeId/companies/$companyId'
     | '/$storeId/customers/$customerId'
-    | '/$storeId/customers/groups'
     | '/$storeId/loyalty/gift-cards'
     | '/$storeId/loyalty/store-credits'
     | '/$storeId/oauth/authorize'
@@ -1134,10 +1259,10 @@ export interface FileRouteTypes {
     | '/$storeId/settings/ai-agents'
     | '/$storeId/settings/allowed-origins'
     | '/$storeId/settings/api-keys'
+    | '/$storeId/settings/business-entities'
     | '/$storeId/settings/channels'
     | '/$storeId/settings/commission-rates'
     | '/$storeId/settings/custom-field-definitions'
-    | '/$storeId/settings/integrations'
     | '/$storeId/settings/maintenance-tasks'
     | '/$storeId/settings/marketplace'
     | '/$storeId/settings/markets'
@@ -1153,6 +1278,9 @@ export interface FileRouteTypes {
     | '/$storeId/settings/staff'
     | '/$storeId/settings/stock-locations'
     | '/$storeId/settings/store'
+    | '/$storeId/settings/storefront'
+    | '/$storeId/settings/system-info'
+    | '/$storeId/suppliers/$supplierId'
     | '/$storeId/transfers/new'
     | '/$storeId/companies'
     | '/$storeId/customers'
@@ -1164,8 +1292,11 @@ export interface FileRouteTypes {
     | '/$storeId/reports'
     | '/$storeId/sellers'
     | '/$storeId/settings'
+    | '/$storeId/suppliers'
     | '/$storeId/transfers'
+    | '/$storeId/customers/groups/$groupId'
     | '/$storeId/orders/$orderId/edit'
+    | '/$storeId/orders/carts/$cartId'
     | '/$storeId/products/catalogs/$catalogId'
     | '/$storeId/products/categories/$categoryId'
     | '/$storeId/products/categories/new'
@@ -1174,12 +1305,15 @@ export interface FileRouteTypes {
     | '/$storeId/products/price-lists/new'
     | '/$storeId/purchase-orders/$purchaseOrderId/edit'
     | '/$storeId/sellers/payouts/$payoutId'
+    | '/$storeId/settings/product-feeds/$dataFeedId'
     | '/$storeId/settings/taxes/categories'
     | '/$storeId/settings/taxes/exemption-reasons'
     | '/$storeId/settings/taxes/rates'
     | '/$storeId/settings/webhooks/$webhookEndpointId'
     | '/$storeId/transfers/$transferId/edit'
+    | '/$storeId/customers/groups'
     | '/$storeId/orders/$orderId'
+    | '/$storeId/orders/carts'
     | '/$storeId/products/catalogs'
     | '/$storeId/products/categories'
     | '/$storeId/products/collections'
@@ -1189,10 +1323,13 @@ export interface FileRouteTypes {
     | '/$storeId/settings/delivery-profiles'
     | '/$storeId/settings/emails'
     | '/$storeId/settings/imports'
+    | '/$storeId/settings/integrations'
+    | '/$storeId/settings/product-feeds'
     | '/$storeId/settings/taxes'
     | '/$storeId/settings/webhooks'
     | '/$storeId/transfers/$transferId'
     | '/$storeId/settings/emails/templates/$templateId'
+    | '/$storeId/settings/integrations/$integrationId/logs'
     | '/$storeId/products/price-lists/$priceListId'
     | '/$storeId/settings/delivery-profiles/$profileId'
     | '/$storeId/settings/emails/templates'
@@ -1206,19 +1343,19 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/setup'
     | '/_authenticated/$storeId'
+    | '/_authenticated/connect'
     | '/accept-invitation/$invitationId'
     | '/_authenticated/'
     | '/_authenticated/$storeId/$'
     | '/_authenticated/$storeId/claims'
     | '/_authenticated/$storeId/exchanges'
     | '/_authenticated/$storeId/getting-started'
+    | '/_authenticated/$storeId/invoices'
     | '/_authenticated/$storeId/returns'
     | '/_authenticated/$storeId/settings'
-    | '/_authenticated/$storeId/suppliers'
     | '/_authenticated/$storeId/'
     | '/_authenticated/$storeId/companies/$companyId'
     | '/_authenticated/$storeId/customers/$customerId'
-    | '/_authenticated/$storeId/customers/groups'
     | '/_authenticated/$storeId/loyalty/gift-cards'
     | '/_authenticated/$storeId/loyalty/store-credits'
     | '/_authenticated/$storeId/oauth/authorize'
@@ -1241,10 +1378,10 @@ export interface FileRouteTypes {
     | '/_authenticated/$storeId/settings/ai-agents'
     | '/_authenticated/$storeId/settings/allowed-origins'
     | '/_authenticated/$storeId/settings/api-keys'
+    | '/_authenticated/$storeId/settings/business-entities'
     | '/_authenticated/$storeId/settings/channels'
     | '/_authenticated/$storeId/settings/commission-rates'
     | '/_authenticated/$storeId/settings/custom-field-definitions'
-    | '/_authenticated/$storeId/settings/integrations'
     | '/_authenticated/$storeId/settings/maintenance-tasks'
     | '/_authenticated/$storeId/settings/marketplace'
     | '/_authenticated/$storeId/settings/markets'
@@ -1260,7 +1397,10 @@ export interface FileRouteTypes {
     | '/_authenticated/$storeId/settings/staff'
     | '/_authenticated/$storeId/settings/stock-locations'
     | '/_authenticated/$storeId/settings/store'
+    | '/_authenticated/$storeId/settings/storefront'
+    | '/_authenticated/$storeId/settings/system-info'
     | '/_authenticated/$storeId/settings/taxes'
+    | '/_authenticated/$storeId/suppliers/$supplierId'
     | '/_authenticated/$storeId/transfers/new'
     | '/_authenticated/$storeId/companies/'
     | '/_authenticated/$storeId/customers/'
@@ -1272,8 +1412,11 @@ export interface FileRouteTypes {
     | '/_authenticated/$storeId/reports/'
     | '/_authenticated/$storeId/sellers/'
     | '/_authenticated/$storeId/settings/'
+    | '/_authenticated/$storeId/suppliers/'
     | '/_authenticated/$storeId/transfers/'
+    | '/_authenticated/$storeId/customers/groups/$groupId'
     | '/_authenticated/$storeId/orders/$orderId/edit'
+    | '/_authenticated/$storeId/orders/carts/$cartId'
     | '/_authenticated/$storeId/products/catalogs/$catalogId'
     | '/_authenticated/$storeId/products/categories/$categoryId'
     | '/_authenticated/$storeId/products/categories/new'
@@ -1282,12 +1425,15 @@ export interface FileRouteTypes {
     | '/_authenticated/$storeId/products/price-lists/new'
     | '/_authenticated/$storeId/purchase-orders/$purchaseOrderId/edit'
     | '/_authenticated/$storeId/sellers/payouts/$payoutId'
+    | '/_authenticated/$storeId/settings/product-feeds/$dataFeedId'
     | '/_authenticated/$storeId/settings/taxes/categories'
     | '/_authenticated/$storeId/settings/taxes/exemption-reasons'
     | '/_authenticated/$storeId/settings/taxes/rates'
     | '/_authenticated/$storeId/settings/webhooks/$webhookEndpointId'
     | '/_authenticated/$storeId/transfers/$transferId/edit'
+    | '/_authenticated/$storeId/customers/groups/'
     | '/_authenticated/$storeId/orders/$orderId/'
+    | '/_authenticated/$storeId/orders/carts/'
     | '/_authenticated/$storeId/products/catalogs/'
     | '/_authenticated/$storeId/products/categories/'
     | '/_authenticated/$storeId/products/collections/'
@@ -1297,10 +1443,13 @@ export interface FileRouteTypes {
     | '/_authenticated/$storeId/settings/delivery-profiles/'
     | '/_authenticated/$storeId/settings/emails/'
     | '/_authenticated/$storeId/settings/imports/'
+    | '/_authenticated/$storeId/settings/integrations/'
+    | '/_authenticated/$storeId/settings/product-feeds/'
     | '/_authenticated/$storeId/settings/taxes/'
     | '/_authenticated/$storeId/settings/webhooks/'
     | '/_authenticated/$storeId/transfers/$transferId/'
     | '/_authenticated/$storeId/settings/emails/templates/$templateId'
+    | '/_authenticated/$storeId/settings/integrations/$integrationId/logs'
     | '/_authenticated/$storeId/products/price-lists/$priceListId/'
     | '/_authenticated/$storeId/settings/delivery-profiles/$profileId/'
     | '/_authenticated/$storeId/settings/emails/templates/'
@@ -1368,6 +1517,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof authenticatedStoreIdRouteImport
       parentRoute: typeof authenticatedRoute
     }
+    '/_authenticated/connect': {
+      id: '/_authenticated/connect'
+      path: '/connect'
+      fullPath: '/connect'
+      preLoaderRoute: typeof authenticatedConnectRouteImport
+      parentRoute: typeof authenticatedRoute
+    }
     '/accept-invitation/$invitationId': {
       id: '/accept-invitation/$invitationId'
       path: '/accept-invitation/$invitationId'
@@ -1410,6 +1566,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GettingStartedRouteImport
       parentRoute: typeof authenticatedStoreIdRoute
     }
+    '/_authenticated/$storeId/invoices': {
+      id: '/_authenticated/$storeId/invoices'
+      path: '/invoices'
+      fullPath: '/$storeId/invoices'
+      preLoaderRoute: typeof InvoicesRouteImport
+      parentRoute: typeof authenticatedStoreIdRoute
+    }
     '/_authenticated/$storeId/returns': {
       id: '/_authenticated/$storeId/returns'
       path: '/returns'
@@ -1422,13 +1585,6 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/$storeId/settings'
       preLoaderRoute: typeof SettingsRouteImport
-      parentRoute: typeof authenticatedStoreIdRoute
-    }
-    '/_authenticated/$storeId/suppliers': {
-      id: '/_authenticated/$storeId/suppliers'
-      path: '/suppliers'
-      fullPath: '/$storeId/suppliers'
-      preLoaderRoute: typeof SuppliersRouteImport
       parentRoute: typeof authenticatedStoreIdRoute
     }
     '/_authenticated/$storeId/companies/': {
@@ -1457,13 +1613,6 @@ declare module '@tanstack/react-router' {
       path: '/customers/$customerId'
       fullPath: '/$storeId/customers/$customerId'
       preLoaderRoute: typeof CustomersCustomerIdRouteImport
-      parentRoute: typeof authenticatedStoreIdRoute
-    }
-    '/_authenticated/$storeId/customers/groups': {
-      id: '/_authenticated/$storeId/customers/groups'
-      path: '/customers/groups'
-      fullPath: '/$storeId/customers/groups'
-      preLoaderRoute: typeof CustomersGroupsRouteImport
       parentRoute: typeof authenticatedStoreIdRoute
     }
     '/_authenticated/$storeId/inventory/': {
@@ -1676,6 +1825,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsApiKeysRouteImport
       parentRoute: typeof SettingsRoute
     }
+    '/_authenticated/$storeId/settings/business-entities': {
+      id: '/_authenticated/$storeId/settings/business-entities'
+      path: '/business-entities'
+      fullPath: '/$storeId/settings/business-entities'
+      preLoaderRoute: typeof SettingsBusinessEntitiesRouteImport
+      parentRoute: typeof SettingsRoute
+    }
     '/_authenticated/$storeId/settings/channels': {
       id: '/_authenticated/$storeId/settings/channels'
       path: '/channels'
@@ -1695,13 +1851,6 @@ declare module '@tanstack/react-router' {
       path: '/custom-field-definitions'
       fullPath: '/$storeId/settings/custom-field-definitions'
       preLoaderRoute: typeof SettingsCustomFieldDefinitionsRouteImport
-      parentRoute: typeof SettingsRoute
-    }
-    '/_authenticated/$storeId/settings/integrations': {
-      id: '/_authenticated/$storeId/settings/integrations'
-      path: '/integrations'
-      fullPath: '/$storeId/settings/integrations'
-      preLoaderRoute: typeof SettingsIntegrationsRouteImport
       parentRoute: typeof SettingsRoute
     }
     '/_authenticated/$storeId/settings/maintenance-tasks': {
@@ -1809,12 +1958,40 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsStoreRouteImport
       parentRoute: typeof SettingsRoute
     }
+    '/_authenticated/$storeId/settings/storefront': {
+      id: '/_authenticated/$storeId/settings/storefront'
+      path: '/storefront'
+      fullPath: '/$storeId/settings/storefront'
+      preLoaderRoute: typeof SettingsStorefrontRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/_authenticated/$storeId/settings/system-info': {
+      id: '/_authenticated/$storeId/settings/system-info'
+      path: '/system-info'
+      fullPath: '/$storeId/settings/system-info'
+      preLoaderRoute: typeof SettingsSystemInfoRouteImport
+      parentRoute: typeof SettingsRoute
+    }
     '/_authenticated/$storeId/settings/taxes': {
       id: '/_authenticated/$storeId/settings/taxes'
       path: '/taxes'
       fullPath: '/$storeId/settings/taxes'
       preLoaderRoute: typeof SettingsTaxesRouteImport
       parentRoute: typeof SettingsRoute
+    }
+    '/_authenticated/$storeId/suppliers/': {
+      id: '/_authenticated/$storeId/suppliers/'
+      path: '/suppliers'
+      fullPath: '/$storeId/suppliers/'
+      preLoaderRoute: typeof SuppliersIndexRouteImport
+      parentRoute: typeof authenticatedStoreIdRoute
+    }
+    '/_authenticated/$storeId/suppliers/$supplierId': {
+      id: '/_authenticated/$storeId/suppliers/$supplierId'
+      path: '/suppliers/$supplierId'
+      fullPath: '/$storeId/suppliers/$supplierId'
+      preLoaderRoute: typeof SuppliersSupplierIdRouteImport
+      parentRoute: typeof authenticatedStoreIdRoute
     }
     '/_authenticated/$storeId/transfers/': {
       id: '/_authenticated/$storeId/transfers/'
@@ -1830,6 +2007,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TransfersNewRouteImport
       parentRoute: typeof authenticatedStoreIdRoute
     }
+    '/_authenticated/$storeId/customers/groups/': {
+      id: '/_authenticated/$storeId/customers/groups/'
+      path: '/customers/groups'
+      fullPath: '/$storeId/customers/groups/'
+      preLoaderRoute: typeof CustomersGroupsIndexRouteImport
+      parentRoute: typeof authenticatedStoreIdRoute
+    }
+    '/_authenticated/$storeId/customers/groups/$groupId': {
+      id: '/_authenticated/$storeId/customers/groups/$groupId'
+      path: '/customers/groups/$groupId'
+      fullPath: '/$storeId/customers/groups/$groupId'
+      preLoaderRoute: typeof CustomersGroupsGroupIdRouteImport
+      parentRoute: typeof authenticatedStoreIdRoute
+    }
     '/_authenticated/$storeId/orders/$orderId/': {
       id: '/_authenticated/$storeId/orders/$orderId/'
       path: '/orders/$orderId'
@@ -1842,6 +2033,20 @@ declare module '@tanstack/react-router' {
       path: '/orders/$orderId/edit'
       fullPath: '/$storeId/orders/$orderId/edit'
       preLoaderRoute: typeof OrdersOrderIdEditRouteImport
+      parentRoute: typeof authenticatedStoreIdRoute
+    }
+    '/_authenticated/$storeId/orders/carts/': {
+      id: '/_authenticated/$storeId/orders/carts/'
+      path: '/orders/carts'
+      fullPath: '/$storeId/orders/carts/'
+      preLoaderRoute: typeof OrdersCartsIndexRouteImport
+      parentRoute: typeof authenticatedStoreIdRoute
+    }
+    '/_authenticated/$storeId/orders/carts/$cartId': {
+      id: '/_authenticated/$storeId/orders/carts/$cartId'
+      path: '/orders/carts/$cartId'
+      fullPath: '/$storeId/orders/carts/$cartId'
+      preLoaderRoute: typeof OrdersCartsCartIdRouteImport
       parentRoute: typeof authenticatedStoreIdRoute
     }
     '/_authenticated/$storeId/products/catalogs/': {
@@ -1963,6 +2168,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsImportsIndexRouteImport
       parentRoute: typeof SettingsRoute
     }
+    '/_authenticated/$storeId/settings/integrations/': {
+      id: '/_authenticated/$storeId/settings/integrations/'
+      path: '/integrations'
+      fullPath: '/$storeId/settings/integrations/'
+      preLoaderRoute: typeof SettingsIntegrationsIndexRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/_authenticated/$storeId/settings/product-feeds/': {
+      id: '/_authenticated/$storeId/settings/product-feeds/'
+      path: '/product-feeds'
+      fullPath: '/$storeId/settings/product-feeds/'
+      preLoaderRoute: typeof SettingsProductFeedsIndexRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/_authenticated/$storeId/settings/product-feeds/$dataFeedId': {
+      id: '/_authenticated/$storeId/settings/product-feeds/$dataFeedId'
+      path: '/product-feeds/$dataFeedId'
+      fullPath: '/$storeId/settings/product-feeds/$dataFeedId'
+      preLoaderRoute: typeof SettingsProductFeedsDataFeedIdRouteImport
+      parentRoute: typeof SettingsRoute
+    }
     '/_authenticated/$storeId/settings/taxes/': {
       id: '/_authenticated/$storeId/settings/taxes/'
       path: '/'
@@ -2047,6 +2273,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsEmailsTemplatesTemplateIdRouteImport
       parentRoute: typeof SettingsRoute
     }
+    '/_authenticated/$storeId/settings/integrations/$integrationId/logs': {
+      id: '/_authenticated/$storeId/settings/integrations/$integrationId/logs'
+      path: '/integrations/$integrationId/logs'
+      fullPath: '/$storeId/settings/integrations/$integrationId/logs'
+      preLoaderRoute: typeof SettingsIntegrationsIntegrationIdDotlogsRouteImport
+      parentRoute: typeof SettingsRoute
+    }
     '/_authenticated/$storeId/settings/delivery-profiles/$profileId/methods/$methodId': {
       id: '/_authenticated/$storeId/settings/delivery-profiles/$profileId/methods/$methodId'
       path: '/delivery-profiles/$profileId/methods/$methodId'
@@ -2086,10 +2319,10 @@ interface SettingsRouteChildren {
   SettingsAiAgentsRoute: typeof SettingsAiAgentsRoute
   SettingsAllowedOriginsRoute: typeof SettingsAllowedOriginsRoute
   SettingsApiKeysRoute: typeof SettingsApiKeysRoute
+  SettingsBusinessEntitiesRoute: typeof SettingsBusinessEntitiesRoute
   SettingsChannelsRoute: typeof SettingsChannelsRoute
   SettingsCommissionRatesRoute: typeof SettingsCommissionRatesRoute
   SettingsCustomFieldDefinitionsRoute: typeof SettingsCustomFieldDefinitionsRoute
-  SettingsIntegrationsRoute: typeof SettingsIntegrationsRoute
   SettingsMaintenanceTasksRoute: typeof SettingsMaintenanceTasksRoute
   SettingsMarketplaceRoute: typeof SettingsMarketplaceRoute
   SettingsMarketsRoute: typeof SettingsMarketsRoute
@@ -2105,14 +2338,20 @@ interface SettingsRouteChildren {
   SettingsStaffRoute: typeof SettingsStaffRoute
   SettingsStockLocationsRoute: typeof SettingsStockLocationsRoute
   SettingsStoreRoute: typeof SettingsStoreRoute
+  SettingsStorefrontRoute: typeof SettingsStorefrontRoute
+  SettingsSystemInfoRoute: typeof SettingsSystemInfoRoute
   SettingsTaxesRoute: typeof SettingsTaxesRouteWithChildren
   SettingsIndexRoute: typeof SettingsIndexRoute
+  SettingsProductFeedsDataFeedIdRoute: typeof SettingsProductFeedsDataFeedIdRoute
   SettingsWebhooksWebhookEndpointIdRoute: typeof SettingsWebhooksWebhookEndpointIdRoute
   SettingsDeliveryProfilesIndexRoute: typeof SettingsDeliveryProfilesIndexRoute
   SettingsEmailsIndexRoute: typeof SettingsEmailsIndexRoute
   SettingsImportsIndexRoute: typeof SettingsImportsIndexRoute
+  SettingsIntegrationsIndexRoute: typeof SettingsIntegrationsIndexRoute
+  SettingsProductFeedsIndexRoute: typeof SettingsProductFeedsIndexRoute
   SettingsWebhooksIndexRoute: typeof SettingsWebhooksIndexRoute
   SettingsEmailsTemplatesTemplateIdRoute: typeof SettingsEmailsTemplatesTemplateIdRoute
+  SettingsIntegrationsIntegrationIdDotlogsRoute: typeof SettingsIntegrationsIntegrationIdDotlogsRoute
   SettingsDeliveryProfilesProfileIdIndexRoute: typeof SettingsDeliveryProfilesProfileIdIndexRoute
   SettingsEmailsTemplatesIndexRoute: typeof SettingsEmailsTemplatesIndexRoute
   SettingsDeliveryProfilesProfileIdMethodsMethodIdRoute: typeof SettingsDeliveryProfilesProfileIdMethodsMethodIdRoute
@@ -2123,10 +2362,10 @@ const SettingsRouteChildren: SettingsRouteChildren = {
   SettingsAiAgentsRoute: SettingsAiAgentsRoute,
   SettingsAllowedOriginsRoute: SettingsAllowedOriginsRoute,
   SettingsApiKeysRoute: SettingsApiKeysRoute,
+  SettingsBusinessEntitiesRoute: SettingsBusinessEntitiesRoute,
   SettingsChannelsRoute: SettingsChannelsRoute,
   SettingsCommissionRatesRoute: SettingsCommissionRatesRoute,
   SettingsCustomFieldDefinitionsRoute: SettingsCustomFieldDefinitionsRoute,
-  SettingsIntegrationsRoute: SettingsIntegrationsRoute,
   SettingsMaintenanceTasksRoute: SettingsMaintenanceTasksRoute,
   SettingsMarketplaceRoute: SettingsMarketplaceRoute,
   SettingsMarketsRoute: SettingsMarketsRoute,
@@ -2142,16 +2381,23 @@ const SettingsRouteChildren: SettingsRouteChildren = {
   SettingsStaffRoute: SettingsStaffRoute,
   SettingsStockLocationsRoute: SettingsStockLocationsRoute,
   SettingsStoreRoute: SettingsStoreRoute,
+  SettingsStorefrontRoute: SettingsStorefrontRoute,
+  SettingsSystemInfoRoute: SettingsSystemInfoRoute,
   SettingsTaxesRoute: SettingsTaxesRouteWithChildren,
   SettingsIndexRoute: SettingsIndexRoute,
+  SettingsProductFeedsDataFeedIdRoute: SettingsProductFeedsDataFeedIdRoute,
   SettingsWebhooksWebhookEndpointIdRoute:
     SettingsWebhooksWebhookEndpointIdRoute,
   SettingsDeliveryProfilesIndexRoute: SettingsDeliveryProfilesIndexRoute,
   SettingsEmailsIndexRoute: SettingsEmailsIndexRoute,
   SettingsImportsIndexRoute: SettingsImportsIndexRoute,
+  SettingsIntegrationsIndexRoute: SettingsIntegrationsIndexRoute,
+  SettingsProductFeedsIndexRoute: SettingsProductFeedsIndexRoute,
   SettingsWebhooksIndexRoute: SettingsWebhooksIndexRoute,
   SettingsEmailsTemplatesTemplateIdRoute:
     SettingsEmailsTemplatesTemplateIdRoute,
+  SettingsIntegrationsIntegrationIdDotlogsRoute:
+    SettingsIntegrationsIntegrationIdDotlogsRoute,
   SettingsDeliveryProfilesProfileIdIndexRoute:
     SettingsDeliveryProfilesProfileIdIndexRoute,
   SettingsEmailsTemplatesIndexRoute: SettingsEmailsTemplatesIndexRoute,
@@ -2170,13 +2416,12 @@ interface authenticatedStoreIdRouteChildren {
   ClaimsRoute: typeof ClaimsRoute
   ExchangesRoute: typeof ExchangesRoute
   GettingStartedRoute: typeof GettingStartedRoute
+  InvoicesRoute: typeof InvoicesRoute
   ReturnsRoute: typeof ReturnsRoute
   SettingsRoute: typeof SettingsRouteWithChildren
-  SuppliersRoute: typeof SuppliersRoute
   IndexRoute: typeof IndexRoute
   CompaniesCompanyIdRoute: typeof CompaniesCompanyIdRoute
   CustomersCustomerIdRoute: typeof CustomersCustomerIdRoute
-  CustomersGroupsRoute: typeof CustomersGroupsRoute
   LoyaltyGiftCardsRoute: typeof LoyaltyGiftCardsRoute
   LoyaltyStoreCreditsRoute: typeof LoyaltyStoreCreditsRoute
   OauthAuthorizeRoute: typeof OauthAuthorizeRoute
@@ -2196,6 +2441,7 @@ interface authenticatedStoreIdRouteChildren {
   SellersSellerIdRoute: typeof SellersSellerIdRoute
   SellersCommissionRatesRoute: typeof SellersCommissionRatesRoute
   SellersTransfersRoute: typeof SellersTransfersRoute
+  SuppliersSupplierIdRoute: typeof SuppliersSupplierIdRoute
   TransfersNewRoute: typeof TransfersNewRoute
   CompaniesIndexRoute: typeof CompaniesIndexRoute
   CustomersIndexRoute: typeof CustomersIndexRoute
@@ -2206,8 +2452,11 @@ interface authenticatedStoreIdRouteChildren {
   PurchaseOrdersIndexRoute: typeof PurchaseOrdersIndexRoute
   ReportsIndexRoute: typeof ReportsIndexRoute
   SellersIndexRoute: typeof SellersIndexRoute
+  SuppliersIndexRoute: typeof SuppliersIndexRoute
   TransfersIndexRoute: typeof TransfersIndexRoute
+  CustomersGroupsGroupIdRoute: typeof CustomersGroupsGroupIdRoute
   OrdersOrderIdEditRoute: typeof OrdersOrderIdEditRoute
+  OrdersCartsCartIdRoute: typeof OrdersCartsCartIdRoute
   ProductsCatalogsCatalogIdRoute: typeof ProductsCatalogsCatalogIdRoute
   ProductsCategoriesCategoryIdRoute: typeof ProductsCategoriesCategoryIdRoute
   ProductsCategoriesNewRoute: typeof ProductsCategoriesNewRoute
@@ -2217,7 +2466,9 @@ interface authenticatedStoreIdRouteChildren {
   PurchaseOrdersPurchaseOrderIdEditRoute: typeof PurchaseOrdersPurchaseOrderIdEditRoute
   SellersPayoutsPayoutIdRoute: typeof SellersPayoutsPayoutIdRoute
   TransfersTransferIdEditRoute: typeof TransfersTransferIdEditRoute
+  CustomersGroupsIndexRoute: typeof CustomersGroupsIndexRoute
   OrdersOrderIdIndexRoute: typeof OrdersOrderIdIndexRoute
+  OrdersCartsIndexRoute: typeof OrdersCartsIndexRoute
   ProductsCatalogsIndexRoute: typeof ProductsCatalogsIndexRoute
   ProductsCategoriesIndexRoute: typeof ProductsCategoriesIndexRoute
   ProductsCollectionsIndexRoute: typeof ProductsCollectionsIndexRoute
@@ -2233,13 +2484,12 @@ const authenticatedStoreIdRouteChildren: authenticatedStoreIdRouteChildren = {
   ClaimsRoute: ClaimsRoute,
   ExchangesRoute: ExchangesRoute,
   GettingStartedRoute: GettingStartedRoute,
+  InvoicesRoute: InvoicesRoute,
   ReturnsRoute: ReturnsRoute,
   SettingsRoute: SettingsRouteWithChildren,
-  SuppliersRoute: SuppliersRoute,
   IndexRoute: IndexRoute,
   CompaniesCompanyIdRoute: CompaniesCompanyIdRoute,
   CustomersCustomerIdRoute: CustomersCustomerIdRoute,
-  CustomersGroupsRoute: CustomersGroupsRoute,
   LoyaltyGiftCardsRoute: LoyaltyGiftCardsRoute,
   LoyaltyStoreCreditsRoute: LoyaltyStoreCreditsRoute,
   OauthAuthorizeRoute: OauthAuthorizeRoute,
@@ -2259,6 +2509,7 @@ const authenticatedStoreIdRouteChildren: authenticatedStoreIdRouteChildren = {
   SellersSellerIdRoute: SellersSellerIdRoute,
   SellersCommissionRatesRoute: SellersCommissionRatesRoute,
   SellersTransfersRoute: SellersTransfersRoute,
+  SuppliersSupplierIdRoute: SuppliersSupplierIdRoute,
   TransfersNewRoute: TransfersNewRoute,
   CompaniesIndexRoute: CompaniesIndexRoute,
   CustomersIndexRoute: CustomersIndexRoute,
@@ -2269,8 +2520,11 @@ const authenticatedStoreIdRouteChildren: authenticatedStoreIdRouteChildren = {
   PurchaseOrdersIndexRoute: PurchaseOrdersIndexRoute,
   ReportsIndexRoute: ReportsIndexRoute,
   SellersIndexRoute: SellersIndexRoute,
+  SuppliersIndexRoute: SuppliersIndexRoute,
   TransfersIndexRoute: TransfersIndexRoute,
+  CustomersGroupsGroupIdRoute: CustomersGroupsGroupIdRoute,
   OrdersOrderIdEditRoute: OrdersOrderIdEditRoute,
+  OrdersCartsCartIdRoute: OrdersCartsCartIdRoute,
   ProductsCatalogsCatalogIdRoute: ProductsCatalogsCatalogIdRoute,
   ProductsCategoriesCategoryIdRoute: ProductsCategoriesCategoryIdRoute,
   ProductsCategoriesNewRoute: ProductsCategoriesNewRoute,
@@ -2281,7 +2535,9 @@ const authenticatedStoreIdRouteChildren: authenticatedStoreIdRouteChildren = {
     PurchaseOrdersPurchaseOrderIdEditRoute,
   SellersPayoutsPayoutIdRoute: SellersPayoutsPayoutIdRoute,
   TransfersTransferIdEditRoute: TransfersTransferIdEditRoute,
+  CustomersGroupsIndexRoute: CustomersGroupsIndexRoute,
   OrdersOrderIdIndexRoute: OrdersOrderIdIndexRoute,
+  OrdersCartsIndexRoute: OrdersCartsIndexRoute,
   ProductsCatalogsIndexRoute: ProductsCatalogsIndexRoute,
   ProductsCategoriesIndexRoute: ProductsCategoriesIndexRoute,
   ProductsCollectionsIndexRoute: ProductsCollectionsIndexRoute,
@@ -2299,11 +2555,13 @@ const authenticatedStoreIdRouteWithChildren =
 
 interface authenticatedRouteChildren {
   authenticatedStoreIdRoute: typeof authenticatedStoreIdRouteWithChildren
+  authenticatedConnectRoute: typeof authenticatedConnectRoute
   authenticatedIndexRoute: typeof authenticatedIndexRoute
 }
 
 const authenticatedRouteChildren: authenticatedRouteChildren = {
   authenticatedStoreIdRoute: authenticatedStoreIdRouteWithChildren,
+  authenticatedConnectRoute: authenticatedConnectRoute,
   authenticatedIndexRoute: authenticatedIndexRoute,
 }
 

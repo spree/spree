@@ -24,7 +24,7 @@ export const ReturnSchema = z.object({
   refunded_at: z.string().nullable(),
   canceled_at: z.string().nullable(),
   reason: ReturnReasonSchema.optional(),
-  return_line_items: z.array(ReturnLineItemSchema).optional(),
+  get return_line_items() { return z.array(ReturnLineItemSchema).optional(); },
   custom_fields: z.array(CustomFieldSchema).optional(),
   external_references: z.record(z.string(), z.string()),
   memo: z.string().nullable(),
@@ -34,15 +34,15 @@ export const ReturnSchema = z.object({
   stock_location_id: z.string().nullable(),
   created_by_id: z.string().nullable(),
   created_by_type: z.string().nullable(),
-  created_by: ActorSchema.optional(),
+  created_by: ActorSchema.nullable().optional(),
   refunded_total: z.string(),
   refundable_total: z.string(),
   get order() { return OrderSchema.optional(); },
   stock_location: StockLocationSchema.optional(),
   get refunds() { return z.array(RefundSchema).optional(); },
-  documents: z.array(z.object({ kind: z.string(), url: z.string() })),
-  labels: z.array(ShippingLabelSchema),
-  deliveries: z.array(DeliverySchema),
+  documents: z.array(z.object({ kind: z.string(), url: z.string() })).optional(),
+  labels: z.array(ShippingLabelSchema).optional(),
+  deliveries: z.array(DeliverySchema).optional(),
 }) as unknown as z.ZodObject<{
   id: z.ZodType<Return['id']>;
   number: z.ZodType<Return['number']>;
@@ -72,9 +72,9 @@ export const ReturnSchema = z.object({
   order: z.ZodOptional<z.ZodType<Exclude<Return['order'], undefined>>>;
   stock_location: z.ZodOptional<z.ZodType<Exclude<Return['stock_location'], undefined>>>;
   refunds: z.ZodOptional<z.ZodType<Exclude<Return['refunds'], undefined>>>;
-  documents: z.ZodType<Return['documents']>;
-  labels: z.ZodType<Return['labels']>;
-  deliveries: z.ZodType<Return['deliveries']>;
+  documents: z.ZodOptional<z.ZodType<Exclude<Return['documents'], undefined>>>;
+  labels: z.ZodOptional<z.ZodType<Exclude<Return['labels'], undefined>>>;
+  deliveries: z.ZodOptional<z.ZodType<Exclude<Return['deliveries'], undefined>>>;
 }>;
 
 export type { Return };

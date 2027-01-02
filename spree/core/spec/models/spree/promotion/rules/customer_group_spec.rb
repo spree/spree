@@ -1,18 +1,20 @@
 require 'spec_helper'
 
 describe Spree::Promotion::Rules::CustomerGroup, type: :model do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:promotion) { create(:promotion, store: store) }
+  let(:promotion) { Spree::Promotion.create!(name: 'Promo', code: 'CODE-1', starts_at: 1.hour.ago, store: store) }
   # Attached to its promotion, because the rule resolves group ids through
   # that promotion's store.
   let(:rule) { described_class.new(promotion: promotion) }
-  let(:customer_group) { create(:customer_group, store: store) }
-  let(:other_customer_group) { create(:customer_group, store: store) }
-  let(:user) { create(:user) }
+  let(:customer_group) { Spree::CustomerGroup.create!(name: 'Customer Group 1', store: store) }
+  let(:other_customer_group) { Spree::CustomerGroup.create!(name: 'Customer Group 2', store: store) }
+  let(:user) { spree_customers(:jane) }
 
   describe '#applicable?' do
     it 'returns true for orders' do
-      order = build(:order)
+      order = Spree::Order.new(customer: spree_customers(:sam))
       expect(rule.applicable?(order)).to be true
     end
 
@@ -22,7 +24,7 @@ describe Spree::Promotion::Rules::CustomerGroup, type: :model do
   end
 
   describe '#eligible?' do
-    let(:order) { build(:order, customer: user) }
+    let(:order) { Spree::Order.new(customer: user) }
 
     context 'when no customer groups are configured' do
       before { rule.preferred_customer_group_ids = [] }
@@ -33,7 +35,7 @@ describe Spree::Promotion::Rules::CustomerGroup, type: :model do
     end
 
     context 'when order has no user' do
-      let(:order) { build(:order, customer: nil) }
+      let(:order) { Spree::Order.new(customer: nil) }
 
       before { rule.preferred_customer_group_ids = [customer_group.id] }
 
@@ -90,7 +92,7 @@ describe Spree::Promotion::Rules::CustomerGroup, type: :model do
   # Groups are store-owned, so a promotion must not target an audience
   # belonging to another store.
   context 'when given a customer group from another store' do
-    let(:foreign_group) { create(:customer_group, store: create(:store)) }
+    let(:foreign_group) { Spree::CustomerGroup.create!(name: 'Customer Group 3', store: spree_stores(:other)) }
 
     it 'rejects the foreign ID' do
       expect { rule.preferred_customer_group_ids = [foreign_group.prefixed_id] }.

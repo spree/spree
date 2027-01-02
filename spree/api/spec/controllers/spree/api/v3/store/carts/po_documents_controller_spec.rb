@@ -1,11 +1,13 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Store::Carts::PoDocumentsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Store'
 
-  let!(:order) { create(:cart_with_line_items, customer: user, store: store) }
+  let!(:order) { spree_carts(:filled).tap { |cart| cart.update!(customer: user) } }
 
   before do
     request.headers['X-Spree-Api-Key'] = api_key.token
@@ -123,7 +125,7 @@ RSpec.describe Spree::Api::V3::Store::Carts::PoDocumentsController, type: :contr
   end
 
   describe 'reaching another buyer\'s cart' do
-    let(:other_cart) { create(:cart_with_line_items, customer: create(:user), store: store) }
+    let(:other_cart) { spree_carts(:other_filled).tap { |cart| cart.update!(customer: spree_customers(:jane)) } }
 
     it 'refuses to presign against it' do
       post :create, params: { cart_id: other_cart.prefixed_id,

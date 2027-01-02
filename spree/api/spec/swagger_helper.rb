@@ -6,6 +6,18 @@ require 'rswag/specs'
 # Load OpenAPI helpers
 require 'spree/api/openapi/schema_helper'
 require 'spree/api/openapi/filter_documentation'
+require 'spree/api/testing_support/openapi'
+
+# Local development first, then the installation's own domain.
+openapi_servers = [
+  { url: 'http://{defaultHost}', variables: { defaultHost: { default: 'localhost:3000' } } },
+  {
+    url: 'https://{store_domain}',
+    variables: {
+      store_domain: { default: 'store.example.com', description: 'The domain your Spree API is served from' }
+    }
+  }
+]
 
 RSpec.configure do |config|
   # Output to the main spree docs directory at /docs/api-reference/
@@ -25,9 +37,11 @@ RSpec.configure do |config|
         description: <<~DESC,
           Spree Store API v3 - Customer-facing storefront API for building headless commerce experiences.
 
+          This file describes version 3 of the Store API, as served by Spree 6.
+
           ## Authentication
 
-          The Store API uses two authentication methods:
+          The Store API uses three authentication methods:
 
           ### API Key (Required)
           All requests must include a publishable API key in the `x-spree-api-key` header.
@@ -35,13 +49,15 @@ RSpec.configure do |config|
           ### JWT Bearer Token (For authenticated customers)
           After login, include the JWT token in the `Authorization: Bearer <token>` header.
 
-          ### Order Token (For guest checkout)
-          When creating an order, a `token` is returned. Include this in the `x-spree-token` header
-          for guest access to that specific order.
+          ### Guest cart token (For guest checkout)
+          Creating a cart as a guest returns a `token`. Send it in the `X-Spree-Token` header to
+          read and change that cart, to complete its checkout and then to read the order it
+          placed. After the guest signs in, associate the cart with their account
+          (`PATCH /api/v3/store/carts/{id}/associate`).
 
           ## Response Format
 
-          All responses are JSON. List endpoints return paginated responses with `data` and `meta` keys.
+          All responses are JSON, except file downloads such as product feeds, whose errors are still JSON. List endpoints return paginated responses with `data` and `meta` keys.
 
           ## Error Handling
 
@@ -58,16 +74,8 @@ RSpec.configure do |config|
         version: 'v3'
       },
       paths: {},
-      servers: [
-        {
-          url: 'http://{defaultHost}',
-          variables: {
-            defaultHost: {
-              default: 'localhost:3000'
-            }
-          }
-        }
-      ],
+      servers: openapi_servers,
+      externalDocs: { description: 'Guides and concepts', url: 'https://spreecommerce.org/docs/api-reference/store-api/introduction' },
       tags: [
         { name: 'Authentication', description: 'Customer authentication (login, logout, token refresh)' },
         { name: 'Product Catalog', description: 'Products and categories' },
@@ -79,7 +87,8 @@ RSpec.configure do |config|
         { name: 'Wishlists', description: 'Customer wishlists' },
         { name: 'Newsletter Subscribers', description: 'Guest and customer newsletter subscriptions (double opt-in)' },
         { name: 'Policies', description: 'Store policies (return policy, privacy policy, terms of service)' },
-        { name: 'Digitals', description: 'Digital product downloads' }
+        { name: 'Digital Links', description: 'Digital product downloads' },
+        { name: 'Product Feeds', description: "The store's product feeds, which the storefront reads with a server-side key" }
       ],
       components: {
         securitySchemes: {
@@ -94,6 +103,12 @@ RSpec.configure do |config|
             scheme: :bearer,
             bearerFormat: 'JWT',
             description: 'JWT token for authenticated customers'
+          },
+          order_token: {
+            type: :apiKey,
+            name: 'x-spree-token',
+            in: :header,
+            description: 'A cart or order token. It proves the caller holds that cart or order.'
           }
         },
         schemas: Spree::Api::OpenAPI::SchemaHelper.all_schemas
@@ -112,6 +127,8 @@ RSpec.configure do |config|
         },
         description: <<~DESC,
           Spree Admin API v3 - Administrative API for managing products, orders, and store settings.
+
+          This file describes version 3 of the Admin API, as served by Spree 6.
 
           ## Authentication
 
@@ -145,20 +162,11 @@ RSpec.configure do |config|
         version: 'v3'
       },
       paths: {},
-      servers: [
-        {
-          url: 'http://{defaultHost}',
-          variables: {
-            defaultHost: {
-              default: 'localhost:3000'
-            }
-          }
-        }
-      ],
-      # Authentication first, the rest alphabetical — Mintlify renders one
-      # sidebar group per tag in this order, and any operation tag missing
-      # from this list gets appended at the bottom of the sidebar. Keep every
-      # operation tag listed.
+      servers: openapi_servers,
+      externalDocs: { description: 'Guides and concepts', url: 'https://spreecommerce.org/docs/api-reference/admin-api/introduction' },
+      # Descriptions for the sidebar groups. Order doesn't matter: the
+      # rswag:specs:swaggerize task sorts groups alphabetically, Authentication
+      # first (scripts/openapi/sort-paths.mts).
       tags: [
         { name: 'Authentication', description: 'Admin user login, logout, token refresh, and current user profile' },
         { name: 'Allowed Origins', description: 'CORS allowlist for storefront and admin client origins' },
@@ -168,6 +176,7 @@ RSpec.configure do |config|
         { name: 'Custom Fields', description: 'Custom field definitions for products, variants, customers, and other resources' },
         { name: 'Customer Groups', description: 'Customer groups for segmenting customers (e.g. wholesale, VIP) used by pricing and promotions' },
         { name: 'Customers', description: 'Customer profiles, addresses, credit cards, and store credits' },
+        { name: 'Delivery Settings', description: 'How orders ship — delivery methods and their rules, delivery profiles, and delivery zones' },
         { name: 'Email Templates', description: 'Customer email templates, the email layout and shared partials: drafts, previews, publishing and history' },
         { name: 'Exports', description: 'Async CSV exports of admin resources' },
         { name: 'Files', description: 'Uploading the files that product media, imports, logos and documents use' },
@@ -231,6 +240,8 @@ RSpec.configure do |config|
           is what makes cross-seller access impossible by construction rather
           than by rule. Sellers never call the Admin API.
 
+          This file describes version 3 of the Seller API, as served by Spree 6.
+
           ## Authentication
 
           Sign in at `POST /api/v3/seller/auth/login` and send the returned JWT as
@@ -271,19 +282,9 @@ RSpec.configure do |config|
         version: 'v3'
       },
       paths: {},
-      servers: [
-        {
-          url: 'http://{defaultHost}',
-          variables: {
-            defaultHost: {
-              default: 'localhost:3000'
-            }
-          }
-        }
-      ],
-      # Authentication first, the rest alphabetical — see the Admin API's
-      # note above: Mintlify renders one sidebar group per tag in this
-      # order, so every operation tag must be listed here.
+      servers: openapi_servers,
+      externalDocs: { description: 'Guides and concepts', url: 'https://spreecommerce.org/docs/api-reference/seller-api/introduction' },
+      # See the Admin API's note above.
       tags: [
         { name: 'Authentication', description: 'Seller sign-in, token refresh, logout, and invitation acceptance' },
         { name: 'Account', description: 'The signed-in user, the sellers they may act for, and what they may do' },
@@ -292,6 +293,7 @@ RSpec.configure do |config|
         { name: 'Delivery Profiles', description: "The marketplace's delivery vocabulary — what kind of goods a product is, which decides how it ships" },
         { name: 'Delivery Zones', description: "The marketplace's destinations, for narrowing where a seller's own method ships" },
         { name: 'Onboarding', description: 'The marketplace checklist a seller completes before admission, and what they submit against it' },
+        { name: 'Option Types', description: "The marketplace's option types and values, which a seller builds variants from" },
         { name: 'Policies', description: "The seller's own legal documents, as the marketplace asks them to publish" },
         { name: 'Product Types', description: 'The types a seller may list a product against, and what each adds' },
         { name: 'Products', description: "The seller's own catalog" },
@@ -315,6 +317,16 @@ RSpec.configure do |config|
   }
 
   config.openapi_format = :yaml
+
+  # Runs once every operation is collected and before rswag writes the files.
+  config.after(:suite) do
+    config.openapi_specs.each_value { |document| Spree::Api::OpenAPI::OperationIds.fill!(document) }
+  end
+
+  config.extend Spree::Api::TestingSupport::AdminOperation, type: :request
+  config.extend Spree::Api::TestingSupport::ResponseSchema, type: :request
+  config.extend Spree::Api::TestingSupport::AgentTools, type: :request
+  config.extend Spree::Api::TestingSupport::SdkMethod, type: :request
 
   # Auto-generate examples from actual test responses
   # This captures real response data and embeds it in the OpenAPI spec

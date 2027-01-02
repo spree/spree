@@ -17,7 +17,7 @@ RSpec.describe Spree::Seeds::DigitalDelivery do
 
     context 'when Digital Delivery delivery method already exists' do
       before do
-        Spree::DeliveryMethod.create!(
+        create_delivery_method(
           name: I18n.t('spree.digital.digital_delivery'),
           store: Spree::Store.default,
           storefront_visible: true,

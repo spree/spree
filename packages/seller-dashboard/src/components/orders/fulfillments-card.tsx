@@ -1,21 +1,29 @@
 import { FULFILLMENT_STATUSES, subsetOf } from '@spree/core'
-import { fulfillmentItemRows } from '@spree/dashboard-core'
+import {
+  type FulfillmentItemRow,
+  fulfillmentItemRows,
+  GONE_STATUSES,
+  LineItemCustomFields,
+} from '@spree/dashboard-core'
 import {
   Badge,
   Button,
   Card,
-  CardAction,
   CardContent,
   CardFooter,
-  CardHeader,
-  CardTitle,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
   FulfillmentItemList,
+  type FulfillmentItemRowData,
   FulfillmentPanel,
+  RelativeTime,
+  Section,
+  SectionActions,
+  SectionHeader,
+  SectionTitle,
   StatusBadge,
   useConfirm,
 } from '@spree/dashboard-ui'
@@ -33,6 +41,7 @@ import type { Delivery, Fulfillment, Order } from '@spree/seller-sdk'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useFulfillmentActions } from '../../hooks/use-fulfillments'
+import { useStoreTimezone } from '../../hooks/use-store-timezone'
 import { printPackingSlip } from '../../lib/packing-slip'
 import { FulfillmentDeliveries } from './fulfillment-deliveries'
 import { FulfillmentDeliveryDialog } from './fulfillment-delivery-dialog'
@@ -41,6 +50,7 @@ import { FulfillmentFulfillForm } from './fulfillment-fulfill-form'
 import { FulfillmentLabelUploadDialog } from './fulfillment-label-upload-dialog'
 import { FulfillmentSplitDialog } from './fulfillment-split-dialog'
 import { ShippingLabelRow } from './shipping-label-row'
+import { useProductLink } from './use-product-link'
 
 // A parcel that has not gone out is the only one still to ship or cancel.
 // Reading these off "not unfulfilled" once badged a canceled parcel as a
@@ -48,47 +58,72 @@ import { ShippingLabelRow } from './shipping-label-row'
 const CAN_SHIP = subsetOf(FULFILLMENT_STATUSES, ['unfulfilled'])
 const CAN_CANCEL = subsetOf(FULFILLMENT_STATUSES, ['unfulfilled'])
 
+/**
+ * What the buyer wrote on each line (an engraving, a gift note), under the
+ * line it belongs to, so the parcel is packed as ordered. Read-only.
+ */
+function withLineDetails(
+  rows: FulfillmentItemRow[],
+  order: Order,
+  timezone: string,
+): FulfillmentItemRowData[] {
+  const byId = new Map((order.items ?? []).map((item) => [item.id, item]))
+
+  return rows.map((row) => {
+    const fields = row.lineItem ? byId.get(row.lineItem.id)?.custom_fields : undefined
+    return fields?.length
+      ? { ...row, details: <LineItemCustomFields fields={fields} timezone={timezone} /> }
+      : row
+  })
+}
+
 /** Every parcel owed on this order, and what the seller can do with each. */
 export function FulfillmentsCard({ order }: { order: Order }) {
   const { t } = useTranslation()
   const fulfillments = order.fulfillments ?? []
 
   return (
-    <Card variant="container">
-      <CardHeader>
-        <CardTitle>
+    <Section>
+      <SectionHeader>
+        <SectionTitle>
           <TruckIcon className="size-4" />
           {t('orders.fulfillments.title')}
           {fulfillments.length > 0 && <Badge variant="outline">{fulfillments.length}</Badge>}
-        </CardTitle>
-        <CardAction>
-          {order.fulfillment_status && (
-            <StatusBadge
-              status={order.fulfillment_status}
-              label={t(`orders.fulfillment_statuses.${order.fulfillment_status}`, {
-                defaultValue: order.fulfillment_status,
-              })}
-            />
-          )}
-        </CardAction>
-      </CardHeader>
+        </SectionTitle>
+        <SectionActions>
+          {/* A single parcel in the same state already says it on its card. */}
+          {order.fulfillment_status &&
+            !(fulfillments.length === 1 && fulfillments[0].status === order.fulfillment_status) && (
+              <StatusBadge
+                status={order.fulfillment_status}
+                label={t(`orders.fulfillment_statuses.${order.fulfillment_status}`, {
+                  defaultValue: order.fulfillment_status,
+                })}
+              />
+            )}
+        </SectionActions>
+      </SectionHeader>
 
       {fulfillments.length === 0 ? (
-        <CardContent>
-          <p className="py-8 text-center text-muted-foreground">{t('orders.fulfillments.empty')}</p>
-        </CardContent>
+        <Card>
+          <CardContent>
+            <p className="text-base text-muted-foreground">{t('orders.fulfillments.empty')}</p>
+          </CardContent>
+        </Card>
       ) : (
-        <CardContent className="flex flex-col gap-4">
+        <div className="flex flex-col gap-4">
           {fulfillments.map((fulfillment) => (
             <FulfillmentRow key={fulfillment.id} order={order} fulfillment={fulfillment} />
           ))}
-        </CardContent>
+        </div>
       )}
-    </Card>
+    </Section>
   )
 }
 
 function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Fulfillment }) {
+  const productLink = useProductLink()
+  const timezone = useStoreTimezone()
   const orderId = order.id
   const { t } = useTranslation()
   const confirm = useConfirm()
@@ -102,6 +137,8 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
   const [splitOpen, setSplitOpen] = useState(false)
 
   const status = fulfillment.status ?? ''
+  // None of several parcels stands out over the others.
+  const primaryVariant = (order.fulfillments ?? []).length > 1 ? 'outline' : 'default'
   const shippable = CAN_SHIP.includes(status)
   const cancelable = CAN_CANCEL.includes(status)
   const splittable = shippable && (fulfillment.fulfillment_items?.length ?? 0) > 0
@@ -115,7 +152,7 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
 
   async function handleCancel() {
     const ok = await confirm({
-      title: t('orders.fulfillments.cancel_title'),
+      title: t('orders.fulfillments.cancel_title', { number: fulfillment.number }),
       message: t('orders.fulfillments.cancel_message'),
       variant: 'destructive',
       confirmLabel: t('orders.fulfillments.cancel'),
@@ -129,6 +166,17 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
       status={status}
       statusLabel={t(`orders.fulfillment_statuses.${status}`, { defaultValue: status })}
       location={fulfillment.stock_location_name}
+      meta={
+        fulfillment.fulfilled_at && (
+          <span className="text-muted-foreground text-xs">
+            <RelativeTime
+              iso={fulfillment.fulfilled_at}
+              prefix={t('orders.fulfillments.fulfilled_prefix')}
+              timezone={timezone}
+            />
+          </span>
+        )
+      }
       actions={
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -150,7 +198,7 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
                 {t('orders.fulfillments.split')}
               </DropdownMenuItem>
             )}
-            <DropdownMenuItem onClick={() => printPackingSlip(order, fulfillment, t)}>
+            <DropdownMenuItem onClick={() => printPackingSlip(order, fulfillment, t, timezone)}>
               <PrinterIcon className="size-4" />
               {t('orders.fulfillments.print_packing_slip')}
             </DropdownMenuItem>
@@ -187,24 +235,31 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
       }
     >
       {fulfillment.delivery_method_name && (
-        <CardContent className="flex items-center justify-between border-border-subtle border-b py-3 text-sm">
+        <CardContent className="mx-4 px-0 flex items-center justify-between border-border-subtle border-b py-3.5 text-base">
           <span className="text-muted-foreground">{fulfillment.delivery_method_name}</span>
         </CardContent>
       )}
 
       {activeLabel && !fulfilling && (
-        <ShippingLabelRow orderId={orderId} fulfillmentId={fulfillment.id} label={activeLabel} />
+        <ShippingLabelRow
+          orderId={orderId}
+          fulfillmentId={fulfillment.id}
+          fulfillmentNumber={fulfillment.number}
+          label={activeLabel}
+        />
       )}
 
-      <FulfillmentDeliveries
-        orderId={orderId}
-        fulfillmentId={fulfillment.id}
-        deliveries={deliveries}
-        onEdit={(delivery) => {
-          setEditingDelivery(delivery)
-          setDeliveryOpen(true)
-        }}
-      />
+      {!fulfilling && (
+        <FulfillmentDeliveries
+          orderId={orderId}
+          fulfillmentId={fulfillment.id}
+          deliveries={deliveries}
+          onEdit={(delivery) => {
+            setEditingDelivery(delivery)
+            setDeliveryOpen(true)
+          }}
+        />
+      )}
 
       {fulfilling ? (
         <FulfillmentFulfillForm
@@ -214,23 +269,35 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
         />
       ) : (
         <>
-          <FulfillmentItemList rows={fulfillmentItemRows(fulfillment, order.items ?? [])} />
+          <FulfillmentItemList
+            productLink={productLink}
+            rows={withLineDetails(
+              fulfillmentItemRows(fulfillment, order.items ?? []),
+              order,
+              timezone,
+            )}
+          />
 
           {shippable && (
-            <CardFooter className="justify-end gap-2 py-3">
-              <Button type="button" size="sm" onClick={() => setFulfilling(true)}>
+            <CardFooter className="justify-end gap-2 py-3.5">
+              <Button
+                type="button"
+                size="sm"
+                variant={primaryVariant}
+                onClick={() => setFulfilling(true)}
+              >
                 <TruckIcon data-icon="inline-start" />
                 {t('orders.fulfill')}
               </Button>
             </CardFooter>
           )}
 
-          {!shippable && deliveries.length === 0 && (
-            <CardFooter className="justify-end gap-2 py-3">
+          {GONE_STATUSES.includes(status) && deliveries.length === 0 && (
+            <CardFooter className="justify-end gap-2 py-3.5">
               <Button
                 type="button"
                 size="sm"
-                variant="outline"
+                variant={primaryVariant}
                 onClick={() => {
                   setEditingDelivery(undefined)
                   setDeliveryOpen(true)

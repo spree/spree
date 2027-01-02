@@ -1,5 +1,5 @@
 import type { Company } from '@spree/admin-sdk'
-import { adminClient, ResourceCombobox, useStore } from '@spree/dashboard-core'
+import { adminClient, ResourceCombobox, usePermissions, useStore } from '@spree/dashboard-core'
 import {
   Badge,
   Button,
@@ -25,6 +25,7 @@ import {
   FieldError,
   FieldGroup,
   FieldLabel,
+  Item,
   Select,
   SelectContent,
   SelectItem,
@@ -42,6 +43,11 @@ import { CompanyComboboxOption } from './company-combobox-option'
 
 const ASSIGNABLE_TYPES = ['company', 'customer_group'] as const
 type AssignableType = (typeof ASSIGNABLE_TYPES)[number]
+
+/** Companies and customer groups are customer records, so the audience needs that permission. */
+export function useCanSeeAudience() {
+  return usePermissions().permissionKeys.includes('read_customers')
+}
 
 /** Shared so the wizard step and the editor card agree on what assigning means. */
 function useCatalogAudience(form: UseFormReturn<CatalogFormValues>) {
@@ -122,12 +128,12 @@ function AudienceList({
               <Link
                 to="/$storeId/companies/$companyId"
                 params={{ storeId, companyId: assignment.assignable_id }}
-                className="truncate text-sm hover:underline"
+                className="truncate text-base hover:underline"
               >
                 {assignment.assignable_name ?? assignment.assignable_id}
               </Link>
             ) : (
-              <span className="truncate text-foreground text-sm">
+              <span className="truncate text-foreground text-base">
                 {assignment.assignable_name ?? assignment.assignable_id}
               </span>
             )}
@@ -145,7 +151,7 @@ function AudienceList({
               </Button>
             ) : (
               <Button
-                variant="ghost"
+                variant="destructive-ghost"
                 size="icon-xs"
                 type="button"
                 onClick={() => onRemove(index)}
@@ -169,7 +175,7 @@ function AudiencePrecedenceNote({ assignments }: { assignments: AssignmentEntry[
   if (!hasGroup) return null
 
   return (
-    <p className="text-muted-foreground text-sm">
+    <p className="text-muted-foreground text-base">
       {t('admin.catalogs.assignments.customer_group_precedence')}
     </p>
   )
@@ -211,11 +217,12 @@ export function CatalogAudienceStep({
   const { t } = useTranslation()
   const { assignments, add, remove, restore } = useCatalogAudience(form)
   const setAssigning = onAssigningChange
+  const canAssign = useCanSeeAudience()
 
   return (
     <div className="flex flex-col gap-3">
       {assignments.length === 0 ? (
-        <AudienceEmpty canEdit onAssign={() => setAssigning(true)} />
+        <AudienceEmpty canEdit={canAssign} onAssign={() => setAssigning(true)} />
       ) : (
         <>
           <AudienceList assignments={assignments} canEdit onRemove={remove} onRestore={restore} />
@@ -224,10 +231,10 @@ export function CatalogAudienceStep({
       )}
 
       {assigning && (
-        <div className="flex flex-col gap-4 rounded-md border p-4">
+        <Item variant="outline" className="flex-col items-stretch gap-4">
           <div>
-            <h3 className="font-medium text-sm">{t('admin.catalogs.assignments.add_title')}</h3>
-            <p className="text-muted-foreground text-sm">
+            <h3 className="font-medium text-base">{t('admin.catalogs.assignments.add_title')}</h3>
+            <p className="text-muted-foreground text-base">
               {t('admin.catalogs.assignments.dialog_description')}
             </p>
           </div>
@@ -239,7 +246,7 @@ export function CatalogAudienceStep({
               setAssigning(false)
             }}
           />
-        </div>
+        </Item>
       )}
     </div>
   )
@@ -256,6 +263,10 @@ export function CatalogAudienceCard({
   const { t } = useTranslation()
   const [assigning, setAssigning] = useState(false)
   const { assignments, add, remove, restore } = useCatalogAudience(form)
+
+  const canSee = useCanSeeAudience()
+
+  if (!canSee) return null
 
   return (
     <Card>

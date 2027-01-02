@@ -1,13 +1,18 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::CollectionsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:collection) { create(:collection, store: store, name: 'Summer Sale') }
-  let!(:other_store) { create(:store) }
-  let!(:other_collection) { create(:collection, store: other_store) }
+  let!(:collection) do
+    Spree::Collection.create!(store: store, name: 'Summer Sale').
+      tap { |collection| collection.publications.create!(channel: store.default_channel) }
+  end
+  let!(:other_store) { spree_stores(:other) }
+  let!(:other_collection) { Spree::Collection.create!(name: 'Collection 2', store: other_store) }
 
   before { request.headers.merge!(headers) }
 
@@ -26,8 +31,8 @@ RSpec.describe Spree::Api::V3::Admin::CollectionsController, type: :controller d
     end
 
     it 'returns collections in list order' do
-      create(:collection, store: store, name: 'Second collection')
-      third = create(:collection, store: store, name: 'Third collection')
+      Spree::Collection.create!(store: store, name: 'Second collection')
+      third = Spree::Collection.create!(store: store, name: 'Third collection')
       third.insert_at(1)
       collection.insert_at(2)
 
@@ -38,8 +43,8 @@ RSpec.describe Spree::Api::V3::Admin::CollectionsController, type: :controller d
     end
 
     it 'returns collections in list order when filtered by permalink' do
-      create(:collection, store: store, name: 'Second collection', permalink: 'second-sale')
-      third = create(:collection, store: store, name: 'Third collection', permalink: 'third-sale')
+      Spree::Collection.create!(store: store, name: 'Second collection', permalink: 'second-sale')
+      third = Spree::Collection.create!(store: store, name: 'Third collection', permalink: 'third-sale')
       third.insert_at(1)
       collection.update!(permalink: 'summer-sale')
       collection.insert_at(2)
@@ -68,8 +73,8 @@ RSpec.describe Spree::Api::V3::Admin::CollectionsController, type: :controller d
   end
 
   describe 'GET #show' do
-    let!(:automatic) { create(:automatic_collection, store: store, name: 'On Sale') }
-    let!(:rule) { create(:tag_collection_rule, :contains, collection: automatic, value: 'summer') }
+    let!(:automatic) { Spree::Collection.create!(automatic: true, rules_match_policy: 'all', store: store, name: 'On Sale') }
+    let!(:rule) { Spree::CollectionRules::Tag.create!(match_policy: 'contains', collection: automatic, value: 'summer') }
 
     it 'returns the collection with its rules when expanded' do
       get :show, params: { id: automatic.prefixed_id, expand: 'rules' }, as: :json
@@ -120,9 +125,95 @@ RSpec.describe Spree::Api::V3::Admin::CollectionsController, type: :controller d
       )
     end
 
+    it 'refuses a rule with an unknown type, naming the accepted ones' do
+      post :create, params: {
+        name: 'On Sale', automatic: true,
+        rules: [{ type: 'Spree::CollectionRules::Tag', value: 'summer', match_policy: 'contains' }]
+      }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response['error']['details']['/rules/0/type'].first).to include('is not a collection rule offered here', 'tag')
+      expect(Spree::Collection.where(name: 'On Sale')).not_to exist
+    end
+
     it 'returns 422 for a blank name' do
       post :create, params: { name: '' }, as: :json
       expect(response).to have_http_status(:unprocessable_content)
+    end
+
+    context 'publishing' do
+      let!(:online) { store.default_channel }
+      let!(:pos) { Spree::Channel.create!(code: 'channel-1', store: store, name: 'POS') }
+      let!(:retired) { Spree::Channel.create!(code: 'channel-2', store: store, name: 'Retired', active: false) }
+
+      it 'publishes on every active channel of the store when no publications are sent' do
+        post :create, params: { name: 'New Arrivals' }, as: :json
+
+        expect(response).to have_http_status(:created)
+        expect(created_collection.publications.map(&:channel)).to match_array(store.channels.active.to_a)
+        expect(created_collection.publications.map(&:channel)).not_to include(retired)
+      end
+
+      it 'publishes only on the channels sent' do
+        post :create, params: { name: 'POS Only', publications: [{ channel_id: pos.prefixed_id }] }, as: :json
+
+        expect(response).to have_http_status(:created)
+        expect(created_collection.publications.map(&:channel)).to eq([pos])
+      end
+
+      it 'ignores the deprecated automatic flag' do
+        post :create, params: { name: 'Flagged', automatic: true }, as: :json
+
+        expect(response).to have_http_status(:created)
+        expect(created_collection.automatic).to be(false)
+      end
+    end
+
+    context 'rule types' do
+      let(:category) { Spree::Category.create!(name: 'Category 1', store: store) }
+
+      it 'stores a record-backed rule value from its prefixed id and renders it back' do
+        post :create, params: {
+          name: 'Shoes', expand: 'rules',
+          rules: [{ type: 'category', value: category.prefixed_id, match_policy: 'is_equal_to',
+                    preferences: { include_descendants: true } }]
+        }, as: :json
+
+        expect(response).to have_http_status(:created)
+        rule = created_collection.rules.first
+        expect(rule.value).to eq(category.id.to_s)
+        expect(rule.preferred_include_descendants).to be(true)
+        expect(json_response['rules'].first).to include('value' => category.prefixed_id)
+      end
+
+      it 'accepts a currency on a price rule' do
+        post :create, params: {
+          name: 'Under 50', expand: 'rules',
+          rules: [{ type: 'price', value: '50', match_policy: 'less_than', preferences: { currency: 'USD' } }]
+        }, as: :json
+
+        expect(response).to have_http_status(:created)
+        expect(json_response['rules'].first).to include('preferences' => { 'currency' => 'USD' }, 'match_policy' => 'less_than')
+      end
+
+      it 'refuses a relation the rule type does not accept' do
+        post :create, params: {
+          name: 'Bad Title', rules: [{ type: 'title', value: 'shirt', match_policy: 'greater_than' }]
+        }, as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(Spree::Collection.where(name: 'Bad Title')).not_to exist
+      end
+
+      it "refuses another store's category" do
+        foreign = Spree::Category.create!(name: 'Category 2', store: other_store)
+
+        post :create, params: {
+          name: 'Foreign', rules: [{ type: 'category', value: foreign.prefixed_id, match_policy: 'is_equal_to' }]
+        }, as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+      end
     end
   end
 
@@ -134,12 +225,57 @@ RSpec.describe Spree::Api::V3::Admin::CollectionsController, type: :controller d
       expect(collection.reload.name).to eq('Winter Sale')
     end
 
+    context 'publications' do
+      let!(:pos) { Spree::Channel.create!(store: store, name: 'POS', code: 'pos') }
+
+      it 'changes no publication when the collection does not save' do
+        patch :update, params: { id: collection.prefixed_id, name: '', publications: [] }, as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(collection.reload.channels).to include(store.default_channel)
+      end
+
+      it 'returns not found for a channel the store does not have, and unpublishes nothing' do
+        patch :update, params: { id: collection.prefixed_id, publications: [{ channel_id: 'ch_doesnotexist' }] }, as: :json
+
+        expect(response).to have_http_status(:not_found)
+        expect(collection.reload.channels).to include(store.default_channel)
+      end
+
+      it 'reports an invalid window on the publication' do
+        patch :update, params: {
+          id: collection.prefixed_id,
+          publications: [{ channel_id: pos.prefixed_id, published_at: 2.days.from_now.iso8601, unpublished_at: 1.day.from_now.iso8601 }]
+        }, as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response.dig('error', 'details').keys).to include('publications.unpublished_at')
+        expect(collection.reload.channels).not_to include(pos)
+      end
+    end
+
+    it 'queues the regeneration a rule change needs rather than running it in the request' do
+      expect do
+        patch :update, params: { id: collection.prefixed_id, rules: [{ type: 'tag', value: 'sale', match_policy: 'is_equal_to' }] }, as: :json
+      end.to have_enqueued_job(Spree::Collections::RegenerateProductsJob).with(collection.id).once
+
+      expect(response).to have_http_status(:ok)
+      expect(collection.reload).to be_automatic
+    end
+
     # The full desired rule set is sent under `rules`: present ids update,
     # id-less entries create, omitted rules are destroyed (sync setter).
     context 'rules sync' do
-      let!(:automatic) { create(:automatic_collection, store: store) }
-      let!(:keep) { create(:tag_collection_rule, :contains, collection: automatic, value: 'keep') }
-      let!(:drop) { create(:tag_collection_rule, :contains, collection: automatic, value: 'drop') }
+      let!(:automatic) do
+        Spree::Collection.create!(
+          name: 'Automatic Collection 2',
+          automatic: true,
+          rules_match_policy: 'all',
+          store: store
+        )
+      end
+      let!(:keep) { Spree::CollectionRules::Tag.create!(match_policy: 'contains', collection: automatic, value: 'keep') }
+      let!(:drop) { Spree::CollectionRules::Tag.create!(match_policy: 'contains', collection: automatic, value: 'drop') }
 
       it 'updates present rules, creates new ones, and destroys omitted ones' do
         patch :update, params: {
@@ -183,6 +319,28 @@ RSpec.describe Spree::Api::V3::Admin::CollectionsController, type: :controller d
     end
   end
 
+  describe 'publications' do
+    let!(:pos) { Spree::Channel.create!(code: 'channel-4', store: store, name: 'POS') }
+
+    it 'replaces the set on update' do
+      patch :update, params: {
+        id: collection.prefixed_id,
+        publications: [{ channel_id: pos.prefixed_id, published_at: 1.day.from_now.iso8601 }]
+      }, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(collection.publications.reload.map(&:channel)).to eq([pos])
+      expect(collection.publications.first.published_at).to be_present
+    end
+
+    it 'renders publications when expanded' do
+      get :show, params: { id: collection.prefixed_id, expand: 'publications' }, as: :json
+
+      expect(json_response['publications'].pluck('channel_id')).
+        to include(store.default_channel.prefixed_id)
+    end
+  end
+
   describe 'DELETE #destroy' do
     it 'deletes the collection' do
       delete :destroy, params: { id: collection.prefixed_id }, as: :json
@@ -196,9 +354,9 @@ RSpec.describe Spree::Api::V3::Admin::CollectionsController, type: :controller d
   # `position` on update (no dedicated reposition action) — acts_as_list shuffles
   # siblings on save.
   describe 'reordering via position on update' do
-    let!(:c1) { create(:collection, store: store) }
-    let!(:c2) { create(:collection, store: store) }
-    let!(:c3) { create(:collection, store: store) }
+    let!(:c1) { Spree::Collection.create!(name: 'Collection 7', store: store) }
+    let!(:c2) { Spree::Collection.create!(name: 'Collection 8', store: store) }
+    let!(:c3) { Spree::Collection.create!(name: 'Collection 9', store: store) }
 
     def ordered_trio
       trio = [c1.id, c2.id, c3.id]

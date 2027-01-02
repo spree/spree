@@ -5,11 +5,16 @@ module Spree
         module Orders
           # Typed Spree::Discount rows on an order. Manual rows have full CRUD;
           # promotion-sourced rows are read-only (recalculation owns them) and
-          # respond 422 to update/destroy. Mutations re-sum the order totals —
-          # this is the sanctioned post-placement discount path and works on
-          # completed orders.
+          # respond 422 to update/destroy. Mutations re-sum the order totals.
+          # On a placed order each write is a one-action order change, so it is
+          # recorded and waits for no other open change; a draft's rows are
+          # written directly.
           class DiscountsController < BaseController
+            include Spree::Api::V3::Admin::PlacedOrderAdjustments
+
             scoped_resource :orders
+
+            CHANGE_ATTRIBUTES = { 'label' => :label, 'amount' => :amount }.freeze
 
             request_params :discount do |body|
               body.attribute :label, :string, required: true, on: :create, example: 'Customer appeasement'
@@ -40,6 +45,15 @@ module Spree
                 # A flat discount is money in the order's currency; a percentage is a rate.
                 value = value_type == 'percent' ? decimal_param(:value) : money_param(:value, @parent.currency)
 
+                if @parent.completed?
+                  existing_ids = @parent.discounts.ids
+                  result = apply_change(kind: 'add_discount', label: params[:label], value: value,
+                                        value_type: value_type, line_item: line_item)
+                  next render_change_error(result) if result.failure?
+
+                  next render json: { data: serialize_collection(@parent.discounts.manual.where.not(id: existing_ids)) }, status: :created
+                end
+
                 result = Spree.order_discount_create_service.call(
                   order: @parent,
                   label: params[:label],
@@ -59,6 +73,14 @@ module Spree
             # PATCH /api/v3/admin/orders/:order_id/discounts/:id
             def update
               with_order_lock do
+                if @parent.completed?
+                  next render_promotion_row_error if @resource.promotion?
+
+                  attributes = permitted_params
+                  attributes[:amount] = money_param(:amount, @parent.currency) if params.key?(:amount)
+                  next update_placed_order_row(:discount, attributes, Spree.order_discount_update_service)
+                end
+
                 result = Spree.order_discount_update_service.call(order: @parent, discount: @resource, attributes: permitted_params)
 
                 if result.success?
@@ -74,6 +96,12 @@ module Spree
             # DELETE /api/v3/admin/orders/:order_id/discounts/:id
             def destroy
               with_order_lock do
+                if @parent.completed?
+                  next render_promotion_row_error if @resource.promotion?
+
+                  next remove_placed_order_row(:discount)
+                end
+
                 result = Spree.order_discount_destroy_service.call(order: @parent, discount: @resource)
 
                 if result.success?

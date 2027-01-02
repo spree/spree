@@ -1,11 +1,13 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::SellersController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:seller) { create(:seller, store: store, name: 'Sparks Audio', contact_email: 'hello@sparks.example') }
+  let!(:seller) { Spree::Seller.create!(store: store, name: 'Sparks Audio', contact_email: 'hello@sparks.example') }
 
   before { request.headers.merge!(headers) }
 
@@ -14,14 +16,14 @@ RSpec.describe Spree::Api::V3::Admin::SellersController, type: :controller do
       get :index, as: :json
 
       expect(response).to have_http_status(:ok)
-      row = json_response['data'].first
+      row = json_response['data'].find { |entry| entry['id'] == seller.prefixed_id }
       expect(row['id']).to start_with('sel_')
       expect(row['name']).to eq('Sparks Audio')
       expect(row['status']).to eq('pending')
     end
 
     it "hides another marketplace's sellers" do
-      other = create(:seller, store: create(:store))
+      other = Spree::Seller.create!(name: 'Seller 2', store: spree_stores(:other))
 
       get :index, as: :json
 
@@ -32,8 +34,8 @@ RSpec.describe Spree::Api::V3::Admin::SellersController, type: :controller do
     # so a seller with thousands of products never loads them just to show a
     # number.
     it 'never loads a seller catalog to count it' do
-      seller.products << create(:product, store: store)
-      3.times { create(:seller, store: store) }
+      seller.products << spree_products(:shirt)
+      3.times { Spree::Seller.create!(name: "Seller #{SecureRandom.hex(3)}", store: store) }
 
       product_row_loads = 0
       team_counts = 0
@@ -50,12 +52,31 @@ RSpec.describe Spree::Api::V3::Admin::SellersController, type: :controller do
       expect(team_counts).to eq(0)
     end
 
+    it 'counts each seller products by status in one query' do
+      spree_products(:shirt).tap { |product| product.update!(seller: seller, status: 'proposed') }
+      other = spree_sellers(:newcomer)
+      spree_products(:cap).tap { |product| product.update!(seller: other, status: 'active') }
+
+      product_counts = 0
+      subscriber = ActiveSupport::Notifications.subscribe('sql.active_record') do |*, payload|
+        product_counts += 1 if payload[:sql].match?(/SELECT COUNT.*spree_products/i)
+      end
+
+      get :index, as: :json
+
+      ActiveSupport::Notifications.unsubscribe(subscriber)
+      rows = json_response['data'].index_by { |row| row['id'] }
+      expect(rows[seller.prefixed_id]['products_count_by_status']).to include('proposed' => 1, 'active' => 0)
+      expect(rows[other.prefixed_id]['products_count_by_status']).to include('proposed' => 0, 'active' => 1)
+      expect(product_counts).to eq(1)
+    end
+
     it 'says whether a seller can be bought from right now' do
       seller.update!(status: 'approved', holiday_mode_until: 2.weeks.from_now)
 
       get :index, as: :json
 
-      row = json_response['data'].first
+      row = json_response['data'].find { |entry| entry['id'] == seller.prefixed_id }
       expect(row['on_holiday']).to be(true)
       expect(row['sellable']).to be(false)
     end
@@ -70,7 +91,7 @@ RSpec.describe Spree::Api::V3::Admin::SellersController, type: :controller do
     end
 
     it 'is not done per row on the list' do
-      create(:seller, store: store)
+      spree_sellers(:newcomer)
       expect_any_instance_of(Spree::PayoutProvider::System).not_to receive(:onboarded?)
 
       get :index, as: :json
@@ -117,8 +138,27 @@ RSpec.describe Spree::Api::V3::Admin::SellersController, type: :controller do
       expect(json_response['external_references']).to eq('stripe_connect' => 'acct_123')
     end
 
+    it 'names the stock location its returns address is read from' do
+      location = Spree::StockLocation.create!(
+        name: 'Returns desk',
+        address1: '1 Warehouse Way',
+        city: 'Brooklyn',
+        zipcode: '11201',
+        country_code: 'US',
+        state_code: 'NY',
+        store: store,
+        seller: seller,
+        returns_enabled: true
+      )
+
+      get :show, params: { id: seller.prefixed_id }, as: :json
+
+      expect(json_response['returns_location_id']).to eq(location.prefixed_id)
+      expect(json_response['returns_address']['address1']).to eq(location.address1)
+    end
+
     it "404s on another marketplace's seller" do
-      other = create(:seller, store: create(:store))
+      other = Spree::Seller.create!(name: 'Seller 4', store: spree_stores(:other))
 
       get :show, params: { id: other.prefixed_id }, as: :json
 
@@ -186,8 +226,8 @@ RSpec.describe Spree::Api::V3::Admin::SellersController, type: :controller do
     # An address carries no store of its own, so an id would bind an arbitrary
     # row — and the serializer renders it back in full, customer and all.
     it 'refuses to bind an address by id' do
-      victim = create(:user)
-      foreign = create(:address, customer: victim, address1: '99 Secret Lane')
+      victim = spree_customers(:jane)
+      foreign = create_address(owner: victim, address1: '99 Secret Lane')
 
       patch :update, params: { id: seller.prefixed_id, billing_address_id: foreign.prefixed_id },
                      as: :json
@@ -197,7 +237,7 @@ RSpec.describe Spree::Api::V3::Admin::SellersController, type: :controller do
     end
 
     it 'ignores a raw integer address id too' do
-      foreign = create(:address, customer: create(:user))
+      foreign = create_address(address1: '2 Lovely Street', owner: spree_customers(:jane))
 
       patch :update, params: { id: seller.prefixed_id, billing_address_id: foreign.id.to_s }, as: :json
 
@@ -214,6 +254,67 @@ RSpec.describe Spree::Api::V3::Admin::SellersController, type: :controller do
       expect(response).to have_http_status(:ok)
       expect(seller.reload.billing_address.address1).to eq('1 Seller Way')
       expect(json_response['billing_address']['city']).to eq('London')
+    end
+
+    it "writes the returns address onto the seller's returns location" do
+      location = create_stock_location(name: 'Location 2', store: store, seller: seller, returns_enabled: true)
+
+      patch :update, params: {
+        id: seller.prefixed_id,
+        returns_address: { company: 'Sparks Returns', address1: '1 Returns Way', city: 'Leeds',
+                           postal_code: 'LS1 1AA', country_code: 'GB' }
+      }, as: :json
+
+      expect(response).to have_http_status(:ok)
+      location.reload
+      expect([location.address1, location.zipcode]).to eq(['1 Returns Way', 'LS1 1AA'])
+      expect(json_response['returns_address']['city']).to eq('Leeds')
+    end
+
+    it 'answers with the returns location it created for a seller who had none' do
+      patch :update, params: {
+        id: seller.prefixed_id,
+        returns_address: { address1: '1 Returns Way', city: 'Leeds', postal_code: 'LS1 1AA', country_code: 'GB' }
+      }, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response['returns_location_id']).to eq(seller.reload.returns_location.prefixed_id)
+      expect(json_response['returns_address']['address1']).to eq('1 Returns Way')
+    end
+
+    # A returns address is a stock location's, which `sellers` does not cover.
+    context 'with a key that may manage sellers but not stock locations' do
+      let(:secret_api_key) { create_api_key(name: 'API key 1', store: store, scopes: %w[write_sellers]) }
+      let(:headers) { api_key_headers }
+
+      it 'refuses the returns address' do
+        patch :update, params: { id: seller.prefixed_id, returns_address: { address1: '1 Returns Way' } }, as: :json
+
+        expect(response).to have_http_status(:forbidden)
+        expect(json_response['error']['details']['required_permission']).to eq('write_settings')
+        expect(seller.stock_locations).to be_empty
+      end
+
+      # A create naming an external id the seller already has is an update,
+      # made before this controller's own checks run.
+      it 'refuses the returns address on a create that updates a seller it knows' do
+        seller.set_external_id('erp', 'S-1')
+
+        post :create, params: {
+          external_references: [{ system: 'erp', external_id: 'S-1' }], returns_address: { address1: '1 Returns Way' }
+        }, as: :json
+
+        expect(response).to have_http_status(:forbidden)
+        expect(json_response['error']['details']['required_permission']).to eq('write_settings')
+        expect(seller.stock_locations).to be_empty
+      end
+
+      it 'still edits the rest of the seller' do
+        patch :update, params: { id: seller.prefixed_id, contact_email: 'new@sparks.example' }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(seller.reload.contact_email).to eq('new@sparks.example')
+      end
     end
 
     # The dashboard uploads the file, then sends the resulting signed id.
@@ -337,7 +438,7 @@ RSpec.describe Spree::Api::V3::Admin::SellersController, type: :controller do
     # with it — otherwise an invited seller could never be removed.
     it 'removes a seller that has already been invited' do
       Spree::Sellers::Invite.call(seller: seller, email: 'seller@example.com',
-                                  inviter: create(:admin_user))
+                                  inviter: spree_admin_users(:admin))
 
       delete :destroy, params: { id: seller.prefixed_id }, as: :json
 
@@ -347,7 +448,7 @@ RSpec.describe Spree::Api::V3::Admin::SellersController, type: :controller do
     end
 
     it 'removes the seller but keeps their catalog' do
-      product = create(:product, store: store, seller: seller)
+      product = spree_products(:shirt).tap { |product| product.update!(seller: seller) }
 
       delete :destroy, params: { id: seller.prefixed_id }, as: :json
 
@@ -364,8 +465,15 @@ RSpec.describe Spree::Api::V3::Admin::SellersController, type: :controller do
       store.seller_requirements.destroy_all
       Spree::SellerRequirement.provision_defaults(store)
       4.times do |index|
-        seller = create(:seller, :approved, store: store, name: "Box Seller #{index}")
-        create(:package_type, :measured_default_box, store: store, seller: seller)
+        seller = Spree::Seller.create!(
+          status: 'approved',
+          terms_accepted_at: Time.current,
+          store: store,
+          name: "Box Seller #{index}"
+        )
+        Spree::PackageType.create!(
+          name: 'Box', kind: 'box', default: true, length: 30, width: 20, height: 15, weight: 0.4, store: store, seller: seller
+        )
       end
 
       queries = []

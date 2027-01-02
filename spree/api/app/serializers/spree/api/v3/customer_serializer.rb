@@ -4,7 +4,10 @@ module Spree
       # Store API Customer Serializer
       # Customer-facing user data
       class CustomerSerializer < BaseSerializer
-        typelize email: :string, first_name: [:string, nullable: true], last_name: [:string, nullable: true],
+        typelize email: :string,
+                 email_confirmed: [:boolean, comment: 'Whether the customer proved they read mail at this address. Only a company they ' \
+                                                      'registered depends on it'],
+                 first_name: [:string, nullable: true], last_name: [:string, nullable: true],
                  full_name: :string,
                  phone: [:string, nullable: true], accepts_email_marketing: :boolean,
                  available_store_credit_total: :string,
@@ -14,6 +17,8 @@ module Spree
                  email_marketing_consent_updated_at: [:string, nullable: true]
 
         attributes :email, :first_name, :last_name, :phone, :accepts_email_marketing
+
+        attribute :email_confirmed, &:email_confirmed?
 
         # When the opt-in last moved. Customer-facing because a person asking
         # "when did I agree to this?" is exercising a right, not reading
@@ -42,18 +47,9 @@ module Spree
         one :bill_address, key: :default_billing_address, resource: proc { Spree.api.address_serializer }
         one :ship_address, key: :default_shipping_address, resource: proc { Spree.api.address_serializer }
 
-        one :newsletter_subscriber, resource: proc { Spree.api.newsletter_subscriber_serializer } do |user, params|
-          store = params&.dig(:store) || Spree::Current.store
-          user.newsletter_subscriber(store)
-        end
+        one :newsletter_subscriber, resource: proc { Spree.api.newsletter_subscriber_serializer }
 
-        # Membership signal for storefront branching (e.g. wholesale approval);
-        # scoped to the request store (params first — Spree::Current.store falls
-        # back to the DEFAULT store, wrong on sibling stores' domains) so other
-        # stores' memberships never leak.
-        many :customer_groups,
-             proc { |groups, params| groups.for_store(params&.dig(:store) || Spree::Current.store) },
-             resource: proc { Spree.api.customer_group_serializer }
+        many :customer_groups, resource: proc { Spree.api.customer_group_serializer }
 
         expandable_custom_fields
       end

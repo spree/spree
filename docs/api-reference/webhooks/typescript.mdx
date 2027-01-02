@@ -1,0 +1,138 @@
+---
+title: Typed webhook events in TypeScript
+sidebarTitle: TypeScript types
+description: Handle Spree webhooks with full TypeScript types from @spree/sdk — a typed event for every event name, narrowing on event.name, runtime validation with Zod schemas, and types for events your extensions publish.
+---
+
+`@spree/sdk` ships a type for every webhook event Spree publishes. A receiver written in TypeScript gets autocompletion on event names, the right payload type for each one, and a compile error when it reads a field the payload doesn't have. The types are generated from Spree's event catalog and the same API types the SDK uses everywhere, so they match what Spree actually sends.
+
+```bash
+npm install @spree/sdk
+```
+
+Everything on this page is imported from `@spree/sdk/webhooks`, plus the optional Zod schemas from `@spree/sdk/zod`.
+
+## Narrow the event by name
+
+`constructWebhookEvent` returns a `WebhookEvent`: a union of every event, where each member pairs a `name` with the type of its `data`. Check `event.name` and TypeScript knows what `event.data` is:
+
+```typescript
+import { constructWebhookEvent } from '@spree/sdk/webhooks'
+
+const event = constructWebhookEvent(rawBody, headers, process.env.SPREE_WEBHOOK_SECRET!)
+
+switch (event.name) {
+  case 'order.placed':
+  case 'order.canceled':
+    event.data.number // Order
+    break
+  case 'fulfillment.fulfilled':
+    event.data.tracking // Fulfillment
+    break
+  case 'product.out_of_stock':
+    event.data.slug // Product
+    break
+  case 'customer.password_reset_requested':
+    // A delivery re-sent by hand carries '[REDACTED]' instead of the token.
+    if (event.data.reset_token !== '[REDACTED]') {
+      await sendResetEmail(event.data.email, event.data.reset_token)
+    }
+    break
+}
+```
+
+The payload types are the same ones the Store API returns (`Order`, `Product`, `Customer` and so on), so code that formats an order for the API also formats one from a webhook.
+
+## Type a handler for some events
+
+Pass event names to `WebhookEvent` to type a function that only handles those:
+
+```typescript
+import type { WebhookEvent, WebhookEventName } from '@spree/sdk/webhooks'
+
+async function syncOrder(event: WebhookEvent<'order.placed' | 'order.paid' | 'order.canceled'>) {
+  await erp.upsertOrder(event.data.number, event.data) // event.data is Order
+}
+
+// A typed routing table: a misspelled name is a compile error.
+const handlers: Partial<{ [N in WebhookEventName]: (event: WebhookEvent<N>) => Promise<void> }> = {
+  'order.placed': syncOrder,
+  'order.canceled': syncOrder,
+  'product.updated': async (event) => search.reindex(event.data.id),
+}
+
+const event = constructWebhookEvent(rawBody, headers, secret)
+const handler = handlers[event.name] as ((event: WebhookEvent) => Promise<void>) | undefined
+await handler?.(event)
+```
+
+| Type | What it is |
+|---|---|
+| `WebhookEvent` | The delivery envelope (`id`, `name`, `created_at`, `data`, `metadata`). Without a type argument, a union over every event |
+| `WebhookEvent<'a' \| 'b'>` | The envelope for just those events |
+| `WebhookEventName` | The name of every event, as a string union |
+| `WebhookEventMap` | Each event name mapped to the type of its `data` |
+| `WebhookEventMetadata` | The `metadata` object: `spree_version`, plus event-specific keys such as `notify_customer` |
+| `WebhookRecordReference` | The short payload (`id`, `created_at`, `updated_at`) of events whose record has no Store API shape, such as `catalog.*` |
+
+<Note>
+`WebhookEvent<Order>`, passing a payload type instead of event names, still works but is deprecated: it types `data` without checking that it matches the event.
+</Note>
+
+## Validate payloads at runtime
+
+Types describe what Spree sends; they can't check a request at runtime. To validate `data` as well, pass the generated Zod schemas. [Zod](https://zod.dev) is an optional peer dependency of the SDK, so install it first (`npm install zod`); without it, leave out the `@spree/sdk/zod` import and the `schemas` option, and verification and types work as before.
+
+```typescript
+import { constructWebhookEvent } from '@spree/sdk/webhooks'
+import { webhookEventSchemas } from '@spree/sdk/zod'
+
+const event = constructWebhookEvent(rawBody, headers, process.env.SPREE_WEBHOOK_SECRET!, {
+  schemas: webhookEventSchemas,
+})
+```
+
+A payload that doesn't match its schema throws the schema's own error, after the signature has already been checked. The event is returned as it was received, so fields your own API customizations add aren't stripped. Events without a schema are returned unvalidated.
+
+`schemas` takes anything with a `parse` method, so you can pass your own schemas for some events:
+
+```typescript
+import { z } from 'zod'
+
+const event = constructWebhookEvent(rawBody, headers, secret, {
+  schemas: {
+    ...webhookEventSchemas,
+    'order.placed': z.object({ id: z.string(), number: z.string(), email: z.string().email() }),
+  },
+})
+```
+
+## Type events your own code publishes
+
+Events your extensions or your own code publish are delivered like Spree's. Add them to `WebhookEventMap` and they become part of `WebhookEvent` and `WebhookEventName` everywhere:
+
+```typescript types/spree-webhooks.d.ts
+import '@spree/sdk/webhooks'
+
+declare module '@spree/sdk/webhooks' {
+  interface WebhookEventMap {
+    'loyalty.points_earned': { id: string; customer_id: string; points: number }
+  }
+}
+```
+
+```typescript
+if (event.name === 'loyalty.points_earned') {
+  event.data.points // number
+}
+```
+
+## Keep the types current
+
+The types follow the version of `@spree/sdk` you install. Upgrade it together with your Spree backend, so new events and payload fields show up in your editor as soon as the server sends them. The [event reference](/api-reference/webhooks/overview) describes the same payloads in prose.
+
+## Related
+
+- [Verify webhook signatures](/api-reference/webhooks/verify-signatures) — the request checks `constructWebhookEvent` performs
+- [Handle events reliably](/api-reference/webhooks/handling-events) — duplicates, ordering and fetching what a payload leaves out
+- [Store SDK](/developer/sdk/quickstart) — the rest of `@spree/sdk`

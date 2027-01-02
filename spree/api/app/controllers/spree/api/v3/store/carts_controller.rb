@@ -10,6 +10,12 @@ module Spree
 
           skip_before_action :set_resource
           prepend_before_action :require_authentication!, only: [:index, :associate]
+          # A full list of discount codes is guessing too: it shares the code
+          # endpoint's budget, and each extra code in it costs a request more.
+          DISCOUNT_CODE_SCOPE = 'spree/api/v3/store/carts/discount_codes'.freeze
+          rate_limit_per_server_key 'discount_code', only: :update, scope: DISCOUNT_CODE_SCOPE,
+                                                     unless: -> { params[:discount_codes].nil? }
+          before_action :charge_discount_code_guesses, only: :update
 
           CART_ADDRESS = Spree::Api::V3::RequestSchema.shape('CartAddressParams') do |schema|
             schema.attribute :id, :id,
@@ -50,6 +56,11 @@ module Spree
             schema.attribute :billing_address, :object, shape: CART_ADDRESS, description: 'A new billing address.'
             schema.attribute :metadata, :hash,
               description: 'Write-only key-value metadata, merged with what the cart has.'
+            schema.attribute :custom_fields, :array, of: Spree::Api::V3::Store::CustomFieldValueRequestSchema, description: <<~TEXT.squish
+              Values for the order fields shoppers fill in, listed by `GET /store/custom_field_definitions?q[resource_type_eq]=order`.
+              Each is checked against its field's rules; an unknown key is refused. Fields not named keep their values.
+              The values move to the order when checkout completes.
+            TEXT
             schema.attribute :items, :array,
               as: 'LineItemInputParams',
               description: 'Items to upsert: sets the quantity of a variant already in the cart, adds the others.' do |item|
@@ -57,11 +68,37 @@ module Spree
               item.attribute :quantity, :integer, example: 2, description: 'Defaults to 1.'
               item.attribute :metadata, :hash, description: 'Key-value metadata, merged with what the line item has.'
               item.attribute :options, :hash
+              item.attribute :custom_fields, :array, of: Spree::Api::V3::Store::CustomFieldValueRequestSchema, description: <<~TEXT.squish
+                Values for the fields customers fill in when buying this product, listed on the product with
+                `expand=line_item_fields`. The item sets the quantity of the variant's line holding the same values,
+                or adds a line of its own. A key the product does not take is refused.
+              TEXT
             end
           end
 
           request_params('CreateCartParams', action: :create) { |body| body.include_attributes CART_FIELDS }
-          request_params('UpdateCartParams', action: :update) { |body| body.include_attributes CART_FIELDS }
+          request_params('UpdateCartParams', action: :update) do |body|
+            body.include_attributes CART_FIELDS
+            body.attribute :replace_items, :boolean, description: <<~TEXT.squish
+              When true, `items` is the whole cart: every line it does not list is removed, and an empty
+              list empties the cart. Requires `items`. When false or absent, `items` only adds lines and
+              changes quantities.
+            TEXT
+            body.attribute :discount_codes, :array, of: :string, example: ['SAVE10'], description: <<~TEXT.squish
+              The full list of discount codes the cart should hold. A code the cart holds that is not listed
+              is taken off, and a listed code is applied. A code the store refuses is reported in `warnings`
+              with the code under `discount_code`; the rest still apply.
+            TEXT
+            body.attribute :fulfillments, :array, description: <<~TEXT.squish do |fulfillment|
+              Delivery choices, saved together: each fulfillment of the cart with the delivery rate to select.
+              Fulfillments not listed keep their rate. Changing the items or the address in the same request
+              gives fulfillments new ids; the choice is kept unless the cart now ships to another address.
+              A fulfillment or rate the cart no longer has refuses the whole request.
+            TEXT
+              fulfillment.attribute :id, :id, required: true, example: 'ful_abc123'
+              fulfillment.attribute :selected_delivery_rate_id, :id, required: true, example: 'dr_abc123'
+            end
+          end
 
           # GET /api/v3/store/carts/:id
           # Returns cart by prefixed ID
@@ -73,11 +110,20 @@ module Spree
 
             # Never under a live completion claim — the advance mutates under
             # with_order_lock, and a read must not 409 against the fence.
-            if @cart.ship_address_id.present? && @cart.fulfillments.empty? && !@cart.completion_claimed?
-              ActiveRecord::Base.connected_to(role: :writing) do
-                with_order_lock { Spree.checkout_advance_service.call(order: @cart) }
+            unless @cart.completion_claimed?
+              if @cart.ship_address_id.present? && @cart.fulfillments.empty?
+                ActiveRecord::Base.connected_to(role: :writing) do
+                  with_order_lock { Spree.checkout_advance_service.call(order: @cart) }
+                end
+              elsif @cart.delivery_rates_stale?
+                # A delivery method changed since the options were quoted.
+                ActiveRecord::Base.connected_to(role: :writing) do
+                  with_order_lock { @cart.refresh_stale_delivery_rates! }
+                end
               end
             end
+            # A completion claimed the cart between the check above and the lock.
+            return if performed?
 
             # The customer is returning to a cart that may have sat for days.
             sweep_unbuyable_lines!
@@ -95,7 +141,8 @@ module Spree
                 store: current_store,
                 channel: current_channel,
                 currency: current_currency,
-                locale: current_locale
+                locale: current_locale,
+                agent: agent_attributes
               )
             )
 
@@ -103,7 +150,9 @@ module Spree
               @cart = result.value
               render_cart(status: :created)
             else
-              render_service_error(result.error.to_s)
+              # A refused field is a validation error, as it is on update.
+              invalid = result.error.value.is_a?(ActiveModel::Errors)
+              render_result_failure(result, code: ERROR_CODES[invalid ? :validation_error : :processing_error])
             end
           end
 
@@ -129,17 +178,20 @@ module Spree
             end
           end
 
-          # DELETE /api/v3/store/carts/:id
-          # Deletes/abandons the cart
+          # Abandons a cart after checking its completion claim under the row lock.
+          #
+          # @return [void]
           def destroy
             find_cart!
 
-            result = Spree.cart_destroy_service.call(cart: @cart)
+            with_order_lock do
+              result = Spree.cart_destroy_service.call(cart: @cart)
 
-            if result.success?
-              head :no_content
-            else
-              render_service_error(result.error.to_s)
+              if result.success?
+                head :no_content
+              else
+                render_service_error(result.error.to_s)
+              end
             end
           end
 
@@ -182,6 +234,8 @@ module Spree
             if result.success?
               @cart = result.value
               render_order
+            elsif payment_returned?(result)
+              render_error(code: ERROR_CODES[:payment_returned], message: I18n.t('spree.payment_returned'), status: :unprocessable_content)
             elsif result.error.to_s.present?
               render_result_failure(result, code: ERROR_CODES[:cart_cannot_complete])
             else
@@ -201,6 +255,23 @@ module Spree
 
           protected
 
+          # A paid cart that no retry can complete gets its money back now,
+          # while the buyer is here to pay again, rather than when the
+          # gateway's webhook arrives.
+          #
+          # @return [Boolean] whether any payment is being returned
+          def payment_returned?(result)
+            failure = Spree::Carts::CompletionFailure.new(result)
+            return false unless failure.blocked?
+
+            @cart.payment_sessions_holding_money.map do |payment_session|
+              Spree.payment_session_return_payment_workflow.call(
+                payment_session: payment_session,
+                reason: "its cart cannot be completed (#{failure.code})"
+              )
+            end.any?(&:success?)
+          end
+
           # The completed result behind an id the client is retrying with —
           # either the single order a plain checkout produced, or the group a
           # split one did.
@@ -213,7 +284,7 @@ module Spree
           end
 
           def model_class
-            Spree::Order
+            Spree::Cart
           end
 
           def serializer_class
@@ -232,6 +303,43 @@ module Spree
           end
 
           private
+
+          # The agent behind a new cart, from the headers `@spree/mcp` sets. Read
+          # only from a server-side key, as X-Spree-Buyer-IP is: anyone else
+          # could name any agent, and the profile address decides where its
+          # order updates go.
+          def agent_attributes
+            return {} unless server_side_key_request?
+
+            Spree::Cart.agent_attributes_from(
+              user_agent: request.headers['X-Spree-Agent-User-Agent'],
+              profile_url: request.headers['X-Spree-Agent-Profile-Url'],
+              verified: request.headers['X-Spree-Agent-Verified']
+            )
+          end
+
+          # Every code in the list is a guess at a promotion, so each one past
+          # the first counts as a request, in the caller's API-wide budget and
+          # in the per-key budget the discount code endpoint keeps.
+          def charge_discount_code_guesses
+            codes = params[:discount_codes]
+            return unless codes.is_a?(Array)
+
+            extra = codes.map { |code| code.to_s.strip.downcase }.compact_blank.uniq.first(Spree::Carts::Update::MAX_DISCOUNT_CODES).size - 1
+            return unless extra.positive?
+
+            over = charge_rate_limit(['rate-limit', RateLimitHeaders::RATE_LIMIT_SCOPE, rate_limit_bucket], extra, rate_limit_ceiling)
+            if buyer_named_request?
+              key = ['rate-limit', DISCOUNT_CODE_SCOPE, 'discount_code-server-key', publishable_api_key.id]
+              over = charge_rate_limit(key, extra, Spree::Api::Config[:rate_limit_per_key]) || over
+            end
+            render_rate_limited if over
+          end
+
+          # @return [Boolean] whether the bucket is now past its limit
+          def charge_rate_limit(key, amount, limit)
+            Rails.cache.increment(key.join(':'), amount, expires_in: Spree::Api::Config[:rate_limit_window].seconds).to_i > limit
+          end
 
           def permitted_params
             params.permit(*permitted_attributes)
@@ -254,14 +362,6 @@ module Spree
 
           def find_cart_for_association
             current_store.carts.incomplete.where(customer: [nil, current_user]).find_by_prefix_id!(params[:id])
-          end
-
-          # Claiming a cart requires presenting its token, even when the caller
-          # already owns it — the token, not ownership, is the claim credential.
-          def require_cart_token!
-            valid = cart_token.present? && cart_token == @cart.token
-
-            raise Spree::Storefront::AccessDenied unless valid
           end
         end
       end

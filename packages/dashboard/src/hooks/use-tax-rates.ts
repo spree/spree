@@ -1,6 +1,7 @@
 import type { TaxRate, TaxRateCreateParams, TaxRateUpdateParams } from '@spree/admin-sdk'
 import {
   adminClient,
+  STORE_QUERY_RESOURCE,
   useResourceKey,
   useResourceKeyBuilder,
   useResourceMutation,
@@ -27,7 +28,8 @@ export function useTaxRate(id: string | undefined) {
 export function useCreateTaxRate() {
   return useResourceMutation<TaxRate, Error, TaxRateCreateParams>({
     mutationFn: (params) => adminClient.taxRates.create(params),
-    invalidate: [['tax-rates']],
+    // STORE_QUERY_RESOURCE refreshes the setup-task state (Getting Started + nav badge).
+    invalidate: [['tax-rates'], [STORE_QUERY_RESOURCE]],
     successMessage: i18n.t('admin.tax_rates.messages.created'),
     errorMessage: i18n.t('admin.errors.failed_to_create'),
   })
@@ -48,7 +50,7 @@ export function useDeleteTaxRate() {
 
   return useResourceMutation<void, Error, string>({
     mutationFn: (id) => adminClient.taxRates.delete(id),
-    invalidate: [['tax-rates']],
+    invalidate: [['tax-rates'], [STORE_QUERY_RESOURCE]],
     successMessage: i18n.t('admin.tax_rates.messages.deleted'),
     errorMessage: i18n.t('admin.errors.failed_to_delete'),
     onSuccess: (_data, id) => {
@@ -59,13 +61,39 @@ export function useDeleteTaxRate() {
 
 /**
  * The tax engines this installation can use, each declaring what it cannot
- * handle. Registered in code rather than stored, so this never changes within
- * a session.
+ * handle. The engines are registered in code, but each one's setup issues come
+ * from the store's own records, such as its stock locations, so a form that
+ * shows them passes `fresh` to read them again whenever it opens.
  */
-export function useTaxProviders() {
+export function useTaxProviders({ fresh = false }: { fresh?: boolean } = {}) {
   return useQuery({
     queryKey: useResourceKey('tax-providers'),
     queryFn: () => adminClient.taxProviders.list(),
     staleTime: Number.POSITIVE_INFINITY,
+    refetchOnMount: fresh ? 'always' : true,
+  })
+}
+
+/** Shorter queries match too much of a catalogue; the API answers them empty. */
+const TAX_CODE_SEARCH_MIN_LENGTH = 2
+
+/** Searches the tax codes of every engine named, in one list. */
+export function useTaxCodeSearch(providerIds: string[], query: string) {
+  return useQuery({
+    queryKey: useResourceKey('tax-codes', providerIds, query),
+    queryFn: async () => {
+      // One engine being down must not hide the codes the others found.
+      const answers = await Promise.allSettled(
+        providerIds.map((id) => adminClient.taxProviders.taxCodes(id, { q: query })),
+      )
+      const found = answers.flatMap((answer) =>
+        answer.status === 'fulfilled' ? answer.value.data : [],
+      )
+      const failure = answers.find((answer) => answer.status === 'rejected')
+      if (found.length === 0 && failure) throw failure.reason
+      return found
+    },
+    enabled: providerIds.length > 0 && query.length >= TAX_CODE_SEARCH_MIN_LENGTH,
+    staleTime: 5 * 60 * 1000,
   })
 }

@@ -1,19 +1,18 @@
+require 'spree/api/sdk_schema_file'
+
 module Spree
   module Api
-    # Renders every value list the serializers name (`enum_type_name:`, see
-    # {Typelizer::OpenEnums}) into `@spree/core`, once, as both the values and
-    # the type — open unless the name is one of `CLOSED_LIST_NAMES`. Each SDK's `Enums.ts` re-exports the type
-    # from there instead of carrying its own copy, and the dashboards read the
-    # values instead of repeating them by hand.
-    #
-    # Run by `rake typelizer:generate`; `enum_types_spec.rb` fails when the
-    # committed file no longer matches the serializers.
+    # Exports every value list the serializers name (`enum_type_name:`, see
+    # {Typelizer::OpenEnums}), from which `@spree/core` gets each list's values
+    # and type, once. Each SDK's `Enums.ts` re-exports the type from there
+    # instead of carrying its own copy, and the dashboards read the values
+    # instead of repeating them by hand.
     class EnumTypes
+      include SdkSchemaFile
+
       class ConflictError < StandardError; end
 
-      HEADER = "// This file is auto-generated from the API serializers by `rake typelizer:generate`. Do not edit directly.\n".freeze
-      PATH = 'packages/core/src/enums.generated.ts'.freeze
-      LINE_WIDTH = 100
+      PATH = 'packages/sdk-core/schemas/enums.json'.freeze
 
       # @param properties [Array<Typelizer::Property>] every named enum property, across all serializers
       def initialize(properties = self.class.serializer_properties)
@@ -24,18 +23,24 @@ module Spree
       # keeps one property per name within a serializer and so would hide two
       # attributes of one serializer that disagree.
       #
-      # @return [Array<Typelizer::Property>] the named enum properties of every serializer each Typelizer writer emits
+      # Typelizer's default writer is left out: Spree writes nothing with it,
+      # and it takes every serializer class, an unnamed one from a spec included.
+      #
+      # @return [Array<Typelizer::Property>] the named enum properties of every serializer Spree's writers emit
       def self.serializer_properties
-        Typelizer.configuration.writers.keys
-                 .flat_map { |writer_name| Typelizer.interfaces(writer_name: writer_name) }
-                 .flat_map { |interface| named_properties(interface.properties + interface.trait_interfaces.flat_map(&:properties)) }
+        writers = Typelizer.configuration.writers.keys - [Typelizer::Configuration::DEFAULT_WRITER_NAME]
+        writers.flat_map { |writer_name| Typelizer.interfaces(writer_name: writer_name) }.
+          flat_map { |interface| named_properties(interface.properties + interface.trait_interfaces.flat_map(&:properties)) }
       end
 
       # @param properties [Array<Typelizer::Property>]
       # @return [Array<Typelizer::Property>] those carrying a named list, nested and inline ones included
       def self.named_properties(properties)
         properties.flat_map do |property|
-          nested = property.nested_properties.to_a
+          # Nested attributes are an inline shape (Typelizer 0.13+); an
+          # inline association is an inline interface.
+          nested = []
+          nested += property.type.properties if property.type.is_a?(Typelizer::Shape)
           nested += property.type.properties if property.type.is_a?(Typelizer::Interface) && property.type.inline?
 
           [property, *named_properties(nested)]
@@ -58,9 +63,17 @@ module Spree
         Typelizer::OpenEnums::CLOSED_LIST_NAMES - lists.keys
       end
 
-      # @return [String] the file's contents
-      def render
-        HEADER + lists.map { |name, values| definition(name, values) }.join + built_in_status
+      # @return [Array<Hash>] every list with its values; no value outside a `closed` one is valid
+      def data
+        lists.map do |name, values|
+          {
+            name: name,
+            constant: name.underscore.pluralize.upcase,
+            closed: Typelizer::OpenEnums.closed?(name),
+            description: Typelizer::OpenEnums.description(name),
+            values: values
+          }.compact
+        end
       end
 
       # @param root [Pathname] the monorepo root
@@ -69,13 +82,7 @@ module Spree
       def write!(root)
         raise ConflictError, "No serializer names #{stale_closed_names.join(', ')}; remove it from CLOSED_LIST_NAMES." if stale_closed_names.any?
 
-        File.write(root.join(PATH), render)
-      end
-
-      # @param name [String] a type name, e.g. `ProductStatus`
-      # @return [String] the constant holding its values, e.g. `PRODUCT_STATUSES`
-      def self.constant_name(name)
-        name.underscore.pluralize.upcase
+        super
       end
 
       private
@@ -87,32 +94,6 @@ module Spree
         raise ConflictError, "#{name} is declared with different values: " \
                              "#{variants.map { |values| values.join(', ') }.join(' / ')}. " \
                              'Give every serializer the same list, or give the lists different names.'
-      end
-
-      # Every built-in value of every status list, so a surface that styles
-      # statuses can be checked for one the server added.
-      def built_in_status
-        members = lists.keys.grep(/Status\z/).map { |name| "  | (typeof #{self.class.constant_name(name)})[number]\n" }
-        return '' if members.empty?
-
-        "\n/** Every built-in value of every status list above. */\nexport type BuiltInStatus =\n#{members.join}"
-      end
-
-      def definition(name, values)
-        constant = self.class.constant_name(name)
-        quoted = values.map { |value| "'#{value}'" }
-        line = "export const #{constant} = [#{quoted.join(', ')}] as const"
-        line = "export const #{constant} = [\n#{quoted.map { |value| "  #{value},\n" }.join}] as const" if line.length > LINE_WIDTH
-
-        if Typelizer::OpenEnums.closed?(name)
-          "\n/** Every value of `#{name}`. */\n#{line}\nexport type #{name} = (typeof #{constant})[number]\n"
-        else
-          type = "export type #{name} = (typeof #{constant})[number] | (string & {})"
-          type = "export type #{name} =\n  | (typeof #{constant})[number]\n  | (string & {})" if type.length > LINE_WIDTH
-
-          summary = Typelizer::OpenEnums.description(name) || "The built-in values of `#{name}`. Extensions may add more."
-          "\n/** #{summary} */\n#{line}\n#{type}\n"
-        end
       end
     end
   end

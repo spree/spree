@@ -18,8 +18,10 @@ module Spree
 
       accepts_nested_attributes_for :ship_address, :bill_address
 
-      has_many :addresses, -> { where(deleted_at: nil).order('updated_at DESC') },
-                           class_name: 'Spree::Address', as: :owner
+      # `id` settles addresses saved in the same instant, which PostgreSQL
+      # otherwise returns in either order.
+      has_many :addresses, -> { where(deleted_at: nil).order(updated_at: :desc, id: :asc) },
+               class_name: 'Spree::Address', as: :owner, inverse_of: :owner, dependent: nil
 
       validate :address_not_associated_with_other_user, :address_not_deprecated_in_completed_order
 
@@ -31,9 +33,12 @@ module Spree
       #   it accepts to the customer's defaults on its own (see
       #   Spree::Purchase::Addresses), and a guest who registers after placing
       #   an order has that order's addresses adopted by Spree::Customers::Create.
-      #   Removed in Spree 6.1.
+      #   Removed in Spree 6.3.
       def persist_order_address(order)
-        Spree::Deprecation.warn('Spree::UserAddress#persist_order_address is deprecated and will be removed in Spree 6.1. Checkout already promotes the addresses it accepts to the customer\'s defaults.')
+        Spree::Deprecation.warn(
+          'Spree::UserAddress#persist_order_address is deprecated and will be removed in Spree 6.3. ' \
+          "Checkout already promotes the addresses it accepts to the customer's defaults."
+        )
 
         # FIXME: we should check if the User's address is associated with country accepted by Store
         # if not we should try to find an address with valid country in User's address book

@@ -30,7 +30,12 @@ module Spree
           # every child ends up with exactly its own total.
           outstanding = orders.map { |order| Spree::Money::Rounding.to_minor_units(order.total, group.currency) }
 
-          group.payments.reload.each do |payment|
+          # Only money that can still move is shared out: a failed, invalid
+          # or void attempt (a decline kept for reporting) took nothing, and
+          # allocating it would draw the children's balances down to zero
+          # before the payment that did take the money is divided. A payment
+          # Spree is returning pays for no order, so it gets no share either.
+          group.payments.valid.reject(&:unapplied?).each do |payment|
             taken = allocate(payment, orders, outstanding)
             outstanding = outstanding.each_with_index.map { |amount, index| amount - taken[index] }
           end
@@ -74,7 +79,11 @@ module Spree
         # nothing to divide by. Every child still gets a share saying so,
         # rather than none at all, so each reads as settled instead of waiting
         # on money that was never owed.
-        weights = outstanding.sum.positive? ? outstanding : Array.new(orders.size, 1)
+        #
+        # A child that needs nothing more takes no share: a weight below zero
+        # would hand its siblings more than the payment holds.
+        needed = outstanding.map { |amount| [amount, 0].max }
+        weights = needed.sum.positive? ? needed : Array.new(orders.size, 1)
 
         currency = payment.currency
         shares = Spree::Adjusters::LargestRemainder.largest_remainder_shares(

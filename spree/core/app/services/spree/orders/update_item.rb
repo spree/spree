@@ -1,7 +1,7 @@
 module Spree
   module Orders
-    # Draft-order line item update: quantity, metadata and the negotiated
-    # unit price in one place. Recalculates the order only when money moved —
+    # Draft-order line item update: quantity, metadata, custom fields and the
+    # negotiated unit price in one place. Recalculates the order only when money moved —
     # metadata-only edits carry no money impact. Unlike the cart side
     # (Carts::SetQuantity), drafts hold no checkout stock reservations, so
     # there is nothing to re-reserve here.
@@ -17,7 +17,9 @@ module Spree
       # Distinguishes "price not passed" from the explicit +price: nil+ revert.
       PRICE_NOT_PROVIDED = Object.new.freeze
 
-      def call(order:, line_item:, quantity: nil, metadata: nil, price: PRICE_NOT_PROVIDED)
+      # @param custom_fields [Array<Hash>, nil] `[{ custom_field_definition_id:, value: }]`, written
+      #   with staff rules: any of the line item's fields, `required` advisory. A blank value removes one.
+      def call(order:, line_item:, quantity: nil, metadata: nil, price: PRICE_NOT_PROVIDED, custom_fields: nil)
         price_provided = !price.equal?(PRICE_NOT_PROVIDED)
 
         if price_provided && order.completed?
@@ -27,6 +29,7 @@ module Spree
         attributes = {}
         attributes[:quantity] = quantity unless quantity.nil?
         attributes[:metadata] = metadata unless metadata.nil?
+        attributes[:custom_fields] = custom_fields unless custom_fields.nil?
 
         if price_provided && !price.nil?
           manual_price = parse_manual_price(price)
@@ -44,16 +47,28 @@ module Spree
         # external-pricing store — so it runs before the transaction opens.
         revert_manual_price(order, line_item, attributes) if reverting
 
-        ActiveRecord::Base.transaction do
-          return failure(line_item) unless line_item.update(attributes)
+        # A savepoint of its own: custom fields are written as they are
+        # assigned, so a refused update must take them back with it rather than
+        # leave them to the caller's transaction (the API's order lock).
+        updated = false
+        ActiveRecord::Base.transaction(requires_new: true) do
+          raise ActiveRecord::Rollback unless line_item.update(attributes)
+
+          updated = true
 
           if quantity_changing || price_provided
             Spree::Orders::Recalculate.call(order: order, line_item: line_item)
             order.update_statuses!
           end
         end
+        return failure(line_item) unless updated
 
         success(line_item)
+      rescue ActiveRecord::RecordInvalid => e
+        # A refused custom field, reported on the line under its place in the request.
+        raise unless e.record == line_item
+
+        failure(line_item)
       end
 
       private
@@ -88,8 +103,10 @@ module Spree
       # answer (no catalog price in this currency) leaves the amount as it
       # stands — only the marker is guaranteed to clear.
       def revert_manual_price(order, line_item, attributes)
+        # Custom fields are written as they are assigned, so they wait for the
+        # update inside the savepoint.
         line_item.assign_attributes(
-          attributes.merge(price_source: nil, price_list_id: nil)
+          attributes.except(:custom_fields).merge(price_source: nil, price_list_id: nil)
         )
 
         result = Spree::Carts::PriceItems.new.call(cart: order, line_items: [line_item])

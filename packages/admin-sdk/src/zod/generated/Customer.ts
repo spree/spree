@@ -3,10 +3,12 @@ import { z } from 'zod';
 import type Customer from '../../types/generated/Customer';
 import { AddressSchema } from './Address';
 import { CompanySchema } from './Company';
+import { CreditCardSchema } from './CreditCard';
 import { CustomFieldSchema } from './CustomField';
 import { CustomerGroupSchema } from './CustomerGroup';
 import { NewsletterSubscriberSchema } from './NewsletterSubscriber';
 import { OrderSchema } from './Order';
+import { PaymentSourceSchema } from './PaymentSource';
 import { StoreCreditSchema } from './StoreCredit';
 
 export const CustomerSchema = z.object({
@@ -16,6 +18,7 @@ export const CustomerSchema = z.object({
   last_name: z.string().nullable(),
   phone: z.string().nullable(),
   accepts_email_marketing: z.boolean(),
+  email_confirmed: z.boolean(),
   email_marketing_consent_updated_at: z.string().nullable(),
   full_name: z.string(),
   available_store_credit_total: z.string(),
@@ -30,6 +33,7 @@ export const CustomerSchema = z.object({
   email_marketing_consent_source: z.string().nullable(),
   created_at: z.string(),
   updated_at: z.string(),
+  email_confirmed_at: z.string().nullable(),
   anonymized_at: z.string().nullable(),
   anonymized: z.boolean(),
   tags: z.array(z.string()),
@@ -42,6 +46,8 @@ export const CustomerSchema = z.object({
   last_order_completed_at: z.string().nullable(),
   get orders() { return z.array(OrderSchema).optional(); },
   get store_credits() { return z.array(StoreCreditSchema).optional(); },
+  credit_cards: z.array(CreditCardSchema).optional(),
+  payment_sources: z.array(PaymentSourceSchema).optional(),
   customer_group_ids: z.array(z.string()),
   get companies() { return z.array(CompanySchema).optional(); },
 }) as unknown as z.ZodObject<{
@@ -51,6 +57,7 @@ export const CustomerSchema = z.object({
   last_name: z.ZodType<Customer['last_name']>;
   phone: z.ZodType<Customer['phone']>;
   accepts_email_marketing: z.ZodType<Customer['accepts_email_marketing']>;
+  email_confirmed: z.ZodType<Customer['email_confirmed']>;
   email_marketing_consent_updated_at: z.ZodType<Customer['email_marketing_consent_updated_at']>;
   full_name: z.ZodType<Customer['full_name']>;
   available_store_credit_total: z.ZodType<Customer['available_store_credit_total']>;
@@ -65,6 +72,7 @@ export const CustomerSchema = z.object({
   email_marketing_consent_source: z.ZodType<Customer['email_marketing_consent_source']>;
   created_at: z.ZodType<Customer['created_at']>;
   updated_at: z.ZodType<Customer['updated_at']>;
+  email_confirmed_at: z.ZodType<Customer['email_confirmed_at']>;
   anonymized_at: z.ZodType<Customer['anonymized_at']>;
   anonymized: z.ZodType<Customer['anonymized']>;
   tags: z.ZodType<Customer['tags']>;
@@ -77,6 +85,8 @@ export const CustomerSchema = z.object({
   last_order_completed_at: z.ZodType<Customer['last_order_completed_at']>;
   orders: z.ZodOptional<z.ZodType<Exclude<Customer['orders'], undefined>>>;
   store_credits: z.ZodOptional<z.ZodType<Exclude<Customer['store_credits'], undefined>>>;
+  credit_cards: z.ZodOptional<z.ZodType<Exclude<Customer['credit_cards'], undefined>>>;
+  payment_sources: z.ZodOptional<z.ZodType<Exclude<Customer['payment_sources'], undefined>>>;
   customer_group_ids: z.ZodType<Customer['customer_group_ids']>;
   companies: z.ZodOptional<z.ZodType<Exclude<Customer['companies'], undefined>>>;
 }>;

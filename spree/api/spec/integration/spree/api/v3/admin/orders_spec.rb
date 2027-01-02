@@ -3,9 +3,18 @@
 require 'swagger_helper'
 
 RSpec.describe 'Admin Orders API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Admin'
 
-  let!(:order) { create(:order, store: store, state: 'cart', email: 'test@example.com') }
+  let!(:order) do
+    customer = create_customer(store: store, email: 'test@example.com')
+    billing_address = Spree::Address.create!(
+      first_name: 'Jane', last_name: 'Doe', address1: '10 Lovely Street', city: 'New York',
+      country_code: 'US', state_code: 'NY', postal_code: '10118', phone: '555-555-0199'
+    )
+    Spree::Order.create!(store: store, customer: customer, email: customer.email, bill_address: billing_address)
+  end
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
 
   path '/api/v3/admin/orders' do
@@ -32,6 +41,8 @@ RSpec.describe 'Admin Orders API', type: :request, swagger_doc: 'api-reference/a
                 description: 'Comma-separated list of fields to include (e.g., number,total,status,completed_at). id is always included.'
 
       response '200', 'orders found' do
+        without_record_fixtures
+
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
 
         run_test! do |response|
@@ -90,7 +101,7 @@ RSpec.describe 'Admin Orders API', type: :request, swagger_doc: 'api-reference/a
 
       response '201', 'order created with preferred_stock_location_id' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
-        let!(:preferred_location) { create(:stock_location, name: 'Preferred', default: false) }
+        let!(:preferred_location) { create_stock_location(name: 'Preferred', default: false) }
         let(:body) do
           {
             email: 'pinned@example.com',
@@ -208,6 +219,11 @@ RSpec.describe 'Admin Orders API', type: :request, swagger_doc: 'api-reference/a
 
         Set `notify_customer: true` to send the order confirmation email.
 
+        An order with no items is refused with `422`.
+
+        An order with goods to ship needs a shipping address first, and is
+        refused with `422` without one. Digital and pickup orders need none.
+
         On a marketplace, an order holding several sellers' goods becomes one
         order per seller, and the response is the order group they belong to
         with those orders nested inside it.
@@ -225,7 +241,7 @@ RSpec.describe 'Admin Orders API', type: :request, swagger_doc: 'api-reference/a
 
       response '200', 'order completed' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
-        let!(:order) { create(:order_ready_to_ship, store: store) }
+        let!(:order) { spree_orders(:ready_to_ship).tap { |order| order.update!(number: 'R123456789', email: 'jane@example.com') } }
         let(:id) { order.prefixed_id }
         let(:body) { { notify_customer: false } }
 
@@ -234,7 +250,7 @@ RSpec.describe 'Admin Orders API', type: :request, swagger_doc: 'api-reference/a
 
       response '422', 'order cannot be completed' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
-        let!(:order) { create(:order_with_line_items, store: store) }
+        let!(:order) { spree_orders(:draft) }
         let(:id) { order.prefixed_id }
         let(:body) { {} }
 
@@ -282,7 +298,7 @@ RSpec.describe 'Admin Orders API', type: :request, swagger_doc: 'api-reference/a
 
       response '200', 'order canceled' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
-        let!(:order) { create(:completed_order_with_totals, store: store) }
+        let!(:order) { spree_orders(:placed).tap { |order| order.update!(number: 'R123456789', email: 'jane@example.com') } }
         let(:id) { order.prefixed_id }
 
         run_test!
@@ -308,7 +324,7 @@ RSpec.describe 'Admin Orders API', type: :request, swagger_doc: 'api-reference/a
 
       response '200', 'order approved' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
-        let!(:order) { create(:completed_order_with_totals, store: store) }
+        let!(:order) { spree_orders(:placed).tap { |order| order.update!(number: 'R123456789', email: 'jane@example.com') } }
         let(:id) { order.prefixed_id }
 
         run_test! do |response|
@@ -337,8 +353,44 @@ RSpec.describe 'Admin Orders API', type: :request, swagger_doc: 'api-reference/a
 
       response '200', 'confirmation resent' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
-        let!(:order) { create(:completed_order_with_totals, store: store) }
+        let!(:order) { spree_orders(:placed).tap { |order| order.update!(number: 'R123456789', email: 'jane@example.com') } }
         let(:id) { order.prefixed_id }
+
+        run_test! do |response|
+          data = JSON.parse(response.body)
+          expect(data['id']).to eq(order.prefixed_id)
+        end
+      end
+    end
+  end
+
+  path '/api/v3/admin/orders/{id}/resend_digital_links' do
+    post 'Resend digital download links' do
+      tags 'Orders'
+      admin_sdk_example 'orders/resend-digital-links'
+      produces 'application/json'
+      security [api_key: [], bearer_auth: []]
+      description <<~DESC
+        Emails the customer their download links for the digital products on
+        this order again. Nothing is sent when the order has no digital links or
+        the store does not send transactional emails. Use it when the original
+        email was lost; to restore used-up downloads or an expired link, reset
+        the digital link instead.
+      DESC
+      admin_scope :write, :orders
+
+      parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
+      parameter name: :Authorization, in: :header, type: :string, required: true,
+                description: 'Bearer token for admin authentication'
+      parameter name: :id, in: :path, type: :string, required: true,
+                description: 'Order ID'
+
+      response '200', 'digital links resent' do
+        let(:'x-spree-api-key') { secret_api_key.plaintext_token }
+        let!(:order) { spree_orders(:placed).tap { |order| order.update!(number: 'R123456789', email: 'jane@example.com') } }
+        let(:id) { order.prefixed_id }
+
+        schema '$ref' => '#/components/schemas/Order'
 
         run_test! do |response|
           data = JSON.parse(response.body)

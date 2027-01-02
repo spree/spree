@@ -179,6 +179,51 @@ test.describe('delivery profiles', () => {
     await expect(reopened.locator('[id^="calculator-amount-"]').first()).toHaveValue(/7\.50|7\.5/)
   })
 
+  // A price below zero would pay the customer to choose the method, and take
+  // that money out of what the rest of the cart costs. The per-item rate has
+  // no browser-side floor, so the refusal here is the API's.
+  test('refuses a rate below zero and keeps the rate the method had', async ({ page }) => {
+    const creds = await login(page)
+    await gotoIndex(page, DELIVERY_PROFILES_PATH(creds.store_id), PROFILE_CTA)
+
+    const stamp = Date.now()
+    const methodName = `E2E Per Item ${stamp}`
+    await createProfile(page, `E2E Floor ${stamp}`)
+
+    await page
+      .getByRole('button', { name: /add method/i })
+      .first()
+      .click()
+    const sheet = page.getByRole('dialog')
+    await sheet.locator('#name').fill(methodName)
+    const calculator = sheet.locator('#calculator-type')
+    await expect(calculator).toBeEnabled({ timeout: 15_000 })
+    await calculator.click()
+    await page.getByRole('option', { name: /flexi rate/i }).click()
+    await sheet.locator('#preference-first_item').fill('5')
+    await page.getByRole('button', { name: /create delivery method/i }).click()
+    await expect(page.getByText(methodName)).toBeVisible({ timeout: 15_000 })
+
+    await page.getByText(methodName).click()
+    const firstItem = page.getByRole('dialog').locator('#preference-first_item')
+    await expect(firstItem).toHaveValue(/^5(\.0+)?$/, { timeout: 15_000 })
+    await firstItem.fill('-5')
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^save$/i })
+      .click()
+    await expect(page.getByText(/must be greater than or equal to 0/i).first()).toBeVisible({
+      timeout: 15_000,
+    })
+
+    // The sheet's address names the method, so a reload reopens it as saved.
+    await page.reload()
+    await expect(page.getByRole('dialog').locator('#preference-first_item')).toHaveValue(
+      /^5(\.0+)?$/,
+      { timeout: 15_000 },
+    )
+  })
+
   // A method's settings are typed: each currency keeps its own amount, the
   // eligibility rules keep theirs, and switching the calculator starts over
   // from the new one's defaults instead of carrying the old one's keys.
@@ -250,6 +295,27 @@ test.describe('delivery profiles', () => {
     await expect(calculator).toContainText(/flexi rate/i, { timeout: 15_000 })
     await expect(sheet.locator('#preference-first_item')).toHaveValue(/^3(\.0+)?$/)
     await expect(sheet.getByText(FIXTURE_BULK_CHANNEL_NAME)).toBeVisible()
+  })
+
+  // A switch setting keeps its help text, and the switch is described by it.
+  test('describes a condition switch with its help text', async ({ page }) => {
+    const creds = await login(page)
+    await gotoIndex(page, DELIVERY_PROFILES_PATH(creds.store_id), PROFILE_CTA)
+    await createProfile(page, `E2E Switch Help ${Date.now()}`)
+
+    await page
+      .getByRole('button', { name: /add method/i })
+      .first()
+      .click()
+    const sheet = page.getByRole('dialog')
+    await sheet.getByRole('button', { name: /^add condition$/i }).click()
+    await page.getByRole('menuitem', { name: /^company$/i }).click()
+
+    const companyOnly = sheet.getByRole('switch', { name: /only for company orders/i })
+    await expect(companyOnly).toBeVisible({ timeout: 15_000 })
+    await expect(companyOnly).toHaveAccessibleDescription(
+      /offered only to orders placed for a company/i,
+    )
   })
 
   // A currency left blank is not offered, the store's default currency
@@ -462,6 +528,66 @@ test.describe('delivery profiles', () => {
     await expect(page.getByText(groupName)).toHaveCount(0, { timeout: 15_000 })
   })
 
+  // A country another zone holds whole cannot be ticked twice, but a postal
+  // rule only narrows it — a courier zone around a hub inside a nationwide
+  // zone — so the rule form must still offer that country.
+  test('adds a postal-code rule for a country another zone of the profile covers', async ({
+    page,
+  }) => {
+    const creds = await login(page)
+    await gotoIndex(page, DELIVERY_PROFILES_PATH(creds.store_id), PROFILE_CTA)
+
+    const stamp = Date.now()
+    const nationwide = `E2E Nationwide ${stamp}`
+    const hub = `E2E Hub ${stamp}`
+    await createProfile(page, `E2E Postal Profile ${stamp}`)
+
+    await page.getByRole('button', { name: /add delivery zone/i }).click()
+    await expect(page.getByRole('heading', { name: /new delivery zone/i })).toBeVisible()
+    await page.locator('#name').fill(nationwide)
+    const firstSheet = page.getByRole('dialog')
+    await firstSheet.getByPlaceholder(/search countries and regions/i).fill('United States')
+    await firstSheet.getByRole('checkbox', { name: /^united states$/i }).check()
+    await page.getByRole('button', { name: /create delivery zone/i }).click()
+    await expect(page.getByText(nationwide)).toBeVisible({ timeout: 15_000 })
+
+    await page.getByRole('button', { name: /add delivery zone/i }).click()
+    await expect(page.getByRole('heading', { name: /new delivery zone/i })).toBeVisible()
+    await page.locator('#name').fill(hub)
+    const sheet = page.getByRole('dialog')
+    await sheet.getByPlaceholder(/search countries and regions/i).fill('United States')
+
+    // The whole country stays claimed by the nationwide zone.
+    await expect(sheet.getByRole('checkbox', { name: /^united states$/i })).toBeDisabled()
+
+    await sheet.getByRole('button', { name: /postal code rules/i }).click()
+    await sheet.getByRole('button', { name: /^add rule$/i }).click()
+    await sheet.getByRole('combobox').click()
+    await page.getByRole('option', { name: /^united states$/i }).click()
+    await sheet.getByRole('textbox', { name: /^prefix$/i }).fill('941')
+    await page.getByRole('button', { name: /create delivery zone/i }).click()
+
+    // Saved: the sheet closes and the hub's card names its postal rule.
+    await expect(page.getByRole('heading', { name: /new delivery zone/i })).toHaveCount(0, {
+      timeout: 15_000,
+    })
+    await expect(page.getByText(hub)).toBeVisible()
+    await expect(page.getByText('941*')).toBeVisible()
+
+    // Reopened, the rule still names its country and prefix.
+    await page
+      .locator('[data-slot="card"]')
+      .filter({ hasText: hub })
+      .getByRole('button', { name: /open actions/i })
+      .click()
+    await page.getByRole('menuitem', { name: /edit/i }).click()
+    const reopened = page.getByRole('dialog')
+    await expect(reopened.getByRole('heading', { name: hub })).toBeVisible()
+    await reopened.getByRole('button', { name: /postal code rules/i }).click()
+    await expect(reopened.getByRole('combobox')).toHaveText(/united states/i)
+    await expect(reopened.getByRole('textbox', { name: /^prefix$/i })).toHaveValue('941')
+  })
+
   // Profile kinds and fulfillment providers are both named by short values on
   // the wire; the digital kind must offer, preselect and persist the digital
   // provider, and reopening must find it in the provider catalog again.
@@ -561,5 +687,36 @@ test.describe('delivery profiles', () => {
       await page.goto(url)
       await saveCustomFieldInSheet(page, url, label, 'Carrier contract 12')
     })
+  })
+
+  // The template becomes a link in the storefront and the dispatch email, so
+  // only a web address is accepted.
+  test('refuses a tracking URL template that is not a web address', async ({ page }) => {
+    const creds = await login(page)
+    await gotoIndex(page, DELIVERY_PROFILES_PATH(creds.store_id), PROFILE_CTA)
+
+    const stamp = Date.now()
+    const methodName = `E2E Tracking ${stamp}`
+    await createProfile(page, `E2E Tracking Profile ${stamp}`)
+
+    await page
+      .getByRole('button', { name: /add method/i })
+      .first()
+      .click()
+    const sheet = page.getByRole('dialog')
+    await sheet.locator('#name').fill(methodName)
+    await sheet.locator('#tracking_url').fill('javascript:alert(":tracking")')
+    await page.getByRole('button', { name: /create delivery method/i }).click()
+
+    await expect(sheet.getByText('must be a valid http or https URL', { exact: true })).toBeVisible(
+      { timeout: 15_000 },
+    )
+
+    await sheet.locator('#tracking_url').fill('https://carrier.example/track?num=:tracking')
+    await page.getByRole('button', { name: /create delivery method/i }).click()
+    await expect(page.getByRole('heading', { name: /new delivery method/i })).toHaveCount(0, {
+      timeout: 15_000,
+    })
+    await expect(page.getByText(methodName)).toBeVisible({ timeout: 15_000 })
   })
 })

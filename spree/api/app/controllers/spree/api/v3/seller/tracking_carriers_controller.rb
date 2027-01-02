@@ -17,10 +17,10 @@ module Spree
             authorize! :update, Spree::Fulfillment
 
             data = Spree.tracking_carriers.map do |slug, carrier|
-              { id: slug, name: carrier[:name] }
+              { id: slug, name: carrier[:name], country: carrier[:country] }
             end
 
-            render json: { data: data.sort_by { |carrier| carrier[:name] } }
+            render json: { data: data.sort_by { |carrier| [carrier[:name], carrier[:country].to_s] } }
           end
 
           protected

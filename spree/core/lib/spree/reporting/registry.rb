@@ -1,5 +1,29 @@
 module Spree
   module Reporting
+    # Every association path a joins spec reaches, in ActiveRecord's joins
+    # format: `[{ variant: { product: :product_categories } }]` reaches
+    # [:variant], [:variant, :product] and [:variant, :product, :product_categories].
+    # Comparing paths rather than top-level names keeps a nested join from
+    # passing for its first hop alone.
+    #
+    # @param joins [Symbol, String, Hash, Array, nil]
+    # @return [Array<Array<Symbol>>]
+    def self.join_paths(joins, prefix = [])
+      case joins
+      when Hash
+        joins.flat_map { |name, nested| [prefix + [name.to_sym]] + join_paths(nested, prefix + [name.to_sym]) }
+      when Array then joins.flat_map { |join| join_paths(join, prefix) }
+      when Symbol, String then [prefix + [joins.to_sym]]
+      else []
+      end.uniq
+    end
+
+    # Whether the joins carried cover every association path the required
+    # joins reach.
+    def self.joins_cover?(carried, required)
+      (join_paths(required) - join_paths(carried)).empty?
+    end
+
     # A metric aggregates rows into one number.
     #
     # @!attribute sql
@@ -26,16 +50,35 @@ module Spree
     # @!attribute grouped_sql
     #   Optional aggregate used only for the grouped query, where dimension
     #   joins are present. See #sql_for.
+    # @!attribute grouped_joins
+    #   The dimension joins grouped_sql reads from. The grouped query carries
+    #   only the joins of the dimensions it groups by, so grouped_sql applies
+    #   only when one of them brought these in; any other grouping falls back
+    #   to `sql`. Required with grouped_sql. A `sql` that reads the same rows
+    #   through a subquery may embed `%{dimension_filters}`, which receives the
+    #   filters on dimensions joining those rows as extra AND conditions.
     # @!attribute suggests
     #   Metric to reach for instead when this one is refused for a breakdown
     #   it cannot answer — named in the error so a caller learns the
     #   vocabulary from the refusal rather than by trial.
     Metric = Struct.new(:name, :sql, :base, :format, :ratio, :subject, :key_scope,
-                        :requires_grouping, :suggests, :grouped_sql, keyword_init: true) do
+                        :requires_grouping, :suggests, :grouped_sql, :grouped_joins, keyword_init: true) do
       # The aggregate to use when the query carries its dimension joins. A
       # metric whose money lives on a joined row reads it directly there, and
-      # falls back to `sql` for the dimensionless total, which has no joins.
-      def sql_for(grouped:) = (grouped && grouped_sql.presence) || sql
+      # falls back to `sql` when that row is not joined: for the dimensionless
+      # total, which has no joins, and for a breakdown by a dimension that does
+      # not join it (promotion discounts by seller), where the joined table is
+      # not in the FROM clause at all.
+      #
+      # @param grouped [Boolean] whether this is the grouped query
+      # @param joins [Array<Symbol, Hash>] the joins the grouped query carries,
+      #   in ActiveRecord's joins format
+      # @return [String]
+      def sql_for(grouped:, joins: [])
+        return sql unless grouped && grouped_sql.present? && grouped_joins.present?
+
+        Reporting.joins_cover?(joins, grouped_joins) ? grouped_sql : sql
+      end
 
       def derived? = ratio.present?
 
@@ -69,6 +112,9 @@ module Spree
     #   also reachable from :line_items via the order join; not vice versa).
     # @!attribute column
     #   Group-by column (symbol on the base table, or a table-qualified string).
+    # @!attribute expression
+    #   SQL computing the key instead of a column (a String, or a lambda
+    #   returning one so model constants load lazily).
     # @!attribute joins
     #   Extra association joins the grouping needs (from the base relation).
     # @!attribute type
@@ -113,6 +159,10 @@ module Spree
       # the SQL is deliberate, and it carries the same trust as a metric's.
       def expression? = expression.present?
 
+      def expression_sql
+        expression.respond_to?(:call) ? expression.call : expression
+      end
+
       def enumerated_values
         values.respond_to?(:call) ? values.call : values
       end
@@ -149,7 +199,10 @@ module Spree
     #   What this base's time column means, in a merchant's words ("anchored
     #   on when the order completed"). Named in the cross-family refusal so a
     #   caller can see why two metrics cannot share a row.
-    Base = Struct.new(:name, :family, :table, :relation, :time_column, :reaches, :clock, keyword_init: true) do
+    # @!attribute seller_column
+    #   Table-qualified column naming the seller a row belongs to. A query run
+    #   for one seller is refused on a base that declares none.
+    Base = Struct.new(:name, :family, :table, :relation, :time_column, :reaches, :clock, :seller_column, keyword_init: true) do
       def reaches?(dimension_base) = reaches.key?(dimension_base)
 
       # The association a dimension on `dimension_base` is joined through from
@@ -178,7 +231,11 @@ module Spree
     #   dashboard reads it rather than mapping counter names to nav entries
     #   itself, so an extension's counter can badge its own nav entry without
     #   a dashboard release.
-    Counter = Struct.new(:name, :count, :subject, :key_scope, :link, :nav, keyword_init: true)
+    # @!attribute seller_count
+    #   ->(seller) returning the same count over one seller's own records.
+    #   A counter that declares none is never shown to a seller, and one that
+    #   declares only this is never shown to staff.
+    Counter = Data.define(:name, :count, :subject, :key_scope, :link, :nav, :seller_count)
 
     # Allowlist of queryable metrics, dimensions and counters. One global
     # instance lives at `Spree.reporting`; core seeds the starter vocabulary in
@@ -203,13 +260,13 @@ module Spree
       # @param reaches [Hash, Array, nil] bases whose dimensions this one can
       #   group by, mapped to the association they are reached through (nil for
       #   its own). An Array is read as "reachable, on this base's own table".
-      def base(name, replace: false, family:, table:, relation:, time_column:, reaches: nil, clock: nil)
+      def base(name, family:, table:, relation:, time_column:, replace: false, reaches: nil, clock: nil, seller_column: nil)
         name = name.to_sym
         raise ArgumentError, "base #{name} already registered (pass replace: true to override)" if @bases.key?(name) && !replace
 
         @bases[name] = Base.new(name: name, family: family, table: table, relation: relation,
                                 time_column: time_column, reaches: normalize_reaches(name, reaches),
-                                clock: clock)
+                                clock: clock, seller_column: seller_column)
       end
 
       def normalize_reaches(name, reaches)
@@ -228,6 +285,10 @@ module Spree
         raise ArgumentError, "metric #{name} already registered (pass replace: true to override)" if @metrics.key?(name) && !replace
         if opts[:subject] && opts[:key_scope].blank?
           raise ArgumentError, "metric #{name} declares a subject and must also declare its key_scope"
+        end
+
+        if opts[:grouped_sql].present? && opts[:grouped_joins].blank?
+          raise ArgumentError, "metric #{name} declares grouped_sql and must also declare the grouped_joins it reads"
         end
 
         opts[:format] ||= :integer
@@ -255,16 +316,19 @@ module Spree
 
       # @param name [Symbol]
       # @param count [Proc] ->(store, channel:) → Integer
+      # @param seller_count [Proc, nil] ->(seller) → Integer
       # @param link [Hash, nil] `{ resource:, filters: [{ field:, operator:, value: }] }`
       # @param nav [String, nil] sidebar entry key this count badges
-      def counter(name, replace: false, count:, subject: nil, key_scope: nil, link: nil, nav: nil)
+      def counter(name, replace: false, count: nil, seller_count: nil, subject: nil, key_scope: nil, link: nil, nav: nil)
         name = name.to_sym
         raise ArgumentError, "counter #{name} already registered (pass replace: true to override)" if @counters.key?(name) && !replace
         raise ArgumentError, "counter #{name} declares a subject and must also declare its key_scope" if subject && key_scope.blank?
-        raise ArgumentError, "counter #{name} needs a callable count" unless count.respond_to?(:call)
+
+        counts = [count, seller_count].compact
+        raise ArgumentError, "counter #{name} needs a callable count" if counts.empty? || !counts.all? { |counting| counting.respond_to?(:call) }
 
         @counters[name] = Counter.new(name: name, count: count, subject: subject, key_scope: key_scope,
-                                      link: link, nav: nav)
+                                      link: link, nav: nav, seller_count: seller_count)
       end
 
       def metric!(name)

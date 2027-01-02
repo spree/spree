@@ -1,10 +1,12 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Seller::TeamMemberSerializer do
+  use_record_fixtures
+
   let!(:store) { @default_store }
-  let!(:other_store) { create(:store, name: 'Unrelated Store', code: 'unrelated') }
-  let(:seller) { create(:seller, store: store) }
-  let(:member) { create(:admin_user) }
+  let!(:other_store) { create_store(url: 'other1.example.com', name: 'Unrelated Store', code: 'unrelated') }
+  let(:seller) { spree_sellers(:newcomer) }
+  let(:member) { spree_admin_users(:admin) }
 
   subject(:payload) { described_class.new(member.reload, params: { store: store }).to_h }
 
@@ -16,7 +18,7 @@ RSpec.describe Spree::Api::V3::Seller::TeamMemberSerializer do
 
   it 'renders the teammate the seller needs to recognise' do
     expect(payload.keys).to match_array(
-      %w[id email first_name last_name full_name avatar_url created_at]
+      %w[id email first_name last_name last_active_at status full_name avatar_url created_at]
     )
   end
 

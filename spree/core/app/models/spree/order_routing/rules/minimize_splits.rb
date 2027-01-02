@@ -19,6 +19,19 @@ module Spree
           end
         end
 
+        # Stock is read once for all the candidates, on a copy of the rule that
+        # lasts for a single ranking.
+        def for_candidates(locations)
+          clone.tap { |rule| rule.candidate_locations = locations }
+        end
+
+        protected
+
+        def candidate_locations=(locations)
+          @candidate_locations = locations
+          @candidate_counts = {}
+        end
+
         private
 
         def required_quantity_by_variant(order)
@@ -33,7 +46,12 @@ module Spree
         # N variants × M locations stock_level lookups.
         def stock_level_counts(variant_ids, locations)
           return {} if variant_ids.empty? || locations.empty?
+          return load_stock_level_counts(variant_ids, locations) if @candidate_locations.nil? || (locations - @candidate_locations).any?
 
+          @candidate_counts[variant_ids] ||= load_stock_level_counts(variant_ids, @candidate_locations)
+        end
+
+        def load_stock_level_counts(variant_ids, locations)
           Spree::StockLevel
             .where(stock_location_id: locations.map(&:id), variant_id: variant_ids)
             .pluck(:stock_location_id, :variant_id, :count_on_hand, :allocated_count)

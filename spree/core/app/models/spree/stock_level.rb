@@ -7,13 +7,15 @@ module Spree
     include Spree::HasCustomFields
     include Spree::Metadata
     include Spree::HasExternalReferences
-    # Dual-emits the pre-rename `stock_item.*` names for one release.
+    # Dual-emits the pre-rename `stock_item.*` names until 6.5.
     include Spree::StockLevel::CustomEvents
 
     publishes_lifecycle_events
 
     with_options inverse_of: :stock_levels do
-      belongs_to :stock_location, class_name: 'Spree::StockLocation'
+      # `with_deleted` for the same reason as the variant: a deleted location's
+      # levels are soft-deleted with it and still name it in the stock history.
+      belongs_to :stock_location, -> { with_deleted }, class_name: 'Spree::StockLocation'
       belongs_to :variant, -> { with_deleted }, class_name: 'Spree::Variant'
     end
     has_many :stock_movements, inverse_of: :stock_level
@@ -33,6 +35,8 @@ module Spree
     delegate :product, to: :variant
 
     after_save(if: :saved_changes?) { variant.touch }
+    after_commit -> { variant&.product&.auto_match_collections(changed: [:stock]) },
+                 if: -> { destroyed? || sellability_changed? }
     after_touch { variant.touch }
     after_destroy { variant.touch }
 
@@ -70,10 +74,39 @@ module Spree
     scope :with_incoming, -> { where(arel_table[:incoming_count].gt(0)) }
     scope :with_reserved, -> { where(arel_table[:reserved_count].gt(0)) }
 
+    # The same two questions asked of a variant rather than one shelf: every
+    # level of a variant whose stock, summed over all active locations, has run
+    # out or is running low. A variant with plenty in one warehouse is not out
+    # of stock because another location holds none of it. Untracked variants
+    # have no count to run out of, so they never match; a backorderable one
+    # still does, since selling on backorder is when restocking matters most.
+    scope :out_of_stock_overall, -> { where(variant_id: variant_ids_by_total_purchasable { |total| total.lteq(0) }) }
+    scope :low_stock_overall, lambda { |threshold = nil|
+      ceiling = threshold || Spree::Current.store&.preferred_low_stock_threshold || 0
+      where(variant_id: variant_ids_by_total_purchasable { |total| total.gt(0).and(total.lteq(ceiling)) })
+    }
+
     # What the Inventory page's stock-status filter can ask for. Each names a
     # scope above; `STOCK_STATUS_SCOPES` is the allowlist that keeps a request
     # from naming any other method.
-    STOCK_STATUS_SCOPES = %w[in_stock low_stock out_of_stock with_incoming with_reserved].freeze
+    STOCK_STATUS_SCOPES = %w[in_stock low_stock out_of_stock low_stock_overall out_of_stock_overall
+                             with_incoming with_reserved].freeze
+
+    # Ids of tracked variants whose purchasable units across
+    # every active location satisfy the condition the block builds. Unscoped,
+    # so the sum covers all locations even when the caller has narrowed the
+    # list to one.
+    #
+    # @yieldparam total [Arel::Nodes::Node] the summed purchasable units
+    # @return [ActiveRecord::Relation] a `variant_id` subquery
+    def self.variant_ids_by_total_purchasable
+      levels = unscoped.where(deleted_at: nil)
+      levels.joins(:stock_location).merge(Spree::StockLocation.active).
+        joins(:variant).where(spree_variants: { track_inventory: true, deleted_at: nil }).
+        group(:variant_id).
+        having(yield(Arel::Nodes::Sum.new([purchasable_arel]))).
+        select(:variant_id)
+    end
 
     # Rows in any of the named states — "out of stock, or with units on the
     # way" is one question a merchant asks, not two filters they combine.
@@ -158,8 +191,10 @@ module Spree
     # @param value [Integer] signed change
     # @return [void]
     def adjust_allocated_count(value)
+      was_sellable = in_stock? || backorderable?
       value.negative? ? decrement!(:allocated_count, value.abs) : increment!(:allocated_count, value)
       touch
+      variant&.product&.auto_match_collections(changed: [:stock]) if was_sellable != (in_stock? || backorderable?)
     end
 
     # Withdraws up to +units+ of promise. Only a promise that exists can be
@@ -232,6 +267,16 @@ module Spree
 
     private
 
+    # Whether the level crossed between sellable and not, the only change an
+    # in-stock collection rule can see.
+    def sellability_changed?
+      return true if saved_change_to_backorderable?
+      return false unless saved_change_to_count_on_hand? || saved_change_to_allocated_count?
+
+      on_hand_before = count_on_hand_before_last_save.to_i - allocated_count_before_last_save.to_i
+      !backorderable? && on_hand_before.positive? != (count_on_hand.to_i - allocated_count.to_i).positive?
+    end
+
     # One atomic UPDATE, clamped at zero in the statement itself so a
     # withdrawal larger than the counter — a level whose figure was already
     # repaired underneath a writer — stops at zero instead of eating into
@@ -256,6 +301,8 @@ module Spree
       self.class.where(id: id).update_all(column => next_value, updated_at: now)
       self[column] = [self[column] + value, 0].max
       self.updated_at = now
+      # Already written, so the instance stays clean for a later `with_lock`.
+      clear_attribute_changes([column, :updated_at])
       variant.touch
     end
 

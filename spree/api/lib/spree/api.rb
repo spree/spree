@@ -3,10 +3,15 @@ require 'pagy'
 require 'typelizer'
 require 'typelizer/proc_resource_resolution'
 require 'typelizer/open_enums'
+require 'typelizer/nullable_references'
 require 'spree/api/extension_fields'
 
 module Spree
   module Api
+    # The routes the application mounts Spree with.
+    def self.mount_routes(app = Rails.application)
+      app.routes.routes.select { |route| route.app.respond_to?(:rack_app) && route.app.rack_app == Spree::Core::Engine }
+    end
   end
 
   # API dependencies accessor for cleaner access to API dependencies

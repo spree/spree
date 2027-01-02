@@ -208,6 +208,10 @@ pl:
           attributes:
             origin:
               must_be_origin_only: musi być źródłem (schemat i host) bez ścieżki, zapytania ani fragmentu
+        spree/cart:
+          attributes:
+            company:
+              not_active: nie została jeszcze aktywowana do zakupów
         spree/classification:
           attributes:
             taxon_id:
@@ -447,8 +451,26 @@ pl:
         ignore_notice: Jeśli nie prosiłeś o zresetowanie hasła, możesz bezpiecznie zignorować tę wiadomość. Twoje hasło nie zostanie zmienione.
         instructions: Otrzymaliśmy prośbę o zresetowanie hasła do Twojego konta administratora %{store_name}. Kliknij przycisk poniżej, aby wybrać nowe hasło.
         subject: Instrukcje resetowania hasła
+    agent_payments:
+      amount_exceeds_owed: Płatność przekracza kwotę, która pozostała do zapłaty za ten koszyk.
+      purchase_not_payable: Agenci AI nie mogą zapłacić za ten koszyk. Kupujący może zapłacić na stronie zamówienia w sklepie.
     all: Wszystko
     amount: Kwota
+    api_key_mailer:
+      secret_key_created:
+        action: Przejrzyj klucze API
+        created_at_label: Utworzono
+        created_by_label: Utworzył(a)
+        greeting: Cześć %{name},
+        heading: Nowy klucz Admin API w %{store_name}
+        ip_address_label: Adres IP
+        key_label: Klucz
+        message: '%{creator_name} utworzył(a) nowy klucz Admin API o nazwie "%{key_name}" w %{store_name}.'
+        message_without_creator: W %{store_name} utworzono nowy klucz Admin API o nazwie "%{key_name}".
+        name_label: Nazwa
+        scopes_label: Uprawnienia
+        subject: Utworzono nowy klucz Admin API w %{store_name}
+        warning: Jeśli nie rozpoznajesz tego klucza, unieważnij go teraz i skontaktuj się z osobą, która go utworzyła. Jej konto mogło zostać przejęte.
     api_key_no_current_key: Żaden klucz API nie uwierzytelnił tego żądania
     api_key_scopes_immutable: nie mogą być zmienione po utworzeniu klucza; utwórz nowy klucz z potrzebnymi zakresami i unieważnij ten
     approver: Zatwierdzający
@@ -469,12 +491,18 @@ pl:
       delivery_unavailable: Produkt %{li_name} nie może zostać dostarczony pod wybrany adres
       discontinued: "%{li_name} został usunięty, ponieważ został wycofany"
       out_of_stock: "%{li_name} został usunięty, ponieważ został wyprzedany"
+    cart_total_changed: Suma koszyka się zmieniła. Sprawdź ją przed zapłaceniem.
     categories: Kategorie
     category: Kategoria
     channel: Kanał
     channels: Kanały sprzedaży
     checkout: Złożenie zamówienia
     checkout_requirements:
+      company_activation_required: Aby składać zamówienia w tym sklepie, potrzebne jest aktywne konto firmowe
+      company_selection_required: Wybierz, dla której firmy jest to zamówienie
+      custom_field_invalid: Pole „%{label}” jest nieprawidłowe
+      custom_field_required: Pole „%{label}” jest wymagane
+      email_confirmation_required: Potwierdź swój adres e-mail, aby kontynuować
       email_required: Adres e-mail jest wymagany
       line_items_required: Dodaj co najmniej jeden produkt do koszyka
       payment_required: Dodaj metodę płatności
@@ -482,6 +510,26 @@ pl:
     city: Miasto
     color_code: Kod koloru
     company: Firma
+    company_closed: Ta firma nie może już zmieniać swoich danych podatkowych w tym sklepie.
+    company_invitation_accepted: To zaproszenie zostało już przyjęte. Zaloguj się na swoje konto, aby kontynuować.
+    company_invitation_account_exists: ma już konto. Zaloguj się na nie lub zresetuj hasło, aby przyjąć to zaproszenie
+    company_invitation_expired: To zaproszenie wygasło. Poproś o nowe.
+    company_invitation_revoked: To zaproszenie zostało wycofane.
+    company_member_already_member: już należy do tej firmy
+    company_member_last_manager: Ten członek jako ostatni może zarządzać członkami firmy. Najpierw nadaj tę rolę komuś innemu.
+    company_member_not_permitted: Nie możesz już zmienić tego członka.
+    company_member_tree_changed: Firma została przeniesiona podczas zapisywania tej zmiany. Spróbuj ponownie.
+    company_not_legal_entity: Oddział nie ma własnych danych podatkowych. Obowiązują dane firmy, do której należy.
+    company_registration:
+      already_registered: Masz już zarejestrowaną firmę w tym sklepie
+      disabled: Ten sklep nie przyjmuje rejestracji firm
+      invalid_registration: Odpowiedzi rejestracyjne mogą mieć najwyżej %{count} pól z tekstem do %{length} znaków, liczbami lub wartościami tak/nie
+    company_role_cannot_be_deleted: Ta rola jest nadal przypisana do członków lub zaproszeń i nie można jej usunąć
+    company_role_name_cannot_be_changed: nie może zostać zmieniona w rolach Administrator i Kupujący, które ma każda firma
+    company_role_not_grantable: Nie możesz nadać roli z uprawnieniami, których nie masz
+    company_role_not_in_company: musi być jedną z ról tej firmy
+    company_role_permissions_invalid: 'nie są uprawnieniami firmy: %{keys}'
+    company_tree_changed: Inna zmiana przeniosła te firmy podczas zapisywania tej. Spróbuj ponownie.
     compare_at_amount: Kwota porównawcza
     compare_at_price: Cena porównawcza
     complete: zakończono
@@ -509,6 +557,8 @@ pl:
     default_stock_location_name: Lokalizacja sklepu
     default_wishlist_name: Lista życzeń
     delivery: Dostawa
+    delivery_option_changed: Opcja dostawy, jej cena lub kwota łączna uległa zmianie. Przed zapłatą sprawdź nową kwotę łączną
+    delivery_rate_unavailable: Ta opcja dostawy nie jest już oferowana. Odczytaj koszyk ponownie i wybierz jedną z jego stawek dostawy
     depth: Głębokość
     description: Opis
     destination: Przeznaczenie
@@ -523,7 +573,6 @@ pl:
     draft: Wersja robocza
     eligibility_errors:
       messages:
-        has_excluded_product: Twój koszyk zawiera produkt, który zapobiega zastosowaniu tego kodu kuponu.
         item_total_less_than: Tego kodu kuponu nie można zastosować do zamówień mniejszych niż %{amount}.
         item_total_less_than_or_equal: tego kodu kuponu nie można zastosować do zamówień mniejszych lub równych %{amount}.
         item_total_more_than: Tego kodu kuponu nie można zastosować do zamówień wyższych niż %{amount}.
@@ -538,8 +587,10 @@ pl:
         no_user_or_email_specified: Musisz się zalogować lub podać swój adres e-mail przed zastosowaniem tego kodu kuponu.
         no_user_specified: Musisz się zalogować przed zastosowaniem tego kodu kuponu.
         not_first_order: Ten kod kuponu można zastosować tylko do pierwszego zamówienia.
+        only_excluded_products: Ten kod kuponu nie dotyczy produktów w Twoim koszyku.
         wrong_country: Ten kod kuponu nie obowiązuje w Twoim kraju
     email: E-mail
+    email_confirmation_required: Potwierdź swój adres e-mail, aby kontynuować
     error: błąd
     error_user_destroy_with_orders: Nie można usunąć użytkownika powiązanego z zamówieniami
     error_user_does_not_have_any_store_credits: Użytkownik nie posiada dostępnego kredytu sklepowego
@@ -551,6 +602,8 @@ pl:
         invalid_order_routing_strategy: nie jest zarejestrowaną strategią routingu zamówień
         store_association_can_not_be_changed: Powiązania ze sklepem nie można zmienić
         store_is_already_set: Sklep jest już ustawiony
+        text_filter_on_non_text: "%{filter}: %{predicate} porównuje tekst, a %{attribute} nie jest tekstem. Użyj eq, not_eq, gt, gteq, lt, lteq lub in."
+        unknown_row_attribute: nie jest akceptowane przez typ %{type}
     expired: Wygasłe
     export_mailer:
       export_done:
@@ -587,6 +640,7 @@ pl:
     insufficient_stock_lines_present: Niektóre elementy zamówienia w tym zamówieniu mają niewystarczającą liczbę.
     internal_note: Notatka wewnętrzna
     inventory: Inwentarz
+    invitation_email_mismatch: To zaproszenie wysłano na inny adres e-mail.
     invitation_mailer:
       greeting: Cześć %{user_name},
       invitation_accepted:
@@ -596,6 +650,9 @@ pl:
         body: "%{inviter_name} zaprosił(a) Cię do dołączenia do %{resource_name}"
         link_description: 'Aby zaakceptować to zaproszenie, kliknij poniższy link:'
         subject: Zaproszenie do dołączenia do %{resource_name}
+    invitation_not_pending: To zaproszenie nie jest już oczekujące.
+    invitation_role_not_grantable: Osoba, która wysłała to zaproszenie, nie może już nadać jego roli.
+    invitation_tree_changed: Firma została przeniesiona podczas przyjmowania tego zaproszenia. Spróbuj ponownie.
     iso: ISO Alpha-2
     item: Pozycja
     items_cannot_be_shipped: Nie można było obliczyć stawek wysyłki dla wybranych pozycji.
@@ -634,6 +691,8 @@ pl:
     or: lub
     order: Zamówienie
     order_canceled: Zamówienie zostało odwołane
+    order_change_fee_gone: Opłaty, produktu lub przesyłki wskazanej w tej zmianie nie ma już w zamówieniu. Anuluj zmianę i utwórz ją ponownie.
+    order_change_update_fee_empty: Podaj nową nazwę, kwotę lub rodzaj opłaty.
     order_routing:
       strategies:
         legacy: Tradycyjna
@@ -797,6 +856,15 @@ pl:
     tags: Tags
     tax: Podatek
     tax_category: Kategoria podatkowa
+    tax_exemption_certificate_document_locked: został przesłany przez firmę i nie można go zmienić. Dodaj nowy certyfikat
+    tax_exemption_certificate_limit_reached: Liczba zaświadczeń tej firmy czekających na sprawdzenie osiągnęła limit (%{limit}). Wycofaj jedno z nich lub poczekaj na decyzję sklepu.
+    tax_exemption_certificate_not_withdrawable: Tego zaświadczenia nie można już wycofać.
+    tax_identifier_kinds:
+      au_abn: Australijski numer firmy (ABN)
+      ch_vat: VAT szwajcarski
+      eu_vat: VAT UE
+      gb_vat: VAT brytyjski
+      us_ein: EIN (USA)
     terms_of_service: Regulamin
     there_are_no_items_for_this_order: W zamówieniu brak pozycji. Aby kontynuować, dodaj towar.
     tiered_flat_rate: Poziomowa stawka ryczałtowa

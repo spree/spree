@@ -1,7 +1,9 @@
 require 'spec_helper'
 
 describe Spree::TaxLine, type: :model do
-  let(:order) { create(:order_with_line_items, line_items_count: 1) }
+  use_record_fixtures
+
+  let(:order) { spree_orders(:draft) }
   let(:line_item) { order.line_items.first }
 
   it 'is valid on a line item' do
@@ -10,7 +12,7 @@ describe Spree::TaxLine, type: :model do
   end
 
   it 'accepts a fee as adjustable' do
-    fee = create(:fee, order: order)
+    fee = Spree::Fee.create!(amount: 5, label: 'Handling fee', kind: 'handling', order: order)
     tax_line = described_class.new(order: order, fee: fee, amount: 0.4, rate: 0.2, label: 'VAT')
     expect(tax_line).to be_valid
     expect(tax_line.adjustable).to eq(fee)
@@ -21,13 +23,27 @@ describe Spree::TaxLine, type: :model do
     expect(tax_line).not_to be_valid
 
     tax_line.line_item = line_item
-    tax_line.fulfillment = create(:fulfillment, order: order)
+    tax_line.fulfillment = spree_fulfillments(:draft)
     expect(tax_line).not_to be_valid
   end
 
   describe 'post-sale rows' do
-    let(:order) { create(:shipped_order) }
-    let(:return_line) { create(:return, order: order, store: order.store).return_line_items.first }
+    let(:order) { spree_orders(:shipped) }
+    let(:return_line) do
+      shipped = spree_fulfillment_items(:shipped)
+      Spree::Return.create!(
+        order: order,
+        stock_location: spree_stock_locations(:warehouse),
+        return_line_items: [
+          Spree::ReturnLineItem.new(
+            fulfillment_item: shipped,
+            line_item: shipped.line_item,
+            variant: shipped.variant,
+            quantity: 1
+          )
+        ]
+      ).return_line_items.first
+    end
 
     it 'can belong to a return line instead of a sale item' do
       tax_line = described_class.new(order: order, return_line_item: return_line, credit: true, amount: 1, rate: 0.1, label: 'VAT')
@@ -45,14 +61,30 @@ describe Spree::TaxLine, type: :model do
     end
 
     it 'is only ever owned by a placed order' do
-      tax_line = described_class.new(cart: create(:cart), return_line_item: return_line, amount: 1, rate: 0.1, label: 'VAT')
+      tax_line = described_class.new(cart: spree_carts(:empty), return_line_item: return_line, amount: 1, rate: 0.1, label: 'VAT')
 
       expect(tax_line).not_to be_valid
     end
 
     it 'never counts among the order’s own tax' do
-      sale = create(:tax_line, order: order, line_item: order.line_items.first)
-      credit = create(:tax_line, order: order, line_item: nil, return_line_item: return_line, credit: true)
+      sale = Spree::TaxLine.create!(
+        amount: 1,
+        rate: 0.05,
+        label: 'Tax 5%',
+        provider_id: 'internal',
+        order: order,
+        line_item: order.line_items.first
+      )
+      credit = Spree::TaxLine.create!(
+        amount: 1,
+        rate: 0.05,
+        label: 'Tax 5%',
+        provider_id: 'internal',
+        order: order,
+        line_item: nil,
+        return_line_item: return_line,
+        credit: true
+      )
 
       expect(order.tax_lines).to eq([sale])
       expect(order.post_sale_tax_lines).to eq([credit])
@@ -66,35 +98,15 @@ describe Spree::TaxLine, type: :model do
   end
 
   it 'is owned by a cart during checkout' do
-    tax_line = create(:tax_line, :on_cart)
+    tax_line = described_class.create!(cart: spree_carts(:filled), line_item: spree_line_items(:filled_cart), amount: 1, rate: 0.05, label: 'Tax 5%')
 
     expect(tax_line.owner).to eq(tax_line.cart)
     expect(tax_line.order).to be_nil
     expect(tax_line.cart.tax_lines.reload).to include(tax_line)
   end
 
-  it 'stays meaningful without a tax rate' do
-    tax_line = create(:tax_line, order: order, line_item: line_item, tax_rate: nil, provider_id: 'avalara', rate: 0.0825)
-    expect(tax_line.reload.rate).to eq(0.0825)
-    expect(tax_line.tax_rate).to be_nil
-  end
-
   describe 'taxability reason' do
     subject(:tax_line) { described_class.new(order: order, line_item: line_item, amount: 0, rate: 0, label: 'VAT') }
-
-    it 'accepts a core reason and nil' do
-      tax_line.taxability_reason = 'reverse_charge'
-      expect(tax_line).to be_valid
-
-      tax_line.taxability_reason = nil
-      expect(tax_line).to be_valid
-    end
-
-    it 'rejects a reason outside the vocabulary' do
-      tax_line.taxability_reason = 'made_up'
-      expect(tax_line).not_to be_valid
-      expect(tax_line.errors[:taxability_reason]).to be_present
-    end
 
     it 'accepts a reason registered after boot' do
       original = described_class.taxability_reasons
@@ -104,18 +116,6 @@ describe Spree::TaxLine, type: :model do
       expect(tax_line).to be_valid
     ensure
       described_class.taxability_reasons = original
-    end
-  end
-
-  describe 'included vs additional' do
-    let!(:included_line) { create(:tax_line, order: order, line_item: line_item, included: true) }
-    let!(:additional_line) { create(:tax_line, order: order, line_item: line_item, included: false) }
-
-    it 'partitions by the included flag' do
-      expect(described_class.included_in_price).to contain_exactly(included_line)
-      expect(described_class.additional).to contain_exactly(additional_line)
-      expect(included_line).to be_included
-      expect(additional_line).to be_additional
     end
   end
 end

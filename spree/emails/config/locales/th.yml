@@ -1,13 +1,61 @@
 ---
 th:
   spree:
+    company_mailer:
+      approved_email:
+        action: เริ่มช้อปปิ้ง
+        heading: บริษัทของคุณได้รับการอนุมัติแล้ว
+        instructions: "%{company} สามารถสั่งซื้อที่ %{store} ได้แล้ว เข้าสู่ระบบเพื่อดูราคาของคุณและสั่งซื้อ"
+        subject: "%{company} ได้รับการอนุมัติที่ %{store} แล้ว"
+      certificate_revoked_email:
+        heading: หนังสือรับรองการยกเว้นภาษีของคุณไม่มีผล
+        instructions: "%{store} ไม่ยอมรับหนังสือรับรองการยกเว้นภาษี %{number} ของ %{company} จึงไม่ยกเว้นภาษีให้คำสั่งซื้อใหม่ โปรดติดต่อร้านค้าหากมีคำถาม"
+        subject: 'หนังสือรับรองการยกเว้นภาษีของคุณไม่มีผล: %{company}'
+      certificate_submitted_email:
+        action: ตรวจสอบหนังสือรับรอง
+        heading: หนังสือรับรองการยกเว้นภาษีใหม่ที่ต้องตรวจสอบ
+        instructions: "%{company} ส่งหนังสือรับรองการยกเว้นภาษี %{number} ที่ %{store} จะยังไม่มีการยกเว้นจนกว่าคุณจะยอมรับ"
+        subject: 'หนังสือรับรองการยกเว้นภาษีใหม่ที่ต้องตรวจสอบ: %{company}'
+      certificate_verified_email:
+        heading: หนังสือรับรองการยกเว้นภาษีของคุณได้รับการยอมรับแล้ว
+        instructions: "%{store} ยอมรับหนังสือรับรองการยกเว้นภาษี %{number} ของ %{company} แล้ว คำสั่งซื้อที่ครอบคลุมจะไม่ถูกเก็บภาษีอีก"
+        subject: 'ยอมรับหนังสือรับรองการยกเว้นภาษีแล้ว: %{company}'
+      store_owner_notification_email:
+        action: ตรวจสอบบริษัท
+        answers: คำตอบตอนลงทะเบียน
+        heading: บริษัทใหม่รอตรวจสอบ
+        instructions: "%{company} ลงทะเบียนที่ %{store} และกำลังรอการอนุมัติจากคุณ"
+        registered_by: ลงทะเบียนโดย
+        subject: 'บริษัทใหม่รอตรวจสอบ: %{company}'
     customer_mailer:
+      email_confirmation_email:
+        action: ยืนยันที่อยู่อีเมล
+        expiry_notice: ลิงก์นี้จะหมดอายุในวันที่ %{date}
+        ignore_notice: หากคุณไม่ได้ลงทะเบียน โปรดละเว้นอีเมลนี้และอย่ากดปุ่ม
+        instructions: ขอบคุณที่ลงทะเบียนกับร้านค้าของเรา โปรดยืนยันว่านี่คือที่อยู่อีเมลของคุณ เพื่อให้การลงทะเบียนของคุณเสร็จสมบูรณ์
+        subject: ยืนยันที่อยู่อีเมลของคุณ
       password_reset_email:
         action: ตั้งรหัสผ่านใหม่
         expiry_notice: ลิงก์ตั้งรหัสผ่านใหม่นี้จะหมดอายุในไม่ช้า หากคุณไม่ได้ร้องขอ ไม่จำเป็นต้องดำเนินการใด ๆ
         greeting: สวัสดีคุณ %{name},
         ignore_notice: หากคุณไม่ได้ร้องขอการตั้งรหัสผ่านใหม่ คุณสามารถละเว้นอีเมลนี้ได้อย่างปลอดภัย รหัสผ่านของคุณจะไม่ถูกเปลี่ยนแปลง
         instructions: เราได้รับคำขอตั้งรหัสผ่านใหม่ของคุณ คลิกที่ปุ่มด้านล่างเพื่อเลือกรหัสผ่านใหม่
+    fulfillment_mailer:
+      delivered_email:
+        dear_customer: เรียน %{name}
+        instructions: พัสดุจากคำสั่งซื้อ %{number} ของคุณจัดส่งถึงแล้ว
+        items_heading: สินค้าในการจัดส่งนี้
+        let_us_know: แจ้งให้เราทราบ
+        not_received: ยังไม่ได้รับพัสดุใช่ไหม?
+        subject: พัสดุของคุณจัดส่งถึงแล้ว
+        track_information: 'ข้อมูลการติดตามพัสดุ: %{tracking}'
+      fulfilled_email:
+        dear_customer: เรียน %{name}
+        delivery_method: 'วิธีการจัดส่ง: %{delivery_method}'
+        fulfillment_summary: สรุปการจัดส่งสำหรับคำสั่งซื้อ
+        instructions: คำสั่งซื้อ %{number} ของคุณจัดส่งแล้ว
+        subject: แจ้งการจัดส่ง
+        track_information: 'ข้อมูลการติดตามพัสดุ: %{tracking}'
     newsletter_mailer:
       email_confirmation:
         dear_customer: สวัสดี,

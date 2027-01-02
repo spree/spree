@@ -7,11 +7,15 @@
     "dev": "turbo dev",
     "build": "turbo build",
     "test": "turbo test",
+    "generate": "pnpm generate:types && pnpm generate:zod && pnpm generate:openapi && pnpm generate:filters && pnpm generate:params && pnpm generate:code-lists && pnpm docs:examples",
     "generate:types": "cd spree/api && bundle exec rake typelizer:generate",
+    "generate:sdk-types": "node scripts/sdk-types/generate.mts",
     "generate:zod": "pnpm --recursive --filter \"./packages/*\" run generate:zod",
+    "generate:openapi": "cd spree/api && env -u PATTERN -u SPEC ../../scripts/test/with-slot -- bundle exec rake rswag:specs:swaggerize",
     "generate:filters": "pnpm --recursive --filter \"./packages/*\" run generate:filters",
     "generate:params": "pnpm --recursive --filter \"./packages/*\" run generate:params",
     "generate:code-lists": "pnpm --filter @spree/core run generate:code-lists",
+    "docs:examples": "pnpm --recursive --filter \"./packages/*\" run docs:examples",
     "lint": "turbo lint",
     "lint:fix": "turbo lint:fix",
     "format": "turbo format",
@@ -40,26 +44,33 @@
     "wt:seller": "scripts/worktree/dev-seller.sh",
     "wt:storefront": "scripts/worktree/dev-storefront.sh",
     "wt:e2e": "scripts/worktree/e2e.sh",
+    "wt:cleanup": "node scripts/worktree/cleanup.mts",
+    "wt:update-main": "scripts/worktree/with-template-lock.sh node scripts/worktree/update-main.mts",
     "test:changed": "scripts/test/changed",
     "test:rspec": "scripts/test/rspec",
+    "test:typescript-models": "scripts/test/typescript-models",
     "test:slots": "scripts/test/with-slot --status",
+    "check:scripts": "tsc -p scripts && node --test 'scripts/**/*.test.mts'",
     "docs:dev": "cd docs && mint dev --port 3333",
     "changeset": "changeset",
     "version:packages": "node scripts/version-packages.mjs",
-    "version:tools": "node scripts/version-packages.mjs --tools"
+    "version:tools": "node scripts/version-packages.mjs --tools",
+    "changeset:check": "node scripts/version-packages.mjs --check"
   },
   "devDependencies": {
     "@biomejs/biome": "catalog:",
     "@changesets/changelog-github": "catalog:",
     "@changesets/cli": "catalog:",
     "@spree/cli": "workspace:*",
+    "@types/node": "catalog:",
     "@typescript/typescript6": "catalog:",
     "semver": "^7.8.5",
     "turbo": "^2.11.9",
+    "typescript": "catalog:",
     "yaml": "catalog:"
   },
-  "packageManager": "pnpm@11.1.1",
+  "packageManager": "pnpm@12.26.0+sha512.5b4e5e08e703dcbc8bfe091e747d1cf70b3449d96da39137b050cb4904f3eaa4ce3cf9e45fb09a3290a64f03d8e8b370f95b90ef9a937fd00fb39f83348345a9",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.18"
   }
 }

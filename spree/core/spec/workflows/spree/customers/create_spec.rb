@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Customers::Create do
+  use_record_fixtures
+
   let(:store) { @default_store }
 
   before { Spree.hooks.clear! }
@@ -50,14 +52,14 @@ RSpec.describe Spree::Customers::Create do
     end
 
     it 'links a pre-existing newsletter subscriber to the new account' do
-      subscriber = create(:newsletter_subscriber, email: 'new@customer.com', store: store)
+      subscriber = Spree::NewsletterSubscriber.create!(email: 'new@customer.com', store: store)
 
       expect(result).to be_success
       expect(subscriber.reload.customer_id).to eq(result.value.id)
     end
 
     it 'propagates verified newsletter opt-in onto the customer' do
-      create(:newsletter_subscriber, :verified, email: 'new@customer.com', store: store)
+      Spree::NewsletterSubscriber.create!(email: 'new@customer.com', store: store, verified_at: Time.current)
 
       expect(result.value.accepts_email_marketing).to be(true)
     end
@@ -82,12 +84,65 @@ RSpec.describe Spree::Customers::Create do
     end
   end
 
+  describe 'custom fields at registration' do
+    let!(:definition) do
+      create_custom_field_definition(
+        resource_type: Spree.customer_class.name,
+        label: 'User Preference',
+        store: store,
+        namespace: 'profile',
+        key: 'gender',
+        storefront_writable: true,
+        validations: { required: true }
+      )
+    end
+
+    def register(custom_fields)
+      described_class.call(store: store, email: 'new@customer.com', password: 'password123', custom_fields: custom_fields)
+    end
+
+    it 'writes the values with the account' do
+      result = register([{ key: 'profile.gender', value: 'female' }])
+
+      expect(result).to be_success
+      expect(result.value.get_custom_field('profile.gender').value).to eq('female')
+    end
+
+    it 'refuses a registration missing a required field, creating no account' do
+      result = nil
+
+      expect { result = register([]) }.not_to change(Spree.customer_class, :count)
+      expect(result).to be_failure
+      expect(result.value.errors.attribute_names.map(&:to_s)).to include(a_string_starting_with('custom_fields.'))
+    end
+
+    it 'leaves no account behind when a value is refused' do
+      create_custom_field_definition(
+        resource_type: Spree.customer_class.name,
+        field_type: 'Spree::CustomFields::Number',
+        key: 'priority',
+        label: 'Priority',
+        store: store,
+        namespace: 'profile',
+        storefront_writable: true,
+        validations: { max: 10 }
+      )
+
+      expect { register([{ key: 'profile.gender', value: 'female' }, { key: 'profile.priority', value: '11' }]) }.
+        not_to change(Spree.customer_class, :count)
+    end
+
+    it 'does not ask flows that render no fields' do
+      expect(described_class.call(store: store, email: 'new@customer.com', password: 'password123')).to be_success
+    end
+  end
+
   describe 'checkout account creation (order:)' do
     subject(:result) { described_class.call(store: store, order: order) }
 
-    let(:address) { create(:address, country: store.default_country, firstname: 'John', lastname: 'Snow') }
+    let(:address) { spree_addresses(:home).tap { |address| address.update!(firstname: 'John', lastname: 'Snow') } }
     let(:order) do
-      create(:completed_order_with_totals, bill_address: address, ship_address: address, store: store, customer: nil, email: 'new@customer.com')
+      spree_orders(:placed).tap { |order| order.update!(bill_address: address, ship_address: address, customer: nil, email: 'new@customer.com') }
     end
 
     it 'creates the customer from the order' do
@@ -118,7 +173,7 @@ RSpec.describe Spree::Customers::Create do
     end
 
     it 'does not adopt an address that belongs to another customer' do
-      other_customer = create(:user)
+      other_customer = spree_customers(:jane)
       address.update_columns(owner_type: Spree.customer_class.to_s, owner_id: other_customer.id)
 
       customer = result.value
@@ -134,8 +189,18 @@ RSpec.describe Spree::Customers::Create do
       expect(result.value.accepts_email_marketing).to be(true)
     end
 
+    context "when only another store's customer has the order email" do
+      before { create_customer(email: 'new@customer.com', store: spree_stores(:other)) }
+
+      it "registers a customer in the order's store" do
+        expect(result).to be_success
+        expect(result.value.store).to eq(order.store)
+        expect(order.reload.customer).to eq(result.value)
+      end
+    end
+
     context 'when a customer with the order email already exists' do
-      let!(:existing_customer) { create(:user, email: 'new@customer.com') }
+      let!(:existing_customer) { create_customer(email: 'new@customer.com') }
 
       it 'links the order to the existing account instead of registering' do
         expect { result }.not_to change { Spree.customer_class.count }
@@ -154,7 +219,7 @@ RSpec.describe Spree::Customers::Create do
       # The order is already placed — adopting it must never rewrite what
       # the buyer actually checked out with.
       it 'does not backfill order addresses from the adopting account' do
-        existing_customer.update!(bill_address: create(:address, country: store.default_country))
+        existing_customer.update!(bill_address: spree_addresses(:office))
         order.update_columns(bill_address_id: nil)
 
         expect(result).to be_success
@@ -182,7 +247,7 @@ RSpec.describe Spree::Customers::Create do
     # shipping policies beside it would be evidence of an agreement the
     # checkbox never asked for.
     it 'snapshots the terms document alone, not every policy the store keeps' do
-      create(:policy, owner: store, name: 'Returns Policy', body: 'Send it back within 30 days.')
+      Spree::Policy.create!(owner: store, name: 'Returns Policy', body: 'Send it back within 30 days.')
 
       record = Spree::ConsentRecord.find_by(owner: result.value,
                                             purpose: Spree::ConsentRecord::TERMS_OF_SERVICE)
@@ -205,6 +270,82 @@ RSpec.describe Spree::Customers::Create do
                                             purpose: Spree::ConsentRecord::EMAIL_MARKETING)
 
       expect(record.ip_address).to eq('203.0.113.9')
+    end
+  end
+
+  describe 'registering a company with the account' do
+    let(:email) { 'founder@example.com' }
+    let(:company) { { name: 'Acme Trading', registration: { trade: 'tools' }, custom_fields: [] } }
+
+    before { stub_store_preferences(company_registration: true) }
+
+    def register(**arguments)
+      described_class.call(store: store, email: email, password: 'spree12345', company: company, **arguments)
+    end
+
+    it 'makes the new customer the Admin of the new company' do
+      result = register
+
+      expect(result).to be_success
+      founded = result.value.registered_companies.sole
+      expect(founded).to have_attributes(name: 'Acme Trading', status: 'pending', metadata: { 'registration' => { 'trade' => 'tools' } })
+      expect(founded.memberships.sole).to have_attributes(customer: result.value, role: founded.admin_role)
+    end
+
+    it 'publishes the account and the company, and asks once for a confirmed email' do
+      published = []
+      allow(Spree::Events).to receive(:enabled?).and_return(true)
+      allow(Spree::Events).to receive(:publish) { |name, *| published << name }
+
+      register
+
+      expect(published.tally).to include(
+        "#{Spree.customer_class.event_prefix}.created" => 1, 'company.registered' => 1, 'customer.email_confirmation_requested' => 1
+      )
+    end
+
+    it 'subscribes a customer who opted in' do
+      customer = register(accepts_email_marketing: true).value
+
+      expect(Spree::NewsletterSubscriber.find_by!(email: email, store: store)).to have_attributes(customer: customer, verified?: true)
+    end
+
+    it 'leaves no account behind when the company is refused' do
+      company[:name] = ''
+
+      result = register(terms_of_service: true)
+
+      expect(result).to be_failure
+      expect(result.value).to eq(:company)
+      expect(result.error.value).to be_of_kind(:name, :blank)
+      expect(store.customers.lookup_by_email(email)).to be_nil
+      expect(Spree::ConsentRecord.where(email: email)).to be_empty
+    end
+
+    it 'leaves no account behind when the store takes no companies' do
+      stub_store_preferences(company_registration: false)
+
+      expect(register.error.value).to be_of_kind(:base, :company_registration_disabled)
+      expect(store.customers.lookup_by_email(email)).to be_nil
+    end
+
+    it 'leaves neither behind when an after_register handler refuses' do
+      key = 'companies.register.after_register'
+      handler = ->(workflow) { workflow.reject!('Not today') }
+      Spree.hooks.register(key, handler)
+
+      expect(register.value).to eq(:company)
+      expect(store.customers.lookup_by_email(email)).to be_nil
+      expect(store.companies.where(name: 'Acme Trading')).to be_empty
+    ensure
+      Spree.hooks.unregister(key, handler)
+    end
+
+    it 'registers no company when the account is refused' do
+      result = register(password: nil)
+
+      expect(result.value).to be_a(Spree.customer_class)
+      expect(store.companies.where(name: 'Acme Trading')).to be_empty
     end
   end
 end

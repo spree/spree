@@ -1,9 +1,18 @@
 require 'spec_helper'
 
 RSpec.describe SpreePaypalCheckout::MaintenanceTasks::MigratePayments do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:gateway) { create(:paypal_checkout_gateway, store: store) }
-  let(:order) { create(:order, store: store, total: 10) }
+  let(:gateway) do
+    SpreePaypalCheckout::Gateway.create!(
+      name: 'PayPal 1',
+      preferences: { client_id: ENV.fetch('PAYPAL_CLIENT_ID', 'paypal_client_id_test'),
+                     client_secret: ENV.fetch('PAYPAL_CLIENT_SECRET', 'paypal_client_secret_test'), test_mode: true },
+      store: store
+    )
+  end
+  let(:order) { spree_orders(:empty).tap { |order| order.update!(total: 10) } }
 
   # The table is gone from 6.0 schemas, so it is built in the shape the 0.x gem
   # left behind, once and outside the example's transaction, because MySQL
@@ -35,7 +44,7 @@ RSpec.describe SpreePaypalCheckout::MaintenanceTasks::MigratePayments do
   end
 
   def payment_with_capture(capture_id)
-    create(:payment, order: order, payment_method: gateway, amount: 10, response_code: capture_id, status: 'completed')
+    create_payment(order: order, payment_method: gateway, amount: 10, response_code: capture_id, status: 'completed')
   end
 
   def legacy_order_model
@@ -46,9 +55,15 @@ RSpec.describe SpreePaypalCheckout::MaintenanceTasks::MigratePayments do
     let!(:payment) { payment_with_capture('CAPTURESESSION001') }
 
     before do
-      create(:paypal_checkout_payment_session, owner: order, payment_method: gateway, amount: 10,
-                                               status: 'completed', external_id: 'SESSIONORDER00001',
-                                               external_data: capture_data('CAPTURESESSION001'))
+      Spree::PaymentSessions::PaypalCheckout.create!(
+        order: order,
+        payment_method: gateway,
+        currency: 'USD',
+        amount: 10,
+        status: 'completed',
+        external_id: 'SESSIONORDER00001',
+        external_data: capture_data('CAPTURESESSION001')
+      )
     end
 
     it "takes the session's order id and keeps the capture id in metadata" do
@@ -118,7 +133,7 @@ RSpec.describe SpreePaypalCheckout::MaintenanceTasks::MigratePayments do
     let!(:payment) { payment_with_capture('CAPTUREDUPLICATE1') }
 
     before do
-      create(:payment, order: order, payment_method: gateway, amount: 10, response_code: 'DUPLICATEORDER001').
+      create_payment(order: order, payment_method: gateway, amount: 10, response_code: 'DUPLICATEORDER001').
         update_columns(metadata: { 'paypal_capture_id' => 'CAPTURE60000000002' })
       legacy_order_model.create!(order_id: order.id, payment_method_id: gateway.id, paypal_id: 'DUPLICATEORDER001',
                                  amount: 10, data: capture_data('CAPTUREDUPLICATE1'))
@@ -135,7 +150,7 @@ RSpec.describe SpreePaypalCheckout::MaintenanceTasks::MigratePayments do
   end
 
   it 'leaves payments taken in 6.0 alone' do
-    payment = create(:payment, order: order, payment_method: gateway, amount: 10, response_code: 'ORDER60000000001')
+    payment = create_payment(order: order, payment_method: gateway, amount: 10, response_code: 'ORDER60000000001')
     payment.update_columns(metadata: { 'paypal_capture_id' => 'CAPTURE60000000001' })
 
     run = run_task
@@ -145,7 +160,7 @@ RSpec.describe SpreePaypalCheckout::MaintenanceTasks::MigratePayments do
   end
 
   it "leaves other gateways' payments alone" do
-    other = create(:payment, order: order, amount: 10, response_code: 'ch_123')
+    other = create_payment(order: order, amount: 10, response_code: 'ch_123')
 
     run_task
 

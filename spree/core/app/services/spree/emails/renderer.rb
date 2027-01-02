@@ -9,10 +9,19 @@ module Spree
     class Renderer
       LAYOUT = 'layouts/spree/base_mailer'.freeze
 
+      # Characters XML has no way to write. MJML refuses the whole document
+      # over one, so a control character a customer pasted into a name or a
+      # note would otherwise stop the email.
+      INVALID_XML_CHARACTERS = /[^\t\n\r\u{20}-\u{D7FF}\u{E000}-\u{FFFD}\u{10000}-\u{10FFFF}]/
+
       RESOURCE_LIMITS = {
         render_length_limit: 2_000_000,
         render_score_limit: 200_000,
-        assign_score_limit: 50_000
+        assign_score_limit: 50_000,
+        # Every `{% render %}` partial starts the two above from zero again.
+        cumulative_render_score_limit: 1_000_000,
+        cumulative_assign_score_limit: 250_000,
+        filter_score_limit: 20_000_000
       }.freeze
 
       class << self
@@ -105,13 +114,13 @@ module Spree
           environments: [assigns],
           registers: { store: @store, currency: @currency, escape_output: escape,
                        file_system: Spree::Emails::FileSystem.new(@resolver) },
-          resource_limits: Liquid::ResourceLimits.new(RESOURCE_LIMITS),
+          resource_limits: Spree::Emails::ResourceLimits.new(RESOURCE_LIMITS),
           rethrow_errors: true
         )
         context.strict_variables = @strict
         context.strict_filters = true
 
-        Liquid::Template.parse(source, environment: self.class.environment, line_numbers: true).render!(context)
+        Liquid::Template.parse(source, environment: self.class.environment, line_numbers: true).render!(context).gsub(INVALID_XML_CHARACTERS, '')
       end
 
       def base_assigns

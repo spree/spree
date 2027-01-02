@@ -1,22 +1,24 @@
-import type { Order } from '@spree/admin-sdk'
+import type { Address, Customer, Order } from '@spree/admin-sdk'
 import { AddressFormDialog, type AddressParams, adminClient, useStore } from '@spree/dashboard-core'
 import {
   AddressBlock,
   Button,
   Card,
   CardAction,
-  CardContent,
   CardHeader,
+  CardSection,
+  CardSections,
   CardTitle,
   toastManager,
 } from '@spree/dashboard-ui'
 import { CopyIcon, PencilIcon } from '@spree/dashboard-ui/icons'
 import { Link } from '@tanstack/react-router'
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useOrderMutation } from '../../../hooks/use-order'
-import { customerDisplayName, erasedFieldValue } from '../../../lib/erased-customer'
-import { OrderCustomerDialog } from './order-customer-dialog'
+import { customerDisplayName } from '../../../lib/erased-customer'
+import { EmailLink } from '../email-link'
+import { OrderCustomerForm } from './order-customer-form'
 
 type AddressType = 'shipping_address' | 'billing_address'
 
@@ -25,9 +27,15 @@ type AddressType = 'shipping_address' | 'billing_address'
  * addresses can be changed, so each save writes straight through rather than
  * waiting for a page-level submit.
  */
-export function CustomerCard({ order }: { order: Order }) {
+export function CustomerCard({
+  order,
+  purchaseOrder,
+}: {
+  order: Order
+  /** The buyer's purchase order, shown under who bought. */
+  purchaseOrder?: ReactNode
+}) {
   const { t } = useTranslation()
-  const { storeId } = useStore()
   const orderId = order.id
   const customer = order.customer
   const shippingAddress = order.shipping_address
@@ -51,103 +59,65 @@ export function CustomerCard({ order }: { order: Order }) {
     adminClient.orders.update(orderId, { use_shipping: true }),
   )
 
-  const editButton = (type: AddressType) => (
-    <CardAction>
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        onClick={() => setEditAddress(type)}
-        aria-label={
-          type === 'shipping_address'
-            ? t('admin.orders.detail.address_edit.shipping_title')
-            : t('admin.orders.detail.address_edit.billing_title')
-        }
-      >
-        <PencilIcon className="size-4" />
-      </Button>
-    </CardAction>
-  )
-
+  // One card: the customer and both addresses read as one answer to "who is
+  // this for", and a missing address no longer costs a whole card.
   return (
     <>
-      <Card>
-        <CardHeader>
-          <CardTitle>{t('admin.pages.orders.detail.section_customer')}</CardTitle>
-          <CardAction>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              onClick={() => setEditCustomer(true)}
-              aria-label={t('admin.orders.detail.customer_edit.title')}
-            >
-              <PencilIcon className="size-4" />
-            </Button>
-          </CardAction>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-1 text-sm">
-          {customer ? (
-            <>
-              <Link
-                to={'/$storeId/customers/$customerId' as string}
-                params={{ storeId, customerId: customer.id }}
-                className="font-medium text-blue-600 no-underline hover:underline"
-              >
-                {customerDisplayName(customer, t('admin.customers.erased.name'))}
-              </Link>
-              <span className="text-muted-foreground">
-                {erasedFieldValue(customer.email, customer.anonymized)}
-              </span>
-            </>
-          ) : order.email ? (
-            <span className="text-blue-600">{order.email}</span>
-          ) : (
-            <span className="text-muted-foreground">{t('admin.orders.detail.no_customer')}</span>
-          )}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>{t('admin.pages.orders.detail.section_shipping_address')}</CardTitle>
-          {editButton('shipping_address')}
-        </CardHeader>
-        <CardContent>
-          <AddressBlock address={shippingAddress} />
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>{t('admin.pages.orders.detail.section_billing_address')}</CardTitle>
-          {editButton('billing_address')}
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3">
-          <AddressBlock
-            address={billingSameAsShipping ? null : order.billing_address}
-            emptyText={
-              billingSameAsShipping
-                ? t('admin.orders.detail.address_edit.billing_same_as_shipping')
-                : undefined
+      <PurchaseCustomerCard
+        customer={customer}
+        email={order.email}
+        company={
+          order.company_id ? { id: order.company_id, name: order.company_name ?? '' } : undefined
+        }
+        purchaseOrder={purchaseOrder}
+        shippingAddress={shippingAddress}
+        billingAddress={order.billing_address}
+        billingSameAsShipping={billingSameAsShipping}
+        headerAction={
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            onClick={() => setEditCustomer((editing) => !editing)}
+            aria-label={t('admin.orders.detail.customer_edit.title')}
+          >
+            <PencilIcon className="size-4" />
+          </Button>
+        }
+        customerContent={
+          editCustomer ? (
+            <OrderCustomerForm order={order} onDone={() => setEditCustomer(false)} />
+          ) : undefined
+        }
+        addressAction={(type) => (
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            onClick={() => setEditAddress(type)}
+            aria-label={
+              type === 'shipping_address'
+                ? t('admin.orders.detail.address_edit.shipping_title')
+                : t('admin.orders.detail.address_edit.billing_title')
             }
-          />
-          {shippingAddress && !billingSameAsShipping && (
+          >
+            <PencilIcon className="size-4" />
+          </Button>
+        )}
+        billingFooter={
+          shippingAddress &&
+          !billingSameAsShipping && (
             <Button
               variant="outline"
               size="sm"
-              className="self-start"
+              className="mt-2 self-start"
               disabled={sameAsShippingMutation.isPending}
               onClick={() => sameAsShippingMutation.mutate(undefined, { onError: showError })}
             >
               <CopyIcon className="size-4" />
               {t('admin.orders.detail.address_edit.billing_same_as_shipping')}
             </Button>
-          )}
-        </CardContent>
-      </Card>
-
-      {editCustomer && (
-        <OrderCustomerDialog order={order} open={editCustomer} onOpenChange={setEditCustomer} />
-      )}
+          )
+        }
+      />
 
       {editAddress && (
         <AddressFormDialog
@@ -174,5 +144,125 @@ export function CustomerCard({ order }: { order: Order }) {
         />
       )}
     </>
+  )
+}
+
+/**
+ * Who a purchase is for and where it goes: the customer, or the email a guest
+ * gave, then both addresses. Display only; the order page passes its edit
+ * controls through the action props, and the cart page passes none.
+ */
+export function PurchaseCustomerCard({
+  customer,
+  email,
+  company,
+  purchaseOrder,
+  shippingAddress,
+  billingAddress,
+  billingSameAsShipping,
+  headerAction,
+  customerContent,
+  addressAction,
+  billingFooter,
+  children,
+}: {
+  customer?: Customer | null
+  email: string | null
+  /** The company the purchase is for, when a company buys. */
+  company?: { id: string; name: string }
+  purchaseOrder?: ReactNode
+  shippingAddress?: Address | null
+  billingAddress?: Address | null
+  billingSameAsShipping: boolean
+  headerAction?: ReactNode
+  /** Shown in place of the customer, such as a form that changes them. */
+  customerContent?: ReactNode
+  addressAction?: (type: AddressType) => ReactNode
+  billingFooter?: ReactNode
+  /** Further sections, under the addresses. */
+  children?: ReactNode
+}) {
+  const { t } = useTranslation()
+  const { storeId } = useStore()
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{t('admin.pages.orders.detail.section_customer')}</CardTitle>
+        {headerAction && <CardAction>{headerAction}</CardAction>}
+      </CardHeader>
+      <CardSections>
+        <CardSection>
+          {customerContent ??
+            (customer ? (
+              <>
+                <Link
+                  to={'/$storeId/customers/$customerId' as string}
+                  params={{ storeId, customerId: customer.id }}
+                  className="link font-medium"
+                >
+                  {customerDisplayName(customer, t('admin.customers.erased.name'))}
+                </Link>
+                <EmailLink
+                  email={customer.email}
+                  anonymized={customer.anonymized}
+                  className="break-words text-foreground"
+                />
+                {customer.phone && !customer.anonymized && <span>{customer.phone}</span>}
+                <span className="text-muted-foreground">
+                  {t('admin.orders.detail.customer_orders', { count: customer.orders_count })}
+                </span>
+              </>
+            ) : email ? (
+              <>
+                <EmailLink email={email} className="break-words" />
+                <span className="text-muted-foreground">
+                  {t('admin.orders.detail.guest_customer')}
+                </span>
+              </>
+            ) : (
+              <span className="text-muted-foreground">{t('admin.orders.detail.no_customer')}</span>
+            ))}
+        </CardSection>
+
+        {company && (
+          <CardSection title={t('admin.fields.company.label')}>
+            <Link
+              to={'/$storeId/companies/$companyId' as string}
+              params={{ storeId, companyId: company.id }}
+              className="link"
+            >
+              {company.name}
+            </Link>
+          </CardSection>
+        )}
+
+        {purchaseOrder}
+
+        <CardSection
+          title={t('admin.pages.orders.detail.section_shipping_address')}
+          action={addressAction?.('shipping_address')}
+        >
+          <AddressBlock address={shippingAddress} />
+        </CardSection>
+
+        <CardSection
+          title={t('admin.pages.orders.detail.section_billing_address')}
+          action={addressAction?.('billing_address')}
+        >
+          <AddressBlock
+            address={billingSameAsShipping ? null : billingAddress}
+            emptyText={
+              billingSameAsShipping
+                ? t('admin.orders.detail.address_edit.billing_same_as_shipping')
+                : undefined
+            }
+          />
+          {billingFooter}
+        </CardSection>
+
+        {children}
+      </CardSections>
+    </Card>
   )
 }

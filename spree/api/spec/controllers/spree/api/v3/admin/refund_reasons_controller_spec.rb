@@ -1,11 +1,13 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::RefundReasonsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:reason) { create(:refund_reason, name: 'Goodwill gesture') }
+  let!(:reason) { Spree::RefundReason.create!(name: 'Goodwill gesture') }
 
   before { request.headers.merge!(headers) }
 
@@ -24,7 +26,7 @@ RSpec.describe Spree::Api::V3::Admin::RefundReasonsController, type: :controller
   # The seeded reasons are per store now, so one store's "Return processing"
   # is invisible to another rather than shared.
   describe 'store scoping' do
-    let!(:other_store) { create(:store) }
+    let!(:other_store) { spree_stores(:other) }
     let!(:other_store_reason) { Spree::RefundReason.return_processing_reason(other_store) }
 
     it 'excludes another store\'s reason from the listing' do
@@ -42,7 +44,14 @@ RSpec.describe Spree::Api::V3::Admin::RefundReasonsController, type: :controller
   end
 
   context 'with a reason that is already used by a refund' do
-    let!(:in_use) { create(:refund, reason: reason, amount: 1).reason }
+    let!(:in_use) do
+      create_refund(
+        payment: create_payment(order: spree_orders(:placed), response_code: 'BGS-1'),
+        transaction_id: 'refund-1',
+        reason: reason,
+        amount: 1
+      ).reason
+    end
 
     it 'reports that it cannot be deleted' do
       get :show, params: { id: in_use.prefixed_id }, as: :json

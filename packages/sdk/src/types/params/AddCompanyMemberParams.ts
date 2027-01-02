@@ -2,4 +2,6 @@
 
 export type AddCompanyMemberParams = {
   customer_email: string
+  /** One of the company's roles. Buyer when left out. */
+  role_id?: string
 }

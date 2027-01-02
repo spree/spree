@@ -2,7 +2,16 @@ require 'spec_helper'
 
 RSpec.describe Spree::DataRequests::Confirm do
   let(:store) { @default_store }
-  let(:data_request) { create(:data_request, :awaiting_confirmation, store: store) }
+  let(:data_request) do
+    customer = create_customer(store: store, email: 'jane@example.com')
+    Spree::DataRequest.create!(
+      store: store,
+      customer: customer,
+      email: customer.email,
+      kind: Spree::DataRequest::ACCESS,
+      status: 'awaiting_confirmation'
+    )
+  end
 
   subject(:result) { described_class.call(data_request: data_request) }
 

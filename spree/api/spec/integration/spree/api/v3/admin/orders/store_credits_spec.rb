@@ -3,12 +3,14 @@
 require 'swagger_helper'
 
 RSpec.describe 'Admin Order Store Credits API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Admin'
 
-  let(:customer) { create(:user) }
-  let!(:order) { create(:order_with_line_items, store: store, customer: customer) }
-  let!(:store_credit) { create(:store_credit, store: store, customer: customer, amount: 50.00) }
-  let!(:store_credit_payment_method) { create(:store_credit_payment_method) }
+  let(:customer) { spree_customers(:jane) }
+  let!(:order) { spree_orders(:draft).tap { |order| order.update!(customer: customer) } }
+  let!(:store_credit) { create_store_credit(store: store, customer: customer, amount: 50.00) }
+  let!(:store_credit_payment_method) { Spree::PaymentMethod::StoreCredit.create!(name: 'Store Credit 1', auto_capture: true) }
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
 
   path '/api/v3/admin/orders/{order_id}/store_credits' do
@@ -21,7 +23,7 @@ RSpec.describe 'Admin Order Store Credits API', type: :request, swagger_doc: 'ap
       security [api_key: [], bearer_auth: []]
       description 'Applies the order customer\'s available store credit. ' \
                   'When `amount` is omitted, applies up to the order outstanding balance.'
-      admin_scope :write, :store_credits
+      admin_scope_note '`write_store_credits` and `write_orders`'
 
       admin_sdk_example 'order-store-credits/apply'
 
@@ -47,7 +49,7 @@ RSpec.describe 'Admin Order Store Credits API', type: :request, swagger_doc: 'ap
       tags 'Orders'
       security [api_key: [], bearer_auth: []]
       description "Removes any applied store credit from the order."
-      admin_scope :write, :store_credits
+      admin_scope_note '`write_store_credits` and `write_orders`'
 
       admin_sdk_example 'order-store-credits/remove'
 

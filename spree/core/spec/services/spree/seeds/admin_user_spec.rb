@@ -16,7 +16,7 @@ RSpec.describe Spree::Seeds::AdminUser do
     end
 
     it 'does nothing when an admin already exists' do
-      create(:admin_user)
+      Spree.admin_user_class.create!(email: 'admin@example.com', password: 'secret123')
 
       expect { subject }.not_to change(Spree.admin_user_class, :count)
     end

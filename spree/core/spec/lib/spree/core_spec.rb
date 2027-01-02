@@ -125,7 +125,15 @@ describe Spree do
 
   describe '.install_id' do
     it "returns the default store's identifier" do
-      allow(Spree::Store).to receive(:default).and_return(build(:store, preferred_install_id: 'stored-id'))
+      allow(Spree::Store).to receive(:default).and_return(Spree::Store.new(
+                                                            name: 'Other Store 1',
+                                                            code: 'other-1',
+                                                            url: 'other1.example.com',
+                                                            mail_from_address: 'no-reply@example.com',
+                                                            default_currency: 'USD',
+                                                            supported_currencies: 'USD,EUR,GBP',
+                                                            preferred_install_id: 'stored-id'
+                                                          ))
 
       expect(described_class.install_id).to eq('stored-id')
     end

@@ -110,7 +110,7 @@ export const priceListFormSchema = z
     rules: z.array(priceRuleDraftSchema).default([]),
     /**
      * Staged product membership, applied on Save through the nested products
-     * endpoints. Opaque by design — it holds SDK `Product` records so a staged
+     * endpoints. Opaque by design — it holds a shallow `StagedProduct` so a staged
      * addition can render before it exists server-side, and RHF's `Path<T>`
      * must not walk that object graph (same reason as `RuleEmbedRecord`).
      * Never sent to the API; `priceListValuesToParams` drops it.

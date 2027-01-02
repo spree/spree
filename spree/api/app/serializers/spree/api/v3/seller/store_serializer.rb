@@ -10,7 +10,7 @@ module Spree
           attributes :name
 
           preference_attributes Spree::Store, :seller_digital_assets_enabled, :seller_digital_asset_content_types,
-                                              :review_seller_digital_asset_changes
+                                :review_seller_digital_asset_changes, :seller_option_additions
         end
       end
     end

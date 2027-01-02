@@ -50,6 +50,7 @@ Validation errors include an additional `details` field with per-field error mes
 | `403` | Forbidden | Authenticated but not authorized for this resource |
 | `404` | Not Found | Resource doesn't exist or isn't accessible |
 | `409` | Conflict | Resource was modified by another request (concurrent update) |
+| `410` | Gone | The path names API v1 or v2, which Spree 6 does not serve |
 | `422` | Unprocessable Content | Validation failed, invalid state transition, payment error |
 | `429` | Too Many Requests | Rate limit exceeded (see [Rate Limiting](/api-reference/store-api/rate-limitting)) |
 
@@ -61,9 +62,11 @@ Validation errors include an additional `details` field with per-field error mes
 |------|--------|-------------|
 | `authentication_required` | 401 | Request requires a valid JWT token |
 | `authentication_failed` | 401 | Email or password is incorrect |
-| `invalid_token` | 401 | API key or JWT token is invalid or expired |
+| `invalid_token` | 401 | API key or JWT token is invalid or expired. The message says so when the key is a secret key (`sk_`), or was sent in the `Authorization` header instead of `X-Spree-Api-Key`. |
 | `invalid_provider` | 400 | OAuth provider not recognized |
 | `access_denied` | 403 | User doesn't have permission for this action |
+| `email_confirmation_required` | 403 | The customer has to [confirm their email address](/developer/core-concepts/customers#confirming-the-email-address) first. Returned when the right password is used while the store requires a confirmed address. Also returned with `422` when a customer who registered a company invites a member before [confirming](/developer/core-concepts/companies#confirming-the-email-address), in every store. Offer to send the link again. |
+| `email_confirmation_token_invalid` | 422 | The confirmation link was used, has expired or belongs to an earlier address. Offer to send a new one. |
 
 ### Resource Errors
 
@@ -71,6 +74,40 @@ Validation errors include an additional `details` field with per-field error mes
 |------|--------|-------------|
 | `record_not_found` | 404 | Resource doesn't exist or isn't accessible in the current store |
 | `resource_invalid` | 422 | Resource couldn't be saved |
+
+### Buying Company Errors
+
+Returned when a request names a company in [`X-Spree-Company`](/developer/core-concepts/companies#browsing-for-a-company).
+
+| Code | Status | Description |
+|------|--------|-------------|
+| `company_not_permitted` | 403 | The customer may not buy for this company, or it doesn't exist. Drop the company and let the customer choose again. |
+| `company_not_active` | 403 | The customer may buy for this company, but it or a company above it can't trade now. |
+
+### Company Registration Errors
+
+| Code | Status | Description |
+|------|--------|-------------|
+| `company_registration_disabled` | 403 | The store does not let customers register companies. Read `company_registration` from `GET /api/v3/store/store` before showing the form. |
+
+### Company Tax Number Errors
+
+Returned when a member changes a company's [tax numbers](/developer/core-concepts/companies#tax-numbers-from-buyers) or sends or withdraws its [exemption certificates](/developer/core-concepts/companies#exemption-certificates).
+
+| Code | Status | Description |
+|------|--------|-------------|
+| `company_not_legal_entity` | 422 | The company is a division. It shows the numbers and certificates of the company it belongs to; change them there. |
+| `company_closed` | 422 | The company was denied or closed, so its numbers and certificates can only be read. |
+| `tax_exemption_certificate_limit_reached` | 422 | The company already has five certificates waiting for review. Withdraw one or wait for the store's decision. |
+| `tax_exemption_certificate_not_withdrawable` | 422 | The certificate can no longer be withdrawn: your staff already decided on it, or it wasn't sent by a member. |
+
+### Company Invitation Errors
+
+| Code | Status | Description |
+|------|--------|-------------|
+| `company_invitation_accepted` | 404 | The invitation was already accepted. Ask the person to sign in. |
+| `company_invitation_expired` | 404 | The invitation has expired. The person needs a new one. |
+| `company_invitation_revoked` | 404 | The invitation was withdrawn. |
 
 ### Validation Errors
 
@@ -89,7 +126,9 @@ Validation errors include an additional `details` field with per-field error mes
 | `cart_cannot_transition` | 422 | Internal state machine transition failed (e.g., completing a cart that isn't ready) |
 | `cart_empty` | 422 | Cart has no line items |
 | `cart_invalid_state` | 422 | Cart is in an invalid state for this operation |
+| `provider_unavailable` | 503 | The store's pricing provider couldn't confirm a price, so the cart was left as it was. Try again shortly. |
 | `cart_already_updated` | 409 | Cart was modified by another request (optimistic locking conflict) |
+| `cart_changed` | 422 | A company's cart was taxed again when payment was asked for, and its total moved. The cart holds the new total. Show it and ask for payment again. |
 
 ### Order Errors
 
@@ -112,7 +151,8 @@ Validation errors include an additional `details` field with per-field error mes
 |------|--------|-------------|
 | `payment_failed` | 422 | Payment was declined or couldn't be processed |
 | `payment_processing_error` | 422 | Error communicating with the payment gateway |
-| `gateway_error` | 422 | Payment gateway returned an error |
+| `payment_returned` | 422 | The cart was paid for but can't become an order (for example, it changed after payment), so the payment is being returned. Show the message and open a new payment session for the buyer to pay again. Completing a payment session answers `processing_error` with this code in `details.code` |
+| `gateway_error` | 422 | Payment gateway returned an error. `details.code` is `payment_in_progress` when an earlier payment for the cart was accepted, is still being taken, or could not be looked up: read the cart again instead of asking for another payment |
 
 ### Digital Download Errors
 
@@ -128,6 +168,7 @@ Validation errors include an additional `details` field with per-field error mes
 | Code | Status | Description |
 |------|--------|-------------|
 | `order_already_updated` | 409 | Order was modified by another concurrent request. Retry with fresh data. |
+| `idempotency_key_in_progress` | 409 | A request with the same idempotency key is still being processed. Retry after the `Retry-After` interval. See [Idempotency](/api-reference/store-api/idempotency). |
 | `idempotency_key_reused` | 422 | Idempotency key was already used with different request parameters. See [Idempotency](/api-reference/store-api/idempotency). |
 
 ### Other Errors
@@ -136,6 +177,7 @@ Validation errors include an additional `details` field with per-field error mes
 |------|--------|-------------|
 | `rate_limit_exceeded` | 429 | Too many requests. Retry after the `Retry-After` header value. |
 | `request_too_large` | 413 | Request body exceeds the size limit |
+| `api_version_removed` | 410 | The request went to `/api/v1` or `/api/v2`. Spree 6 serves API v3 only: see [Migrating from v2](/api-reference/store-api/migrating-from-storefront-api-v2). |
 | `processing_error` | 422 | Generic server-side processing error |
 | `invalid_request` | 400 | Request is malformed (e.g., invalid JSON body) |
 

@@ -4,7 +4,7 @@ RSpec.describe Spree::GiftCards::Cancel do
   subject { described_class.call(gift_card: gift_card) }
 
   let(:store) { Spree::Store.default }
-  let(:gift_card) { create(:gift_card, amount: 50, store: store) }
+  let(:gift_card) { Spree::GiftCard.create!(amount: 50, store: store) }
 
   it 'cancels an unspent card' do
     expect { subject }.to change { gift_card.reload.status }.from('active').to('canceled')

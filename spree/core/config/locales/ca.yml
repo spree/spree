@@ -175,6 +175,10 @@ ca:
           attributes:
             origin:
               must_be_origin_only: ha de ser un origen (esquema i amfitrió) sense ruta, consulta ni fragment
+        spree/cart:
+          attributes:
+            company:
+              not_active: encara no s'ha activat per comprar
         spree/gift_card:
           attributes:
             base:
@@ -385,8 +389,26 @@ ca:
         excluding_tax: "%{name}%{amount}"
         including_tax: "%{name}%{amount} (Inclòs en el preu)"
     adjustments_deleted: Ajustaments eliminats
+    agent_payments:
+      amount_exceeds_owed: El pagament supera l'import que queda per pagar d'aquesta cistella.
+      purchase_not_payable: Els agents d'IA no poden pagar aquesta cistella. El comprador pot pagar a la pàgina de pagament de la botiga.
     all: Tots
     amount: Quantia
+    api_key_mailer:
+      secret_key_created:
+        action: Revisa les claus API
+        created_at_label: Creada el
+        created_by_label: Creada per
+        greeting: Hola %{name},
+        heading: Nova clau Admin API a %{store_name}
+        ip_address_label: Adreça IP
+        key_label: Clau
+        message: '%{creator_name} ha creat una nova clau Admin API anomenada "%{key_name}" a %{store_name}.'
+        message_without_creator: S'ha creat una nova clau Admin API anomenada "%{key_name}" a %{store_name}.
+        name_label: Nom
+        scopes_label: Permisos
+        subject: S'ha creat una nova clau Admin API a %{store_name}
+        warning: Si no reconeixes aquesta clau, revoca-la ara i consulta-ho amb la persona que la va crear. És possible que el seu compte estigui compromès.
     api_key_no_current_key: Cap clau API ha autenticat aquesta sol·licitud
     api_key_scopes_immutable: no es pot canviar després de crear la clau; creeu una clau nova amb els abasts que necessiteu i revoqueu aquesta
     availability: disponibilitat
@@ -402,18 +424,44 @@ ca:
       delivery_unavailable: "%{li_name} no es pot enviar a l'adreça seleccionada"
       discontinued: "%{li_name} s'ha eliminat perquè s'ha descatalogat"
       out_of_stock: "%{li_name} s'ha eliminat perquè s'ha esgotat"
+    cart_total_changed: El total de la cistella ha canviat. Comproveu-lo abans de pagar.
     categories: Categories
     category: Categoria
     channel: Canal de venda
     channels: Canals de venda
     checkout: Pagar
     checkout_requirements:
+      company_activation_required: Cal un compte d'empresa actiu per fer comandes en aquesta botiga
+      company_selection_required: Trieu per a quina empresa és aquesta comanda
+      custom_field_invalid: El camp %{label} no és vàlid
+      custom_field_required: El camp %{label} és obligatori
+      email_confirmation_required: Confirmeu la vostra adreça de correu electrònic per continuar
       email_required: L'adreça de correu electrònic és obligatòria
       line_items_required: Afegiu com a mínim un article a la cistella
       payment_required: Afegiu un mètode de pagament
       ship_address_required: L'adreça d'enviament és obligatòria
     city: Ciutat
     color_code: Codi de color
+    company_closed: Aquesta empresa ja no pot canviar les seves dades fiscals en aquesta botiga.
+    company_invitation_accepted: Aquesta invitació ja s'ha acceptat. Inicieu la sessió al vostre compte per continuar.
+    company_invitation_account_exists: ja té un compte. Inicieu-hi la sessió, o restabliu-ne la contrasenya, per acceptar aquesta invitació
+    company_invitation_expired: Aquesta invitació ha caducat. Demaneu-ne una de nova.
+    company_invitation_revoked: Aquesta invitació s'ha retirat.
+    company_member_already_member: ja és membre d'aquesta empresa
+    company_member_last_manager: Aquest membre és l'últim que pot gestionar els membres de l'empresa. Doneu primer aquest rol a una altra persona.
+    company_member_not_permitted: Ja no podeu modificar aquest membre.
+    company_member_tree_changed: L'empresa s'ha mogut mentre es desava aquest canvi. Torneu-ho a provar.
+    company_not_legal_entity: Una divisió no té dades fiscals pròpies. S'apliquen les de l'empresa a la qual pertany.
+    company_registration:
+      already_registered: Ja heu registrat una empresa en aquesta botiga
+      disabled: Aquesta botiga no accepta registres d'empreses
+      invalid_registration: Les respostes del registre han de tenir com a màxim %{count} camps amb text de fins a %{length} caràcters, números o valors sí/no
+    company_role_cannot_be_deleted: Aquest rol encara el tenen membres o invitacions i no es pot suprimir
+    company_role_name_cannot_be_changed: no es pot canviar en els rols Administrador i Comprador que té cada empresa
+    company_role_not_grantable: No podeu donar un rol amb permisos que no teniu
+    company_role_not_in_company: ha de ser un dels rols d'aquesta empresa
+    company_role_permissions_invalid: 'no són permisos d''empresa: %{keys}'
+    company_tree_changed: Un altre canvi ha mogut aquestes empreses mentre es desava aquest. Torneu-ho a provar.
     compare_at_amount: Import de comparació
     compare_at_price: Preu de comparació
     complete: complet
@@ -430,6 +478,8 @@ ca:
     default_stock_location_name: Ubicació de la botiga
     default_wishlist_name: Llista de desitjos
     delivery: Enviament
+    delivery_option_changed: L'opció d'entrega, el seu preu o el total ha canviat. Reviseu el nou total abans de pagar
+    delivery_rate_unavailable: Aquesta opció d'entrega ja no està disponible. Torneu a llegir el carret i trieu una de les seves tarifes d'entrega
     depth: Profunditat
     description: Descripció
     destroy: Eliminar
@@ -446,6 +496,7 @@ ca:
         no_matching_market: Aquest codi de cupó no és vàlid al teu mercat.
         wrong_country: Aquest codi de cupó no és vàlid al vostre país
     email: Correu Electrònic
+    email_confirmation_required: Confirmeu la vostra adreça de correu electrònic per continuar
     error: error
     error_user_destroy_with_orders: No es pot eliminar un usuari associat a comandes
     error_user_does_not_have_any_store_credits: L'usuari no té cap crèdit de botiga disponible
@@ -457,6 +508,8 @@ ca:
         invalid_order_routing_strategy: no és una estratègia d'encaminament de comandes registrada
         store_association_can_not_be_changed: L'associació de botiga no es pot canviar
         store_is_already_set: La botiga ja està definida
+        text_filter_on_non_text: "%{filter}: %{predicate} cerca text, i %{attribute} no és text. Feu servir eq, not_eq, gt, gteq, lt, lteq o in."
+        unknown_row_attribute: no l'accepta el tipus %{type}
     expired: Caducat
     export_mailer:
       export_done:
@@ -490,6 +543,7 @@ ca:
     in_stock: En estoc
     internal_note: Nota interna
     inventory: Inventari
+    invitation_email_mismatch: Aquesta invitació es va enviar a una altra adreça electrònica.
     invitation_mailer:
       greeting: Hola %{user_name},
       invitation_accepted:
@@ -499,6 +553,9 @@ ca:
         body: "%{inviter_name} us ha convidat a unir-vos a %{resource_name}"
         link_description: 'Per acceptar aquesta invitació, feu clic a l''enllaç de sota:'
         subject: Invitació per unir-se a %{resource_name}
+    invitation_not_pending: Aquesta invitació ja no està pendent.
+    invitation_role_not_grantable: La persona que va enviar aquesta invitació ja no pot donar-ne el rol.
+    invitation_tree_changed: L'empresa s'ha mogut mentre s'acceptava aquesta invitació. Torneu-ho a provar.
     iso: ISO Alpha-2
     item: article
     key: Clau
@@ -533,6 +590,8 @@ ca:
     options: Opcions
     or: o
     order: Demanat
+    order_change_fee_gone: El càrrec, l'article o l'enviament que indica aquest canvi ja no és a la comanda. Cancel·leu el canvi i torneu-lo a fer.
+    order_change_update_fee_empty: Doneu al càrrec una etiqueta, un import o un tipus nou.
     order_routing:
       strategies:
         legacy: Antic
@@ -657,6 +716,15 @@ ca:
     tags: Etiquetes
     tax: Imposats
     tax_category: Categoria fiscal
+    tax_exemption_certificate_document_locked: l'ha enviat l'empresa i no es pot canviar. Afegiu un certificat nou
+    tax_exemption_certificate_limit_reached: Aquesta empresa ja té %{limit} certificats pendents de revisió. Retireu-ne un o espereu la decisió de la botiga.
+    tax_exemption_certificate_not_withdrawable: Aquest certificat ja no es pot retirar.
+    tax_identifier_kinds:
+      au_abn: Número d'empresa australià (ABN)
+      ch_vat: IVA suís
+      eu_vat: IVA de la UE
+      gb_vat: IVA del Regne Unit
+      us_ein: EIN dels EUA
     terms_of_service: Condicions del servei
     total: Total
     tracking: Seguiment

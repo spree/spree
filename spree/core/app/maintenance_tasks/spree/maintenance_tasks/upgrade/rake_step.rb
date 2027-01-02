@@ -38,7 +38,13 @@ module Spree
         # @return [Hash{String => String}]
         def self.arguments_from_environment
           environment_parameters.each_with_object({}) do |(attribute_name, variable), arguments|
-            arguments[attribute_name.to_s] = ENV[variable] if ENV.key?(variable)
+            next unless ENV.key?(variable)
+
+            # A rake body continues only on the exact string `true`, so the walk
+            # reads a boolean the same way rather than casting `no` to true.
+            value = ENV.fetch(variable)
+            value = (value == 'true') if attribute_types[attribute_name.to_s].type == :boolean
+            arguments[attribute_name.to_s] = value
           end
         end
 

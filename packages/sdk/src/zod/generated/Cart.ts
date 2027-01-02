@@ -1,7 +1,9 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { CurrencyCode, LocaleCode } from '@spree/sdk-core';
 import { AddressSchema } from './Address';
 import { AppliedPromotionSchema } from './AppliedPromotion';
+import { CustomFieldSchema } from './CustomField';
 import { FeeSchema } from './Fee';
 import { FreightSummarySchema } from './FreightSummary';
 import { FulfillmentSchema } from './Fulfillment';
@@ -21,16 +23,20 @@ export const CartSchema = z.object({
   po_number_required: z.boolean(),
   po_document_filename: z.string().nullable(),
   po_document_byte_size: z.number().nullable(),
+  pricing_access: z.string().nullable().optional(),
   number: z.string(),
   token: z.string(),
   email: z.string().nullable(),
   customer_note: z.string().nullable(),
   po_number: z.string().nullable(),
-  currency: z.string(),
-  locale: z.string().nullable(),
+  currency: z.enum(Object.values(CurrencyCode) as [CurrencyCode, ...CurrencyCode[]]),
+  locale: z.enum(Object.values(LocaleCode) as [LocaleCode, ...LocaleCode[]]).nullable(),
   total_quantity: z.number(),
-  warnings: z.array(z.object({ code: z.string(), message: z.string(), line_item_id: z.string().optional(), variant_id: z.string().optional(), item_index: z.number().optional() })),
+  warnings: z.array(z.object({ code: z.string(), message: z.string(), line_item_id: z.string().optional(), variant_id: z.string().optional(), item_index: z.number().optional(), discount_code: z.string().optional() })),
   coupon_code: z.string().nullable(),
+  agent_name: z.string().nullable(),
+  sign_in_required: z.boolean(),
+  payment_in_progress: z.boolean(),
   item_total: z.string().nullable(),
   display_item_total: z.string().nullable(),
   discount_total: z.string().nullable(),
@@ -59,7 +65,7 @@ export const CartSchema = z.object({
   display_adjustment_total: z.string().nullable(),
   current_step: z.string(),
   completed_steps: z.array(z.string()),
-  requirements: z.array(z.object({ step: z.string(), field: z.string(), code: z.string(), message: z.string() })),
+  requirements: z.array(z.object({ step: z.string(), field: z.string(), code: z.string(), message: z.string(), line_item_id: z.string().optional() })),
   order_minimum: z.string().nullable(),
   order_minimum_shortfall: z.string().nullable(),
   below_order_minimum: z.boolean().nullable(),
@@ -74,6 +80,7 @@ export const CartSchema = z.object({
   payment_methods: z.array(PaymentMethodSchema),
   gift_card: GiftCardSchema.nullable(),
   get market() { return MarketSchema.nullable(); },
+  custom_fields: z.array(CustomFieldSchema).optional(),
 });
 
 export type Cart = z.infer<typeof CartSchema>;
