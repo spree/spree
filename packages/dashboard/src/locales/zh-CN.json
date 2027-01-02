@@ -1007,7 +1007,10 @@
     "delivery_methods": {
       "add_sheet_title": "新建配送方式",
       "cards": {
-        "estimate": "预计送达"
+        "estimate": "预计送达",
+        "more": "更多设置",
+        "more_hint": "履约、税收类别、内部名称和跟踪链接",
+        "price": "价格"
       },
       "carrier_rates": "承运商费率",
       "carrier_rates_hint": "结账时由 {{name}} 提供价格,按每笔订单实时报价。",
@@ -1048,7 +1051,7 @@
         "deleted": "配送方式已删除",
         "updated": "配送方式已更新"
       },
-      "no_zone_restriction": "不限制",
+      "no_zone_restriction": "所有地区",
       "provider_needs_connection": "连接 {{name}} 后即可使用",
       "provider_unavailable": "{{name}}(不可用)",
       "rule_summary": {
@@ -1898,7 +1901,6 @@
           "label": "代码"
         },
         "delivery_zone": {
-          "help": "此配送方式的适用范围。不设区域时，在配置方案覆盖的所有地区均可用。",
           "label": "配送区域"
         },
         "fulfillment_provider": {
@@ -1913,7 +1915,6 @@
           "label": "加价 %"
         },
         "rate_provider": {
-          "help": "此方式的价格来源。内置提供方使用下方的计算器；承运商提供方提供实时费率。",
           "label": "费率提供方"
         },
         "service_label": {

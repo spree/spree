@@ -1009,7 +1009,10 @@
     "delivery_methods": {
       "add_sheet_title": "Nouvelle méthode de livraison",
       "cards": {
-        "estimate": "Estimation de livraison"
+        "estimate": "Estimation de livraison",
+        "more": "Autres réglages",
+        "more_hint": "Expédition, catégorie de taxe, nom interne et lien de suivi",
+        "price": "Prix"
       },
       "carrier_rates": "Tarifs transporteur",
       "carrier_rates_hint": "Les prix proviennent de {{name}} au paiement, calculés en direct pour chaque commande.",
@@ -1050,7 +1053,7 @@
         "deleted": "Méthode de livraison supprimée",
         "updated": "Méthode de livraison mise à jour"
       },
-      "no_zone_restriction": "Aucune restriction",
+      "no_zone_restriction": "Partout",
       "provider_needs_connection": "Connectez {{name}} pour l’utiliser",
       "provider_unavailable": "{{name}} (indisponible)",
       "rule_summary": {
@@ -1903,7 +1906,6 @@
           "label": "Code"
         },
         "delivery_zone": {
-          "help": "Où cette méthode est proposée. Sans zone, elle s’applique partout où le profil s’étend.",
           "label": "Zone de livraison"
         },
         "fulfillment_provider": {
@@ -1918,7 +1920,6 @@
           "label": "Majoration %"
         },
         "rate_provider": {
-          "help": "D'où proviennent les prix de cette méthode. Le fournisseur intégré calcule avec le calculateur ci-dessous ; les transporteurs fournissent des tarifs en temps réel.",
           "label": "Fournisseur de tarifs"
         },
         "service_label": {

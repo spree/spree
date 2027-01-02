@@ -1009,7 +1009,10 @@
     "delivery_methods": {
       "add_sheet_title": "Neue Versandart",
       "cards": {
-        "estimate": "Lieferschätzung"
+        "estimate": "Lieferschätzung",
+        "more": "Weitere Einstellungen",
+        "more_hint": "Fulfillment, Steuerkategorie, interner Name und Sendungsverfolgung",
+        "price": "Preis"
       },
       "carrier_rates": "Carrier-Tarife",
       "carrier_rates_hint": "Die Preise kommen beim Checkout von {{name}} und werden für jede Bestellung live ermittelt.",
@@ -1050,7 +1053,7 @@
         "deleted": "Versandart gelöscht",
         "updated": "Versandart aktualisiert"
       },
-      "no_zone_restriction": "Keine Beschränkung",
+      "no_zone_restriction": "Überall",
       "provider_needs_connection": "{{name}} verbinden, um es zu nutzen",
       "provider_unavailable": "{{name}} (nicht verfügbar)",
       "rule_summary": {
@@ -1903,7 +1906,6 @@
           "label": "Code"
         },
         "delivery_zone": {
-          "help": "Wo diese Versandart angeboten wird. Ohne Zone gilt sie überall, wohin das Profil reicht.",
           "label": "Versandzone"
         },
         "fulfillment_provider": {
@@ -1918,7 +1920,6 @@
           "label": "Aufschlag %"
         },
         "rate_provider": {
-          "help": "Woher die Preise dieser Methode stammen. Der integrierte Anbieter rechnet mit dem Kalkulator unten; Carrier-Anbieter liefern Echtzeit-Tarife.",
           "label": "Tarifanbieter"
         },
         "service_label": {

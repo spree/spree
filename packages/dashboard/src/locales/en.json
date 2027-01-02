@@ -1009,7 +1009,10 @@
     "delivery_methods": {
       "add_sheet_title": "New delivery method",
       "cards": {
-        "estimate": "Delivery estimate"
+        "estimate": "Delivery estimate",
+        "more": "More settings",
+        "more_hint": "Fulfillment, tax category, internal name and tracking link",
+        "price": "Price"
       },
       "carrier_rates": "Carrier rates",
       "carrier_rates_hint": "Prices come from {{name}} at checkout, quoted live for each order.",
@@ -1050,7 +1053,7 @@
         "deleted": "Delivery method deleted",
         "updated": "Delivery method updated"
       },
-      "no_zone_restriction": "No restriction",
+      "no_zone_restriction": "Everywhere",
       "provider_needs_connection": "Connect {{name}} to use it",
       "provider_unavailable": "{{name}} (unavailable)",
       "rule_summary": {
@@ -1903,7 +1906,6 @@
           "label": "Code"
         },
         "delivery_zone": {
-          "help": "Where this method is offered. Without a zone it applies wherever the profile reaches.",
           "label": "Delivery zone"
         },
         "fulfillment_provider": {
@@ -1918,7 +1920,6 @@
           "label": "Markup %"
         },
         "rate_provider": {
-          "help": "Where this method's prices come from. The built-in provider prices with the calculator below; carrier providers quote live rates.",
           "label": "Rate provider"
         },
         "service_label": {

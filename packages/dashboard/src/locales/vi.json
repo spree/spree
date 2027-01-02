@@ -1009,7 +1009,10 @@
     "delivery_methods": {
       "add_sheet_title": "Phương thức giao hàng mới",
       "cards": {
-        "estimate": "Ước tính giao hàng"
+        "estimate": "Ước tính giao hàng",
+        "more": "Cài đặt khác",
+        "more_hint": "Xử lý đơn hàng, danh mục thuế, tên nội bộ và liên kết theo dõi",
+        "price": "Giá"
       },
       "carrier_rates": "Cước vận chuyển",
       "carrier_rates_hint": "Giá từ {{name}} khi thanh toán, được trích dẫn trực tiếp cho mỗi đơn hàng.",
@@ -1050,7 +1053,7 @@
         "deleted": "Đã xóa phương thức giao hàng",
         "updated": "Đã cập nhật phương thức giao hàng"
       },
-      "no_zone_restriction": "Không hạn chế",
+      "no_zone_restriction": "Mọi nơi",
       "provider_needs_connection": "Kết nối {{name}} để sử dụng",
       "provider_unavailable": "{{name}} (không có sẵn)",
       "rule_summary": {
@@ -1903,7 +1906,6 @@
           "label": "Mã"
         },
         "delivery_zone": {
-          "help": "Nơi phương pháp này được cung cấp. Không có vùng, nó sẽ áp dụng ở bất cứ nơi nào mà hồ sơ đạt tới.",
           "label": "Khu vực giao hàng"
         },
         "fulfillment_provider": {
@@ -1918,7 +1920,6 @@
           "label": "Phụ thu %"
         },
         "rate_provider": {
-          "help": "Nguồn giá của phương thức này. Nhà cung cấp tích hợp sẵn tính giá bằng cách tính bên dưới; hãng vận chuyển báo giá trực tiếp.",
           "label": "Nhà cung cấp giá"
         },
         "service_label": {

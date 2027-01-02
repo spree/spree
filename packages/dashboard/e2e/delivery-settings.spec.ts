@@ -623,6 +623,7 @@ test.describe('delivery profiles', () => {
       timeout: 15_000,
     })
     const sheet = page.getByRole('dialog')
+    await sheet.getByRole('button', { name: /more settings/i }).click()
     await expect(fieldSelect(sheet, 'Fulfillment provider')).toContainText(/^digital$/i, {
       timeout: 15_000,
     })
@@ -633,6 +634,10 @@ test.describe('delivery profiles', () => {
     })
 
     await page.getByText(methodName).click()
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /more settings/i })
+      .click()
     await expect(fieldSelect(page.getByRole('dialog'), 'Fulfillment provider')).toContainText(
       /^digital$/i,
       { timeout: 15_000 },
@@ -722,6 +727,7 @@ test.describe('delivery profiles', () => {
       .click()
     const sheet = page.getByRole('dialog')
     await sheet.locator('#name').fill(methodName)
+    await sheet.getByRole('button', { name: /more settings/i }).click()
     await sheet.locator('#tracking_url').fill('javascript:alert(":tracking")')
     await page.getByRole('button', { name: /create delivery method/i }).click()
 

@@ -1021,7 +1021,10 @@
     "delivery_methods": {
       "add_sheet_title": "Nowa metoda dostawy",
       "cards": {
-        "estimate": "Szacowana dostawa"
+        "estimate": "Szacowana dostawa",
+        "more": "Więcej ustawień",
+        "more_hint": "Realizacja, kategoria podatkowa, nazwa wewnętrzna i link do śledzenia",
+        "price": "Cena"
       },
       "carrier_rates": "Stawki przewoźnika",
       "carrier_rates_hint": "Ceny pochodzą z {{name}} przy składaniu zamówienia i są wyliczane na żywo dla każdego zamówienia.",
@@ -1062,7 +1065,7 @@
         "deleted": "Usunięto metodę dostawy",
         "updated": "Zaktualizowano metodę dostawy"
       },
-      "no_zone_restriction": "Bez ograniczeń",
+      "no_zone_restriction": "Wszędzie",
       "provider_needs_connection": "Połącz {{name}}, aby użyć",
       "provider_unavailable": "{{name}} (niedostępny)",
       "rule_summary": {
@@ -1921,7 +1924,6 @@
           "label": "Kod"
         },
         "delivery_zone": {
-          "help": "Gdzie ta metoda jest oferowana. Bez strefy obowiązuje wszędzie, gdzie sięga profil.",
           "label": "Strefa dostawy"
         },
         "fulfillment_provider": {
@@ -1936,7 +1938,6 @@
           "label": "Narzut %"
         },
         "rate_provider": {
-          "help": "Skąd pochodzą ceny tej metody. Wbudowany dostawca liczy według kalkulatora poniżej; dostawcy przewoźników podają stawki na żywo.",
           "label": "Dostawca stawek"
         },
         "service_label": {

@@ -1804,7 +1804,6 @@
           "label": "Código"
         },
         "delivery_zone": {
-          "help": "Dónde se ofrece este método. Sin zona, aplica donde llegue el perfil.",
           "label": "Zona de entrega"
         },
         "fulfillment_provider": {
@@ -1819,7 +1818,6 @@
           "label": "Margen %"
         },
         "rate_provider": {
-          "help": "De dónde vienen los precios de este método. El proveedor incorporado tarifa con la calculadora de abajo; los proveedores de transportistas cotizan tarifas en vivo.",
           "label": "Proveedor de tarifas"
         },
         "service_label": {
@@ -5726,7 +5724,10 @@
     "delivery_methods": {
       "add_sheet_title": "Nuevo método de entrega",
       "cards": {
-        "estimate": "Estimación de entrega"
+        "estimate": "Estimación de entrega",
+        "more": "Más ajustes",
+        "more_hint": "Cumplimiento, categoría de impuestos, nombre interno y enlace de seguimiento",
+        "price": "Precio"
       },
       "carrier_rates": "Tarifas del transportista",
       "carrier_rates_hint": "Los precios vienen de {{name}} al finalizar la compra, cotizados en vivo para cada pedido.",
@@ -5767,7 +5768,7 @@
         "deleted": "Método de entrega eliminado",
         "updated": "Método de entrega actualizado"
       },
-      "no_zone_restriction": "Sin restricción",
+      "no_zone_restriction": "En todas partes",
       "provider_needs_connection": "Conectá {{name}} para usarlo",
       "provider_unavailable": "{{name}} (no disponible)",
       "rule_summary": {

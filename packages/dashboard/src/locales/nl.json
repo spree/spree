@@ -1010,7 +1010,10 @@
     "delivery_methods": {
       "add_sheet_title": "Nieuwe verzendmethode",
       "cards": {
-        "estimate": "Geschatte levertijd"
+        "estimate": "Geschatte levertijd",
+        "more": "Meer instellingen",
+        "more_hint": "Fulfillment, belastingcategorie, interne naam en trackinglink",
+        "price": "Prijs"
       },
       "carrier_rates": "Vervoerderstarieven",
       "carrier_rates_hint": "Prijzen komen bij het afrekenen van {{name}} en worden voor elke bestelling live berekend.",
@@ -1050,7 +1053,7 @@
         "deleted": "Verzendmethode verwijderd",
         "updated": "Verzendmethode bijgewerkt"
       },
-      "no_zone_restriction": "Geen beperking",
+      "no_zone_restriction": "Overal",
       "provider_needs_connection": "Koppel {{name}} om het te gebruiken",
       "provider_unavailable": "{{name}} (niet beschikbaar)",
       "rule_summary": {
@@ -1903,7 +1906,6 @@
           "label": "Code"
         },
         "delivery_zone": {
-          "help": "Waar deze methode wordt aangeboden. Zonder zone geldt ze overal waar het profiel reikt.",
           "label": "Verzendzone"
         },
         "fulfillment_provider": {
@@ -1918,7 +1920,6 @@
           "label": "Opslag %"
         },
         "rate_provider": {
-          "help": "Waar de prijzen van deze methode vandaan komen. De ingebouwde provider berekent prijzen met de calculator hieronder; vervoerdersproviders geven live tarieven.",
           "label": "Tariefprovider"
         },
         "service_label": {

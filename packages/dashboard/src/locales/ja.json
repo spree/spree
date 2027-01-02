@@ -1009,7 +1009,10 @@
     "delivery_methods": {
       "add_sheet_title": "新しい配送方法",
       "cards": {
-        "estimate": "お届けの目安"
+        "estimate": "お届けの目安",
+        "more": "その他の設定",
+        "more_hint": "フルフィルメント、税カテゴリー、社内名、追跡リンク",
+        "price": "料金"
       },
       "carrier_rates": "運送会社の料金",
       "carrier_rates_hint": "料金はチェックアウト時に{{name}}から注文ごとにリアルタイムで取得します。",
@@ -1050,7 +1053,7 @@
         "deleted": "配送方法を削除しました",
         "updated": "配送方法を更新しました"
       },
-      "no_zone_restriction": "制限なし",
+      "no_zone_restriction": "すべての地域",
       "provider_needs_connection": "使うには{{name}}を接続してください",
       "provider_unavailable": "{{name}}（利用できません）",
       "rule_summary": {
@@ -1903,7 +1906,6 @@
           "label": "コード"
         },
         "delivery_zone": {
-          "help": "この方法を提供する地域です。ゾーンがなければ、プロファイルが届く範囲すべてに適用します。",
           "label": "配送ゾーン"
         },
         "fulfillment_provider": {
@@ -1918,7 +1920,6 @@
           "label": "上乗せ %"
         },
         "rate_provider": {
-          "help": "この方法の料金の出どころです。組み込みのプロバイダーは下の計算方法で料金を決め、運送会社のプロバイダーはリアルタイムの料金を見積もります。",
           "label": "料金のプロバイダー"
         },
         "service_label": {
