@@ -55,10 +55,12 @@ defineTable<CartSummary>('carts', {
         <Link
           to={'/$storeId/orders/carts/$cartId' as string}
           params={{ cartId: cart.id }}
-          className="font-medium text-foreground no-underline transition-colors hover:text-link"
+          className="group font-medium text-foreground no-underline transition-colors hover:text-link"
         >
           {cart.email ?? (
-            <span className="text-muted-foreground">{i18n.t('admin.carts.no_email')}</span>
+            <span className="text-muted-foreground transition-colors group-hover:text-link">
+              {i18n.t('admin.carts.no_email')}
+            </span>
           )}
         </Link>
       ),

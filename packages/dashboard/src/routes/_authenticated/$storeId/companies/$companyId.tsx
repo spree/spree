@@ -424,7 +424,7 @@ function DivisionTaxPointerCard({ legalEntity }: { legalEntity?: { id: string; n
             <Link
               to={'/$storeId/companies/$companyId' as string}
               params={{ storeId, companyId: legalEntity.id }}
-              className="font-medium text-foreground no-underline transition-colors hover:text-link"
+              className="link"
             >
               {legalEntity.name}
             </Link>
