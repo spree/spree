@@ -334,7 +334,7 @@ function ComboboxChips({
         // resize lets the positioner follow the anchor smoothly; making it
         // instant jumps the open popup out from under the pointer, so the next
         // option click lands on nothing.
-        'flex flex-wrap items-center gap-1.5 rounded-xl border border-field-border shadow-control bg-card text-foreground px-2.5 py-1.5 text-base transition-all duration-100 ease-out not-focus-within:hover:bg-field-hover focus-within:border-blue-500 focus-within:shadow-field-focus has-aria-invalid:border-destructive has-data-[slot=combobox-chip]:p-1.5',
+        'flex flex-wrap items-center gap-1.5 rounded-xl border border-field-border shadow-control bg-card text-foreground min-h-9 px-2.5 py-1.5 text-base transition-all duration-100 ease-out not-focus-within:hover:bg-field-hover focus-within:border-blue-500 focus-within:shadow-field-focus has-aria-invalid:border-destructive has-data-[slot=combobox-chip]:px-1.5 has-data-[slot=combobox-chip]:py-1',
         className,
       )}
       {...props}
@@ -360,7 +360,7 @@ function ComboboxChip({
         //
         // Outlined, so a chip keeps its edge while the field under it takes its
         // hover fill; a fill alone matched that hover and the chip vanished.
-        'flex min-h-7 w-fit max-w-full items-center justify-center gap-1 rounded-sm bg-accent/50 border py-1 pl-2.5 pr-2 text-base font-base text-foreground has-disabled:pointer-events-none has-disabled:cursor-not-allowed has-disabled:opacity-50 has-data-[slot=combobox-chip-remove]:pr-1',
+        'flex min-h-6 w-fit max-w-full items-center justify-center gap-1 rounded-lg bg-accent/50 border py-0.5 pl-2.5 pr-2 text-base font-base text-foreground has-disabled:pointer-events-none has-disabled:cursor-not-allowed has-disabled:opacity-50 has-data-[slot=combobox-chip-remove]:pr-1',
         className,
       )}
       {...props}

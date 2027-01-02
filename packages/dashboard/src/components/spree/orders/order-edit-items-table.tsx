@@ -4,6 +4,10 @@ import {
   Badge,
   Button,
   cn,
+  Empty,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
   Input,
   ProductIdentity,
   Table,
@@ -13,7 +17,7 @@ import {
   TableHeader,
   TableRow,
 } from '@spree/dashboard-ui'
-import { RotateCcwIcon, Undo2Icon, XIcon } from '@spree/dashboard-ui/icons'
+import { PackageIcon, RotateCcwIcon, Undo2Icon, XIcon } from '@spree/dashboard-ui/icons'
 import { Controller, type FieldArrayWithId, type UseFormReturn } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import {
@@ -53,7 +57,16 @@ export function OrderEditItemsTable({
   const { t } = useTranslation()
 
   if (fields.length === 0) {
-    return <p className="py-8 text-center text-muted-foreground">{t('admin.orders.edit.empty')}</p>
+    return (
+      <Empty className="py-8">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <PackageIcon />
+          </EmptyMedia>
+          <EmptyTitle>{t('admin.orders.edit.empty')}</EmptyTitle>
+        </EmptyHeader>
+      </Empty>
+    )
   }
 
   return (

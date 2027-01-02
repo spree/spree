@@ -211,7 +211,7 @@ export function AddressBookListRow({
   return (
     <li data-testid="address-book-row">
       <Item className="flex-nowrap items-start gap-3 rounded-none border-0 px-0 py-4">
-        <ItemMedia className="flex size-10 shrink-0 items-center justify-center rounded-lg border bg-muted text-muted-foreground [&_svg]:size-4">
+        <ItemMedia className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-border-card bg-muted text-muted-foreground [&_svg]:size-4">
           <MapPinIcon />
         </ItemMedia>
         <ItemContent className="min-w-0">

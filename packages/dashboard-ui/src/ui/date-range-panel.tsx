@@ -66,7 +66,7 @@ export function DateRangePanel<K extends string>({
     // Phones get the full popover width: the presets as a list, then one
     // month with finger-sized days. Wider screens put them side by side.
     <div className="flex w-[min(calc(100vw-2rem),24rem)] flex-col md:w-auto md:flex-row">
-      <div className="flex flex-col gap-0.5 border-b p-2 md:w-44 md:border-r md:border-b-0">
+      <div className="flex flex-col gap-0.5 border-border-subtle border-b p-2 md:w-44 md:border-r md:border-b-0">
         {presets.map((preset) => {
           const active = preset.key === activePreset
           return (

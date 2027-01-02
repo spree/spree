@@ -395,7 +395,7 @@ function StoreCreditSheet({
                   <Skeleton className="h-20 w-full" />
                 ) : events?.data.length ? (
                   <>
-                    <ul className="flex flex-col divide-y rounded-md border">
+                    <ul className="flex flex-col divide-y divide-border-subtle overflow-hidden rounded-xl border border-border-card">
                       {events.data.map((event) => (
                         <Item
                           key={event.id}

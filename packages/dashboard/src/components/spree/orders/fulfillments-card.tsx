@@ -857,7 +857,7 @@ function UnfulfilledItems({
   // record that already exists. What the operator needs to see is that
   // something is owed and nothing is carrying it yet.
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-border-subtle border-dashed p-4">
+    <div className="flex flex-col gap-2 rounded-card border border-border border-dashed px-5 py-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <span className="font-medium text-base">
           {t('admin.orders.detail.fulfillments.awaiting_fulfillment', { count: totalUnits })}

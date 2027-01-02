@@ -24,6 +24,7 @@ import {
   Empty,
   EmptyDescription,
   EmptyHeader,
+  EmptyMedia,
   EmptyTitle,
   Item,
   ItemContent,
@@ -37,6 +38,7 @@ import {
   SheetTitle,
   toastManager,
 } from '@spree/dashboard-ui'
+import { CreditCardIcon } from '@spree/dashboard-ui/icons'
 import { useQueryClient } from '@tanstack/react-query'
 import { type CSSProperties, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -107,6 +109,9 @@ export function CheckoutOrderSheet({
           {rows.length === 0 ? (
             <Empty>
               <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <CreditCardIcon />
+                </EmptyMedia>
                 <EmptyTitle>
                   {t('admin.pages.settings.payments.checkout_order.empty.title')}
                 </EmptyTitle>

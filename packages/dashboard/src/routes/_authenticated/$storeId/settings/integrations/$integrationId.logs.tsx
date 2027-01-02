@@ -291,7 +291,7 @@ function BodyCard({ title, copyLabel, body }: { title: string; copyLabel: string
             <JsonValueView value={body} />
           </Suspense>
         ) : (
-          <pre className="overflow-x-auto rounded-md border border-border bg-muted/40 p-3 font-mono text-xs break-all whitespace-pre-wrap">
+          <pre className="overflow-x-auto rounded-xl border border-border-card bg-muted/40 p-4 font-mono text-xs break-all whitespace-pre-wrap">
             {String(body)}
           </pre>
         )}

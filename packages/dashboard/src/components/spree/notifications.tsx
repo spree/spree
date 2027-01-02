@@ -5,6 +5,10 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  Empty,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
   Skeleton,
 } from '@spree/dashboard-ui'
 import { BellIcon, SparklesIcon } from '@spree/dashboard-ui/icons'
@@ -103,9 +107,14 @@ function NotificationsDialog({
           {update ? (
             <UpdateNotification update={update} open={open} />
           ) : (
-            <p className="py-6 text-center text-muted-foreground text-base">
-              {t('admin.notifications.empty')}
-            </p>
+            <Empty className="py-8">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <BellIcon />
+                </EmptyMedia>
+                <EmptyTitle>{t('admin.notifications.empty')}</EmptyTitle>
+              </EmptyHeader>
+            </Empty>
           )}
         </DialogBody>
       </DialogContent>
@@ -120,7 +129,7 @@ function UpdateNotification({ update, open }: { update: UpdateStatus; open: bool
   return (
     <article className="flex flex-col gap-4">
       <header className="flex items-start gap-3">
-        <SparklesIcon className="mt-0.5 size-5 shrink-0 text-blue-600 dark:text-blue-400" />
+        <SparklesIcon className="mt-0.5 size-5 shrink-0 text-link" />
         <div className="min-w-0 flex-1">
           <h3 className="font-semibold text-base">
             {t('admin.updates.available', { version: update.latest_version })}

@@ -561,7 +561,7 @@ function FailedCard({ imp }: { imp: PanelImport }) {
         <p className="font-medium">{t('admin.imports.failed.title')}</p>
         <p className="text-muted-foreground text-base">{t('admin.imports.failed.description')}</p>
         {imp.processing_errors && (
-          <code className="max-w-full overflow-x-auto rounded-md bg-muted p-3 text-left text-xs">
+          <code className="max-w-full overflow-x-auto rounded-xl bg-muted p-3 text-left text-xs">
             {imp.processing_errors}
           </code>
         )}
@@ -694,7 +694,7 @@ function FailedRow({ row }: { row: PanelImportRow }) {
       {expanded && (
         <TableRow>
           <TableCell colSpan={3}>
-            <div className="overflow-x-auto rounded-md bg-muted p-3">
+            <div className="overflow-x-auto rounded-xl bg-muted p-3">
               <code className="whitespace-pre-wrap text-xs">
                 {JSON.stringify(row.data, null, 2)}
               </code>

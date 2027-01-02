@@ -8,6 +8,7 @@ import {
   AttachmentTitle,
   Button,
   cn,
+  dropAreaClassName,
   Field,
   FieldDescription,
   FieldLabel,
@@ -241,7 +242,7 @@ export function FileUploadField({
           <label
             htmlFor={inputId}
             className={cn(
-              'relative flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-border border-dashed px-4 py-8 text-center transition-colors hover:bg-accent/50',
+              dropAreaClassName,
               'has-[:focus-visible]:border-ring has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50',
               disabled && 'pointer-events-none opacity-60',
             )}

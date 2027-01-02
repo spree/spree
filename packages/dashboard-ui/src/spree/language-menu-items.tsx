@@ -39,8 +39,8 @@ export function LanguageMenuItems({ label, locales, value, onSelect }: LanguageM
       {/* The select is transparent and stretched over the pill, so the hit area
           tracks the pill's width whatever the locale name is. `focus-within`
           carries the focus ring, since `opacity-0` hides the native one. */}
-      <span className="relative inline-flex rounded-lg focus-within:ring-2 focus-within:ring-ring">
-        <span className="pointer-events-none inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-2 py-1 text-xs font-normal text-foreground">
+      <span className="relative inline-flex rounded-full focus-within:ring-2 focus-within:ring-ring">
+        <span className="pointer-events-none inline-flex items-center gap-1.5 rounded-full bg-secondary px-2.5 py-1 text-xs font-normal text-foreground">
           {current?.name ?? value}
           <ChevronsUpDownIcon className="size-3 text-muted-foreground" />
         </span>

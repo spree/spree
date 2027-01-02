@@ -145,7 +145,7 @@ function FeedbackForm({
               <p className="text-muted-foreground text-xs">
                 {t('admin.feedback.failed_requests_hint')}
               </p>
-              <pre className="overflow-x-auto rounded-md bg-muted p-2 text-xs">
+              <pre className="overflow-x-auto rounded-xl bg-muted p-3 text-xs">
                 {failedRequestLines(failed)}
               </pre>
             </div>

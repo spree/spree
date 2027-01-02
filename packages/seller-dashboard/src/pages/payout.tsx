@@ -89,15 +89,15 @@ export function PayoutPage() {
               a pending or failed query says nothing about what this
               settlement covers. */}
           {transfersPending ? (
-            <div className="px-6 pb-6">
+            <div className="px-5 pb-5">
               <Skeleton className="h-16 w-full" />
             </div>
           ) : transfersFailed ? (
-            <p className="px-6 pb-6 text-base text-destructive">
+            <p className="px-5 pb-5 text-base text-destructive">
               {t('payouts.detail.covers_error')}
             </p>
           ) : rows.length === 0 ? (
-            <p className="px-6 pb-6 text-base text-muted-foreground">
+            <p className="px-5 pb-5 text-base text-muted-foreground">
               {t('payouts.detail.covers_empty')}
             </p>
           ) : (
@@ -149,7 +149,7 @@ export function PayoutPage() {
             <CardHeader>
               <CardTitle>{t('payouts.detail.settlement')}</CardTitle>
             </CardHeader>
-            <div className="flex flex-col gap-3 px-6 pb-6">
+            <div className="flex flex-col gap-3 px-5 pb-5">
               <ReadRow label={t('payouts.columns.amount')}>
                 <Money amount={payout.amount} currency={payout.currency} />
               </ReadRow>

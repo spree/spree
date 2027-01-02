@@ -81,7 +81,7 @@ export function GettingStartedWidget() {
           aria-label={title}
           className="w-72 p-0 text-base"
         >
-          <p className="border-b px-3 py-2.5 font-medium">{title}</p>
+          <p className="border-border-subtle border-b px-3 py-2.5 font-medium">{title}</p>
           <ul className="py-1">
             {tasks.map((task) => {
               const link = Object.hasOwn(SETUP_TASK_LINKS, task.name)

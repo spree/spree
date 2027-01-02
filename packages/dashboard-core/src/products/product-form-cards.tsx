@@ -45,6 +45,7 @@ import {
   CurrencyLabel,
   cn,
   DragHandle,
+  dropAreaClassName,
   Field,
   FieldError,
   FieldLabel,
@@ -722,10 +723,10 @@ export function MediaCard({
             type="button"
             onDrop={handleDrop}
             onDragOver={handleDragOver}
-            className="flex w-full flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-border p-6 text-center transition-colors hover:border-foreground/30 cursor-pointer"
+            className={dropAreaClassName}
             onClick={() => fileInputRef.current?.click()}
           >
-            <ImagePlusIcon className="size-8 text-muted-foreground" />
+            <ImagePlusIcon className="size-6 text-muted-foreground" />
             <p className="text-base text-muted-foreground">{t('admin.products.media.drop_hint')}</p>
             <p className="text-xs text-muted-foreground">
               {t('admin.products.media.file_types_hint')}

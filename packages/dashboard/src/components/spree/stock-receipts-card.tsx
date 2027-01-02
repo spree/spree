@@ -6,6 +6,10 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
+  Empty,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
   RelativeTime,
   Section,
   SectionHeader,
@@ -18,7 +22,7 @@ import {
   TableHeader,
   TableRow,
 } from '@spree/dashboard-ui'
-import { FileTextIcon, PackageCheckIcon } from '@spree/dashboard-ui/icons'
+import { FileTextIcon, PackageCheckIcon, PackageIcon } from '@spree/dashboard-ui/icons'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { VariantLink } from './variant-link'
@@ -62,9 +66,14 @@ export function StockReceiptsCard({
       ) : receipts.length === 0 ? (
         <Card>
           <CardContent>
-            <p className="py-8 text-center text-muted-foreground">
-              {t('admin.stock_receipts.empty')}
-            </p>
+            <Empty className="py-4">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <PackageIcon />
+                </EmptyMedia>
+                <EmptyTitle>{t('admin.stock_receipts.empty')}</EmptyTitle>
+              </EmptyHeader>
+            </Empty>
           </CardContent>
         </Card>
       ) : (

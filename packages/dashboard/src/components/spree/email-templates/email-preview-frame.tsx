@@ -34,7 +34,7 @@ export function EmailPreviewFrame({
     return (
       <pre
         className={cn(
-          'h-full min-h-96 overflow-auto whitespace-pre-wrap rounded-md border border-border bg-card p-4 font-mono text-xs',
+          'h-full min-h-96 overflow-auto whitespace-pre-wrap rounded-xl border border-border-card bg-card p-4 font-mono text-xs',
           className,
         )}
       >
@@ -46,7 +46,7 @@ export function EmailPreviewFrame({
   return (
     <div
       className={cn(
-        'flex h-full min-h-96 justify-center rounded-md border border-border bg-muted p-2',
+        'flex h-full min-h-96 justify-center rounded-xl border border-border-card bg-muted p-2',
         className,
       )}
     >
@@ -56,7 +56,7 @@ export function EmailPreviewFrame({
         sandbox=""
         srcDoc={html ?? ''}
         className={cn(
-          'h-full min-h-96 rounded bg-white transition-[width] duration-150',
+          'h-full min-h-96 rounded-lg bg-white transition-[width] duration-150',
           width === 'mobile' ? 'w-[375px]' : 'w-full',
         )}
       />

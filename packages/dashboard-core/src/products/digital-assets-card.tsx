@@ -17,6 +17,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  dropAreaClassName,
   FileTypeIcon,
   Pagination,
   RowActions,
@@ -328,9 +329,9 @@ export function DigitalAssetsCard({
             onDragOver={(e) => e.preventDefault()}
             onClick={() => fileInputRef.current?.click()}
             disabled={uploading}
-            className="flex w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-border p-6 text-center transition-colors hover:border-foreground/30 disabled:pointer-events-none disabled:opacity-60"
+            className={dropAreaClassName}
           >
-            <FileIcon className="size-8 text-muted-foreground" />
+            <FileIcon className="size-6 text-muted-foreground" />
             <p className="text-muted-foreground text-base">
               {uploading
                 ? t('admin.digital_assets.uploading_short')

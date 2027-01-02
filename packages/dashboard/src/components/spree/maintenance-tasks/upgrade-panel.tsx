@@ -259,7 +259,7 @@ function StepRow({
           <span
             className={
               succeeded
-                ? 'flex size-5 items-center justify-center rounded-full bg-green-500/15 text-green-600'
+                ? 'flex size-5 items-center justify-center rounded-full bg-success-bg text-success'
                 : 'flex size-5 items-center justify-center rounded-full bg-muted text-muted-foreground text-xs tabular-nums'
             }
           >

@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { tabPillClassName, tabTrackClassName } from '../lib/tab-styles'
 import { cn } from '../lib/utils'
 import { MonitorIcon, MoonStarIcon, SunIcon } from './icons'
 import { useTheme } from './theme-provider'
@@ -22,7 +23,7 @@ export function ThemeMenuItems() {
   return (
     <div className="flex items-center justify-between gap-2 px-2.5 py-1.5">
       <span className="text-base text-foreground">{t('admin.components.theme_toggle.label')}</span>
-      <div className="flex items-center gap-0.5 rounded-lg border border-border bg-muted/40 p-0.5">
+      <div className={cn('flex items-center gap-0.5', tabTrackClassName)}>
         {OPTIONS.map(({ value, icon: Icon, labelKey }) => {
           const active = mode === value
           return (
@@ -34,8 +35,9 @@ export function ThemeMenuItems() {
               title={t(labelKey)}
               onClick={() => setMode(value)}
               className={cn(
-                'flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground hover:bg-accent cursor-pointer',
-                active && 'bg-accent-strong text-foreground shadow-sm',
+                'flex size-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground hover:bg-accent cursor-pointer',
+                active &&
+                  cn(tabPillClassName, 'text-foreground hover:bg-card dark:hover:bg-accent-strong'),
               )}
             >
               <Icon className="size-4" />

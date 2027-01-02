@@ -292,7 +292,7 @@ function RequirementAction({ requirement }: { requirement: RequirementStatus }) 
           {/* The terms themselves. Accepting something a seller cannot
               read is not consent — a link away is not enough. */}
           {requirement.terms_html && (
-            <ScrollArea className="h-72 rounded-md border">
+            <ScrollArea className="h-72 rounded-xl border border-border-card">
               <div
                 className="prose prose-sm dark:prose-invert max-w-none p-4"
                 // Sanitized server-side by Spree::RichTextSanitizer.

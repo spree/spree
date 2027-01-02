@@ -31,7 +31,7 @@ export function TagList({ tags, empty = '—', max = 3 }: TagListProps) {
           <TooltipTrigger asChild>
             <button
               type="button"
-              className="rounded-md outline-none focus-visible:shadow-field-focus"
+              className="rounded-full outline-none focus-visible:shadow-field-focus"
             >
               <Badge variant="secondary" className="tabular-nums">
                 +{hidden.length}

@@ -347,7 +347,7 @@ function SecretRevealDialog({
             <AlertDescription>{t('admin.api_keys.warning_treat_like_password')}</AlertDescription>
           </Alert>
           {endpoint?.secret_key && (
-            <div className="flex items-center gap-2 rounded-md border border-border bg-muted/40 p-3">
+            <div className="flex items-center gap-2 rounded-xl border border-border-card bg-muted/40 px-4 py-3">
               <code className="flex-1 truncate font-mono text-base">{endpoint.secret_key}</code>
               <Button size="sm" variant="outline" onClick={() => copy(endpoint.secret_key ?? '')}>
                 {copied ? <CheckIcon /> : <CopyIcon />}

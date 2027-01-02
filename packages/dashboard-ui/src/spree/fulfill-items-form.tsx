@@ -5,10 +5,11 @@ import { cn } from '../lib/utils'
 import { Alert, AlertDescription } from '../ui/alert'
 import { Button } from '../ui/button'
 import { Checkbox } from '../ui/checkbox'
+import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from '../ui/empty'
 import { Field, FieldLabel } from '../ui/field'
 import { Input } from '../ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select'
-import { TriangleAlertIcon } from './icons'
+import { PackageIcon, TriangleAlertIcon } from './icons'
 import { ProductIdentity } from './product-identity'
 
 /** A pickable row: what it looks like and how many units are on offer. */
@@ -173,7 +174,14 @@ export function FulfillItemsForm({
       )}
 
       {rows.length === 0 ? (
-        <p className="py-6 text-center text-muted-foreground">{t('admin.orders.fulfill.empty')}</p>
+        <Empty className="py-8">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <PackageIcon />
+            </EmptyMedia>
+            <EmptyTitle>{t('admin.orders.fulfill.empty')}</EmptyTitle>
+          </EmptyHeader>
+        </Empty>
       ) : (
         // Rows are inset 8px so a selected row's fill sits inside the card,
         // and their own 8px padding lines the content up with the 16px card

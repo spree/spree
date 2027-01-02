@@ -51,7 +51,7 @@ export function IntegrationLogs({ integrationId }: { integrationId: string }) {
       ) : (
         // One grid for every row, so the columns line up whatever each row's
         // time label says.
-        <ul className="grid grid-cols-[minmax(0,1fr)_auto_auto_auto] gap-x-3 divide-y rounded-md border">
+        <ul className="grid grid-cols-[minmax(0,1fr)_auto_auto_auto] gap-x-3 divide-y divide-border-subtle overflow-hidden rounded-xl border border-border-card">
           {logs.map((log) => (
             <li key={log.id} className="col-span-4 grid grid-cols-subgrid">
               <Link

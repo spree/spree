@@ -80,7 +80,7 @@ export function EmailTemplateHistorySheet({
                 )}
               </div>
               {revision.subject && <p className="truncate text-base">{revision.subject}</p>}
-              <pre className="max-h-40 overflow-auto rounded bg-muted p-2 font-mono text-xs">
+              <pre className="max-h-40 overflow-auto rounded-xl bg-muted p-3 font-mono text-xs">
                 {revision.body}
               </pre>
             </Item>

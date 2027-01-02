@@ -1333,7 +1333,8 @@ function ActionsCard({
               <Button
                 type="button"
                 variant="outline"
-                className="w-full"
+                size="sm"
+                className="self-start"
                 onClick={() =>
                   setEditorState({
                     mode: 'new',

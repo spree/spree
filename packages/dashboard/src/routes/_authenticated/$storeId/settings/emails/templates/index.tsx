@@ -14,6 +14,10 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  Empty,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
   ErrorState,
   Item,
   ItemActions,
@@ -23,7 +27,7 @@ import {
   ResourceLayout,
   Skeleton,
 } from '@spree/dashboard-ui'
-import { ChevronRightIcon } from '@spree/dashboard-ui/icons'
+import { ChevronRightIcon, MailIcon } from '@spree/dashboard-ui/icons'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { EmailsTabs } from '../../../../../../components/spree/email-templates/emails-tabs'
@@ -66,8 +70,15 @@ function EmailTemplatesPage() {
             <Skeleton className="h-96 w-full" />
           ) : data.data.length === 0 ? (
             <Card>
-              <CardContent className="py-10 text-center text-base text-muted-foreground">
-                {t('admin.email_templates.list.empty')}
+              <CardContent>
+                <Empty className="py-4">
+                  <EmptyHeader>
+                    <EmptyMedia variant="icon">
+                      <MailIcon />
+                    </EmptyMedia>
+                    <EmptyTitle>{t('admin.email_templates.list.empty')}</EmptyTitle>
+                  </EmptyHeader>
+                </Empty>
               </CardContent>
             </Card>
           ) : (

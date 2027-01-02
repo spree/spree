@@ -7,6 +7,7 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
+  dropAreaClassName,
   FileTypeIcon,
   Table,
   TableBody,
@@ -154,9 +155,9 @@ export function DigitalFilesFormCard({
             onDrop={handleDrop}
             onDragOver={(e) => e.preventDefault()}
             onClick={() => fileInputRef.current?.click()}
-            className="flex w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-border p-6 text-center transition-colors hover:border-foreground/30"
+            className={dropAreaClassName}
           >
-            <FileIcon className="size-8 text-muted-foreground" />
+            <FileIcon className="size-6 text-muted-foreground" />
             <p className="text-muted-foreground text-base">{t('admin.digital_assets.drop_hint')}</p>
           </button>
         ) : (

@@ -169,7 +169,7 @@ export function DeliveryZoneRegionPicker({
         />
       </div>
 
-      <div className="max-h-72 overflow-y-auto rounded-md border">
+      <div className="max-h-72 overflow-y-auto rounded-xl border border-border-card">
         {isLoading && (
           <p className="p-3 text-muted-foreground text-base">{t('admin.common.loading')}</p>
         )}
@@ -207,7 +207,7 @@ export function DeliveryZoneRegionPicker({
         {t('admin.delivery_zones.add_countries_in_markets')}
       </Link>
 
-      <div className="rounded-md border">
+      <div className="overflow-hidden rounded-xl border border-border-card">
         <button
           type="button"
           onClick={() => setPostalOpen((open) => !open)}

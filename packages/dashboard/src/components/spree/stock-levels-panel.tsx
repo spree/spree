@@ -54,8 +54,8 @@ export function StockLevelsPanel({ stockLocationId }: { stockLocationId: string 
   )
 
   return (
-    <div className="rounded-md border">
-      <div className="flex items-center justify-between gap-2 border-b px-5 py-3">
+    <div className="overflow-hidden rounded-xl border border-border-card">
+      <div className="flex items-center justify-between gap-2 border-border-subtle border-b px-5 py-3">
         <div>
           <h3 className="text-base font-medium">{t('admin.stock_locations.stock_levels.title')}</h3>
           <p className="text-xs text-muted-foreground">
@@ -69,7 +69,7 @@ export function StockLevelsPanel({ stockLocationId }: { stockLocationId: string 
             setSearch(e.target.value)
             setPage(1)
           }}
-          className="h-8 w-56"
+          className="w-56"
         />
       </div>
       {isFetching && items.length === 0 ? (
@@ -81,7 +81,7 @@ export function StockLevelsPanel({ stockLocationId }: { stockLocationId: string 
             : t('admin.stock_locations.stock_levels.empty')}
         </div>
       ) : (
-        <div className="divide-y">
+        <div className="divide-y divide-border-subtle">
           {groups.map((group) => (
             <ProductGroup key={group.productId} group={group} defaultOpen={groups.length <= 5} />
           ))}

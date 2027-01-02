@@ -13,9 +13,12 @@ import {
   CardTitle,
   CopyToClipboardButton,
   Empty,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
   Skeleton,
 } from '@spree/dashboard-ui'
-import { BugIcon } from '@spree/dashboard-ui/icons'
+import { BugIcon, CircleAlertIcon, LockIcon } from '@spree/dashboard-ui/icons'
 import { createFileRoute } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { useDiagnostics } from '../../../../hooks/use-diagnostics'
@@ -37,11 +40,25 @@ function SystemInfoRoute() {
         actions={allowed && report && <ReportActions report={report} />}
       />
       {!allowed ? (
-        <Empty>{t('admin.system_info.unavailable')}</Empty>
+        <Empty>
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <LockIcon />
+            </EmptyMedia>
+            <EmptyTitle>{t('admin.system_info.unavailable')}</EmptyTitle>
+          </EmptyHeader>
+        </Empty>
       ) : isLoading ? (
         <Skeleton className="h-96 w-full" />
       ) : isError || !report ? (
-        <Empty>{t('admin.system_info.load_failed')}</Empty>
+        <Empty>
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <CircleAlertIcon />
+            </EmptyMedia>
+            <EmptyTitle>{t('admin.system_info.load_failed')}</EmptyTitle>
+          </EmptyHeader>
+        </Empty>
       ) : (
         <SystemInfo report={report} />
       )}

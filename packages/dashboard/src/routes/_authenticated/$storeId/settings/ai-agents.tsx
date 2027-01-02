@@ -1,5 +1,6 @@
 import { PageHeader } from '@spree/dashboard-core'
-import { Button, Empty, Skeleton } from '@spree/dashboard-ui'
+import { Button, Empty, EmptyHeader, EmptyMedia, EmptyTitle, Skeleton } from '@spree/dashboard-ui'
+import { BotIcon } from '@spree/dashboard-ui/icons'
 import { createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -35,7 +36,14 @@ function AiAgentsSettingsPage() {
       {isLoading && <Skeleton className="h-48 w-full" />}
 
       {!isLoading && applications.length === 0 && (
-        <Empty>{t('admin.pages.settings.ai_agents.empty')}</Empty>
+        <Empty>
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <BotIcon />
+            </EmptyMedia>
+            <EmptyTitle>{t('admin.pages.settings.ai_agents.empty')}</EmptyTitle>
+          </EmptyHeader>
+        </Empty>
       )}
 
       {applications.map((application) => (

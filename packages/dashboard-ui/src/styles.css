@@ -1270,9 +1270,8 @@
     }
 
     & a {
-      color: var(--brand-blue);
-      text-decoration: underline;
-      text-underline-offset: 2px;
+      color: var(--link);
+      font-weight: 500;
     }
 
     & img {

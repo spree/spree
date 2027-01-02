@@ -175,7 +175,7 @@ function ZoneMembersSummary({ zone }: { zone: DeliveryZone }) {
           {t('admin.delivery_zones.member_separator')}
           <Tooltip>
             <TooltipTrigger asChild>
-              <button type="button" className="underline decoration-dotted underline-offset-2">
+              <button type="button" className="rounded-sm transition-colors hover:text-foreground">
                 {t('admin.delivery_zones.members_more', { count: remaining.length })}
               </button>
             </TooltipTrigger>

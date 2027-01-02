@@ -3,7 +3,7 @@
  * range. Shaped like a text field, so a picker and an input on one row read
  * as the same kind of control. `data-size="sm"` is the toolbar size.
  *
- * `min-h-8` matches `<Input>`, and stops the trigger collapsing to the
+ * `min-h-9` matches `<Input>`, and stops the trigger collapsing to the
  * chevron's height when its value renders empty.
  */
 export const fieldTriggerClassName =

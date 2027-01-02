@@ -136,11 +136,7 @@ export function DeliveryMethodList({
                 {carrierPriced ? (
                   <Tooltip>
                     <TooltipTrigger
-                      render={
-                        <span className="shrink-0 cursor-default text-base underline decoration-dotted underline-offset-2">
-                          {price}
-                        </span>
-                      }
+                      render={<span className="shrink-0 cursor-default text-base">{price}</span>}
                     />
                     <TooltipContent className="max-w-xs">
                       {t('admin.delivery_methods.carrier_rates_hint', {

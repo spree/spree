@@ -27,9 +27,9 @@ import { Button } from './button'
 export const toastManager = ToastPrimitive.createToastManager()
 
 const ICONS: Record<string, React.ReactNode> = {
-  success: <CircleCheckIcon className="text-emerald-600 dark:text-emerald-400" />,
+  success: <CircleCheckIcon className="text-success" />,
   error: <OctagonXIcon className="text-destructive" />,
-  warning: <TriangleAlertIcon className="text-amber-600 dark:text-amber-400" />,
+  warning: <TriangleAlertIcon className="text-warning" />,
   info: <InfoIcon className="text-muted-foreground" />,
   loading: <Loader2Icon className="animate-spin text-muted-foreground" />,
 }

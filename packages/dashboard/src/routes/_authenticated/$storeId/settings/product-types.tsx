@@ -417,7 +417,7 @@ function ApplyToProductsSection({
   }
 
   return (
-    <div className="flex flex-col gap-2 rounded-md border border-dashed p-3">
+    <div className="flex flex-col gap-2 rounded-xl border border-dashed p-4">
       <span className="font-medium text-base">
         {t('admin.product_types.affects_new_only.title')}
       </span>

@@ -695,7 +695,7 @@ function DeliveryDetailSheet({
                     />
                   </CardHeader>
                   <CardContent className="flex flex-col gap-2">
-                    <pre className="overflow-x-auto rounded-md border border-border bg-muted/40 p-3 font-mono text-xs break-all whitespace-pre-wrap">
+                    <pre className="overflow-x-auto rounded-xl border border-border-card bg-muted/40 p-4 font-mono text-xs break-all whitespace-pre-wrap">
                       {truncatedResponse}
                     </pre>
                     {delivery.response_body.length > RESPONSE_BODY_LIMIT && (

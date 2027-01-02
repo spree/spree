@@ -196,7 +196,7 @@ function CollectionSkeleton() {
         <Skeleton className="size-8 rounded-lg" />
         <Skeleton className="h-8 w-48" />
         <div className="ml-auto flex items-center gap-2">
-          <Skeleton className="h-8 w-16 rounded-lg" />
+          <Skeleton className="h-8 w-16 rounded-full" />
         </div>
       </div>
       <div className="grid grid-cols-12 gap-6">

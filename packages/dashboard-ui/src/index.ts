@@ -24,7 +24,9 @@ export {
   matchDateRangePreset,
   resolveDateRangePreset,
 } from './lib/date-range-presets'
+export { dropAreaClassName } from './lib/drop-area'
 export { sameRichText, shouldEmitRichTextChange } from './lib/same-rich-text'
+export { tabPillClassName, tabTrackClassName } from './lib/tab-styles'
 export { cn } from './lib/utils'
 export { decimalPlacesMessage, requiredMessage } from './lib/validation-messages'
 // ---------------------------------------------------------------------------

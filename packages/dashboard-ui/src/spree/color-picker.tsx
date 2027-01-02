@@ -150,7 +150,7 @@ export function ColorPicker({
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
         className={cn(
-          'inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-md border border-border shadow-xs transition-shadow',
+          'inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-border transition-shadow',
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
           'disabled:cursor-not-allowed disabled:opacity-50',
           !normalizedValue && 'color-picker-empty-swatch',

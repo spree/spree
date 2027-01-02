@@ -149,6 +149,9 @@ function PaymentsPage() {
               <Card>
                 <Empty className="p-6">
                   <EmptyHeader>
+                    <EmptyMedia variant="icon">
+                      <CreditCardIcon />
+                    </EmptyMedia>
                     <EmptyTitle>
                       {t('admin.pages.settings.payments.providers_empty.title')}
                     </EmptyTitle>

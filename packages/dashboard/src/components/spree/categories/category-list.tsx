@@ -66,7 +66,7 @@ export function CategoryList({
             <TableRow key={category.id}>
               <TableCell>
                 <div className="flex items-center gap-2">
-                  <TagIcon className="size-4 shrink-0 text-blue-400" />
+                  <TagIcon className="size-4 shrink-0 text-muted-foreground" />
                   <button
                     type="button"
                     className="truncate text-left transition-colors hover:text-link"

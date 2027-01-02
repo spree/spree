@@ -8,12 +8,16 @@ import {
 } from '@spree/dashboard-core'
 import {
   Empty,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
   useRowClickBridge,
 } from '@spree/dashboard-ui'
+import { LockIcon } from '@spree/dashboard-ui/icons'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -48,7 +52,14 @@ function MaintenanceTasksRoute() {
   return (
     <div className="flex flex-col gap-6">
       <TasksHeader />
-      <Empty>{t('admin.maintenance_tasks.unavailable')}</Empty>
+      <Empty>
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <LockIcon />
+          </EmptyMedia>
+          <EmptyTitle>{t('admin.maintenance_tasks.unavailable')}</EmptyTitle>
+        </EmptyHeader>
+      </Empty>
     </div>
   )
 }

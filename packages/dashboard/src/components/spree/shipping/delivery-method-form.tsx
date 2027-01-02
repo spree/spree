@@ -708,7 +708,7 @@ function CarrierServicesCard({ form }: { form: UseFormReturn<DeliveryMethodFormV
   return (
     <FormSection title={t('admin.delivery_methods.carrier_services.label')}>
       {catalogError && (
-        <p className="rounded-md bg-muted p-2 text-xs text-muted-foreground">
+        <p className="rounded-xl bg-muted px-3 py-2 text-xs text-muted-foreground">
           {t('admin.delivery_methods.carrier_services.catalog_unavailable', {
             message: catalogError,
           })}

@@ -833,14 +833,14 @@ function OptionValueImageField({
   }
 
   return (
-    <div className="relative size-10">
+    <div className="relative size-9">
       <button
         type="button"
         onPointerDown={(e) => e.stopPropagation()}
         onClick={() => (preview ? setZoomOpen(true) : fileInputRef.current?.click())}
         disabled={uploading}
         className={cn(
-          'relative size-10 shrink-0 overflow-hidden rounded-md border border-border bg-muted',
+          'relative size-9 shrink-0 overflow-hidden rounded-xl border border-border bg-muted',
           'transition-colors hover:border-foreground/30',
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
           'disabled:cursor-not-allowed disabled:opacity-50',

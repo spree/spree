@@ -30,7 +30,7 @@ export function CustomerLastOrderCard({ order }: { order: Order }) {
         <ul className="divide-y divide-border-subtle">
           <li>
             <Item className="relative flex-nowrap gap-3 rounded-none border-0 px-5 py-3.5 has-[a:hover]:bg-transparent">
-              <ItemMedia className="flex size-10 shrink-0 items-center justify-center rounded-lg border bg-muted text-muted-foreground [&_svg]:size-4">
+              <ItemMedia className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-border-card bg-muted text-muted-foreground [&_svg]:size-4">
                 <InboxIcon />
               </ItemMedia>
               <ItemContent className="min-w-0">

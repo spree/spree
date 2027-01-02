@@ -11,6 +11,7 @@ import {
   bracketMatching,
   defaultHighlightStyle,
   foldGutter,
+  HighlightStyle,
   indentOnInput,
   syntaxHighlighting,
 } from '@codemirror/language'
@@ -93,9 +94,35 @@ const theme = EditorView.theme({
     backgroundColor: 'var(--popover)',
     color: 'var(--popover-foreground)',
     border: '1px solid var(--border)',
-    borderRadius: '8px',
+    borderRadius: '12px',
+    overflow: 'hidden',
   },
 })
+
+// The default style's fixed colours suit a white page only. Each is swapped for
+// a token that has a dark value of its own.
+const SYNTAX_COLORS: Record<string, string> = {
+  '#404740': 'var(--muted-foreground)',
+  '#708': 'var(--tint-violet-fg)',
+  '#219': 'var(--tint-blue-fg)',
+  '#164': 'var(--tint-green-fg)',
+  '#a11': 'var(--tint-pink-fg)',
+  '#e40': 'var(--tint-orange-fg)',
+  '#00f': 'var(--tint-blue-fg)',
+  '#30a': 'var(--tint-violet-fg)',
+  '#085': 'var(--tint-teal-fg)',
+  '#167': 'var(--tint-teal-fg)',
+  '#256': 'var(--tint-teal-fg)',
+  '#00c': 'var(--tint-blue-fg)',
+  '#940': 'var(--muted-foreground)',
+  '#f00': 'var(--status-red-fg)',
+}
+
+const highlightStyle = HighlightStyle.define(
+  defaultHighlightStyle.specs.map((spec) =>
+    spec.color ? { ...spec, color: SYNTAX_COLORS[spec.color] ?? 'inherit' } : spec,
+  ),
+)
 
 const NO_COMPLETIONS: CodeEditorCompletion[] = []
 const NO_DIAGNOSTICS: CodeEditorDiagnostic[] = []
@@ -166,7 +193,7 @@ function CodeEditor({
           highlightSelectionMatches(),
           autocompletion(),
           lintGutter(),
-          syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
+          syntaxHighlighting(highlightStyle, { fallback: true }),
           EditorView.lineWrapping,
           theme,
           languageCompartment.current.of([]),

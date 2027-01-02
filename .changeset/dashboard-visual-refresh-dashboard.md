@@ -2,4 +2,4 @@
 "@spree/dashboard": patch
 ---
 
-Restyled the dashboard with coloured icons and statuses, rounder shapes, larger text and more space. Promotion, gift card and cart codes are no longer set in a code font. The price, variant and translation editors have even spacing and fit a phone. When a store has one language, Translations links to Markets, where languages are added.
+Restyled the dashboard with coloured icons and statuses, rounder shapes, larger text and more space. Promotion, gift card and cart codes are no longer set in a code font. The price, variant and translation editors have even spacing and fit a phone. When a store has one language, Translations links to Markets, where languages are added. Empty lists show an icon, and lists inside forms have rounder corners.

@@ -10,7 +10,7 @@ function FieldSet({ className, ...props }: React.ComponentProps<'fieldset'>) {
     <fieldset
       data-slot="field-set"
       className={cn(
-        'flex flex-col gap-4 has-[>[data-slot=checkbox-group]]:gap-3 has-[>[data-slot=radio-group]]:gap-3 rounded-md p-3 border border-border-subtle shadow-xs bg-card',
+        'flex flex-col gap-4 has-[>[data-slot=checkbox-group]]:gap-3 has-[>[data-slot=radio-group]]:gap-3 rounded-xl p-4 border border-border-card bg-card',
         className,
       )}
       {...props}
@@ -110,7 +110,7 @@ function FieldLabel({
         // those rules repeat the card-label condition so they outrank the
         // edge above rather than racing it on stylesheet order.
         'has-[>[data-slot=field]]:rounded-card has-[>[data-slot=field]]:border has-[>[data-slot=field]]:border-card-edge has-[>[data-slot=field]]:bg-card has-[>[data-slot=field]]:shadow-card-lift *:data-[slot=field]:p-3.5',
-        'has-[>[data-slot=field]]:has-data-checked:border-blue-500 has-[>[data-slot=field]]:has-data-checked:bg-blue-50/70 dark:has-[>[data-slot=field]]:has-data-checked:bg-blue-500/10',
+        'has-[>[data-slot=field]]:has-data-checked:border-blue-500 has-[>[data-slot=field]]:has-data-checked:bg-blue-500/5 dark:has-[>[data-slot=field]]:has-data-checked:bg-blue-500/10',
         // Card-shaped labels (the ones wrapping a whole `Field`) are clickable
         // targets, so they need the affordance a bare text label doesn't:
         // a pointer and a hover tint. Scoped by `has-[>[data-slot=field]]` so

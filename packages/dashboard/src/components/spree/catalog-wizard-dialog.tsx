@@ -369,7 +369,7 @@ function ProductsStep({
             </EmptyHeader>
           </Empty>
         ) : (
-          <div className="flex max-h-96 flex-col divide-y overflow-y-auto rounded-md border">
+          <div className="flex max-h-96 flex-col divide-y divide-border-subtle overflow-y-auto rounded-xl border border-border-card">
             {products.map((product) => (
               <Item
                 key={product.id}
@@ -406,7 +406,7 @@ function ProductsStep({
           placeholder={t('admin.catalogs.products.search_placeholder')}
         />
 
-        <div className="flex max-h-96 flex-col divide-y overflow-y-auto rounded-md border">
+        <div className="flex max-h-96 flex-col divide-y divide-border-subtle overflow-y-auto rounded-xl border border-border-card">
           {isLoading && (
             <p className="p-4 text-center text-muted-foreground text-base">
               {t('admin.common.loading')}

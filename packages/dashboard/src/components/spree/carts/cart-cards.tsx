@@ -13,6 +13,10 @@ import {
   Card,
   CardContent,
   CardSection,
+  Empty,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
   FulfillmentItemList,
   RelativeTime,
   Section,
@@ -108,9 +112,14 @@ export function CartItemsSection({ cart }: { cart: Cart }) {
       <Card>
         <CardContent>
           {rows.length === 0 ? (
-            <p className="py-8 text-center text-muted-foreground">
-              {t('admin.carts.detail.empty')}
-            </p>
+            <Empty className="py-4">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <ShoppingCartIcon />
+                </EmptyMedia>
+                <EmptyTitle>{t('admin.carts.detail.empty')}</EmptyTitle>
+              </EmptyHeader>
+            </Empty>
           ) : (
             <FulfillmentItemList rows={rows} productLink={productLink} />
           )}
