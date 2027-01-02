@@ -24,6 +24,14 @@ RSpec.describe SpreeStripe::PayoutProvider do
     allow(Stripe::Transfer).to receive(:create).and_return(Stripe::StripeObject.construct_from(id: 'tr_1'))
   end
 
+  def unreachable_account_error
+    Stripe::PermissionError.new(
+      "The provided key 'sk_test_***' does not have access to account 'acct_seller' (or that account does not " \
+      'exist). Application access may have been revoked.',
+      http_status: 403
+    )
+  end
+
   describe '#transfer!' do
     it 'sends the seller their earning and records what Stripe called it' do
       described_class.new.transfer!(seller_transfer)
@@ -584,6 +592,71 @@ RSpec.describe SpreeStripe::PayoutProvider do
 
       expect(described_class.new.onboarded?(seller)).to be(true)
     end
+
+    # Nothing can be paid into an account the platform cannot reach, so the
+    # stamp a webhook once wrote must not keep transfers being attempted.
+    context 'when the platform can no longer reach the account' do
+      before do
+        seller.update!(payouts_enabled_at: Time.current)
+        allow(Stripe::Account).to receive(:retrieve).and_raise(unreachable_account_error)
+      end
+
+      it 'reads as not onboarded and forgets that the seller was payable' do
+        expect(described_class.new.onboarded?(seller)).to be(false)
+        expect(seller.reload.payouts_enabled_at).to be_nil
+      end
+
+      # A state of the seller, shown on their checklist, not a fault.
+      it 'does not report it' do
+        expect(Rails.error).not_to receive(:report)
+
+        described_class.new.onboarded?(seller)
+      end
+    end
+
+    # The seller was moved to a new account between the read and the write:
+    # what Stripe said of the old one must not reach the new one.
+    it 'does not write an answer about an account that is no longer the seller\'s' do
+      seller.update!(payouts_enabled_at: nil)
+      allow(Stripe::Account).to receive(:retrieve) do
+        Spree::Seller.find(seller.id).set_payout_account_reference(described_class, 'acct_replacement')
+        Stripe::StripeObject.construct_from(
+          id: 'acct_seller', payouts_enabled: true, requirements: { disabled_reason: nil, errors: [] }
+        )
+      end
+
+      described_class.new.onboarded?(seller)
+
+      expect(seller.reload.payouts_enabled_at).to be_nil
+    end
+
+    # Account A was replaced by B, which Stripe has enabled, while A's
+    # refusal was on its way back: it must not pause B.
+    it 'does not let an old account\'s refusal clear the stamp of its replacement' do
+      replacement_stamp = 1.hour.ago.change(usec: 0)
+      allow(Stripe::Account).to receive(:retrieve) do
+        record = Spree::Seller.find(seller.id)
+        record.set_payout_account_reference(described_class, 'acct_replacement')
+        record.update!(payouts_enabled_at: replacement_stamp)
+        raise unreachable_account_error
+      end
+
+      expect(described_class.new.onboarded?(seller)).to be(false)
+      expect(seller.reload.payouts_enabled_at).to eq(replacement_stamp)
+    end
+
+    # One checklist asks the same account three questions.
+    it 'asks Stripe and reports a failure once per instance' do
+      allow(Stripe::Account).to receive(:retrieve).and_raise(Stripe::APIError.new('boom'))
+      expect(Rails.error).to receive(:report).once
+
+      provider = described_class.new
+      provider.onboarded?(seller)
+      provider.onboarding_state(seller)
+      provider.onboarding_message(seller)
+
+      expect(Stripe::Account).to have_received(:retrieve).once
+    end
   end
 
   describe '#onboarding_state' do
@@ -634,6 +707,24 @@ RSpec.describe SpreeStripe::PayoutProvider do
     # Stripe is unreachable.
     it 'stays quiet when Stripe cannot be reached' do
       allow(Stripe::Account).to receive(:retrieve).and_raise(Stripe::APIError.new('boom'))
+
+      expect(described_class.new.onboarding_state(seller)).to be_nil
+    end
+
+    # Onboarding again opens them an account this platform owns.
+    it 'asks the seller to set up payouts again when the account cannot be reached' do
+      allow(Stripe::Account).to receive(:retrieve).and_raise(unreachable_account_error)
+
+      provider = described_class.new
+      expect(provider.onboarding_state(seller)).to eq(:action)
+      expect(provider.onboarding_message(seller)).to eq(I18n.t('spree.stripe.errors.connected_account_unreachable'))
+    end
+
+    # A restricted key missing a permission is the operator's to fix, not the
+    # seller's — it must not send them round onboarding.
+    it 'stays quiet when the key lacks a permission rather than the account' do
+      allow(Stripe::Account).to receive(:retrieve).
+        and_raise(Stripe::PermissionError.new('The provided key does not have the required permissions', http_status: 403))
 
       expect(described_class.new.onboarding_state(seller)).to be_nil
     end
