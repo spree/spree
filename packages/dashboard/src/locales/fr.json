@@ -4184,11 +4184,11 @@
         "create_label": "Créer un client",
         "detail": {
           "add_address": "Ajouter une adresse",
-          "addresses_empty": "Aucune adresse enregistrée.",
+          "addresses_empty": "Aucune adresse enregistrée",
           "edit_address": "Modifier l'adresse",
           "edit_credit": "Modifier l'avoir en boutique",
           "issue_credit": "Émettre un avoir en boutique",
-          "orders_empty": "Aucune commande pour le moment.",
+          "orders_empty": "Aucune commande pour le moment",
           "section_addresses": "Adresses",
           "section_internal_note": "Note interne",
           "section_orders": "Commandes",

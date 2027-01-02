@@ -5,10 +5,6 @@ import {
   Card,
   CardContent,
   cardBrandLabel,
-  Empty,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
   Item,
   ItemActions,
   ItemContent,
@@ -74,15 +70,8 @@ export function CustomerPaymentMethodsCard({ customer }: { customer: Customer })
       </SectionHeader>
       <Card>
         {count === 0 ? (
-          <CardContent>
-            <Empty className="p-4">
-              <EmptyHeader>
-                <EmptyMedia variant="icon">
-                  <CreditCardIcon />
-                </EmptyMedia>
-                <EmptyTitle>{t('admin.customers.detail.payment_methods.empty')}</EmptyTitle>
-              </EmptyHeader>
-            </Empty>
+          <CardContent className="py-4 text-muted-foreground">
+            {t('admin.customers.detail.payment_methods.empty')}
           </CardContent>
         ) : (
           <ul className="divide-inset">

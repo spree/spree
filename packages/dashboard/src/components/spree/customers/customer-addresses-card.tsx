@@ -7,10 +7,6 @@ import {
   Button,
   Card,
   CardContent,
-  Empty,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
   Section,
   SectionActions,
   SectionHeader,
@@ -69,15 +65,8 @@ export function CustomerAddressesCard({ customer }: { customer: Customer }) {
         </SectionHeader>
         {addresses.length === 0 ? (
           <Card>
-            <CardContent>
-              <Empty className="p-4">
-                <EmptyHeader>
-                  <EmptyMedia variant="icon">
-                    <MapPinIcon />
-                  </EmptyMedia>
-                  <EmptyTitle>{t('admin.pages.customers.detail.addresses_empty')}</EmptyTitle>
-                </EmptyHeader>
-              </Empty>
+            <CardContent className="py-4 text-muted-foreground">
+              {t('admin.pages.customers.detail.addresses_empty')}
             </CardContent>
           </Card>
         ) : (

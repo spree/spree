@@ -4181,11 +4181,11 @@
         "create_label": "顧客を作成",
         "detail": {
           "add_address": "住所を追加",
-          "addresses_empty": "登録された住所はありません。",
+          "addresses_empty": "登録された住所はありません",
           "edit_address": "住所を編集",
           "edit_credit": "ストアクレジットを編集",
           "issue_credit": "ストアクレジットを発行",
-          "orders_empty": "注文はまだありません。",
+          "orders_empty": "注文はまだありません",
           "section_addresses": "住所",
           "section_internal_note": "社内メモ",
           "section_orders": "注文",

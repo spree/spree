@@ -4182,11 +4182,11 @@
         "create_label": "Create customer",
         "detail": {
           "add_address": "Add address",
-          "addresses_empty": "No addresses on file.",
+          "addresses_empty": "No addresses on file",
           "edit_address": "Edit address",
           "edit_credit": "Edit store credit",
           "issue_credit": "Issue store credit",
-          "orders_empty": "No orders yet.",
+          "orders_empty": "No orders yet",
           "section_addresses": "Addresses",
           "section_internal_note": "Internal note",
           "section_orders": "Orders",

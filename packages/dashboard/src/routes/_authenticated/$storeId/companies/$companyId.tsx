@@ -40,10 +40,6 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-  Empty,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
   ErrorState,
   Field,
   FieldContent,
@@ -494,19 +490,8 @@ function SubUnitsCard({ company, canEdit }: { company: Company; canEdit: boolean
 
       <Card>
         {isLoading || children.length === 0 ? (
-          <CardContent>
-            {isLoading ? (
-              <p className="text-muted-foreground text-base">{t('admin.common.loading')}</p>
-            ) : (
-              <Empty className="p-4">
-                <EmptyHeader>
-                  <EmptyMedia variant="icon">
-                    <Building2Icon />
-                  </EmptyMedia>
-                  <EmptyTitle>{t('admin.companies.sub_units.empty')}</EmptyTitle>
-                </EmptyHeader>
-              </Empty>
-            )}
+          <CardContent className="py-4 text-muted-foreground">
+            {isLoading ? t('admin.common.loading') : t('admin.companies.sub_units.empty')}
           </CardContent>
         ) : (
           <>
@@ -717,19 +702,8 @@ function AddressBookCard({ company, canEdit }: { company: Company; canEdit: bool
 
       <Card>
         {isLoading || entries.length === 0 ? (
-          <CardContent>
-            {isLoading ? (
-              <p className="text-muted-foreground text-base">{t('admin.common.loading')}</p>
-            ) : (
-              <Empty className="p-4">
-                <EmptyHeader>
-                  <EmptyMedia variant="icon">
-                    <MapPinIcon />
-                  </EmptyMedia>
-                  <EmptyTitle>{t('admin.company_addresses.empty')}</EmptyTitle>
-                </EmptyHeader>
-              </Empty>
-            )}
+          <CardContent className="py-4 text-muted-foreground">
+            {isLoading ? t('admin.common.loading') : t('admin.company_addresses.empty')}
           </CardContent>
         ) : (
           <>
@@ -830,19 +804,8 @@ function MembersCard({ company, canEdit }: { company: Company; canEdit: boolean 
       {/* One card: the members as a table, then any pending invitations. */}
       <Card>
         {isLoading || memberships.length === 0 ? (
-          <CardContent>
-            {isLoading ? (
-              <p className="text-muted-foreground text-base">{t('admin.common.loading')}</p>
-            ) : (
-              <Empty className="p-4">
-                <EmptyHeader>
-                  <EmptyMedia variant="icon">
-                    <UsersIcon />
-                  </EmptyMedia>
-                  <EmptyTitle>{t('admin.company_memberships.empty')}</EmptyTitle>
-                </EmptyHeader>
-              </Empty>
-            )}
+          <CardContent className="py-4 text-muted-foreground">
+            {isLoading ? t('admin.common.loading') : t('admin.company_memberships.empty')}
           </CardContent>
         ) : (
           <>

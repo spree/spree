@@ -4,11 +4,6 @@ import {
   Badge,
   Card,
   CardContent,
-  Empty,
-  EmptyHeader,
-  EmptyMedia,
-  EmptySkeleton,
-  EmptyTitle,
   RelativeTime,
   Section,
   SectionActions,
@@ -62,19 +57,12 @@ export function CustomerOrdersCard({
       </SectionHeader>
       <Card>
         {isLoading ? (
-          <CardContent>
-            <EmptySkeleton className="p-4" label={t('admin.common.loading')} />
+          <CardContent className="py-4 text-muted-foreground">
+            {t('admin.common.loading')}
           </CardContent>
         ) : orders.length === 0 ? (
-          <CardContent>
-            <Empty className="p-4">
-              <EmptyHeader>
-                <EmptyMedia variant="icon">
-                  <InboxIcon />
-                </EmptyMedia>
-                <EmptyTitle>{t('admin.pages.customers.detail.orders_empty')}</EmptyTitle>
-              </EmptyHeader>
-            </Empty>
+          <CardContent className="py-4 text-muted-foreground">
+            {t('admin.pages.customers.detail.orders_empty')}
           </CardContent>
         ) : (
           <CardContent className="p-0">

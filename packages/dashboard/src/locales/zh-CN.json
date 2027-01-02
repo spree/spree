@@ -4172,11 +4172,11 @@
         "create_label": "创建客户",
         "detail": {
           "add_address": "添加地址",
-          "addresses_empty": "暂无已保存的地址。",
+          "addresses_empty": "暂无已保存的地址",
           "edit_address": "编辑地址",
           "edit_credit": "编辑商店积分",
           "issue_credit": "发放商店积分",
-          "orders_empty": "暂无订单。",
+          "orders_empty": "暂无订单",
           "section_addresses": "地址",
           "section_internal_note": "内部备注",
           "section_orders": "订单",

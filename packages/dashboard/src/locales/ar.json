@@ -4214,11 +4214,11 @@
         "create_label": "إنشاء عميل",
         "detail": {
           "add_address": "أضف عنوانًا",
-          "addresses_empty": "لا توجد عناوين في الملف.",
+          "addresses_empty": "لا توجد عناوين في الملف",
           "edit_address": "تحرير العنوان",
           "edit_credit": "تحرير رصيد المتجر",
           "issue_credit": "إصدار رصيد المتجر",
-          "orders_empty": "لا توجد أوامر حتى الآن.",
+          "orders_empty": "لا توجد أوامر حتى الآن",
           "section_addresses": "العناوين",
           "section_internal_note": "ملاحظة داخلية",
           "section_orders": "طلبات",

@@ -4182,11 +4182,11 @@
         "create_label": "Tạo khách hàng",
         "detail": {
           "add_address": "Thêm địa chỉ",
-          "addresses_empty": "Không có địa chỉ trong hồ sơ.",
+          "addresses_empty": "Không có địa chỉ trong hồ sơ",
           "edit_address": "Chỉnh sửa địa chỉ",
           "edit_credit": "Chỉnh sửa tín dụng cửa hàng",
           "issue_credit": "Cấp tín dụng cửa hàng",
-          "orders_empty": "Chưa có đơn đặt hàng nào.",
+          "orders_empty": "Chưa có đơn đặt hàng nào",
           "section_addresses": "Địa chỉ",
           "section_internal_note": "Ghi chú nội bộ",
           "section_orders": "Đơn đặt hàng",

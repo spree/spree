@@ -4182,11 +4182,11 @@
         "create_label": "Kunde erstellen",
         "detail": {
           "add_address": "Adresse hinzufügen",
-          "addresses_empty": "Keine Adressen hinterlegt.",
+          "addresses_empty": "Keine Adressen hinterlegt",
           "edit_address": "Adresse bearbeiten",
           "edit_credit": "Guthaben bearbeiten",
           "issue_credit": "Guthaben ausstellen",
-          "orders_empty": "Noch keine Bestellungen.",
+          "orders_empty": "Noch keine Bestellungen",
           "section_addresses": "Adressen",
           "section_internal_note": "Interne Notiz",
           "section_orders": "Bestellungen",

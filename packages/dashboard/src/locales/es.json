@@ -170,11 +170,11 @@
         "create_label": "Crear cliente",
         "detail": {
           "add_address": "Agregar dirección",
-          "addresses_empty": "No hay direcciones registradas.",
+          "addresses_empty": "No hay direcciones registradas",
           "edit_address": "Editar dirección",
           "edit_credit": "Editar crédito de tienda",
           "issue_credit": "Emitir crédito de tienda",
-          "orders_empty": "Todavía no hay pedidos.",
+          "orders_empty": "Todavía no hay pedidos",
           "section_addresses": "Direcciones",
           "section_internal_note": "Nota interna",
           "section_orders": "Pedidos",

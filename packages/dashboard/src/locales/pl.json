@@ -4221,11 +4221,11 @@
         "create_label": "Utwórz klienta",
         "detail": {
           "add_address": "Dodaj adres",
-          "addresses_empty": "Brak zapisanych adresów.",
+          "addresses_empty": "Brak zapisanych adresów",
           "edit_address": "Edytuj adres",
           "edit_credit": "Edytuj kredyt sklepowy",
           "issue_credit": "Przyznaj kredyt sklepowy",
-          "orders_empty": "Brak zamówień.",
+          "orders_empty": "Brak zamówień",
           "section_addresses": "Adresy",
           "section_internal_note": "Notatka wewnętrzna",
           "section_orders": "Zamówienia",

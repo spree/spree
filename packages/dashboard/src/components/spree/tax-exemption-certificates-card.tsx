@@ -23,10 +23,6 @@ import {
   ComboboxInput,
   ComboboxItem,
   ComboboxList,
-  Empty,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
   Field,
   FieldDescription,
   FieldError,
@@ -196,19 +192,8 @@ export function TaxExemptionCertificatesCard({
 
       <Card>
         {isLoading || certificates.length === 0 ? (
-          <CardContent>
-            {isLoading ? (
-              <p className="text-muted-foreground text-base">{t('admin.common.loading')}</p>
-            ) : (
-              <Empty className="p-4">
-                <EmptyHeader>
-                  <EmptyMedia variant="icon">
-                    <ShieldCheckIcon />
-                  </EmptyMedia>
-                  <EmptyTitle>{t('admin.tax_exemption_certificates.empty')}</EmptyTitle>
-                </EmptyHeader>
-              </Empty>
-            )}
+          <CardContent className="py-4 text-muted-foreground">
+            {isLoading ? t('admin.common.loading') : t('admin.tax_exemption_certificates.empty')}
           </CardContent>
         ) : (
           <Table roundedTop scrollX>

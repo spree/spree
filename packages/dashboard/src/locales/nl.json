@@ -4182,11 +4182,11 @@
         "create_label": "Klant aanmaken",
         "detail": {
           "add_address": "Adres toevoegen",
-          "addresses_empty": "Geen adressen opgeslagen.",
+          "addresses_empty": "Geen adressen opgeslagen",
           "edit_address": "Adres bewerken",
           "edit_credit": "Winkeltegoed bewerken",
           "issue_credit": "Winkeltegoed uitgeven",
-          "orders_empty": "Nog geen bestellingen.",
+          "orders_empty": "Nog geen bestellingen",
           "section_addresses": "Adressen",
           "section_internal_note": "Interne notitie",
           "section_orders": "Bestellingen",

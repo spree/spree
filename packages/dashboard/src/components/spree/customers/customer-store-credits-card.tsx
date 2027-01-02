@@ -15,10 +15,6 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-  Empty,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
   Section,
   SectionActions,
   SectionHeader,
@@ -73,15 +69,8 @@ export function CustomerStoreCreditsCard({ customer }: { customer: Customer }) {
         </SectionHeader>
         <Card>
           {credits.length === 0 ? (
-            <CardContent>
-              <Empty className="p-4">
-                <EmptyHeader>
-                  <EmptyMedia variant="icon">
-                    <HandCoinsIcon />
-                  </EmptyMedia>
-                  <EmptyTitle>{t('admin.customers.detail.store_credit.empty')}</EmptyTitle>
-                </EmptyHeader>
-              </Empty>
+            <CardContent className="py-4 text-muted-foreground">
+              {t('admin.customers.detail.store_credit.empty')}
             </CardContent>
           ) : (
             <CardContent className="p-0">
