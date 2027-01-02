@@ -492,7 +492,7 @@ To help us review your PR quickly:
 - **Keep PRs focused.** One feature or fix per PR. Smaller PRs are easier to review and merge.
 - **Describe your changes.** Explain what you changed and why. Include screenshots for UI changes.
 - **Add tests.** All new features and bug fixes should include appropriate test coverage.
-- **Update documentation.** Check whether your change makes a page in `docs/developer/` or `docs/user/` wrong or incomplete, and update it in the same pull request. If a skill in [spree/agent-skills](https://github.com/spree/agent-skills) needs the same change, open a pull request there and link the two.
+- **Update documentation.** Check whether your change makes a page in `docs/` wrong or incomplete (the developer docs, user guides, integrations and API guides), and update it in the same pull request. If a skill in [spree/agent-skills](https://github.com/spree/agent-skills) needs the same change, open a pull request there and link the two.
 - **Include a changeset** if your change affects a published TypeScript package (`@spree/sdk`, `@spree/admin-sdk`, `@spree/cli`, `create-spree-app`, or the dashboard packages). Run `pnpm changeset` from the repo root and select the affected package(s).
 - **Ensure CI passes.** PRs with failing CI will not be reviewed.
 
