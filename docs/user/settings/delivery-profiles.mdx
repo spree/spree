@@ -44,16 +44,16 @@ A delivery profile is built in three layers: the **origin** the goods leave from
 
 ![A delivery profile showing origin groups, the zones beneath them, and the methods in each zone](/docs/images/user/settings/delivery-profiles/3-profile-editor.png)
 
-Two panels on the right side of the page control the profile itself:
+The **General** card beside the zones controls the profile itself. Click **Save** to keep your changes:
 
-- **General** - The profile's **Name**, its **Kind** (fixed at creation), and a **Make default** button. The default profile is what products without a profile of their own ship on.
+- **Name** - What you call the profile.
 - **Ships from** - **All locations**, or a tick box per stock location.
 
-Each panel has its own **Save** button.
+The badges under the page title show the profile's kind, which is fixed at creation, and whether it is the default. The default profile is what products without a profile of their own ship on. To make another profile the default, open it and choose **Make default** from the menu at the top right.
 
 ### Shipping from more than one warehouse
 
-If goods leave from several warehouses and the rates differ, click **Split shipping origins**. This breaks the profile into origin groups, each with its own zones and methods, so stock leaving Amsterdam can be priced differently from the same goods leaving California.
+If goods leave from several warehouses and the rates differ, click **Split shipping origins** in the **General** card. This breaks the profile into origin groups, each with its own zones and methods, so stock leaving Amsterdam can be priced differently from the same goods leaving California.
 
 If rates are the same wherever goods ship from, leave it unsplit.
 
@@ -65,7 +65,7 @@ A zone is a set of destinations a method can be offered to. Click **Add delivery
 
 Name the zone after the region it covers, then choose the countries in it under **Countries and regions**. Only countries in your [<u>markets</u>](/user/settings/markets) are offered, and you can pick single states instead of a whole country. Click **Create delivery zone**. A zone can hold one country or two hundred, so a single **International** zone is often easier to maintain than one zone per country.
 
-<Note>Every profile has a default **No zone restriction** container. Methods placed inside it are offered wherever the profile reaches, regardless of destination.</Note>
+<Note>Every profile has an **Everywhere** group below its zones. Methods added to it are offered wherever the profile reaches, regardless of destination.</Note>
 
 <Warning>A customer whose address falls outside of every configured delivery zone will have no delivery method to choose from and be unable to complete checkout. Make sure each delivery profile covers every location you plan to sell to.</Warning>
 
@@ -167,9 +167,9 @@ Pickup is for orders customers collect in person. It sits in its own section on 
 
 ![The Pickup section, with a method and the locations customers can collect from](/docs/images/user/settings/delivery-profiles/6-pickup.png)
 
-Click **Offer pickup** to add the first method, choosing **Pickup** as the fulfillment provider, then tick the locations under **Collect from**. Only the locations you tick are offered to customers.
+Click **Offer pickup** to add the first method, choosing **Pickup** as the fulfillment provider, then turn on the locations under **Collect from**. They appear once the profile has a pickup method, and only the locations you turn on are offered to customers.
 
-<Warning>The **Collect from** tick boxes change the location's own **Allow customer pickup** setting, so they apply to the whole store and save the moment you click them. There is no Save button on this panel and no confirmation, so an accidental tick takes effect immediately.</Warning>
+<Warning>The **Collect from** switches change the location's own **Allow customer pickup** setting, so they apply to the whole store and save the moment you click them. There is no Save button and no confirmation, so an accidental click takes effect immediately.</Warning>
 
 ## How to Delete a Delivery Profile
 

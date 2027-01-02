@@ -5,13 +5,14 @@ import {
   Card,
   CardHeader,
   CardTitle,
+  CountryFlag,
   RowActions,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
   useConfirm,
 } from '@spree/dashboard-ui'
-import { GlobeIcon, MapIcon, PlusIcon } from '@spree/dashboard-ui/icons'
+import { GlobeIcon, PlusIcon } from '@spree/dashboard-ui/icons'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useDeleteDeliveryZone } from '../../../hooks/use-delivery-zones'
@@ -36,6 +37,9 @@ export function DeliveryZoneCard({
   const deleteMutation = useDeleteDeliveryZone()
   const { permissions } = usePermissions()
 
+  const countryCodes = new Set((zone.members ?? []).map((member) => member.country_code))
+  const onlyCountry = countryCodes.size === 1 ? [...countryCodes][0] : null
+
   async function handleDelete() {
     const ok = await confirm({
       title: t('admin.delivery_zones.delete_confirm.title'),
@@ -52,46 +56,40 @@ export function DeliveryZoneCard({
       <CardHeader className="flex flex-row items-start justify-between gap-2">
         <div className="flex flex-col gap-1">
           <CardTitle className="flex items-center gap-2">
-            <MapIcon className="size-4 text-muted-foreground" />
+            {onlyCountry ? (
+              <CountryFlag iso={onlyCountry} />
+            ) : (
+              <GlobeIcon className="size-4 text-muted-foreground" />
+            )}
             {zone.name}
           </CardTitle>
           <ZoneMembersSummary zone={zone} />
         </div>
-        <div className="flex items-center gap-2">
-          <Can I="create" a={Subject.DeliveryMethod}>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => openNewMethod({ zone: zone.id, group: originGroupId })}
-            >
-              <PlusIcon className="size-4" />
-              {t('admin.delivery_profiles.detail.add_method')}
-            </Button>
-          </Can>
-          <RowActions
-            actions={[
-              { key: 'edit', onSelect: onEdit },
-              {
-                key: 'delete',
-                destructive: true,
-                visible: permissions.can('destroy', Subject.DeliveryZone),
-                disabled: deleteMutation.isPending,
-                onSelect: handleDelete,
-              },
-            ]}
-          />
-        </div>
+        <RowActions
+          actions={[
+            { key: 'edit', onSelect: onEdit },
+            {
+              key: 'delete',
+              destructive: true,
+              visible: permissions.can('destroy', Subject.DeliveryZone),
+              disabled: deleteMutation.isPending,
+              onSelect: handleDelete,
+            },
+          ]}
+        />
       </CardHeader>
-      <DeliveryMethodList methods={methods} />
+      <DeliveryMethodList
+        methods={methods}
+        onAdd={() => openNewMethod({ zone: zone.id, group: originGroupId })}
+      />
     </Card>
   )
 }
 
 /**
- * Methods offered wherever the profile reaches. Always rendered, even empty:
- * a profile with no zones would otherwise have nowhere to add a method from,
- * and a carrier method that quotes worldwide never wants a zone at all.
+ * Methods offered wherever the profile reaches. Empty, it is one line rather
+ * than nothing: a profile with no zones would otherwise have nowhere to add a
+ * method from, and a carrier method that quotes worldwide never wants a zone.
  */
 export function UnrestrictedMethodsCard({
   methods,
@@ -103,31 +101,39 @@ export function UnrestrictedMethodsCard({
   const { t } = useTranslation()
   const { openNewMethod } = useMethodSheetNavigation()
 
-  return (
-    <Card>
-      <CardHeader className="flex flex-row items-start justify-between gap-2">
-        <div className="flex flex-col gap-1">
-          <CardTitle className="flex items-center gap-2">
-            <GlobeIcon className="size-4 text-muted-foreground" />
+  const addMethod = () => openNewMethod({ group: originGroupId })
+
+  if (methods.length === 0) {
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-5">
+        <p className="min-w-0 flex-1 text-muted-foreground">
+          <span className="font-medium text-foreground">
             {t('admin.delivery_profiles.detail.no_zone_title')}
-          </CardTitle>
-          <span className="text-muted-foreground text-xs">
-            {t('admin.delivery_profiles.detail.no_zone_hint')}
-          </span>
-        </div>
+          </span>{' '}
+          {t('admin.delivery_profiles.detail.no_zone_hint')}
+        </p>
         <Can I="create" a={Subject.DeliveryMethod}>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => openNewMethod({ group: originGroupId })}
-          >
+          <Button type="button" variant="ghost" size="sm" className="-me-3" onClick={addMethod}>
             <PlusIcon className="size-4" />
             {t('admin.delivery_profiles.detail.add_method')}
           </Button>
         </Can>
+      </div>
+    )
+  }
+
+  return (
+    <Card>
+      <CardHeader className="flex flex-col gap-1">
+        <CardTitle className="flex items-center gap-2">
+          <GlobeIcon className="size-4 text-muted-foreground" />
+          {t('admin.delivery_profiles.detail.no_zone_title')}
+        </CardTitle>
+        <span className="text-muted-foreground text-xs">
+          {t('admin.delivery_profiles.detail.no_zone_hint')}
+        </span>
       </CardHeader>
-      {methods.length > 0 && <DeliveryMethodList methods={methods} />}
+      <DeliveryMethodList methods={methods} onAdd={addMethod} />
     </Card>
   )
 }

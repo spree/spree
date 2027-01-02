@@ -1,6 +1,15 @@
 import type { DeliveryMethod } from '@spree/admin-sdk'
 import { Can, Subject, useStockLocations, useUpdateStockLocationById } from '@spree/dashboard-core'
-import { Button, Card, CardContent, CardHeader, CardTitle, Checkbox } from '@spree/dashboard-ui'
+import {
+  Button,
+  Card,
+  CardContent,
+  Section,
+  SectionActions,
+  SectionHeader,
+  SectionTitle,
+  Switch,
+} from '@spree/dashboard-ui'
 import { PlusIcon, StoreIcon } from '@spree/dashboard-ui/icons'
 import { useTranslation } from 'react-i18next'
 import { DeliveryMethodList } from './delivery-method-list'
@@ -15,40 +24,43 @@ export function DeliveryPickupCard({ methods }: { methods: DeliveryMethod[] }) {
   const { openNewMethod } = useMethodSheetNavigation()
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <StoreIcon className="size-4 text-muted-foreground" />
+    <Section>
+      <SectionHeader>
+        <SectionTitle tint="teal">
+          <StoreIcon />
           {t('admin.delivery_profiles.detail.pickup_title')}
-        </CardTitle>
-        <span className="text-muted-foreground text-xs">
-          {t('admin.delivery_profiles.detail.pickup_hint')}
-        </span>
-      </CardHeader>
-      {methods.length > 0 ? (
-        <DeliveryMethodList methods={methods} icon={StoreIcon} />
-      ) : (
-        <CardContent className="flex flex-col items-start gap-2">
-          <p className="text-muted-foreground text-base">
-            {t('admin.delivery_profiles.detail.pickup_empty')}
-          </p>
+        </SectionTitle>
+        {methods.length === 0 && (
           <Can I="create" a={Subject.DeliveryMethod}>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => openNewMethod({ provider: 'pickup' })}
-            >
-              <PlusIcon className="size-4" />
-              {t('admin.delivery_profiles.detail.offer_pickup')}
-            </Button>
+            <SectionActions>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => openNewMethod({ provider: 'pickup' })}
+              >
+                <PlusIcon className="size-4" />
+                {t('admin.delivery_profiles.detail.offer_pickup')}
+              </Button>
+            </SectionActions>
           </Can>
-        </CardContent>
-      )}
-      <CardContent className="mx-5 border-border-subtle border-t px-0">
-        <PickupLocationsBlock />
-      </CardContent>
-    </Card>
+        )}
+      </SectionHeader>
+      <Card>
+        {methods.length > 0 ? (
+          <>
+            <DeliveryMethodList methods={methods} />
+            <CardContent className="mx-5 border-border-subtle border-t px-0">
+              <PickupLocationsBlock />
+            </CardContent>
+          </>
+        ) : (
+          <CardContent className="py-4 text-muted-foreground">
+            {t('admin.delivery_profiles.detail.pickup_empty')}
+          </CardContent>
+        )}
+      </Card>
+    </Section>
   )
 }
 
@@ -65,7 +77,7 @@ function PickupLocationsBlock() {
   const locations = stockLocations?.data ?? []
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-1">
       <span className="font-medium text-base">
         {t('admin.delivery_profiles.detail.collect_from')}
       </span>
@@ -80,14 +92,15 @@ function PickupLocationsBlock() {
           {t('admin.delivery_profiles.detail.no_stock_locations')}
         </p>
       ) : (
-        <div className="flex flex-col gap-2">
+        <div className="mt-1 flex flex-col gap-1">
           {locations.map((location) => (
             <label
               key={location.id}
               htmlFor={`pickup-location-${location.id}`}
-              className="flex items-center gap-2 text-base"
+              className="flex items-center justify-between gap-4 py-1 text-base"
             >
-              <Checkbox
+              <span className="min-w-0">{location.name}</span>
+              <Switch
                 id={`pickup-location-${location.id}`}
                 checked={location.pickup_enabled}
                 disabled={updateMutation.isPending}
@@ -95,12 +108,11 @@ function PickupLocationsBlock() {
                   updateMutation
                     .mutateAsync({
                       id: location.id,
-                      params: { pickup_enabled: !!next },
+                      params: { pickup_enabled: next },
                     })
                     .catch(() => undefined)
                 }
               />
-              {location.name}
             </label>
           ))}
         </div>

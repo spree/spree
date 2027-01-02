@@ -474,6 +474,25 @@ test.describe('delivery profiles', () => {
     await expect(page.getByRole('button', { name: PROFILE_CTA })).toBeVisible({ timeout: 15_000 })
   })
 
+  test('saves the name and the locations of a profile together', async ({ page }) => {
+    const creds = await login(page)
+    await gotoIndex(page, DELIVERY_PROFILES_PATH(creds.store_id), PROFILE_CTA)
+    const stamp = Date.now()
+    await createProfile(page, `E2E Settings ${stamp}`)
+
+    const renamed = `E2E Renamed ${stamp}`
+    await page.locator('#profile-name').fill(renamed)
+    await page.getByRole('radio', { name: /^selected locations$/i }).click()
+    const location = page.locator('[id^="origins-location-"]').first()
+    await location.click()
+    await page.getByRole('button', { name: /^save$/i }).click()
+    await expect(page.getByRole('heading', { name: renamed })).toBeVisible({ timeout: 15_000 })
+
+    await page.reload()
+    await expect(page.locator('#profile-name')).toHaveValue(renamed, { timeout: 15_000 })
+    await expect(location).toBeChecked()
+  })
+
   // The origin-group layer stays invisible until a profile is split, so this
   // covers both directions: splitting reveals the per-group sections, and
   // deleting the second group returns the page to its flat rendering.
@@ -560,7 +579,6 @@ test.describe('delivery profiles', () => {
     // The whole country stays claimed by the nationwide zone.
     await expect(sheet.getByRole('checkbox', { name: /^united states$/i })).toBeDisabled()
 
-    await sheet.getByRole('button', { name: /postal code rules/i }).click()
     await sheet.getByRole('button', { name: /^add rule$/i }).click()
     await sheet.getByRole('combobox').click()
     await page.getByRole('option', { name: /^united states$/i }).click()
@@ -583,7 +601,6 @@ test.describe('delivery profiles', () => {
     await page.getByRole('menuitem', { name: /edit/i }).click()
     const reopened = page.getByRole('dialog')
     await expect(reopened.getByRole('heading', { name: hub })).toBeVisible()
-    await reopened.getByRole('button', { name: /postal code rules/i }).click()
     await expect(reopened.getByRole('combobox')).toHaveText(/united states/i)
     await expect(reopened.getByRole('textbox', { name: /^prefix$/i })).toHaveValue('941')
   })

@@ -2,13 +2,11 @@ import type { DeliveryMethod } from '@spree/admin-sdk'
 import { Subject, usePermissions, useStore } from '@spree/dashboard-core'
 import {
   Badge,
-  CardContent,
   cn,
   Item,
   ItemActions,
   ItemContent,
   ItemDescription,
-  ItemMedia,
   ItemTitle,
   insetRowClassName,
   RowActions,
@@ -17,7 +15,7 @@ import {
   TooltipTrigger,
   useConfirm,
 } from '@spree/dashboard-ui'
-import { TruckIcon } from '@spree/dashboard-ui/icons'
+import { PlusIcon } from '@spree/dashboard-ui/icons'
 import { useTranslation } from 'react-i18next'
 import {
   useDeleteDeliveryMethod,
@@ -28,10 +26,11 @@ import { useMethodSheetNavigation } from './use-method-sheet-navigation'
 
 export function DeliveryMethodList({
   methods,
-  icon: Icon = TruckIcon,
+  onAdd,
 }: {
   methods: DeliveryMethod[]
-  icon?: typeof TruckIcon
+  /** Ends the list with a row that adds a method to it. */
+  onAdd?: () => void
 }) {
   const { t, i18n } = useTranslation()
   const { store, defaultCurrency } = useStore()
@@ -53,18 +52,13 @@ export function DeliveryMethodList({
     await deleteMutation.mutateAsync(method.id).catch(() => undefined)
   }
 
-  if (methods.length === 0) {
-    return (
-      <CardContent>
-        <p className="text-muted-foreground text-base">
-          {t('admin.delivery_profiles.detail.no_methods')}
-        </p>
-      </CardContent>
-    )
-  }
-
   return (
     <ul className="divide-inset">
+      {methods.length === 0 && (
+        <li className="px-5 py-3 text-muted-foreground">
+          {t('admin.delivery_profiles.detail.no_methods')}
+        </li>
+      )}
       {methods.map((method) => {
         const rateProvider = (rateProviders?.data ?? []).find(
           (provider) => provider.type === method.rate_provider,
@@ -105,9 +99,6 @@ export function DeliveryMethodList({
                 'relative flex-nowrap gap-3 border-0 has-[[data-method-open]:hover]:bg-muted/50',
               )}
             >
-              <ItemMedia variant="icon">
-                <Icon className="text-muted-foreground" />
-              </ItemMedia>
               <ItemContent className="min-w-0 gap-0.5">
                 <ItemTitle className="font-normal">
                   {/* Stretched over the row, so the whole of it opens the method. */}
@@ -174,6 +165,21 @@ export function DeliveryMethodList({
           </li>
         )
       })}
+      {onAdd && permissions.can('create', Subject.DeliveryMethod) && (
+        <li>
+          <button
+            type="button"
+            onClick={onAdd}
+            className={cn(
+              insetRowClassName,
+              'flex cursor-pointer items-center gap-2 text-left text-base text-muted-foreground outline-none transition-colors hover:bg-muted/50 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50',
+            )}
+          >
+            <PlusIcon className="size-4" />
+            {t('admin.delivery_profiles.detail.add_method')}
+          </button>
+        </li>
+      )}
     </ul>
   )
 }

@@ -1,8 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { DeliveryProfile } from '@spree/admin-sdk'
-import { Can, mapSpreeErrorsToForm, Subject } from '@spree/dashboard-core'
+import { Can, mapSpreeErrorsToForm, Subject, useStockLocations } from '@spree/dashboard-core'
 import {
-  Badge,
   Button,
   Card,
   CardContent,
@@ -12,56 +11,58 @@ import {
   FieldError,
   FieldLabel,
   Input,
-  useConfirm,
 } from '@spree/dashboard-ui'
-import { useForm } from 'react-hook-form'
+import { SplitIcon } from '@spree/dashboard-ui/icons'
+import { useState } from 'react'
+import { Controller, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { useUpdateDeliveryProfile } from '../../../hooks/use-delivery-profiles'
 import {
-  type DeliveryProfileGeneralValues,
-  deliveryProfileGeneralSchema,
+  type DeliveryProfileSettingsValues,
+  deliveryProfileSettingsSchema,
+  deliveryProfileSettingsToParams,
 } from '../../../schemas/delivery-profile'
+import { DeliveryOriginGroupDialog } from './delivery-origin-group-dialog'
+import { StockLocationScopeField } from './stock-location-scope-field'
 
-/** Name, kind, and promotion to store default. */
+/** The profile's name and the stock locations it ships from. */
 export function DeliveryProfileGeneralCard({ profile }: { profile: DeliveryProfile }) {
   const { t } = useTranslation()
-  const confirm = useConfirm()
   const updateMutation = useUpdateDeliveryProfile(profile.id)
+  const { data: stockLocations } = useStockLocations()
+  const [splitting, setSplitting] = useState(false)
 
-  const form = useForm<DeliveryProfileGeneralValues>({
-    resolver: zodResolver(deliveryProfileGeneralSchema),
-    defaultValues: { name: profile.name },
-    values: { name: profile.name },
+  const initial: DeliveryProfileSettingsValues = {
+    name: profile.name,
+    scope: profile.stock_location_ids.length === 0 ? 'all' : 'selected',
+    stock_location_ids: profile.stock_location_ids,
+  }
+
+  const form = useForm<DeliveryProfileSettingsValues>({
+    resolver: zodResolver(deliveryProfileSettingsSchema),
+    defaultValues: initial,
+    values: initial,
     resetOptions: { keepDirtyValues: true },
   })
 
-  async function onSubmit(values: DeliveryProfileGeneralValues) {
+  const scope = form.watch('scope')
+  const { errors } = form.formState
+
+  async function onSubmit(values: DeliveryProfileSettingsValues) {
     try {
-      await updateMutation.mutateAsync({ name: values.name })
+      await updateMutation.mutateAsync(deliveryProfileSettingsToParams(values))
       form.reset(values)
     } catch (err) {
       if (!mapSpreeErrorsToForm(err, form.setError)) throw err
     }
   }
 
-  async function handleMakeDefault() {
-    const ok = await confirm({
-      title: t('admin.delivery_profiles.default_confirm.title'),
-      message: t('admin.delivery_profiles.default_confirm.message', { name: profile.name }),
-      confirmLabel: t('admin.delivery_profiles.make_default'),
-    })
-    if (!ok) return
-    await updateMutation.mutateAsync({ default: true }).catch(() => undefined)
-  }
-
-  const { errors } = form.formState
-
   return (
     <Card>
       <CardHeader>
         <CardTitle>{t('admin.delivery_profiles.detail.general_title')}</CardTitle>
       </CardHeader>
-      <CardContent className="flex flex-col gap-4">
+      <CardContent className="flex flex-col gap-5">
         {errors.root?.message && (
           <p className="text-base text-destructive" role="alert">
             {errors.root.message}
@@ -78,53 +79,63 @@ export function DeliveryProfileGeneralCard({ profile }: { profile: DeliveryProfi
         </Field>
 
         <Field>
-          <FieldLabel>{t('admin.fields.delivery_profile.kind.label')}</FieldLabel>
-          <div>
-            <Badge variant="outline">
-              {t(`admin.delivery_profiles.kinds.${profile.kind}`, {
-                defaultValue: profile.kind,
-              })}
-            </Badge>
-          </div>
-          <span className="text-muted-foreground text-xs">
-            {t('admin.delivery_profiles.kind_immutable_hint')}
-          </span>
-        </Field>
-
-        <Field>
-          <FieldLabel>{t('admin.delivery_profiles.default_badge')}</FieldLabel>
-          {profile.default ? (
-            <span className="text-muted-foreground text-xs">
-              {t('admin.delivery_profiles.is_default_hint')}
-            </span>
-          ) : (
-            <Can I="update" a={Subject.DeliveryProfile}>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="self-start"
-                onClick={handleMakeDefault}
-                disabled={updateMutation.isPending}
-              >
-                {t('admin.delivery_profiles.make_default')}
-              </Button>
-            </Can>
-          )}
+          <FieldLabel>{t('admin.delivery_profiles.detail.origins_title')}</FieldLabel>
+          <Controller
+            name="stock_location_ids"
+            control={form.control}
+            render={({ field }) => (
+              <StockLocationScopeField
+                idPrefix="origins"
+                scope={scope}
+                onScopeChange={(next) => {
+                  form.setValue('scope', next, { shouldDirty: true })
+                  if (next === 'all') field.onChange([])
+                }}
+                locations={stockLocations?.data ?? []}
+                selectedIds={field.value}
+                onSelectedIdsChange={field.onChange}
+                allLabel={t('admin.delivery_profiles.all_locations')}
+                selectedLabel={t('admin.delivery_profiles.selected_locations')}
+                emptyLabel={t('admin.delivery_profiles.detail.no_stock_locations')}
+              />
+            )}
+          />
         </Field>
 
         <Can I="update" a={Subject.DeliveryProfile}>
-          <Button
-            type="button"
-            size="sm"
-            className="self-start"
-            onClick={form.handleSubmit(onSubmit)}
-            disabled={form.formState.isSubmitting || !form.formState.isDirty}
-          >
-            {form.formState.isSubmitting ? t('admin.actions.saving') : t('admin.actions.save')}
-          </Button>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {/* A digital profile ships from nowhere, so it has no origins to split. */}
+            {!profile.digital && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="-ms-3"
+                onClick={() => setSplitting(true)}
+              >
+                <SplitIcon className="size-4" />
+                {t('admin.delivery_origin_groups.split_cta')}
+              </Button>
+            )}
+            <Button
+              type="button"
+              size="sm"
+              onClick={form.handleSubmit(onSubmit)}
+              disabled={form.formState.isSubmitting || !form.formState.isDirty}
+            >
+              {form.formState.isSubmitting ? t('admin.actions.saving') : t('admin.actions.save')}
+            </Button>
+          </div>
         </Can>
       </CardContent>
+
+      {splitting && (
+        <DeliveryOriginGroupDialog
+          deliveryProfileId={profile.id}
+          open
+          onOpenChange={(open) => !open && setSplitting(false)}
+        />
+      )}
     </Card>
   )
 }
