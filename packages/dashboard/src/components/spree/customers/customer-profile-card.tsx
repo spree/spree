@@ -1,19 +1,21 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { Customer } from '@spree/admin-sdk'
-import { mapSpreeErrorsToForm, TagCombobox } from '@spree/dashboard-core'
+import { mapSpreeErrorsToForm, PersonAvatar, TagCombobox, useStore } from '@spree/dashboard-core'
 import {
+  Badge,
   Button,
   Card,
   CardAction,
-  CardContent,
   CardHeader,
+  CardSection,
+  CardSections,
   CardTitle,
+  cn,
   Field,
   FieldError,
   FieldGroup,
   FieldLabel,
   Input,
-  RelativeTime,
   Sheet,
   SheetContent,
   SheetDescription,
@@ -22,7 +24,8 @@ import {
   SheetTitle,
   Switch,
 } from '@spree/dashboard-ui'
-import { MailIcon, PencilIcon, PhoneIcon, StarIcon } from '@spree/dashboard-ui/icons'
+import { PencilIcon } from '@spree/dashboard-ui/icons'
+import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
@@ -33,10 +36,15 @@ import {
   customerProfileFormSchema,
 } from '../../../schemas/customer'
 import { EmailLink } from '../email-link'
+import { CustomerGroupsSection } from './customer-groups-section'
 
+/** Who the customer is and how the store sorts them: contact details, companies, tags and groups. */
 export function CustomerProfileCard({ customer }: { customer: Customer }) {
   const { t } = useTranslation()
+  const { storeId } = useStore()
   const [editOpen, setEditOpen] = useState(false)
+  const name = customer.anonymized ? '' : customer.full_name.trim()
+  const companies = customer.companies ?? []
 
   return (
     <>
@@ -54,38 +62,63 @@ export function CustomerProfileCard({ customer }: { customer: Customer }) {
             </Button>
           </CardAction>
         </CardHeader>
-        <CardContent className="flex flex-col gap-3">
-          <div className="flex items-center gap-2 text-base">
-            <MailIcon className="size-4 text-muted-foreground" />
-            <EmailLink
-              email={customer.email}
-              anonymized={customer.anonymized}
-              className={customer.anonymized ? 'text-muted-foreground' : undefined}
-            />
-          </div>
-          {customer.phone && !customer.anonymized && (
-            <div className="flex items-center gap-2 text-base">
-              <PhoneIcon className="size-4 text-muted-foreground" />
-              <span>{customer.phone}</span>
+        <CardSections>
+          <CardSection>
+            <div className="flex items-center gap-3">
+              <PersonAvatar
+                size="lg"
+                name={name}
+                email={customer.anonymized ? undefined : customer.email}
+              />
+              <div className="flex min-w-0 flex-col">
+                {name && <span className="truncate font-medium">{name}</span>}
+                <EmailLink
+                  email={customer.email}
+                  anonymized={customer.anonymized}
+                  className={cn('break-words', customer.anonymized && 'text-muted-foreground')}
+                />
+                {customer.phone && <span>{customer.phone}</span>}
+              </div>
             </div>
-          )}
-          <div className="flex items-center gap-2 text-base">
-            <StarIcon className="size-4 text-muted-foreground" />
-            <span>
+            <Badge
+              variant={customer.accepts_email_marketing ? 'success' : 'secondary'}
+              className="mt-2 self-start"
+            >
               {customer.accepts_email_marketing
                 ? t('admin.customers.detail.subscribed_to_marketing')
                 : t('admin.customers.detail.not_subscribed_to_marketing')}
-            </span>
-          </div>
-          {customer.created_at && (
-            <div className="text-xs text-muted-foreground">
-              <RelativeTime
-                iso={customer.created_at}
-                prefix={t('admin.customers.detail.customer_since')}
-              />
-            </div>
+            </Badge>
+          </CardSection>
+
+          {companies.length > 0 && (
+            <CardSection title={t('admin.customers.columns.companies')}>
+              {companies.map((company) => (
+                <Link
+                  key={company.id}
+                  to={'/$storeId/companies/$companyId' as string}
+                  params={{ storeId, companyId: company.id }}
+                  className="link self-start"
+                >
+                  {company.name}
+                </Link>
+              ))}
+            </CardSection>
           )}
-        </CardContent>
+
+          {customer.tags?.length > 0 && (
+            <CardSection title={t('admin.pages.customers.detail.section_tags')}>
+              <div className="flex flex-wrap gap-1.5 pt-1">
+                {customer.tags.map((tag) => (
+                  <Badge key={tag} variant="secondary">
+                    {tag}
+                  </Badge>
+                ))}
+              </div>
+            </CardSection>
+          )}
+
+          <CustomerGroupsSection customer={customer} />
+        </CardSections>
       </Card>
       <EditProfileSheet customer={customer} open={editOpen} onOpenChange={setEditOpen} />
     </>

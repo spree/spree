@@ -1,13 +1,19 @@
 import type { Customer } from '@spree/admin-sdk'
 import { prorateMoney } from '@spree/core'
-import { formatAmount, isPositiveMoney, useMoneyLocale, useStore } from '@spree/dashboard-core'
-import { RelativeTime, StatItem } from '@spree/dashboard-ui'
+import {
+  formatAmount,
+  formatStoreDate,
+  isPositiveMoney,
+  useMoneyLocale,
+  useStore,
+} from '@spree/dashboard-core'
+import { StatItem } from '@spree/dashboard-ui'
 import { useTranslation } from 'react-i18next'
 
 export function CustomerLifetimeStatsCard({ customer }: { customer: Customer }) {
   const { t } = useTranslation()
   const moneyLocale = useMoneyLocale()
-  const { defaultCurrency } = useStore()
+  const { defaultCurrency, timezone } = useStore()
   const orders = customer.orders_count ?? 0
   const totalSpent = customer.total_spent
   const aovDisplay =
@@ -33,7 +39,7 @@ export function CustomerLifetimeStatsCard({ customer }: { customer: Customer }) 
       />
       <StatItem
         label={t('admin.customers.detail.customer_since')}
-        value={<RelativeTime iso={customer.created_at} />}
+        value={formatStoreDate(customer.created_at, timezone)}
       />
     </div>
   )

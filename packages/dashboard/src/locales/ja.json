@@ -835,7 +835,6 @@
           "title": "顧客グループ"
         },
         "last_order_placed": "最後の注文日",
-        "no_internal_notes": "社内メモはありません",
         "not_subscribed_to_marketing": "マーケティングを購読していません",
         "orders_table": {
           "date": "日付",

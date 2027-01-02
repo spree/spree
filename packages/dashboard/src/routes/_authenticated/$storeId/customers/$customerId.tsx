@@ -14,7 +14,6 @@ import {
   EditableApiCustomFieldsProvider,
 } from '../../../../components/spree/custom-fields/custom-fields-inline'
 import { CustomerAddressesCard } from '../../../../components/spree/customers/customer-addresses-card'
-import { CustomerGroupsCard } from '../../../../components/spree/customers/customer-groups-card'
 import { CustomerInternalNoteCard } from '../../../../components/spree/customers/customer-internal-note-card'
 import { CustomerLastOrderCard } from '../../../../components/spree/customers/customer-last-order-card'
 import { CustomerLifetimeStatsCard } from '../../../../components/spree/customers/customer-lifetime-stats-card'
@@ -70,20 +69,14 @@ function CustomerBody({ customer }: { customer: Customer }) {
             title={customerDisplayName(customer, t('admin.customers.erased.name'))}
             subtitle={location || undefined}
             backTo="customers"
-            badges={[
-              // First, and in the warning colour: everything else on this page
-              // reads differently once you know the person asked to be
-              // forgotten — the blank fields are an answered request, not
-              // missing data.
-              ...(customer.anonymized
-                ? [
-                    <Badge key="erased" variant="destructive">
-                      {t('admin.customers.erased.badge')}
-                    </Badge>,
-                  ]
-                : []),
-              ...(customer.tags?.map((tag) => <Badge key={tag}>{tag}</Badge>) ?? []),
-            ]}
+            // In the warning colour: everything else on this page reads
+            // differently once you know the person asked to be forgotten — the
+            // blank fields are an answered request, not missing data.
+            badges={
+              customer.anonymized && (
+                <Badge variant="destructive">{t('admin.customers.erased.badge')}</Badge>
+              )
+            }
             // No delete here. Destroying the row and erasing the person were
             // two buttons that never both applied — deletion is refused once
             // someone has bought anything, which is exactly when a real
@@ -131,7 +124,6 @@ function CustomerBody({ customer }: { customer: Customer }) {
       sidebar={
         <>
           <CustomerProfileCard customer={customer} />
-          <CustomerGroupsCard customer={customer} />
           <CustomerInternalNoteCard customer={customer} />
           <CustomerPrivacyCard customer={customer} />
           <Slot name="customer.form_sidebar" context={{ customer }} />

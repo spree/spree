@@ -68,6 +68,7 @@ export function useCustomer(customerId: string) {
           'addresses',
           'store_credits',
           'customer_groups',
+          'companies',
           'credit_cards',
           'credit_cards.payment_method',
           'payment_sources',

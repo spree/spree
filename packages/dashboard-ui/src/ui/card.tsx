@@ -77,7 +77,15 @@ function CardDescription({ className, ...props }: React.ComponentProps<'div'>) {
 }
 
 function CardAction({ className, ...props }: React.ComponentProps<'div'>) {
-  return <div data-slot="card-action" className={cn('ml-auto', className)} {...props} />
+  return (
+    <div
+      data-slot="card-action"
+      // A button is taller than the title beside it. The negative margin keeps
+      // a header with one as tall as a header without.
+      className={cn('-my-1.5 ml-auto', className)}
+      {...props}
+    />
+  )
 }
 
 function CardContent({ className, ...props }: React.ComponentProps<'div'>) {
