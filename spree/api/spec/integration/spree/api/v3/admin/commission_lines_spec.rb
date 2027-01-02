@@ -3,14 +3,25 @@
 require 'swagger_helper'
 
 RSpec.describe 'Admin Commission Lines API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Admin'
 
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
-  let(:seller) { create(:seller, :approved, store: store, name: 'Sparks Audio') }
-  let(:order) { create(:order, store: store) }
+  let(:seller) { Spree::Seller.create!(status: 'approved', terms_accepted_at: Time.current, store: store, name: 'Sparks Audio') }
+  let(:order) { spree_orders(:empty) }
   let!(:commission_line) do
-    create(:commission_line, order: order, seller: seller, line_item: create(:line_item, order: order),
-                             amount: 10, tax_amount: 2.1, total: 12.1, currency: 'USD')
+    Spree::CommissionLine.create!(
+      order: order,
+      seller: seller,
+      line_item: Spree::LineItem.create!(variant: spree_variants(:shirt), quantity: 1, price: 10, order: order),
+      kind: 'percentage',
+      rate: 10,
+      amount: 10,
+      tax_amount: 2.1,
+      total: 12.1,
+      currency: 'USD'
+    )
   end
 
   path '/api/v3/admin/commission_lines' do

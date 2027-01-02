@@ -3,13 +3,27 @@ require 'spree/testing_support/label_provider'
 
 module Spree
   describe ShippingLabels::Refund do
+    use_record_fixtures
+
     subject { described_class }
 
     let(:store) { @default_store }
-    let(:order) { create(:order_ready_to_ship, store: store) }
+    let(:order) { spree_orders(:ready_to_ship) }
     let(:fulfillment) { order.fulfillments.first }
     let(:provider) { Spree::TestingSupport::LabelProvider.new }
-    let!(:label) { create(:shipping_label, :with_delivery, owner: fulfillment) }
+    let!(:label) do
+      Spree::ShippingLabel.create!(
+        owner: fulfillment,
+        store: store,
+        source: 'purchased',
+        status: 'purchased',
+        carrier: 'ups',
+        tracking_number: '1Z879E930346830001',
+        external_id: 'shp_1'
+      ).tap do |label|
+        fulfillment.deliveries.create!(store: store, shipping_label: label, tracking_number: label.tracking_number, carrier: 'ups')
+      end
+    end
 
     before do
       Spree::TestingSupport::LabelProvider.reset!
@@ -63,7 +77,12 @@ module Spree
     it 'refuses an uploaded label' do
       # Its own parcel: one live label per parcel is a database constraint,
       # and this fulfillment already carries the purchased one above.
-      uploaded = create(:shipping_label, :uploaded, owner: create(:fulfillment, order: order, tracking: nil))
+      uploaded = Spree::ShippingLabel.create!(
+        owner: Spree::Fulfillment.create!(order: order, stock_location: spree_stock_locations(:warehouse)),
+        store: store,
+        source: 'uploaded',
+        status: 'purchased'
+      )
 
       result = subject.call(shipping_label: uploaded)
 

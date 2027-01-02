@@ -3,6 +3,8 @@ module Spree
     module V3
       module Admin
         class OptionValueSerializer < V3::OptionValueSerializer
+          include Spree::Api::V3::Admin::AddedBySeller
+
           typelize metadata: 'Record<string, unknown>'
 
           attributes :metadata,

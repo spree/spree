@@ -49,6 +49,10 @@ module Spree
         # endpoint, say — is not, so a token taken from an MCP client cannot
         # be replayed against the rest of the API.
         Spree::Api::Oauth.register_resource(:admin, '/api/v3/admin')
+
+        # A customer's own account, for a shopping agent they sign in to.
+        # Neither resource accepts a token issued for the other.
+        Spree::Api::Oauth.register_resource(:store, '/api/v3/store')
       end
 
       # Hosts and extensions register permission scopes after the
@@ -58,6 +62,7 @@ module Spree
       config.after_initialize do
         Spree::Api::Oauth.refresh_scopes!
         Spree::Api::Oauth.assign_default_issuer!
+        Spree::Api::Oauth.warn_about_invalid_additional_origins!
       end
 
       initializer 'spree.api.request_size_limit' do |app|

@@ -1,7 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Imports::ProcessRowsJob, type: :job do
-  let(:import) { create(:import, store: @default_store, type: 'Spree::Imports::Products', status: :processing) }
+  let(:admin) { Spree.admin_user_class.create!(email: 'admin@example.com', password: 'secret123') }
+  let(:import) { Spree::Imports::Products.create!(store: @default_store, user: admin, status: :processing) }
 
   it 'warns and delegates to ProcessJob, skipping row creation' do
     expect(Spree::Deprecation).to receive(:warn).with(/ProcessRowsJob is deprecated/)

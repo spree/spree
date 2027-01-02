@@ -20,7 +20,8 @@ module Spree
       private
 
       def regenerate(step)
-        collections = Spree::Collection.automatic.includes(:store)
+        # A soft-deleted store's collections can't load their store.
+        collections = Spree::Collection.automatic.where(store_id: Spree::Store.select(:id)).includes(:store)
         collections = collections.where(Spree::Collection.arel_table[:id].gt(step.cursor)) if step.cursor
 
         collections.find_each do |collection|

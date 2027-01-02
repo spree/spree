@@ -3,6 +3,8 @@
 require 'swagger_helper'
 
 RSpec.describe 'Admin Email Templates API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Admin'
   include_context 'with an editable email template'
 
@@ -92,7 +94,18 @@ RSpec.describe 'Admin Email Templates API', type: :request, swagger_doc: 'api-re
       response '200', 'email template found' do
         schema '$ref' => '#/components/schemas/EmailTemplate'
 
-        before { create(:email_template_draft, store: store, key: editable_key, body: body_mjml, updated_by: admin_user) }
+        before do
+          Spree::EmailTemplateDraft.create!(
+            locale: 'any',
+            subject: 'Reset {{ store.name }}',
+            base_subject: 'Reset {{ store.name }}',
+            base_body: '<mj-section><mj-column><mj-text>Default</mj-text></mj-column></mj-section>',
+            store: store,
+            key: editable_key,
+            body: body_mjml,
+            updated_by: admin_user
+          )
+        end
 
         run_test! do |response|
           data = JSON.parse(response.body)
@@ -131,7 +144,18 @@ RSpec.describe 'Admin Email Templates API', type: :request, swagger_doc: 'api-re
       response '200', 'email template reverted' do
         schema '$ref' => '#/components/schemas/EmailTemplate'
 
-        before { create(:email_template, store: store, key: editable_key, body: body_mjml) }
+        before do
+          Spree::EmailTemplate.create!(
+            locale: 'any',
+            subject: 'Reset {{ store.name }}',
+            base_subject: 'Reset {{ store.name }}',
+            base_body: '<mj-section><mj-column><mj-text>Default</mj-text></mj-column></mj-section>',
+            published_at: Time.current,
+            store: store,
+            key: editable_key,
+            body: body_mjml
+          )
+        end
 
         run_test! do |response|
           expect(JSON.parse(response.body)['customized']).to be(false)
@@ -177,7 +201,16 @@ RSpec.describe 'Admin Email Templates API', type: :request, swagger_doc: 'api-re
         let(:body) { { body: body_mjml, lock_version: 0 } }
 
         before do
-          draft = create(:email_template_draft, store: store, key: editable_key, updated_by: admin_user)
+          draft = Spree::EmailTemplateDraft.create!(
+            locale: 'any',
+            subject: 'Reset {{ store.name }}',
+            body: '<mj-section><mj-column><mj-text>Draft</mj-text></mj-column></mj-section>',
+            base_subject: 'Reset {{ store.name }}',
+            base_body: '<mj-section><mj-column><mj-text>Default</mj-text></mj-column></mj-section>',
+            store: store,
+            key: editable_key,
+            updated_by: admin_user
+          )
           draft.update!(body: 'Saved again')
         end
 
@@ -204,7 +237,17 @@ RSpec.describe 'Admin Email Templates API', type: :request, swagger_doc: 'api-re
       response '200', 'draft discarded' do
         schema '$ref' => '#/components/schemas/EmailTemplate'
 
-        before { create(:email_template_draft, store: store, key: editable_key) }
+        before do
+          Spree::EmailTemplateDraft.create!(
+            locale: 'any',
+            subject: 'Reset {{ store.name }}',
+            body: '<mj-section><mj-column><mj-text>Draft</mj-text></mj-column></mj-section>',
+            base_subject: 'Reset {{ store.name }}',
+            base_body: '<mj-section><mj-column><mj-text>Default</mj-text></mj-column></mj-section>',
+            store: store,
+            key: editable_key
+          )
+        end
 
         run_test! do |response|
           expect(JSON.parse(response.body)['draft']).to be_nil
@@ -240,7 +283,17 @@ RSpec.describe 'Admin Email Templates API', type: :request, swagger_doc: 'api-re
 
         schema '$ref' => '#/components/schemas/EmailTemplate'
 
-        before { create(:email_template_draft, store: store, key: editable_key, body: body_mjml) }
+        before do
+          Spree::EmailTemplateDraft.create!(
+            locale: 'any',
+            subject: 'Reset {{ store.name }}',
+            base_subject: 'Reset {{ store.name }}',
+            base_body: '<mj-section><mj-column><mj-text>Default</mj-text></mj-column></mj-section>',
+            store: store,
+            key: editable_key,
+            body: body_mjml
+          )
+        end
 
         run_test! do |response|
           expect(JSON.parse(response.body)['customized']).to be(true)
@@ -250,7 +303,17 @@ RSpec.describe 'Admin Email Templates API', type: :request, swagger_doc: 'api-re
       response '422', 'the draft does not render' do
         let(:body) { {} }
 
-        before { create(:email_template_draft, store: store, key: editable_key, body: '{{ order.nubmer }}') }
+        before do
+          Spree::EmailTemplateDraft.create!(
+            locale: 'any',
+            subject: 'Reset {{ store.name }}',
+            base_subject: 'Reset {{ store.name }}',
+            base_body: '<mj-section><mj-column><mj-text>Default</mj-text></mj-column></mj-section>',
+            store: store,
+            key: editable_key,
+            body: '{{ order.nubmer }}'
+          )
+        end
 
         schema '$ref' => '#/components/schemas/ErrorResponse'
 
@@ -353,7 +416,10 @@ RSpec.describe 'Admin Email Templates API', type: :request, swagger_doc: 'api-re
                 description: 'For the layout or a partial, the email to show it in'
 
       response '200', 'records found' do
-        before { create(:order, store: store) }
+        before do
+          Spree::Order.delete_all
+          Spree::Order.create!(customer: spree_customers(:jane), store: store)
+        end
 
         schema SwaggerSchemaHelpers.list(SwaggerSchemaHelpers.ref('EmailTemplateSampleRecord'))
 
@@ -391,8 +457,22 @@ RSpec.describe 'Admin Email Templates API', type: :request, swagger_doc: 'api-re
 
       response '200', 'revisions found' do
         before do
-          template = create(:email_template, store: store, key: editable_key)
-          create(:email_template_revision, email_template: template, published_by: admin_user)
+          template = Spree::EmailTemplate.create!(
+            locale: 'any',
+            subject: 'Reset {{ store.name }}',
+            body: '<mj-section><mj-column><mj-text>Hello</mj-text></mj-column></mj-section>',
+            base_subject: 'Reset {{ store.name }}',
+            base_body: '<mj-section><mj-column><mj-text>Default</mj-text></mj-column></mj-section>',
+            published_at: Time.current,
+            store: store,
+            key: editable_key
+          )
+          Spree::EmailTemplateRevision.create!(
+            subject: 'Reset {{ store.name }}',
+            body: '<mj-section><mj-column><mj-text>Hello</mj-text></mj-column></mj-section>',
+            email_template: template,
+            published_by: admin_user
+          )
         end
 
         run_test! do |response|
@@ -424,8 +504,25 @@ RSpec.describe 'Admin Email Templates API', type: :request, swagger_doc: 'api-re
       request_body_for(required: false)
 
       response '201', 'revision copied into the draft' do
-        let(:template) { create(:email_template, store: store, key: editable_key) }
-        let(:revision_id) { create(:email_template_revision, email_template: template, body: body_mjml).prefixed_id }
+        let(:template) do
+          Spree::EmailTemplate.create!(
+            locale: 'any',
+            subject: 'Reset {{ store.name }}',
+            body: '<mj-section><mj-column><mj-text>Hello</mj-text></mj-column></mj-section>',
+            base_subject: 'Reset {{ store.name }}',
+            base_body: '<mj-section><mj-column><mj-text>Default</mj-text></mj-column></mj-section>',
+            published_at: Time.current,
+            store: store,
+            key: editable_key
+          )
+        end
+        let(:revision_id) do
+          Spree::EmailTemplateRevision.create!(
+            subject: 'Reset {{ store.name }}',
+            email_template: template,
+            body: body_mjml
+          ).prefixed_id
+        end
         let(:body) { {} }
 
         schema '$ref' => '#/components/schemas/EmailTemplate'

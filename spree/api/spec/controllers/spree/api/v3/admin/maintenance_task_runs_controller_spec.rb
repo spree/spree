@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::MaintenanceTaskRunsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
@@ -58,7 +60,7 @@ RSpec.describe Spree::Api::V3::Admin::MaintenanceTaskRunsController, type: :cont
     end
 
     it 'passes an argument holding a prefixed id through as given' do
-      product = create(:product, store: store)
+      product = spree_products(:shirt)
 
       post :create, params: { task_name: 'runs', arguments: { label: 'x', product_id: product.prefixed_id } }
 
@@ -86,7 +88,7 @@ RSpec.describe Spree::Api::V3::Admin::MaintenanceTaskRunsController, type: :cont
     end
 
     it 'refuses a second run while one is in flight' do
-      create(:maintenance_task_run, task_name: 'TestMaintenance::Runs', status: 'running')
+      Spree::MaintenanceTaskRun.create!(initiated_via: 'api', task_name: 'TestMaintenance::Runs', status: 'running')
 
       post :create, params: valid_params
 
@@ -95,14 +97,25 @@ RSpec.describe Spree::Api::V3::Admin::MaintenanceTaskRunsController, type: :cont
   end
 
   describe 'GET #index' do
-    let!(:run) { create(:maintenance_task_run, task_name: 'TestMaintenance::Runs', status: 'succeeded') }
+    let!(:run) do
+      Spree::MaintenanceTaskRun.create!(
+        initiated_via: 'api',
+        task_name: 'TestMaintenance::Runs',
+        status: 'succeeded'
+      )
+    end
 
     it_behaves_like 'a list without N+1 queries' do
       subject { get :index, params: { expand: 'admin_user' } }
 
       let!(:started_runs) do
-        create_list(:admin_user, 2).map do |user|
-          create(:maintenance_task_run, task_name: 'TestMaintenance::Runs', status: 'succeeded', admin_user: user)
+        spree_admin_users(:admin, :other_admin).map do |user|
+          Spree::MaintenanceTaskRun.create!(
+            initiated_via: 'api',
+            task_name: 'TestMaintenance::Runs',
+            status: 'succeeded',
+            admin_user: user
+          )
         end
       end
     end
@@ -115,7 +128,7 @@ RSpec.describe Spree::Api::V3::Admin::MaintenanceTaskRunsController, type: :cont
     end
 
     it 'filters by task name' do
-      create(:maintenance_task_run, task_name: 'Other::Task', status: 'succeeded')
+      Spree::MaintenanceTaskRun.create!(initiated_via: 'api', task_name: 'Other::Task', status: 'succeeded')
 
       get :index, params: { q: { task_name_eq: 'runs' } }
 
@@ -141,8 +154,13 @@ RSpec.describe Spree::Api::V3::Admin::MaintenanceTaskRunsController, type: :cont
 
   describe 'GET #show' do
     let(:run) do
-      create(:maintenance_task_run, task_name: 'TestMaintenance::Runs', status: 'running',
-                                    tick_count: 5, tick_total: 20)
+      Spree::MaintenanceTaskRun.create!(
+        initiated_via: 'api',
+        task_name: 'TestMaintenance::Runs',
+        status: 'running',
+        tick_count: 5,
+        tick_total: 20
+      )
     end
 
     it 'reports progress the dashboard can draw a bar from' do

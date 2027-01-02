@@ -2,14 +2,21 @@ require 'spec_helper'
 require 'email_spec'
 
 describe Spree::DigitalAssetMailer, type: :mailer do
+  use_record_fixtures
+
   include EmailSpec::Helpers
   include EmailSpec::Matchers
 
   let(:store) { @default_store }
-  let(:order) { create(:order_with_line_items, store: store, email: 'test@example.com') }
+  let(:order) { spree_orders(:draft).tap { |order| order.update!(email: 'test@example.com') } }
   let(:line_item) { order.line_items.first }
-  let(:digital_asset) { create(:digital_asset, variant: line_item.variant) }
-  let!(:digital_link) { create(:digital_link, digital_asset: digital_asset, line_item: line_item) }
+  let(:digital_asset) do
+    Spree::DigitalAsset.create!(
+      attachment: attachable_fixture('thinking-cat.jpg'),
+      variant: line_item.variant
+    )
+  end
+  let!(:digital_link) { Spree::DigitalLink.create!(digital_asset: digital_asset, line_item: line_item) }
 
   subject(:message) { described_class.files_ready_email(order) }
 
@@ -30,7 +37,7 @@ describe Spree::DigitalAssetMailer, type: :mailer do
   end
 
   it 'is not sent when the order has no downloads' do
-    plain_order = create(:order_with_line_items, store: store, email: 'plain@example.com')
+    plain_order = spree_orders(:other_draft).tap { |order| order.update!(email: 'plain@example.com') }
 
     expect(described_class.files_ready_email(plain_order).to).to be_nil
   end
@@ -44,7 +51,7 @@ describe Spree::DigitalAssetMailer, type: :mailer do
     end
 
     it 'records nothing when there were no links to send' do
-      plain_order = create(:completed_order_with_totals, store: store)
+      plain_order = spree_orders(:placed)
 
       expect { described_class.files_ready_email(plain_order).deliver_now }.not_to change(Spree::Activity, :count)
     end

@@ -145,11 +145,7 @@ An active integration can send some customer emails in Spree's place, and Spree 
 
 ## Previewing emails
 
-[ActionMailer previews](https://guides.rubyonrails.org/action_mailer_basics.html#previewing-and-testing-mailers) for every transactional email ship with this gem and are served automatically in development — no setup required. With a seeded development database, start the server and visit:
-
-`http://localhost:3000/rails/mailers`
-
-for example `http://localhost:3000/rails/mailers/spree/order/confirm_email`.
+Customer emails are previewed with your store's own data in the admin dashboard, under **Settings → Emails → Templates**. In development, every email Spree sends, staff and seller emails included, lands in Mailpit at `http://localhost:8025`.
 
 ## Testing
 

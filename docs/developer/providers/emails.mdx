@@ -32,7 +32,7 @@ SMTP_FROM_ADDRESS=orders@yourstore.com
 
 Two details are worth knowing because they decide whether a provider will accept your connection at all:
 
-- **STARTTLS is always attempted.** Spree upgrades the connection to TLS whenever the server offers it, which is what every provider below expects on port 587. It does not open a connection that is implicitly TLS from the first byte, so a provider's "SSL" port — usually 465 — is the wrong choice here. Use the STARTTLS port.
+- **The port decides how TLS starts.** On ports 465 and 2465, which providers often label "SSL", Spree opens a TLS connection from the first byte. On any other port it upgrades the connection with STARTTLS whenever the server offers it, which is what every provider below expects on port 587. If port 465 times out, your project was created before Spree supported it: use 587, or copy the SMTP settings from the current [`config/environments/production.rb`](https://github.com/spree/spree-starter/blob/main/config/environments/production.rb).
 - **Authentication is optional, and plain when used.** Credentials are sent only if `SMTP_USERNAME` is set, which is how the quickstart delivers to a local mail catcher with no account at all. When it is set, Spree authenticates with the `plain` mechanism over the encrypted connection — the one every provider below documents for SMTP.
 
 <Note>

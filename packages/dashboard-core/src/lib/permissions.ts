@@ -77,6 +77,7 @@ export const Subject = {
   Invitation: 'invitation',
   Market: 'market',
   BusinessEntity: 'business_entity',
+  DataFeed: 'data_feed',
   WebhookEndpoint: 'webhook_endpoint',
   EmailTemplate: 'email_template',
   WebhookDelivery: 'webhook_delivery',
@@ -87,6 +88,7 @@ export const Subject = {
   CommissionLine: 'commission_line',
   SellerPayout: 'seller_payout',
   SellerTransfer: 'seller_transfer',
+  ShippingLabel: 'shipping_label',
   MaintenanceTaskRun: 'maintenance_task_run',
 } as const
 
@@ -102,3 +104,13 @@ export const Action = {
 } as const
 
 export type ActionName = (typeof Action)[keyof typeof Action] | string
+
+/**
+ * Whether the user holds a catalog permission key (`write_gift_cards`). A
+ * custom ability defines no keys and leaves each request to its own rules, as
+ * the API does, so `fallback` answers for it — usually a `permissions.can`
+ * check on the records the action changes.
+ */
+export function holdsPermission(keys: readonly string[], key: string, fallback: boolean): boolean {
+  return keys.length > 0 ? keys.includes(key) : fallback
+}

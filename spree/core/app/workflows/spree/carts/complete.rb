@@ -32,6 +32,7 @@ module Spree
       #   (B2B / invoice-later)
       def perform(cart:, expected_total: nil, payment_pending: false)
         super
+        @token_was = cart.token
 
         # Legacy signature bridge: completing an already-created draft order
         # (admin/B2B path) reuses the same finalize semantics.
@@ -48,14 +49,17 @@ module Spree
         cart.with_lock do
           step :lock_limited_promotions
           step :guard_concurrent_completion
+          step :guard_replaced_token
           step :guard_coupon_code
           step :guard_stale_delivery_rates
-          step :recalculate_in_lock
-          step :recheck_limited_promotions
-          step :verify_expected_total
-          step :validate_cart
-          step :mark_completing
-          step :create_draft_order, on_flow_failure: :rollback_draft_order
+          cart.holding_resolved_company do
+            step :recalculate_in_lock
+            step :recheck_limited_promotions
+            step :verify_expected_total
+            step :validate_cart
+            step :mark_completing
+            step :create_draft_order, on_flow_failure: :rollback_draft_order
+          end
         end
 
         external_step :process_payments if order.payment_required? && !payment_covered?(order)
@@ -91,6 +95,9 @@ module Spree
       def replay_completed
         result = completion_result(cart)
         return if result.nil?
+        # Read from the row: the cart in hand is the one the caller was
+        # authorized with, before a buyer may have taken it over.
+        return token_replaced! if cart.class.unscoped.where(id: cart.id).pick(:token) != @token_was
 
         return replay_group(result) if result.is_a?(Spree::OrderGroup)
 
@@ -120,6 +127,16 @@ module Spree
         failure(cart, code: 'completion_in_progress') if cart.completion_attempt_claimed?
       end
 
+      # The cart's token was replaced, handing it to another buyer, after
+      # this request was authorized with the old one.
+      def guard_replaced_token
+        token_replaced! if cart.token != @token_was
+      end
+
+      def token_replaced!
+        failure(cart, code: 'cart_token_replaced', message: I18n.t('spree.cart_token_replaced'))
+      end
+
       # A batch code this cart no longer holds no longer discounts it, so the
       # shopper would be charged more than the total they last saw, and the
       # order would name a code it never used.
@@ -141,24 +158,13 @@ module Spree
       def guard_stale_delivery_rates
         return if cart.payment_session_settled?
 
-        chosen_before = chosen_deliveries
+        quoted_before = [cart.total, cart.chosen_deliveries]
         return unless cart.refresh_stale_delivery_rates!
-        return if chosen_deliveries == chosen_before
+        return if [cart.total, cart.chosen_deliveries] == quoted_before
 
         failure(cart, code: 'cart_changed', current_total: cart.total)
       rescue Spree::Tax::ProviderError => e
         tax_failure(e)
-      end
-
-      # Per origin, since each ships its own parcel; and with the service,
-      # since a carrier method quotes one rate per service.
-      #
-      # @return [Array<Array>] the origin, delivery method, carrier, service and cost of each selected rate
-      def chosen_deliveries
-        Spree::DeliveryRate.joins(:fulfillment).
-          where(Spree::Fulfillment.table_name => { cart_id: cart.id }, selected: true).
-          pluck(Spree::Fulfillment.arel_table[:stock_location_id], :delivery_method_id, :carrier, :service_level, :cost).
-          sort_by { |row| row.map(&:to_s) }
       end
 
       # Line prices are asked again before the in-lock recalculation computes
@@ -380,6 +386,7 @@ module Spree
             po_number: cart.po_number,
             gift_card: cart.gift_card,
             last_ip_address: cart.last_ip_address,
+            **cart.slice(*Spree::Purchase::Agent::COLUMNS),
             metadata: cart.metadata.to_h.deep_dup,
             ship_address: cart.ship_address&.snapshot,
             bill_address: cart.bill_address&.snapshot
@@ -436,9 +443,9 @@ module Spree
         resolved = cart.resolved_tax_identifier
         return if resolved.nil?
 
-        attributes = resolved.attributes.except('id', 'owner_type', 'owner_id',
+        attributes = resolved.attributes.except('id', 'owner_type', 'owner_id', 'customer_changed_at',
                                                 'created_at', 'updated_at')
-        order.create_tax_identifier!(attributes.merge('source' => source_of(resolved)))
+        order.create_tax_identifier!(attributes.merge('source' => resolved.source || source_of(resolved)))
       end
 
       # Freezes the exemption evidence the sale was priced with, beside the

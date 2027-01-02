@@ -12,6 +12,7 @@ import {
   ComboboxSearch,
   ComboboxTriggerPlaceholder,
   ComboboxValue,
+  isShiftPress,
   useComboboxAnchor,
 } from '@spree/dashboard-ui'
 import { useCallback, useMemo, useState } from 'react'
@@ -245,9 +246,9 @@ function MultiLocalePicker({
       multiple
       items={items}
       value={value}
-      onValueChange={(next: LocaleCode[]) => {
+      onValueChange={(next: LocaleCode[], eventDetails) => {
         onChange(next)
-        setInputValue('')
+        if (!isShiftPress(eventDetails.event)) setInputValue('')
       }}
       // Search the same `CODE — Name` labels as the single-select picker — the
       // canonical locale list is too long to scan by raw code alone.

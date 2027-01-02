@@ -4,11 +4,18 @@ require 'spec_helper'
 # `curl -I` reaches the download action without fetching anything. Such a
 # request must not spend a download or hand out the signed URL.
 RSpec.describe 'Store digital link HEAD requests', type: :request do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:order) { create(:order_with_line_items, store: store) }
+  let(:order) { spree_orders(:draft) }
   let(:line_item) { order.line_items.first }
-  let(:digital_asset) { create(:digital_asset, variant: line_item.variant) }
-  let!(:digital_link) { create(:digital_link, digital_asset: digital_asset, line_item: line_item) }
+  let(:digital_asset) do
+    Spree::DigitalAsset.create!(
+      attachment: attachable_fixture('thinking-cat.jpg'),
+      variant: line_item.variant
+    )
+  end
+  let!(:digital_link) { Spree::DigitalLink.create!(digital_asset: digital_asset, line_item: line_item) }
   let(:path) { "/api/v3/store/digital_links/#{digital_link.token}" }
 
   it 'does not count as a download and leaves the first GET to count' do

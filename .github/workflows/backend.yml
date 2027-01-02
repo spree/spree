@@ -71,7 +71,8 @@ jobs:
       - name: Install all project dependencies
         if: steps.gems.outputs.cache-hit != 'true'
         run: |
-          for project in core api emails providers/adyen providers/avalara providers/easypost providers/klaviyo providers/meilisearch providers/paypal providers/stripe dashboard mcp opentelemetry; do
+          projects=$(cd spree && dirname */*.gemspec providers/*/*.gemspec)
+          for project in $projects; do
             echo "--- Installing gems for $project ---"
             cd spree/$project
             bundle config set --local path ${{ github.workspace }}/vendor/bundle
@@ -101,31 +102,18 @@ jobs:
           # The suites are small, so a runner each cost more in queue time than
           # they saved. This is also the only job that starts Meilisearch, so
           # spree_meilisearch's integration spec runs here.
-          - {
-              project: providers,
-              dirs: 'providers/adyen providers/avalara providers/easypost providers/klaviyo providers/meilisearch providers/paypal providers/stripe',
-              shard: 1,
-              total_shards: 1,
-              procs: 2,
-            }
+          - { project: providers, shard: 1, total_shards: 1, procs: 2 }
           # optional-gems: 1 runner × 2 procs — emails, dashboard, mcp and
           # opentelemetry share a lane. Each suite runs in about a minute or
           # less, so a runner each only added queue time. Together they still
           # finish well before the api lane.
-          - {
-              project: optional-gems,
-              dirs: 'emails dashboard mcp opentelemetry',
-              flags: dashboard,
-              shard: 1,
-              total_shards: 1,
-              procs: 2,
-            }
-    # Images come from outside Docker Hub, which rate-limits the anonymous
-    # pulls these runners make: Postgres from the AWS mirror of Docker's
-    # official images, and Meilisearch from its GitHub release (a step below).
+          - { project: optional-gems, flags: dashboard, shard: 1, total_shards: 1, procs: 2 }
+    # Images come from outside Docker Hub and AWS's public registry, which both
+    # limit the anonymous pulls these runners make: Postgres from Google's
+    # mirror of Docker Hub, and Meilisearch from its GitHub release (a step below).
     services:
       postgres:
-        image: public.ecr.aws/docker/library/postgres:18
+        image: mirror.gcr.io/library/postgres:18
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -176,9 +164,21 @@ jobs:
           packages: libvips42t64
           version: 1
 
-      - name: Install dependencies
+      # Every folder with a gemspec is a gem, so a new one is tested without
+      # being listed anywhere. core and api have lanes of their own.
+      - name: Find the gems in this lane
+        working-directory: spree
         env:
-          SUITE_DIRS: ${{ matrix.dirs || matrix.project }}
+          LANE: ${{ matrix.project }}
+        run: |
+          case "$LANE" in
+            providers) suite_dirs=$(dirname providers/*/*.gemspec) ;;
+            optional-gems) suite_dirs=$(dirname */*.gemspec | grep -vxE 'core|api') ;;
+            *) suite_dirs=$LANE ;;
+          esac
+          echo "SUITE_DIRS=$(echo $suite_dirs)" | tee -a "$GITHUB_ENV"
+
+      - name: Install dependencies
         run: |
           cd spree
           bundle config set --local path ${{ github.workspace }}/vendor/bundle
@@ -209,8 +209,6 @@ jobs:
       # runner's four cores busy, so in turn they took longer than the specs.
       - name: Setup test apps and parallel databases
         working-directory: spree
-        env:
-          SUITE_DIRS: ${{ matrix.dirs || matrix.project }}
         run: |
           # Output streams as it happens, each line prefixed with its suite.
           pids=()
@@ -246,7 +244,6 @@ jobs:
           SHARD: ${{ matrix.shard }}
           TOTAL_SHARDS: ${{ matrix.total_shards }}
           PROCS: ${{ matrix.procs }}
-          SUITE_DIRS: ${{ matrix.dirs || matrix.project }}
         run: |
           mkdir -p ${{ github.workspace }}/tmp/test-results/rspec
           # Run every suite in a shared lane even when an earlier one fails.
@@ -305,7 +302,7 @@ jobs:
           if-no-files-found: ignore
 
   brakeman:
-    name: 'Security scan (Brakeman)'
+    name: 'Security scan and translations'
     runs-on: ubuntu-latest
     env:
       DB: postgres
@@ -343,6 +340,13 @@ jobs:
             echo "--- Running Brakeman on $project ---"
             bundle exec brakeman --ensure-latest -p $project
           done
+
+      # Also when Brakeman found something: the two checks are unrelated.
+      - name: Check for missing translations
+        if: ${{ !cancelled() }}
+        env:
+          BUNDLE_GEMFILE: ${{ github.workspace }}/spree/Gemfile
+        run: scripts/lint/translations
 
       - name: Upload Brakeman reports
         if: always()

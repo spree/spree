@@ -12,6 +12,10 @@ export type AddressOwnerType = (typeof ADDRESS_OWNER_TYPES)[number] | (string & 
 export const ADMIN_USER_STATUSES = ['active', 'locked', 'deactivated'] as const
 export type AdminUserStatus = (typeof ADMIN_USER_STATUSES)[number]
 
+/** Every value of `AgentPaymentRequirementState`. */
+export const AGENT_PAYMENT_REQUIREMENT_STATES = ['met', 'unmet', 'optional', 'unknown'] as const
+export type AgentPaymentRequirementState = (typeof AGENT_PAYMENT_REQUIREMENT_STATES)[number]
+
 /** Every value of `ApiKeyType`. */
 export const API_KEY_TYPES = ['publishable', 'secret'] as const
 export type ApiKeyType = (typeof API_KEY_TYPES)[number]
@@ -82,6 +86,10 @@ export type CompanyInvitationStatus = (typeof COMPANY_INVITATION_STATUSES)[numbe
 export const COMPANY_KINDS = ['company', 'division'] as const
 export type CompanyKind = (typeof COMPANY_KINDS)[number]
 
+/** The built-in values of `CompanyStatus`. Extensions may add more. */
+export const COMPANY_STATUSES = ['pending', 'active', 'suspended', 'denied', 'closed'] as const
+export type CompanyStatus = (typeof COMPANY_STATUSES)[number] | (string & {})
+
 /** Every value of `ConsentSource`. */
 export const CONSENT_SOURCES = [
   'checkout',
@@ -99,6 +107,10 @@ export type ConsentSource = (typeof CONSENT_SOURCES)[number]
 /** Every value of `ConsumerDocument`. */
 export const CONSUMER_DOCUMENTS = ['receipt', 'invoice', 'none'] as const
 export type ConsumerDocument = (typeof CONSUMER_DOCUMENTS)[number]
+
+/** Every value of `DataFeedErrorCode`. */
+export const DATA_FEED_ERROR_CODES = ['storefront_url_missing', 'generation_failed'] as const
+export type DataFeedErrorCode = (typeof DATA_FEED_ERROR_CODES)[number]
 
 /** Every value of `DataRequestKind`. */
 export const DATA_REQUEST_KINDS = ['access', 'erasure'] as const
@@ -276,6 +288,9 @@ export const ORDER_CHANGE_ACTION_KINDS = [
   'add_discount',
   'update_discount',
   'remove_discount',
+  'add_fee',
+  'update_fee',
+  'remove_fee',
 ] as const
 export type OrderChangeActionKind = (typeof ORDER_CHANGE_ACTION_KINDS)[number] | (string & {})
 
@@ -439,6 +454,15 @@ export type PickupStockPolicy = (typeof PICKUP_STOCK_POLICIES)[number]
 export const PRICE_LIST_STATUSES = ['draft', 'active', 'inactive', 'scheduled'] as const
 export type PriceListStatus = (typeof PRICE_LIST_STATUSES)[number] | (string & {})
 
+/** The built-in values of `PricingAccess`. Extensions may add more. */
+export const PRICING_ACCESSES = [
+  'login_required',
+  'company_required',
+  'email_confirmation_required',
+  'approval_pending',
+] as const
+export type PricingAccess = (typeof PRICING_ACCESSES)[number] | (string & {})
+
 /** Every value of `ProductMarketAvailability`. */
 export const PRODUCT_MARKET_AVAILABILITIES = ['all', 'all_except', 'only'] as const
 export type ProductMarketAvailability = (typeof PRODUCT_MARKET_AVAILABILITIES)[number]
@@ -483,6 +507,10 @@ export const RETURN_STATUSES = [
   'canceled',
 ] as const
 export type ReturnStatus = (typeof RETURN_STATUSES)[number] | (string & {})
+
+/** Every value of `SellerOptionAdditions`. */
+export const SELLER_OPTION_ADDITIONS = ['none', 'values', 'types_and_values'] as const
+export type SellerOptionAdditions = (typeof SELLER_OPTION_ADDITIONS)[number]
 
 /** The built-in values of `SellerPayoutStatus`. Extensions may add more. */
 export const SELLER_PAYOUT_STATUSES = [
@@ -600,7 +628,12 @@ export const STOCK_TRANSFER_STATUSES = [
 export type StockTransferStatus = (typeof STOCK_TRANSFER_STATUSES)[number] | (string & {})
 
 /** Every value of `StorefrontAccess`. */
-export const STOREFRONT_ACCESSES = ['public', 'prices_hidden', 'login_required'] as const
+export const STOREFRONT_ACCESSES = [
+  'public',
+  'prices_hidden',
+  'login_required',
+  'company_required',
+] as const
 export type StorefrontAccess = (typeof STOREFRONT_ACCESSES)[number]
 
 /** The built-in values of `TaxExemptionCertificateStatus`. Extensions may add more. */
@@ -799,6 +832,7 @@ export type BuiltInStatus =
   | (typeof CART_STATUSES)[number]
   | (typeof CLAIM_STATUSES)[number]
   | (typeof COMPANY_INVITATION_STATUSES)[number]
+  | (typeof COMPANY_STATUSES)[number]
   | (typeof DATA_REQUEST_STATUSES)[number]
   | (typeof DELIVERY_STATUSES)[number]
   | (typeof EXCHANGE_STATUSES)[number]

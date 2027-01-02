@@ -1,6 +1,7 @@
 // This file is auto-generated. Do not edit directly.
 export { AddressSchema, type Address } from './Address';
 export { AddressOwnerSchema, type AddressOwner } from './AddressOwner';
+export { AgentPaymentHandlerSchema, type AgentPaymentHandler } from './AgentPaymentHandler';
 export { AppliedPromotionSchema, type AppliedPromotion } from './AppliedPromotion';
 export { BaseSchema, type Base } from './Base';
 export { CartSchema, type Cart } from './Cart';
@@ -16,6 +17,7 @@ export { CollectionPublicationSchema, type CollectionPublication } from './Colle
 export { CompanySchema, type Company } from './Company';
 export { CompanyInvitationSchema, type CompanyInvitation } from './CompanyInvitation';
 export { CompanyMembershipSchema, type CompanyMembership } from './CompanyMembership';
+export { CompanyRoleSchema, type CompanyRole } from './CompanyRole';
 export { CountrySchema, type Country } from './Country';
 export { CreditCardSchema, type CreditCard } from './CreditCard';
 export { CurrencySchema, type Currency } from './Currency';
@@ -36,6 +38,7 @@ export { DeliveryZoneMemberSchema, type DeliveryZoneMember } from './DeliveryZon
 export { DigitalAssetSchema, type DigitalAsset } from './DigitalAsset';
 export { DigitalLinkSchema, type DigitalLink } from './DigitalLink';
 export { DiscountSchema, type Discount } from './Discount';
+export { EmailConfirmationRequestedEventSchema, type EmailConfirmationRequestedEvent } from './EmailConfirmationRequestedEvent';
 export { ExchangeSchema, type Exchange } from './Exchange';
 export { ExchangeLineItemSchema, type ExchangeLineItem } from './ExchangeLineItem';
 export { ExportSchema, type Export } from './Export';
@@ -60,9 +63,13 @@ export { MediaSchema, type Media } from './Media';
 export { MediaEventSchema, type MediaEvent } from './MediaEvent';
 export { NewsletterSubscriberSchema, type NewsletterSubscriber } from './NewsletterSubscriber';
 export { NewsletterSubscriberRequestEventSchema, type NewsletterSubscriberRequestEvent } from './NewsletterSubscriberRequestEvent';
+export { OauthConsentRequestSchema, type OauthConsentRequest } from './OauthConsentRequest';
+export { OauthGrantSchema, type OauthGrant } from './OauthGrant';
+export { OauthRedirectSchema, type OauthRedirect } from './OauthRedirect';
 export { OptionTypeSchema, type OptionType } from './OptionType';
 export { OptionValueSchema, type OptionValue } from './OptionValue';
 export { OrderSchema, type Order } from './Order';
+export { OrderBuyerSchema, type OrderBuyer } from './OrderBuyer';
 export { OrderChangeEventSchema, type OrderChangeEvent } from './OrderChangeEvent';
 export { OrderDocumentSchema, type OrderDocument } from './OrderDocument';
 export { OrderGroupSchema, type OrderGroup } from './OrderGroup';
@@ -74,6 +81,7 @@ export { PaymentSetupSessionSchema, type PaymentSetupSession } from './PaymentSe
 export { PaymentSourceSchema, type PaymentSource } from './PaymentSource';
 export { PolicySchema, type Policy } from './Policy';
 export { PriceSchema, type Price } from './Price';
+export { PriceBreakSchema, type PriceBreak } from './PriceBreak';
 export { PriceHistorySchema, type PriceHistory } from './PriceHistory';
 export { PriceListPriceSchema, type PriceListPrice } from './PriceListPrice';
 export { PriceListProductSchema, type PriceListProduct } from './PriceListProduct';
@@ -113,7 +121,10 @@ export { StoreSchema, type Store } from './Store';
 export { StoreCreditSchema, type StoreCredit } from './StoreCredit';
 export { StoreCreditEventSchema, type StoreCreditEvent } from './StoreCreditEvent';
 export { SupplierEventSchema, type SupplierEvent } from './SupplierEvent';
+export { TaxExemptionCertificateSchema, type TaxExemptionCertificate } from './TaxExemptionCertificate';
+export { TaxExemptionReasonSchema, type TaxExemptionReason } from './TaxExemptionReason';
 export { TaxIdentifierSchema, type TaxIdentifier } from './TaxIdentifier';
+export { TaxIdentifierKindSchema, type TaxIdentifierKind } from './TaxIdentifierKind';
 export { TaxLineSchema, type TaxLine } from './TaxLine';
 export { VariantSchema, type Variant } from './Variant';
 export { WishlistSchema, type Wishlist } from './Wishlist';

@@ -2,14 +2,16 @@ module Spree
   module Api
     module V3
       module Admin
-        # Admin-only: certificates are back-office evidence with no storefront
-        # surface, so there is no store serializer to extend.
+        # Written on its own rather than extending the store's, which hides the
+        # files staff attached and offers members' actions.
         class TaxExemptionCertificateSerializer < V3::BaseSerializer
           typelize certificate_number: :string, tax_exemption_reason_id: :string, status: [:string, enum: Spree::TaxExemptionCertificate.statuses, enum_type_name: 'TaxExemptionCertificateStatus'],
                    issuing_authority: [:string, nullable: true],
                    issued_at: [:string, nullable: true], expires_at: [:string, nullable: true],
                    verified_at: [:string, nullable: true],
                    company_id: :string,
+                   submitted_by_customer: [:boolean, comment: 'Whether a member of the company sent it from the storefront.'],
+                   submitted_by_id: [:string, nullable: true, comment: 'The customer who sent it.'],
                    country_code: [:string, nullable: true, enum: Spree::IsoData.country_codes, enum_type_name: 'CountryCode'], state_code: [:string, nullable: true],
                    active: :boolean, lapsed: :boolean, can_be_deleted: :boolean,
                    document_filename: [:string, nullable: true],
@@ -21,7 +23,7 @@ module Spree
                      issued_at: :iso8601, expires_at: :iso8601, verified_at: :iso8601,
                      created_at: :iso8601, updated_at: :iso8601
 
-          prefixed_id_attributes :company, :tax_exemption_reason
+          prefixed_id_attributes :company, :tax_exemption_reason, :submitted_by
 
           one :tax_exemption_reason,
               resource: proc { Spree.api.admin_tax_exemption_reason_serializer },
@@ -33,11 +35,10 @@ module Spree
 
           # Whether it counts right now — the status alone can't say, since a
           # verified certificate stops counting once its date passes.
-          attribute :active do |certificate|
-            certificate.verified? && !certificate.lapsed?
-          end
+          attribute :active, &:active?
 
           attribute :lapsed, &:lapsed?
+          attribute :submitted_by_customer, &:submitted_by_customer?
 
           # Lets the dashboard hide a delete the model will refuse.
           attribute :can_be_deleted, &:can_be_deleted?

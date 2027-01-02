@@ -2,6 +2,8 @@ require 'spec_helper'
 require 'rake'
 
 describe 'spree:upgrade:fold_store_credit_categories' do
+  use_record_fixtures
+
   before(:all) do
     Rake::Task.define_task(:environment)
     load Spree::Core::Engine.root.join('lib', 'tasks', 'fold_store_credit_categories.rake')
@@ -21,8 +23,8 @@ describe 'spree:upgrade:fold_store_credit_categories' do
   end
 
   it 'copies the category name into a blank memo and keeps admin-written memos' do
-    blank = create(:store_credit, memo: nil)
-    written = create(:store_credit, memo: 'Broken vase')
+    blank = create_store_credit(customer: spree_customers(:jane), amount: 150, memo: nil)
+    written = create_store_credit(customer: spree_customers(:sam), amount: 150, memo: 'Broken vase')
     blank.update_columns(category_id: goodwill.id)
     written.update_columns(category_id: goodwill.id)
 

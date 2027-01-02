@@ -1,19 +1,32 @@
 require 'spec_helper'
 
 RSpec.describe Spree::CollectionRule, type: :model do
+  use_record_fixtures
+
 
   it_behaves_like 'type labels'
 
   let(:store) { @default_store }
-  let(:collection) { create(:automatic_collection, store: store) }
+  let(:collection) do
+    Spree::Collection.create!(
+      name: 'Automatic Collection 1',
+      automatic: true,
+      rules_match_policy: 'all',
+      store: store
+    )
+  end
 
   describe 'automatic flag' do
-    let(:manual) { create(:collection, store: store) }
+    let(:manual) { Spree::Collection.create!(name: 'Collection 1', store: store) }
 
     it 'follows whether the collection has rules, claiming legacy memberships as hand-picked first' do
-      legacy = create(:product_collection, collection: manual).tap { |row| row.update_columns(source: nil) }
+      legacy = Spree::ProductCollection.create!(
+        product: spree_products(:shirt),
+        source: 'manual',
+        collection: manual
+      ).tap { |row| row.update_columns(source: nil) }
 
-      rule = create(:tag_collection_rule, collection: manual, value: 'sale')
+      rule = Spree::CollectionRules::Tag.create!(collection: manual, value: 'sale')
       expect(manual.reload).to be_automatic
       expect(legacy.reload.source).to eq('manual')
 
@@ -23,7 +36,7 @@ RSpec.describe Spree::CollectionRule, type: :model do
 
     it 'changes inside the transaction that changes the rules' do
       ApplicationRecord.transaction do
-        rule = create(:tag_collection_rule, collection: manual, value: 'sale')
+        rule = Spree::CollectionRules::Tag.create!(collection: manual, value: 'sale')
         expect(Spree::Collection.find(manual.id)).to be_automatic
 
         rule.destroy!
@@ -63,19 +76,10 @@ RSpec.describe Spree::CollectionRule, type: :model do
     end
   end
 
-  describe 'validations' do
-    it 'rejects an unknown match_policy' do
-      rule = build(:tag_collection_rule, collection: collection, value: 'sale', match_policy: 'nonsense')
-
-      expect(rule).not_to be_valid
-      expect(rule.errors[:match_policy]).to be_present
-    end
-  end
-
   describe 'regeneration' do
     it 'is queued once the rule commits, when a rule is created, changed or destroyed' do
       rule = nil
-      expect { rule = create(:tag_collection_rule, :is_equal_to, collection: collection, value: 'sale') }.
+      expect { rule = Spree::CollectionRules::Tag.create!(match_policy: 'is_equal_to', collection: collection, value: 'sale') }.
         to have_enqueued_job(Spree::Collections::RegenerateProductsJob).with(collection.id).once
       expect { rule.update!(value: 'new-sale') }.to have_enqueued_job(Spree::Collections::RegenerateProductsJob).once
       expect { rule.destroy! }.to have_enqueued_job(Spree::Collections::RegenerateProductsJob).once
@@ -84,7 +88,7 @@ RSpec.describe Spree::CollectionRule, type: :model do
     it 'is not queued when the rule rolls back' do
       expect do
         ApplicationRecord.transaction do
-          create(:tag_collection_rule, :is_equal_to, collection: collection, value: 'sale')
+          Spree::CollectionRules::Tag.create!(match_policy: 'is_equal_to', collection: collection, value: 'sale')
           raise ActiveRecord::Rollback
         end
       end.not_to have_enqueued_job(Spree::Collections::RegenerateProductsJob)

@@ -2,6 +2,9 @@ module Spree
   module ProductScopes
     extend ActiveSupport::Concern
 
+    # Each sort a request names costs time, so a longer list is cut.
+    MAX_SORTS = 10
+
     included do
       scope :ascend_by_updated_at, -> { order("#{Product.quoted_table_name}.updated_at ASC") }
       scope :descend_by_updated_at, -> { order("#{Product.quoted_table_name}.updated_at DESC") }
@@ -46,23 +49,43 @@ module Spree
           order(price_expr.desc)
       }
 
+      # A nil bound leaves that side open. Counts the prices a listing shows, as
+      # the price sorts above do.
+      #
+      # Prices are joined here, never left to the caller: an export preloads
+      # prices, and naming their table without a join makes Rails fold every
+      # preload into one query, multiplying variants, prices and pictures. A
+      # join rather than a subquery, so bounds from two filters used together
+      # apply to the same price.
+      #
+      # Joined under a name of its own: sharing the variants table would take
+      # that name from a Ransack filter on a variant's SKU, and sharing the
+      # prices table would replace the currency +available+ was asked for.
+      #
+      # Bounds stop just outside what a price can be: written out as a number,
+      # "1e1000000000" from a request would take all the memory there is.
       scope :price_between, ->(low, high) {
-        where(Price.table_name => { amount: low..high })
+        low, high = [low, high].map do |bound|
+          amount = Price.type_for_attribute(:amount).cast(bound)
+          amount.clamp(-1, Price::MAXIMUM_AMOUNT + 1) unless amount.nil? || amount.nan?
+        end
+        listed = Price.arel_table.alias('listed_prices')
+        listed_sql = Variant.joins(:prices).merge(Price.base_prices.with_currency(Spree::Current.currency)).
+                     select(:product_id, Price.arel_table[:amount]).distinct.to_sql
+        source = Arel::Nodes::TableAlias.new(Arel.sql("(#{listed_sql})"), listed.name)
+        on_product = Arel::Nodes::On.new(listed[:product_id].eq(arel_table[:id]))
+
+        joins(Arel::Nodes::InnerJoin.new(source, on_product)).where(listed[:amount].between(low..high)).distinct
       }
 
-      # Joins spree_variants and spree_stock_levels directly (without association
-      # aliases) so that the table names stay as-is. This avoids alias conflicts
-      # when combined with other scopes (e.g., price sorting) that also join
-      # spree_variants through associations which generate aliases.
-      def self.join_variants_and_stock_levels
-        joins("INNER JOIN #{Variant.table_name} ON #{Variant.table_name}.deleted_at IS NULL AND #{Variant.table_name}.product_id = #{Product.table_name}.id").
-          joins("LEFT OUTER JOIN #{StockLevel.table_name} ON #{StockLevel.table_name}.deleted_at IS NULL AND #{StockLevel.table_name}.variant_id = #{Variant.table_name}.id")
-      end
-      private_class_method :join_variants_and_stock_levels
-
-      # Mirrors Spree::Variant.in_stock_or_backorderable logic using raw table
-      # names (to pair with join_variants_and_stock_levels).
+      # Needs the variants and stock levels tables joined by the caller.
+      # @deprecated Use +in_stock_or_backorderable+. Will be removed in Spree 6.5.
       scope :in_stock_or_backorderable_condition, -> {
+        Spree::Deprecation.warn(
+          'Spree::Product.in_stock_or_backorderable_condition is deprecated and will be removed in Spree 6.5. ' \
+          'Use Spree::Product.in_stock_or_backorderable instead.'
+        )
+
         where(
           "#{Variant.table_name}.track_inventory = ? OR (#{StockLevel.table_name}.count_on_hand - #{StockLevel.table_name}.allocated_count) > ? OR #{StockLevel.table_name}.backorderable = ?",
           false, 0, true
@@ -71,36 +94,55 @@ module Spree
 
       # Ransack calls with '1' to activate, '0' or nil to skip
       # In Ruby code: in_stock(true) for in-stock, in_stock(false) for out-of-stock
+      #
+      # What a shopper can buy now, as +#in_stock?+ reads it: stock on a
+      # discontinued variant does not count.
       def self.in_stock(in_stock = true)
         if in_stock == '0' || !in_stock
           all
         else
-          join_variants_and_stock_levels.in_stock_or_backorderable_condition
+          where(id: product_ids_of(stocked_variants_on_sale))
         end
       end
 
+      # To the second, as +Variant#discontinued?+ reads it, so the filter and
+      # the product's own +in_stock+ agree in the minute a variant ends.
+      def self.stocked_variants_on_sale
+        discontinue_on = Variant.arel_table[:discontinue_on]
+        Variant.in_stock_or_backorderable.where(discontinue_on.eq(nil).or(discontinue_on.gt(Time.current)))
+      end
+      private_class_method :stocked_variants_on_sale
+
+      # A subquery rather than a join, so a product with several matching
+      # variants or stock levels is returned once. Without NULLs, which would
+      # make +out_of_stock+'s NOT IN match nothing.
+      def self.product_ids_of(variants)
+        variants.where.not(product_id: nil).select(:product_id)
+      end
+      private_class_method :product_ids_of
+
       scope :price_lte, ->(price) {
-        where(Price.table_name => { amount: ..price })
+        price_between(nil, price)
       }
 
       scope :price_gte, ->(price) {
-        where(Price.table_name => { amount: price.. })
+        price_between(price, nil)
       }
 
       def self.out_of_stock(out_of_stock = true)
         if out_of_stock == '0' || !out_of_stock
           all
         else
-          where.not(id: join_variants_and_stock_levels.in_stock_or_backorderable_condition)
+          where.not(id: product_ids_of(stocked_variants_on_sale))
         end
       end
 
       def self.backorderable
-        join_variants_and_stock_levels.where(StockLevel.table_name => { backorderable: true })
+        where(id: product_ids_of(Variant.backorderable))
       end
 
       def self.in_stock_or_backorderable
-        join_variants_and_stock_levels.in_stock_or_backorderable_condition
+        where(id: product_ids_of(Variant.in_stock_or_backorderable))
       end
 
       # This scope selects products in taxon AND all its descendants
@@ -328,6 +370,55 @@ module Spree
           order(units_expr.send(order_dir)).
           order(revenue_expr.send(order_dir))
       }
+
+      # Orders products by the date they went on sale: their publication date on
+      # the current channel, else the legacy +available_on+ column, else when
+      # they were created. Publications published immediately carry no date, so
+      # sorting on +available_on+ alone left Newest and Oldest in the same order.
+      # The id breaks ties so the two directions are exact opposites.
+      scope :by_available_on, lambda { |order_direction = :desc|
+        products = Product.table_name
+        order_dir = order_direction == :asc ? :asc : :desc
+        dates = ["#{products}.available_on", "#{products}.created_at"]
+        if (channel = Spree::Current.channel)
+          publication_date = ProductPublication.where(channel_id: channel.id).
+                             where("#{ProductPublication.table_name}.product_id = #{products}.id").
+                             select(:published_at)
+          dates.unshift("(#{publication_date.to_sql})")
+        end
+        date_expr = Arel.sql("COALESCE(#{dates.join(', ')})")
+
+        select("#{products}.*").
+          select(Arel::Nodes::As.new(date_expr, Arel.sql('available_on_sort'))).
+          # By the alias: MySQL never matches a subquery in ORDER BY to the same
+          # one in a DISTINCT select list.
+          order(Arel.sql("available_on_sort #{order_dir.upcase}")).
+          order(arel_table[:id].send(order_dir))
+      }
+
+      # Sorts a filtered list, showing each product once. The filters move into
+      # a subquery: PostgreSQL refuses to order a DISTINCT list by a column it
+      # does not select, and a filter on any variant's SKU lends its table to a
+      # sort on the default variant's. A sort that reaches many records per
+      # product, such as any variant's SKU, is skipped, as it would repeat
+      # products.
+      #
+      # @param sorts [Array<String>] Ransack sorts, such as `name asc`
+      # @param auth_object [Symbol, nil] who is sorting
+      # @return [ActiveRecord::Relation]
+      def self.sort_filtered(sorts, auth_object: nil)
+        products = all
+        sorts = sorts.uniq.first(MAX_SORTS).reject do |sort|
+          # Ransack has no public reader for the associations a sort joined.
+          context = unscoped.ransack({ s: sort }, auth_object: auth_object).context
+          context.instance_variable_get(:@join_dependency).reflections.any?(&:collection?)
+        end
+
+        products.except(:joins, :left_outer_joins, :where, :references, :select, :order, :distinct).
+          where(id: products.reorder(nil).reselect(:id)).
+          ransack({ s: sorts }, auth_object: auth_object).result.
+          with_translation_fallback_order
+      end
 
       # .search_by_name — simple ILIKE on product name
       def self.search_by_name(query)

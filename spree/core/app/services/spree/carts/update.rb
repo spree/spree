@@ -14,6 +14,7 @@ module Spree
         # cart's row lock: joined to that one, a refusal below would be
         # rescued here and the address rows it had written would still commit.
         ApplicationRecord.transaction(requires_new: true) do
+          select_delivery_rates
           assign_cart_attributes
           resolve_market_from_currency
           clear_shipping_address_if_outside_market
@@ -24,10 +25,16 @@ module Spree
 
           cart.save!
           # Read before the items: processing them reloads the cart, which forgets what this save changed.
+          @company_changed = cart.saved_change_to_company_id?
           @destination_changed = destination_changed?
           @new_delivery_destination = new_delivery_destination?
 
           process_items
+          # Before the discount codes, which qualify on the new buyer's prices.
+          # Outside try_advance, which would keep the new company beside the
+          # previous one's totals when the recalculation fails.
+          recalculate_for_company_change if @company_changed
+          process_discount_codes
           try_advance
           sync_stock_reservations(was_in_checkout: was_in_checkout)
         end
@@ -69,6 +76,8 @@ module Spree
         failure(cart, e.message)
       end
 
+      MAX_DISCOUNT_CODES = 10
+
       # Fields assign_cart_attributes handles itself; an extension can't
       # reroute them through a plain assignment.
       CORE_ATTRIBUTES = %i[
@@ -82,9 +91,11 @@ module Spree
 
       # Pickup intent counts as a destination change: proposals priced for
       # shipping (or for another counter) are stale once the customer picks
-      # or clears a pickup location.
+      # or clears a pickup location. A company change also invalidates prices
+      # and proposals, even when the shipping destination stays the same.
       def destination_changed?
         cart.saved_change_to_ship_address_id? ||
+          cart.saved_change_to_company_id? ||
           cart.saved_change_to_market_id? ||
           cart.saved_change_to_preferred_stock_location_id?
       end
@@ -96,6 +107,30 @@ module Spree
         cart.saved_change_to_ship_address_id? ||
           cart.saved_change_to_preferred_stock_location_id? ||
           cart.ship_address&.saved_change_to_destination? || false
+      end
+
+      # Saved before anything else, because a new address or list of items
+      # quotes delivery again and gives every parcel a new id. The new quote
+      # keeps a choice saved here, unless the cart now ships somewhere else.
+      def select_delivery_rates
+        choices = params[:fulfillments]
+        return unless choices.is_a?(Array) && choices.any?
+
+        fulfillments = cart.fulfillments.includes(:delivery_rates).index_by(&:prefixed_id)
+        chosen_rates = choices.to_h do |choice|
+          fulfillment = fulfillments[choice[:id]]
+          rate = fulfillment&.delivery_rates&.find { |candidate| candidate.prefixed_id == choice[:selected_delivery_rate_id] }
+          refuse_delivery_rate unless rate
+
+          [fulfillment, rate]
+        end
+        chosen_rates.each { |fulfillment, rate| fulfillment.selected_delivery_rate_id = rate.id unless rate.selected? }
+        cart.fulfillments.reset
+      end
+
+      def refuse_delivery_rate
+        cart.errors.add(:fulfillments, :delivery_rate_unavailable, message: I18n.t('spree.delivery_rate_unavailable'))
+        raise ActiveRecord::RecordInvalid, cart
       end
 
       def assign_cart_attributes
@@ -146,9 +181,10 @@ module Spree
         raise ActiveRecord::RecordInvalid, cart
       end
 
-      # Which company node the purchase is for. Resolved through the cart's
-      # store so a foreign node 404s; the model validates that the cart's
-      # customer has standing over it.
+      # Which company node the purchase is for. Looked up among those the
+      # cart's customer has standing over, so someone else's node 404s like one
+      # that does not exist, and a guest finds none. The model then validates
+      # that the customer may buy for it.
       def assign_company
         value = params[:company_id]
 
@@ -157,7 +193,8 @@ module Spree
           return
         end
 
-        cart.company_id = cart.store.companies.find_by_prefix_id!(value).id
+        policy = Spree.storefront_access_policy_class.new(user: cart.customer, store: cart.store)
+        cart.company_id = policy.scope(cart.store.companies).find_by_prefix_id!(value).id
       end
 
       # Storefront pickup selection: resolves the public prefixed ID (or raw
@@ -218,11 +255,20 @@ module Spree
       end
 
       def process_items
-        return unless params[:items].is_a?(Array)
+        replace = ActiveModel::Type::Boolean.new.cast(params[:replace_items]) == true
+        items = params[:items] if params[:items].is_a?(Array)
+        if replace && !items
+          cart.errors.add(:items, :blank)
+          raise ActiveRecord::RecordInvalid, cart
+        end
+        return unless items
 
         # Resolved after the save, so a company named in the same request
-        # decides which catalogs the items are checked against.
-        result = Spree.cart_upsert_items_workflow.call(cart: cart, items: params[:items], orderable_variants: cart.orderable_variants)
+        # decides which catalogs the items are checked against. `replace:` is
+        # passed only when set, so a custom workflow without it keeps working.
+        options = { cart: cart, items: items, orderable_variants: cart.orderable_variants }
+        options[:replace] = true if replace
+        result = Spree.cart_upsert_items_workflow.call(**options)
         return unless result.failure?
 
         # Refused custom fields come back keyed to their entry, and stay keyed.
@@ -232,6 +278,63 @@ module Spree
         end
 
         raise StandardError, result.error.to_s
+      end
+
+      # The full list of codes: what the cart holds and the list leaves out
+      # is taken off, then what the list adds is applied. A refused code is a
+      # warning naming it, and the other codes still apply. A cart keeps one
+      # code waiting to qualify, so a listed code that ends up not kept is a
+      # warning too.
+      def process_discount_codes
+        return unless params[:discount_codes].is_a?(Array)
+
+        wanted = params[:discount_codes].map { |code| code.to_s.strip.downcase }.compact_blank.uniq
+        # Each code is a guess at a promotion, and rate limits count requests.
+        if wanted.size > MAX_DISCOUNT_CODES
+          cart.errors.add(:discount_codes, :too_many, message: I18n.t('spree.discount_codes_too_many', count: MAX_DISCOUNT_CODES))
+          raise ActiveRecord::RecordInvalid, cart
+        end
+        held = cart.discount_codes
+        removed = held - wanted
+        added = wanted - held
+        return if removed.empty? && added.empty?
+
+        waiting = waiting_discount_code(wanted)
+        removed.each { |code| Spree.coupon_handler.new(cart, enable_gift_cards: false).remove(code) }
+        warned = added.filter_map { |code| apply_discount_code(code) }
+
+        # Applying a code gives back the one waiting to qualify, so the code
+        # to keep waiting (the one already held, else the first new one) is
+        # applied again last, whatever its place in the list.
+        keep = waiting || warned.find { |w| w[:code] == 'coupon_code_not_eligible' }&.dig(:discount_code)
+        if keep && added.last != keep
+          warned.reject! { |warning| warning[:discount_code] == keep }
+          warned << apply_discount_code(keep)
+          warned.compact!
+        end
+
+        # The handler writes past this instance; the warnings live only in memory.
+        warnings = cart.warnings
+        cart.reload
+        # A code that lost its place to a later one is told so instead.
+        dropped = wanted - cart.discount_codes - warned.filter_map { |w| w[:discount_code] unless w[:code] == 'coupon_code_not_eligible' }
+        warned.reject! { |warning| dropped.include?(warning[:discount_code]) }
+        not_kept = dropped.map { |code| { code: 'discount_code_not_kept', message: I18n.t('spree.discount_code_not_kept'), discount_code: code } }
+        cart.warnings |= warnings + warned + not_kept
+      end
+
+      # The listed code the cart holds while it waits to qualify, if any.
+      def waiting_discount_code(listed)
+        code = cart[:coupon_code].to_s.downcase
+        code if listed.include?(code) && cart.promotions.with_coupon_code(code).blank?
+      end
+
+      # @return [Hash, nil] the warning for a code that is refused or waits to qualify
+      def apply_discount_code(code)
+        handler = cart.apply_discount_code(code)
+        return if handler.successful?
+
+        { code: handler.status_code.to_s, message: handler.error.presence || I18n.t('spree.coupon_code_not_eligible'), discount_code: code }
       end
 
       # Legacy `before_transition to: :address` parity: once a signed-in
@@ -334,7 +437,10 @@ module Spree
       def try_advance
         return if cart.complete?
 
-        if @address_invalidated || @destination_changed
+        if @company_changed
+          # Already recalculated, unless discount codes were processed since.
+          cart.recalculate_totals! if params.key?(:discount_codes)
+        elsif @address_invalidated || @destination_changed
           cart.recalculate_for_address_change!(keep_selection: !@new_delivery_destination)
         else
           cart.recalculate_totals!
@@ -358,6 +464,46 @@ module Spree
           # reload failure must not mask the original result
         end
         cart.warnings |= warnings if warnings.present?
+      end
+
+      # Another buyer's prices can change what the cart qualifies for and how
+      # much store credit it needs, so the whole cart is recalculated, as after
+      # a change to its items.
+      def recalculate_for_company_change
+        priced = Spree::Carts::PriceItems.new.call(cart: cart, line_items: cart.line_items.reload)
+        raise Spree::Pricing::PriceResolution::ProviderUnavailable, priced.error.to_s if priced.failure?
+
+        Spree::Carts::PriceItems.apply(priced.value)
+        remove_lines_without_price(priced.value)
+
+        result = Spree.cart_recalculate_workflow.call(
+          cart: cart, options: { keep_delivery_selection: !@new_delivery_destination }
+        )
+        raise StandardError, result.error.to_s if result.failure?
+      end
+
+      # A product sold only under the previous company's agreement has no price
+      # for this buyer. Kept, the line would sell at the other company's price,
+      # so it goes, as it does when the cart moves to a currency it has no price in.
+      # When the pricing provider is down nobody knows whether there is a price,
+      # so the change is refused rather than the line lost.
+      def remove_lines_without_price(resolutions)
+        if resolutions.any? { |_line_item, price| price.price.nil? && price.provider_unavailable }
+          raise Spree::Pricing::PriceResolution::ProviderUnavailable, I18n.t('spree.cart_line_item.pricing_unavailable')
+        end
+
+        priced_lines = resolutions.filter_map { |line_item, price| line_item unless price.price.nil? }
+        unpriced_lines = cart.line_items.reject(&:manual_price?) - priced_lines
+
+        unpriced_lines.each do |line_item|
+          line_item.destroy!
+          cart.warnings |= [{
+            code: 'line_item_removed',
+            message: I18n.t('spree.cart_line_item.currency_unavailable', li_name: line_item.name, currency: cart.currency),
+            line_item_id: line_item.prefixed_id,
+            variant_id: line_item.variant.prefixed_id
+          }]
+        end
       end
     end
   end

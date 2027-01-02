@@ -1,12 +1,14 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::StoreCredits::EventsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let(:customer) { create(:user) }
-  let!(:store_credit) { create(:store_credit, store: store, customer: customer, amount: 50, currency: 'USD') }
+  let(:customer) { spree_customers(:jane) }
+  let!(:store_credit) { create_store_credit(store: store, customer: customer, amount: 50) }
 
   before { request.headers.merge!(headers) }
 
@@ -31,7 +33,7 @@ RSpec.describe Spree::Api::V3::Admin::StoreCredits::EventsController, type: :con
     end
 
     it 'reports the originator as a polymorphic shorthand' do
-      gift_card = create(:gift_card, store: store, amount: 50, currency: 'USD')
+      gift_card = Spree::GiftCard.create!(store: store, amount: 50, currency: 'USD')
       store_credit.update!(action: Spree::StoreCredit::ALLOCATION_ACTION, action_originator: gift_card, amount: 60)
 
       subject
@@ -51,7 +53,11 @@ RSpec.describe Spree::Api::V3::Admin::StoreCredits::EventsController, type: :con
     end
 
     it '404s for a credit belonging to another store' do
-      other = create(:store_credit, store: create(:store), amount: 25)
+      other = create_store_credit(
+        customer: Spree.customer_class.create!(email: 'elsewhere@example.com', password: 'secret123', store: spree_stores(:other)),
+        store: spree_stores(:other),
+        amount: 25
+      )
 
       get :index, params: { store_credit_id: other.prefixed_id }, as: :json
 

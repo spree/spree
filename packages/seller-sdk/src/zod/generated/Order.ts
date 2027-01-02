@@ -42,6 +42,7 @@ export const OrderSchema = z.object({
   fulfillments: z.array(FulfillmentSchema),
   shipping_address: AddressSchema,
   billing_address: AddressSchema,
+  shipping_eq_billing_address: z.boolean(),
   custom_fields: z.array(CustomFieldSchema).optional(),
 });
 

@@ -20,7 +20,7 @@ describe Spree::Addresses::PhoneValidator do
 
   describe '#validate' do
     context 'when no phone is provided' do
-      let(:address) { create(:address, phone: nil) }
+      let(:address) { create_address(address1: '1 Lovely Street', phone: nil) }
 
       before do
         @default_store.update!(preferred_address_requires_phone: false)
@@ -30,7 +30,7 @@ describe Spree::Addresses::PhoneValidator do
     end
 
     context 'when no country is provided' do
-      let(:address) { build_stubbed(:address, phone: '2025550123', country: nil) }
+      let(:address) { Spree::Address.new(phone: '2025550123') }
 
       before do
         @default_store.update!(preferred_address_requires_phone: false)
@@ -40,7 +40,7 @@ describe Spree::Addresses::PhoneValidator do
     end
 
     context 'when no country iso is provided' do
-      let(:address) { build_stubbed(:address, phone: '2025550123') }
+      let(:address) { Spree::Address.new(phone: '2025550123', country_code: 'US') }
 
       before do
         @default_store.update!(preferred_address_requires_phone: false)
@@ -53,7 +53,7 @@ describe Spree::Addresses::PhoneValidator do
     context 'when phone is provided' do
       context 'and country is US' do
         context 'and phone is valid' do
-          let(:address) { create(:address, phone: phone) }
+          let(:address) { create_address(address1: '2 Lovely Street', phone: phone) }
 
           context 'without prefix' do
             let(:phone) { '2025550123' }
@@ -117,7 +117,7 @@ describe Spree::Addresses::PhoneValidator do
         end
 
         context 'and phone is invalid' do
-          let(:address) { build_stubbed(:address, phone: phone) }
+          let(:address) { Spree::Address.new(phone: phone, country_code: 'US') }
 
           context 'and phone is from another country' do
             let(:phone) { '+48587530227' } # Poland
@@ -141,8 +141,8 @@ describe Spree::Addresses::PhoneValidator do
 
       context 'because country is not matching phone' do
         let(:phone) { '+1(202) 555-0123' } # US
-        let(:country) { create(:country, iso: 'PL') }
-        let(:address) { build_stubbed(:address, phone: phone, country: country) }
+        let(:country) { Spree::Country.by_iso('PL') }
+        let(:address) { Spree::Address.new(phone: phone, country_code: country.iso) }
 
         it 'adds an error' do
           subject.validate(address)

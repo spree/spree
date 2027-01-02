@@ -23,15 +23,17 @@ module Spree
 
       # @param invoice [Spree::Invoice]
       # @param store [Spree::Store] whose time zone the times are written in
-      def initialize(invoice, store = invoice.store)
+      # @param omit_headers [Array<String>] headers to leave out of this row
+      def initialize(invoice, store = invoice.store, omit_headers: [])
         @invoice = invoice
+        @omit_headers = omit_headers
         @time_zone = store.time_zone
       end
 
       attr_reader :invoice
 
       def call
-        [
+        row = [
           invoice.number,
           invoice.kind,
           invoice.issued_on&.iso8601,
@@ -50,6 +52,8 @@ module Spree
           store_time(invoice.sent_at),
           store_time(invoice.created_at)
         ]
+
+        row.reject.with_index { |_value, position| @omit_headers.include?(HEADERS[position]) }
       end
 
       private

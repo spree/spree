@@ -8,7 +8,7 @@ import { execa } from 'execa'
 import pc from 'picocolors'
 import { SEED_TASK, spreeTask } from '../backend.js'
 import { mintProjectCredentials, writeAdminEmail, writeProjectSetupMarker } from '../config.js'
-import { DASHBOARD_PORT, STOREFRONT_PORT } from '../constants.js'
+import { DASHBOARD_PORT } from '../constants.js'
 import { detectProject, isEjectedProject, readSampleDataFromEnv } from '../context.js'
 import {
   dashboardDevRunnable,
@@ -221,19 +221,6 @@ export async function runFirstRunSetup(flags: {
         )}`,
       ]
 
-  // The wholesale demo needs both the storefront env opt-in and the seeded
-  // group/prices (sampleData) to be walkable end to end. The portal runs on
-  // the default publishable key — the channel header selects the channel.
-  const wholesaleBlock =
-    sampleDataLoaded && storefrontWholesaleChannel(ctx.projectDir)
-      ? [
-          pc.bold('Wholesale portal (B2B demo)'),
-          `  ${pc.cyan(`http://localhost:${STOREFRONT_PORT}/wholesale`)} ${pc.dim('— needs the storefront dev server running')}`,
-          `  ${pc.dim('Register a buyer, then approve them in the admin (add to the "Wholesale" customer group)')}`,
-          '',
-        ]
-      : []
-
   p.note(
     [
       '',
@@ -243,7 +230,6 @@ export async function runFirstRunSetup(flags: {
       `  ${pc.cyan(`http://localhost:${ctx.port}/api/v3/store`)}`,
       `  Publishable key: ${pc.cyan(publishableKey)}`,
       '',
-      ...wholesaleBlock,
       pc.bold('Admin API'),
       `  ${pc.cyan(`http://localhost:${ctx.port}/api/v3/admin`)}`,
       `  Secret key:      ${pc.cyan(secretKey)}`,
@@ -343,18 +329,6 @@ async function fetchApiKey(projectDir: string): Promise<string> {
     throw new Error(`Could not extract API key from the backend output: ${stdout}`)
   }
   return match[0]
-}
-
-/** The channel code the storefront's wholesale portal is configured for, or null when disabled. */
-export function storefrontWholesaleChannel(projectDir: string): string | null {
-  const envPath = path.join(projectDir, 'apps', 'storefront', '.env.local')
-  // Gates a summary hint only — a missing or unreadable env file must never
-  // fail setup reporting.
-  try {
-    return fs.readFileSync(envPath, 'utf-8').match(/^SPREE_WHOLESALE_CHANNEL=(\S+)/m)?.[1] ?? null
-  } catch {
-    return null
-  }
 }
 
 /**

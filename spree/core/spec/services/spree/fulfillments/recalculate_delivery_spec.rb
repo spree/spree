@@ -1,10 +1,12 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Fulfillments::RecalculateDelivery do
+  use_record_fixtures
+
   subject(:service) { described_class.new }
 
   let(:store) { @default_store }
-  let(:fulfillment) { create(:order_ready_to_ship, store: store).fulfillments.first }
+  let(:fulfillment) { spree_orders(:ready_to_ship).fulfillments.first }
 
   def deliver(delivery)
     Spree.delivery_update_tracking_workflow.call(delivery: delivery, tracking_status: 'delivered')
@@ -69,7 +71,7 @@ RSpec.describe Spree::Fulfillments::RecalculateDelivery do
   end
 
   it 'does nothing to a parcel that never shipped' do
-    unfulfilled = create(:order_ready_to_ship, store: store).fulfillments.first
+    unfulfilled = spree_orders(:other_ready_to_ship).fulfillments.first
     unfulfilled.deliveries.first.update_columns(status: 'delivered', delivered_at: Time.current)
 
     service.call(fulfillment: unfulfilled)

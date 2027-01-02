@@ -3,12 +3,29 @@
 require 'swagger_helper'
 
 RSpec.describe 'Admin Seller Payout Invoices API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Admin'
 
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
   let(:'x-spree-api-key') { secret_api_key.plaintext_token }
-  let!(:entity) { create(:business_entity, store: store) }
-  let(:payout) { create(:seller_payout, store: store) }
+  let!(:entity) do
+    Spree::BusinessEntity.create!(
+      name: 'Acme Trading GmbH',
+      registration_number: 'HRB 123456',
+      address: Spree::Address.new(address1: '1 Lovely Street', city: 'New York', country_code: 'US', state_code: 'NY', postal_code: '10118'),
+      store: store
+    )
+  end
+  let(:payout) do
+    Spree::SellerPayout.create!(
+      seller: spree_sellers(:newcomer),
+      currency: 'USD',
+      amount: 20,
+      provider: 'Spree::PayoutProvider::System',
+      store: store
+    )
+  end
   let(:seller_payout_id) { payout.prefixed_id }
 
   path '/api/v3/admin/seller_payouts/{seller_payout_id}/invoices' do
@@ -27,7 +44,13 @@ RSpec.describe 'Admin Seller Payout Invoices API', type: :request, swagger_doc: 
       filter_parameters_for
 
       response '200', 'invoices found' do
-        let!(:invoice) { create(:invoice, :commission, seller_payout: payout) }
+        let!(:invoice) do
+          Spree::Invoice.create!(
+            seller_payout: payout, issuer: entity, store: store, kind: 'invoice', source: 'uploaded', number: 'COM-2026-0001',
+            issued_on: Date.current, currency: 'USD', total: 20, net_total: 16.26, tax_total: 3.74,
+            file: { io: StringIO.new("%PDF-1.4\n%invoice\n%%EOF\n"), filename: 'invoice.pdf', content_type: 'application/pdf' }
+          )
+        end
 
         schema SwaggerSchemaHelpers.paginated('Invoice')
 

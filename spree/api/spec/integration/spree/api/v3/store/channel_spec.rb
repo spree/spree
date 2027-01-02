@@ -6,9 +6,13 @@ RSpec.describe 'Channel API', type: :request, swagger_doc: 'api-reference/store.
   include_context 'API v3 Store'
 
   let!(:wholesale) do
-    create(:channel, store: store, code: 'wholesale', name: 'Wholesale',
-                     preferred_storefront_access: 'login_required',
-                     preferred_guest_checkout: false)
+    Spree::Channel.create!(
+      store: store,
+      code: 'wholesale',
+      name: 'Wholesale',
+      preferred_storefront_access: 'login_required',
+      preferred_guest_checkout: false
+    )
   end
 
   path '/api/v3/store/channel' do

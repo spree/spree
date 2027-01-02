@@ -9,8 +9,11 @@ import pc from 'picocolors'
 import { isDirectMode } from './context.js'
 import {
   type DockerComposeExecOrRunOptions,
+  type DockerComposeStreamOptions,
   dockerComposeCapture,
   dockerComposeExecOrRun,
+  dockerComposeStream,
+  streamCommand,
 } from './docker.js'
 import type { ProjectContext } from './types.js'
 
@@ -27,6 +30,16 @@ export const DIRECT_COMMANDS: readonly string[] = [
   'seed',
   'exec',
 ]
+
+// Commands that write to the project's source. They run directly in an app that
+// does not use Docker, and never in a deployed image, where the files they
+// write would be lost on the next deploy.
+const SOURCE_COMMANDS: readonly string[] = ['generate']
+
+/** Whether the app here is a working copy, not a deployed one. */
+function isWorkingCopy(env: NodeJS.ProcessEnv = process.env): boolean {
+  return ['development', 'test'].includes(env.RAILS_ENV || 'development')
+}
 
 // Deprecated names that run one of the commands above.
 const DIRECT_ALIASES = ['update']
@@ -47,6 +60,7 @@ export function refuseOutsideDirectCommands(program: Command): void {
     if (!isDirectMode()) return
     const name = topLevelName(actionCommand)
     if (DIRECT_COMMANDS.includes(name) || DIRECT_ALIASES.includes(name)) return
+    if (SOURCE_COMMANDS.includes(name) && isWorkingCopy()) return
 
     console.error(
       `${pc.red('Error:')} spree ${name} needs the project's source. Run it on your machine.`,
@@ -94,6 +108,24 @@ export async function captureBackend(ctx: ProjectContext, argv: string[]): Promi
     }
   }
   return dockerComposeCapture(argv, ctx.projectDir)
+}
+
+/** Runs a backend command and hands its output to `onOutput` as it arrives. */
+export async function streamBackend(
+  ctx: ProjectContext,
+  argv: string[],
+  options: DockerComposeStreamOptions,
+): Promise<void> {
+  if (ctx.mode === 'direct') {
+    const [file, ...args] = argv
+    try {
+      await streamCommand(file, args, ctx.projectDir, options.onOutput)
+    } catch (error) {
+      throw notFoundHint(error, file, ctx.projectDir)
+    }
+    return
+  }
+  await dockerComposeStream(argv, ctx.projectDir, options)
 }
 
 // A backend command starts with a path relative to the app, so a CLI run from

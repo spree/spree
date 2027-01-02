@@ -1,8 +1,9 @@
 module SpreeAvalara
   # Avalara's entity use codes — why a buyer is exempt, in Avalara's own
   # vocabulary. Frozen here rather than seeded into a table: the list is
-  # Avalara's, not the merchant's, and the legacy extension's editable table
-  # only ever held these same seventeen rows.
+  # Avalara's, not the merchant's. Kept to what AvaTax's
+  # `definitions/entityusecodes` returns, not the legacy extension's table,
+  # which filed educational organizations under N, Avalara's local government.
   #
   # Two directions, because two callers need opposite things. The dashboard
   # offers the merchant this list (code to label, registered in the engine) and
@@ -22,10 +23,15 @@ module SpreeAvalara
       'J' => 'DIRECT PAY',
       'K' => 'DIRECT MAIL',
       'L' => 'OTHER/CUSTOM',
-      'N' => 'EDUCATIONAL ORG',
+      'M' => 'EDUCATIONAL ORG',
+      'N' => 'LOCAL GOVERNMENT',
       'P' => 'COMMERCIAL AQUACULTURE',
       'Q' => 'COMMERCIAL FISHERY',
       'R' => 'NON-RESIDENT',
+      'S' => 'CONTRACTOR EXEMPTION',
+      'T' => 'BUILDING PERMIT',
+      'U' => 'RENEWABLE ENERGY',
+      'W' => 'MULTIPLE POINTS OF USE',
       'TAXABLE' => 'NON-EXEMPT TAXABLE CUSTOMER'
     }.freeze
 

@@ -56,4 +56,26 @@ export type UpdateCartParams = {
   custom_fields?: CustomFieldEntryParams[]
   /** Items to upsert: sets the quantity of a variant already in the cart, adds the others. */
   items?: LineItemInputParams[]
+  /**
+   * When true, `items` is the whole cart: every line it does not list is removed, and an empty list
+   * empties the cart. Requires `items`. When false or absent, `items` only adds lines and changes
+   * quantities.
+   */
+  replace_items?: boolean
+  /**
+   * The full list of discount codes the cart should hold. A code the cart holds that is not listed
+   * is taken off, and a listed code is applied. A code the store refuses is reported in `warnings`
+   * with the code under `discount_code`; the rest still apply.
+   */
+  discount_codes?: string[]
+  /**
+   * Delivery choices, saved together: each fulfillment of the cart with the delivery rate to
+   * select. Fulfillments not listed keep their rate. Changing the items or the address in the same
+   * request gives fulfillments new ids; the choice is kept unless the cart now ships to another
+   * address. A fulfillment or rate the cart no longer has refuses the whole request.
+   */
+  fulfillments?: {
+    id: string
+    selected_delivery_rate_id: string
+  }[]
 }

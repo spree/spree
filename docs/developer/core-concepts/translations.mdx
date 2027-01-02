@@ -118,6 +118,15 @@ Asking the API which resources are translatable means a translation tool doesn't
 
 Custom fields are written the same way, with a few rules of their own: see [Custom Fields](/developer/core-concepts/custom-fields#translations).
 
+## Languages Spree Ships
+
+Content translations above are your own data, in any language. Spree's own text ships translated too:
+
+- **Backend messages and emails** — validation errors, API error messages and transactional emails have translation files for 44 languages. English and Swedish are complete; in other languages, a missing string falls back to English. Messages render in the language of the request or the order.
+- **Admin dashboard** — English, Arabic, Dutch, French, German, Japanese, Polish, Simplified Chinese, Spanish and Vietnamese. Each admin can pick their own language; the store's admin language is the default.
+
+To add a dashboard language, register its strings with `i18n.addResourceBundle` — see [Dashboard translations](/developer/dashboard/customization/translations). Contributions of new languages are welcome on [GitHub](https://github.com/spree/spree).
+
 ## Related
 
 - [Markets](/developer/core-concepts/markets) — which locale and currency a region gets

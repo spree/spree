@@ -12,16 +12,27 @@ module Spree
       # @return [ActiveRecord::Base]
       # @raise [ActiveRecord::RecordNotFound] when no record in scope used it
       def find_from_permalink_history!(permalink)
-        slugs = FriendlyId::Slug.where(sluggable_type: base_class.name, slug: permalink)
+        from_permalink_history([permalink])[permalink] ||
+          raise(ActiveRecord::RecordNotFound.new("Couldn't find #{name} with permalink=#{permalink}", name))
+      end
+
+      # Several permalinks at once, in two queries.
+      #
+      # @param permalinks [Array<String>]
+      # @return [Hash{String => ActiveRecord::Base}] each permalink found, with
+      #   the record in scope that most recently used it
+      def from_permalink_history(permalinks)
+        slugs = FriendlyId::Slug.where(sluggable_type: base_class.name, slug: permalinks)
         # friendly_id-mobility limits history to the current locale. An
         # untranslated slug is recorded under whichever locale was active when
         # it changed, so its history is read across all of them.
         slugs = slugs.unscope(where: :locale) unless translated_slug?
-        sluggable_ids = slugs.order(created_at: :desc).pluck(:sluggable_id)
-        records_by_id = where(id: sluggable_ids).index_by(&:id)
+        history = slugs.order(created_at: :desc).pluck(:slug, :sluggable_id)
+        records_by_id = where(id: history.map(&:last)).index_by(&:id)
 
-        sluggable_ids.lazy.filter_map { |id| records_by_id[id] }.first ||
-          raise(ActiveRecord::RecordNotFound.new("Couldn't find #{name} with permalink=#{permalink}", name))
+        history.each_with_object({}) do |(slug, id), found|
+          found[slug] ||= records_by_id[id]
+        end.compact
       end
 
       private

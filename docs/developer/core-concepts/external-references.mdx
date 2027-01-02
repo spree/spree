@@ -67,12 +67,13 @@ The system does not have to be a connected [integration](/developer/providers/ov
 | Companies | ERP or CRM account number (B2B) |
 | Business entities | The company's code in a tax or accounting system. Under `avalara`, the [Avalara](/integrations/tax/avalara#several-companies) company its sales are reported under |
 | Sellers | Payout provider account, recorded by the [payout provider](/developer/providers/payouts) itself |
+| Payments | The payment provider's ID for the payment, recorded by the provider itself, such as Adyen's PSP reference under `adyen`. Read-only in the Admin API |
 
 Customers are deliberately absent. A customer account can shop in more than one store, so a store-level key for it has no single owner. In B2B, the buyer's ERP identity belongs on their [company](/developer/core-concepts/companies) instead.
 
 ## Writing references
 
-Send `external_references` with any create or update on the Admin API. It accepts the same map the API returns:
+Send `external_references` with any create or update on the Admin API, except on payments, whose references only the payment provider writes. It accepts the same map the API returns:
 
 <CodeGroup>
 
@@ -126,7 +127,7 @@ Admin API responses for every record above include `external_references` as a fl
 
 External references never appear in the Store API. Which ERP a merchant runs, and the keys records have in it, is back-office information.
 
-In the dashboard, references show in the **Metadata** card, above the record's metadata, with a button to copy each key. The card sits at the end of the detail page for products, orders, categories, companies and sellers; returns and fulfillments show it from **View metadata** in their row menu, and stock locations at the bottom of their edit panel. There is no form for editing references: integrations write them, and people read them when tracing a record to another system.
+In the dashboard, references show in the **Metadata** card, above the record's metadata, with a button to copy each key. The card sits at the end of the detail page for products, orders, categories, companies and sellers; returns and fulfillments show it from **View metadata** in their row menu, payments at the bottom of their details panel, and stock locations at the bottom of their edit panel. There is no form for editing references: integrations write them, and people read them when tracing a record to another system.
 
 ## Addressing records by your keys
 

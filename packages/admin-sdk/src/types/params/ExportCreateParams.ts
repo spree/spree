@@ -13,8 +13,9 @@ export type ExportCreateParams = {
    */
   record_selection?: 'filtered' | 'all'
   /**
-   * Absolute URL of your admin exports view; the export-done email uses it as the download button
-   * target. Only honored when it matches one of the store's allowed origins.
+   * Absolute URL of the page the export-done email links to, with `?export=<id>` appended. Only
+   * honored when it matches one of the store's allowed origins; otherwise the email links to the
+   * dashboard, which downloads the file.
    */
   results_url?: string
   /**

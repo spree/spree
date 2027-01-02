@@ -3,9 +3,11 @@
 require 'swagger_helper'
 
 RSpec.describe 'Cart Tax Identifier API', type: :request, swagger_doc: 'api-reference/store.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Store'
 
-  let(:cart) { create(:cart_with_line_items, store: store, customer: user) }
+  let(:cart) { spree_carts(:filled).tap { |cart| cart.update!(customer: user) } }
 
   path '/api/v3/store/carts/{cart_id}/tax_identifier' do
     parameter name: :cart_id, in: :path, type: :string, required: true, description: 'Cart prefixed ID'
@@ -28,7 +30,7 @@ RSpec.describe 'Cart Tax Identifier API', type: :request, swagger_doc: 'api-refe
       request_body_for
 
       response '201', 'tax identifier set (guest via cart token)' do
-        let(:cart) { create(:cart_with_line_items, store: store, customer: nil) }
+        let(:cart) { spree_carts(:filled) }
         let(:'x-spree-api-key') { api_key.token }
         let(:'x-spree-token') { cart.token }
         let(:cart_id) { cart.prefixed_id }
@@ -70,12 +72,18 @@ RSpec.describe 'Cart Tax Identifier API', type: :request, swagger_doc: 'api-refe
                 description: 'Cart token for guest access'
 
       response '200', 'tax identifier set on the cart (guest via cart token)' do
-        let(:cart) { create(:cart_with_line_items, store: store, customer: nil) }
+        let(:cart) { spree_carts(:filled) }
         let(:'x-spree-api-key') { api_key.token }
         let(:'x-spree-token') { cart.token }
         let(:cart_id) { cart.prefixed_id }
 
-        before { create(:tax_identifier, owner: cart, kind: 'eu_vat', value: TaxIdentifierValidatorHelpers.eu_vat_number(1)) }
+        before do
+          Spree::TaxIdentifier.create!(
+            owner: cart,
+            kind: 'eu_vat',
+            value: TaxIdentifierValidatorHelpers.eu_vat_number(1)
+          )
+        end
 
         run_test! do |response|
           expect(JSON.parse(response.body)['kind']).to eq('eu_vat')
@@ -86,7 +94,13 @@ RSpec.describe 'Cart Tax Identifier API', type: :request, swagger_doc: 'api-refe
         let(:'x-spree-api-key') { api_key.token }
         let(:Authorization) { "Bearer #{jwt_token}" }
         let(:cart_id) { cart.prefixed_id }
-        let!(:profile_tax_identifier) { create(:tax_identifier, owner: user, kind: 'eu_vat', value: TaxIdentifierValidatorHelpers.eu_vat_number(2)) }
+        let!(:profile_tax_identifier) do
+          Spree::TaxIdentifier.create!(
+            owner: user,
+            kind: 'eu_vat',
+            value: TaxIdentifierValidatorHelpers.eu_vat_number(2)
+          )
+        end
 
         run_test! do |response|
           expect(JSON.parse(response.body)['value']).to eq(profile_tax_identifier.value)
@@ -98,7 +112,13 @@ RSpec.describe 'Cart Tax Identifier API', type: :request, swagger_doc: 'api-refe
         let(:'x-spree-token') { cart.token }
         let(:cart_id) { cart.prefixed_id }
 
-        before { create(:tax_identifier, owner: user, kind: 'eu_vat', value: TaxIdentifierValidatorHelpers.eu_vat_number(2)) }
+        before do
+          Spree::TaxIdentifier.create!(
+            owner: user,
+            kind: 'eu_vat',
+            value: TaxIdentifierValidatorHelpers.eu_vat_number(2)
+          )
+        end
 
         schema '$ref' => '#/components/schemas/ErrorResponse'
 
@@ -121,12 +141,18 @@ RSpec.describe 'Cart Tax Identifier API', type: :request, swagger_doc: 'api-refe
                 description: 'Cart token for guest access'
 
       response '204', 'tax identifier removed (guest via cart token)' do
-        let(:cart) { create(:cart_with_line_items, store: store, customer: nil) }
+        let(:cart) { spree_carts(:filled) }
         let(:'x-spree-api-key') { api_key.token }
         let(:'x-spree-token') { cart.token }
         let(:cart_id) { cart.prefixed_id }
 
-        before { create(:tax_identifier, owner: cart, kind: 'eu_vat', value: TaxIdentifierValidatorHelpers.eu_vat_number(1)) }
+        before do
+          Spree::TaxIdentifier.create!(
+            owner: cart,
+            kind: 'eu_vat',
+            value: TaxIdentifierValidatorHelpers.eu_vat_number(1)
+          )
+        end
 
         run_test! { expect(cart.reload.tax_identifier).to be_nil }
       end
@@ -136,7 +162,13 @@ RSpec.describe 'Cart Tax Identifier API', type: :request, swagger_doc: 'api-refe
         let(:Authorization) { "Bearer #{jwt_token}" }
         let(:cart_id) { cart.prefixed_id }
 
-        before { create(:tax_identifier, owner: cart, kind: 'eu_vat', value: TaxIdentifierValidatorHelpers.eu_vat_number(1)) }
+        before do
+          Spree::TaxIdentifier.create!(
+            owner: cart,
+            kind: 'eu_vat',
+            value: TaxIdentifierValidatorHelpers.eu_vat_number(1)
+          )
+        end
 
         run_test! { expect(cart.reload.tax_identifier).to be_nil }
       end

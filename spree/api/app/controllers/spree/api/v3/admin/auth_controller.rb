@@ -255,7 +255,8 @@ module Spree
               locale: current_locale,
               currency: current_currency,
               user: current_user,
-              includes: []
+              includes: [],
+              staff_records: true
             }
           end
 

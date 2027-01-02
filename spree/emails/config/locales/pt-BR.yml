@@ -1,7 +1,39 @@
 ---
 pt-BR:
   spree:
+    company_mailer:
+      approved_email:
+        action: Começar a comprar
+        heading: Sua empresa foi aprovada
+        instructions: "%{company} já pode fazer pedidos em %{store}. Entre na sua conta para ver seus preços e fazer um pedido."
+        subject: "%{company} foi aprovada em %{store}"
+      certificate_revoked_email:
+        heading: Seu certificado de isenção não se aplica
+        instructions: "%{store} não aceita o certificado de isenção %{number} de %{company}, portanto ele não isenta novos pedidos. Entre em contato com a loja se tiver dúvidas."
+        subject: 'Seu certificado de isenção não se aplica: %{company}'
+      certificate_submitted_email:
+        action: Analisar certificado
+        heading: Novo certificado de isenção para analisar
+        instructions: "%{company} enviou o certificado de isenção %{number} em %{store}. Ele não isenta nada até que você o aceite."
+        subject: 'Novo certificado de isenção para analisar: %{company}'
+      certificate_verified_email:
+        heading: Seu certificado de isenção foi aceito
+        instructions: "%{store} aceitou o certificado de isenção %{number} de %{company}. Os pedidos cobertos por ele não são mais tributados."
+        subject: 'Certificado de isenção aceito: %{company}'
+      store_owner_notification_email:
+        action: Analisar empresa
+        answers: Respostas do cadastro
+        heading: Nova empresa para analisar
+        instructions: "%{company} se cadastrou em %{store} e aguarda sua aprovação."
+        registered_by: Cadastrada por
+        subject: 'Nova empresa para analisar: %{company}'
     customer_mailer:
+      email_confirmation_email:
+        action: Confirmar endereço de e-mail
+        expiry_notice: Este link expira em %{date}.
+        ignore_notice: Se você não se cadastrou, ignore este e-mail e não clique no botão.
+        instructions: Agradecemos seu cadastro em nossa loja. Confirme que este é o seu endereço de e-mail para concluir seu cadastro.
+        subject: Confirme seu endereço de e-mail
       password_reset_email:
         action: Redefinir senha
         expiry_notice: Este link de redefinição de senha expirará em breve. Se você não solicitou isso, nenhuma ação é necessária.

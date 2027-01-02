@@ -25,6 +25,7 @@ module Spree
     include Spree::UserManagement
     include Spree::OrderRouting::HasStrategyPreference
     include Spree::CaptureMethod
+    include Spree::Stores::SigningKey
 
     #
     # Magic methods
@@ -115,6 +116,10 @@ module Spree
     # the product back to review, so an approved listing cannot change what it
     # delivers without anyone looking. Moot when seller products auto-approve.
     preference :review_seller_digital_asset_changes, :boolean, default: true
+    # Whether approved sellers may add to the marketplace's shared option
+    # list: nothing (`none`), values of existing types (`values`), or new
+    # types too (`types_and_values`). Sellers only ever add, never change.
+    preference :seller_option_additions, :string, default: 'none', choices: -> { Spree::OptionType::SELLER_ADDITION_LEVELS }
     # Who pays this store's sellers. Blank means core's record-only provider,
     # so a marketplace that has connected nothing still keeps a correct ledger
     # and settles by hand.
@@ -145,6 +150,22 @@ module Spree
     preference :guest_checkout, :boolean, default: true
     # Store-level fallback for the channel-owned `storefront_access` posture.
     preference :storefront_access, :string, default: 'public', choices: -> { Spree::Channel::Gating::STOREFRONT_ACCESS }
+    # Whether customers may register a company on the storefront. Off by
+    # default: most stores sell to consumers.
+    preference :company_registration, :boolean, default: false
+    # Whether a company a customer registers on the storefront may trade right
+    # away. When off it waits as +pending+ until staff approve it.
+    preference :auto_approve_companies, :boolean, default: false
+    # Whether customers have to confirm their email address before they can
+    # sign in. Applies to the accounts created since it was turned on. A
+    # company a customer registers needs a confirmed address whatever this says.
+    preference :require_customer_email_confirmation, :boolean, default: false
+    # When it was turned on. Written by the store itself, never by the API.
+    preference :customer_email_confirmation_required_since, :string
+    # Whether the storefront shows who sells each product: a seller directory,
+    # seller profiles and "Sold by" links. Display only: selling, splitting
+    # orders and paying sellers work either way.
+    preference :seller_pages, :boolean, default: false
     # Canonical storefront origin used in customer-facing emails and links,
     # e.g. "https://myshop.com" — see #storefront_url for the fallback chain.
     preference :storefront_url, :string, format: :url
@@ -226,7 +247,8 @@ module Spree
 
     # The settings the API reads and writes under their plain names.
     exposes_preferences :admin_locale, :timezone, :storefront_url, :weight_unit, :unit_system, :storefront_access, :guest_checkout,
-                        :always_include_confirm_step, :company_field_enabled, :address_requires_company,
+                        :company_registration, :auto_approve_companies, :require_customer_email_confirmation,
+                        :seller_pages, :always_include_confirm_step, :company_field_enabled, :address_requires_company,
                         :address_requires_phone, :capture_method, :track_inventory_levels, :stock_reservations_enabled,
                         :low_stock_threshold, :tax_using_ship_address, :track_price_history,
                         :show_products_without_price, :disable_sku_validation, :order_routing_strategy,
@@ -234,7 +256,8 @@ module Spree
                         :inventory_provider_failure_policy, :payout_provider, :default_payouts_schedule_interval,
                         :default_minimum_payout_amount, :auto_approve_sellers, :auto_approve_seller_products,
                         :seller_digital_assets_enabled, :seller_digital_asset_content_types,
-                        :review_seller_digital_asset_changes, :send_seller_transactional_emails, :default_commission_tax_rate, :document_number_format,
+                        :review_seller_digital_asset_changes, :seller_option_additions, :send_seller_transactional_emails,
+                        :default_commission_tax_rate, :document_number_format,
                         :order_number_prefix, :order_number_suffix, :order_number_sequence_start,
                         :limit_digital_download_count, :digital_asset_authorized_clicks,
                         :limit_digital_download_days, :digital_asset_authorized_days, :gift_card_default_validity_days,
@@ -251,7 +274,9 @@ module Spree
     has_many :invoice_requests, class_name: 'Spree::InvoiceRequest', dependent: :destroy
     has_many :order_documents, class_name: 'Spree::OrderDocument', dependent: :destroy
     has_many :order_groups, class_name: 'Spree::OrderGroup'
-    has_many :customers, through: :orders, source: :customer, class_name: "::#{Spree.customer_class}"
+    # Not destroyed with the store: a customer is erased through
+    # Spree::Customers::Anonymize, and one with orders refuses to be destroyed.
+    has_many :customers, class_name: "::#{Spree.customer_class}", dependent: nil, inverse_of: :store
     has_many :saved_reports, class_name: 'Spree::SavedReport', dependent: :destroy
     has_many :line_items, through: :orders, class_name: 'Spree::LineItem'
     has_many :digital_links, through: :line_items, class_name: 'Spree::DigitalLink'
@@ -401,7 +426,9 @@ module Spree
     has_many :catalogs, class_name: 'Spree::Catalog', dependent: :destroy, inverse_of: :store
 
     has_many :api_keys, class_name: 'Spree::ApiKey', dependent: :destroy
-    has_many :oauth_applications, class_name: 'Spree::OauthApplication', dependent: :destroy
+    # Registered ones only: a client read from its metadata document serves
+    # every store, so it must outlive this one.
+    has_many :oauth_applications, -> { registered }, class_name: 'Spree::OauthApplication', dependent: :destroy, inverse_of: :store
     has_many :allowed_origins, class_name: 'Spree::AllowedOrigin', dependent: :destroy
 
     #
@@ -410,6 +437,7 @@ module Spree
     with_options presence: true do
       validates :name, :url, :mail_from_address, :code
     end
+    validates :preferred_seller_option_additions, inclusion: { in: Spree::OptionType::SELLER_ADDITION_LEVELS }
     validates :preferred_digital_asset_authorized_clicks, numericality: { only_integer: true, greater_than: 0 }
     validates :preferred_digital_asset_authorized_days, numericality: { only_integer: true, greater_than: 0 }
     validates :preferred_gift_card_default_validity_days, numericality: { only_integer: true, greater_than: 0 }, allow_nil: true
@@ -504,6 +532,7 @@ module Spree
     before_validation :normalize_preferred_storefront_url
     before_save :ensure_default_exists_and_is_unique
     before_save :set_install_id
+    before_save :set_customer_email_confirmation_start
     after_create :create_default_policies
     after_create :create_default_delivery_profile
 
@@ -527,6 +556,19 @@ module Spree
 
     def self.available_locales
       Spree::Store.default&.supported_locales_list || []
+    end
+
+    # Whether the store asks this customer to confirm their email address
+    # before they sign in. Accounts older than the setting are left alone, so
+    # turning it on locks nobody out.
+    #
+    # @param customer [Spree.customer_class]
+    # @return [Boolean]
+    def requires_email_confirmation_for?(customer)
+      return false unless preferred_require_customer_email_confirmation
+
+      since = preferred_customer_email_confirmation_required_since
+      since.blank? || customer.created_at.nil? || customer.created_at >= Time.iso8601(since)
     end
 
     # Resolves the store's default channel via the +default+ boolean column
@@ -927,6 +969,11 @@ module Spree
 
     def set_install_id
       self.preferred_install_id = SecureRandom.uuid if preferred_install_id.blank?
+    end
+
+    def set_customer_email_confirmation_start
+      since = preferred_customer_email_confirmation_required_since.presence || Time.current.iso8601(6)
+      self.preferred_customer_email_confirmation_required_since = preferred_require_customer_email_confirmation ? since : nil
     end
 
     def ensure_default_exists_and_is_unique

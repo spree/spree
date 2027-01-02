@@ -2,10 +2,19 @@ require 'spec_helper'
 
 module Spree
   RSpec.describe Collections::RegenerateTimeBasedJob do
+    use_record_fixtures
+
     let(:store) { @default_store }
-    let!(:collection) { create(:automatic_collection, store: store) }
-    let!(:rule) { create(:available_on_collection_rule, :is_equal_to, collection: collection, value: 30) }
-    let!(:product) { create(:product) }
+    let!(:collection) do
+      Spree::Collection.create!(
+        name: 'Automatic Collection 1',
+        automatic: true,
+        rules_match_policy: 'all',
+        store: store
+      )
+    end
+    let!(:rule) { Spree::CollectionRules::AvailableOn.create!(collection: collection, value: 30, match_policy: 'is_equal_to') }
+    let!(:product) { spree_products(:shirt) }
 
     # Materialize membership while the product is fresh (within the 30-day window).
     before { Spree::Collections::RegenerateProducts.call(collection: collection) }
@@ -21,10 +30,17 @@ module Spree
     end
 
     context 'when another store has a time-based collection' do
-      let(:other_store) { create(:store) }
-      let!(:other_collection) { create(:automatic_collection, store: other_store) }
+      let(:other_store) { spree_stores(:other) }
+      let!(:other_collection) do
+        Spree::Collection.create!(
+          name: 'Automatic Collection 2',
+          automatic: true,
+          rules_match_policy: 'all',
+          store: other_store
+        )
+      end
 
-      before { create(:available_on_collection_rule, :is_equal_to, collection: other_collection, value: 30) }
+      before { Spree::CollectionRules::AvailableOn.create!(collection: other_collection, value: 30, match_policy: 'is_equal_to') }
       after { Spree::Config.store_scope_guard = nil }
 
       it 'regenerates each collection in the store that owns it' do

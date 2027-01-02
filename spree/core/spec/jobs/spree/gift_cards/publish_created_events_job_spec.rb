@@ -1,7 +1,7 @@
 require 'spec_helper'
 
 RSpec.describe Spree::GiftCards::PublishCreatedEventsJob, type: :job, events: true do
-  let(:batch) { create(:gift_card_batch, codes_count: 3, prefix: 'batch_', amount: 10) }
+  let(:batch) { Spree::GiftCardBatch.create!(codes_count: 3, prefix: 'batch_', amount: 10) }
   let(:gift_cards) { batch.gift_cards.order(:id).to_a }
   let(:published) { [] }
 

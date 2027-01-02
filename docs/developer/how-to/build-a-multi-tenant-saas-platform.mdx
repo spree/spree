@@ -88,35 +88,22 @@ end
 
 Install them, run the installers, scope the schema by store and migrate:
 
-<Tabs>
-  <Tab title="Spree CLI">
-    ```bash
-    spree exec bundle install
-    spree generate spree_enterprise_core:install
-    spree generate spree_multi_tenant:install
-    spree generate spree_multi_tenant:stamp
-    spree migrate
-    ```
-  </Tab>
-  <Tab title="Without CLI">
-    ```bash
-    bundle install
-    bin/rails g spree_enterprise_core:install
-    bin/rails g spree_multi_tenant:install
-    bin/rails g spree_multi_tenant:stamp
-    bin/rails db:migrate
-    ```
-  </Tab>
-</Tabs>
+```bash
+spree exec bundle install
+spree generate spree_enterprise_core:install
+spree generate spree_multi_tenant:install
+spree generate spree_multi_tenant:stamp
+spree migrate
+```
 
 What each step does:
 
 - **`spree_enterprise_core:install`** adds the Enterprise foundation, including encryption at rest and audit logs.
-- **`spree_multi_tenant:install`** makes slugs, order numbers, SKUs and customer emails unique per store instead of across the platform, and copies the gem's migrations.
+- **`spree_multi_tenant:install`** makes slugs, order numbers and SKUs unique per store instead of across the platform, and copies the gem's migrations. Customer emails are already unique per store in core Spree from 6.2.
 - **`spree_multi_tenant:stamp`** writes one migration that adds a `store_id` column to every table that needs one and makes unique indexes per store. Review it before you migrate.
 
 <Warning>
-**Personal data is encrypted, so the app needs encryption keys to boot.** Projects created with Spree 6 already have them in `.env`; older projects can add them with [`spree encryption init`](/developer/cli/commands#spree-encryption-init). Keep them in your secret manager: losing them makes the encrypted data unreadable. If the database already holds customers and orders, convert them with `bin/rails spree_enterprise:encryption:backfill`, as the gem's installer explains.
+**Personal data is encrypted, so the app needs encryption keys to boot.** Projects created with Spree 6 already have them in `.env`; older projects can add them with [`spree encryption init`](/developer/cli/commands#spree-encryption-init). Keep them in your secret manager: losing them makes the encrypted data unreadable. If the database already holds customers and orders, convert them with `spree exec bin/rails spree_enterprise:encryption:backfill`, as the gem's installer explains.
 </Warning>
 
 ### Build the production image
@@ -251,18 +238,9 @@ Send an `Idempotency-Key` so a retried request returns the first store instead o
 
 Each new store publishes a `store.provisioned` event with the store's ID and its owner's ID. Use it to start a subscription in your billing system, add the merchant to your CRM or send a welcome email:
 
-<Tabs>
-  <Tab title="Spree CLI">
-    ```bash
-    spree generate subscriber StoreProvisioned store.provisioned
-    ```
-  </Tab>
-  <Tab title="Without CLI">
-    ```bash
-    bin/rails g spree:subscriber StoreProvisioned store.provisioned
-    ```
-  </Tab>
-</Tabs>
+```bash
+spree generate subscriber StoreProvisioned store.provisioned
+```
 
 ```ruby server/app/subscribers/store_provisioned_subscriber.rb
 class StoreProvisionedSubscriber < Spree::Subscriber
@@ -300,37 +278,18 @@ Either way, a merchant's domain is a storefront setting. The backend needs no ch
 
 Upgrade Spree and the Enterprise gems to the same version, then run the stamp generator again. It adds `store_id` to any table the new release introduced and creates nothing when the schema is already up to date:
 
-<Tabs>
-  <Tab title="Spree CLI">
-    ```bash
-    spree generate spree_multi_tenant:stamp
-    spree migrate
-    ```
-  </Tab>
-  <Tab title="Without CLI">
-    ```bash
-    bin/rails g spree_multi_tenant:stamp
-    bin/rails db:migrate
-    ```
-  </Tab>
-</Tabs>
+```bash
+spree generate spree_multi_tenant:stamp
+spree migrate
+```
 
 ### Running a task in every store
 
-Rake tasks and the console start outside any store. To run a task once for each store, with that store current:
+Tasks and the console start outside any store. To run a task once for each store, with that store current:
 
-<Tabs>
-  <Tab title="Spree CLI">
-    ```bash
-    spree task spree_multi_tenant:each_store RAKE="namespace:task[arg1,arg2]"
-    ```
-  </Tab>
-  <Tab title="Without CLI">
-    ```bash
-    bin/rails spree_multi_tenant:each_store RAKE="namespace:task[arg1,arg2]"
-    ```
-  </Tab>
-</Tabs>
+```bash
+spree exec bin/rails spree_multi_tenant:each_store RAKE="namespace:task[arg1,arg2]"
+```
 
 ### Closing a store
 

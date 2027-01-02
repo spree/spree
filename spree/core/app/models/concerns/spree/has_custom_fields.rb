@@ -113,6 +113,13 @@ module Spree
       end
     end
 
+    # A custom field error is reported under a name that is no attribute
+    # (`custom_fields.checkout.gift_message`, `custom_fields[0].value`), so
+    # there is no value for its message to read.
+    def read_attribute_for_validation(attribute)
+      attribute.to_s.start_with?('custom_fields.', 'custom_fields[') ? nil : super
+    end
+
     included do
       # The explicit inverse lets a custom field built on an unsaved owner find that owner when
       # it is saved. Rails cannot infer it for a scoped association, so without it the row is
@@ -190,21 +197,17 @@ module Spree
         @storefront_custom_field_labels&.[](key)
       end
 
-      # A custom field error is reported under a name that is no attribute
-      # (`custom_fields.checkout.gift_message`, `custom_fields[0].value`), so
-      # there is no value for its message to read.
-      def read_attribute_for_validation(attribute)
-        attribute.to_s.start_with?('custom_fields.', 'custom_fields[') ? nil : super
-      end
-
       validate :storefront_custom_field_values_must_be_writable, unless: -> { @storefront_custom_field_entries.nil? }
       after_save :apply_storefront_custom_field_values, unless: -> { @storefront_custom_field_entries.nil? }
 
       # @return [ActiveRecord::Relation<Spree::CustomFieldDefinition>] the
       #   definitions a shopper may fill in on this record
       def storefront_writable_custom_field_definitions
-        custom_field_definition_store.custom_field_definitions.storefront_writable.storefront_visible.
-          for_resource_type(self.class.custom_field_definition_resource_type)
+        definitions = custom_field_definition_store.custom_field_definitions.storefront_writable.storefront_visible.
+                      for_resource_type(self.class.custom_field_definition_resource_type)
+
+        # Every caller shows the labels.
+        Spree::CustomFieldDefinition.reading_translations? ? definitions.includes(:translations) : definitions
       end
 
       # The definitions this record has a value for. Read once per record, like
@@ -617,9 +620,9 @@ module Spree
       # The store whose custom-field schema this record's fields are defined
       # in. A record that owns a store answers with it; one that reaches a
       # store through its owner overrides this (see Spree::Payment,
-      # Spree::Variant); the genuinely global records — a customer, an
-      # address — fall through to the current request's store, since their
-      # fields still belong to one.
+      # Spree::Variant); records with no store — an address, a customer not
+      # yet given one — fall through to the current request's store, since
+      # their fields still belong to one.
       #
       # Override rather than extending a chain here: which owner holds the
       # store is the host's own fact, and a chain of `try`s silently answers

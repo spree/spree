@@ -1,7 +1,9 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Images::SaveFromUrlJob, type: :job do
-  let!(:variant) { create(:variant) }
+  use_record_fixtures :catalog
+
+  let!(:variant) { spree_variants(:large_mug) }
   let(:external_url) { "https://cdn.example.com/foo/Bar_Image.png" }
   let(:position) { nil }
   let(:external_id) { nil }
@@ -49,8 +51,30 @@ RSpec.describe Spree::Images::SaveFromUrlJob, type: :job do
       end
     end
 
+    # Sizes of one color share a picture and enqueue a job each, so another
+    # worker can save it while this one is still downloading.
+    context 'when another job saves the same picture during the download' do
+      let(:viewable_id) { variant.product_id }
+      let(:viewable_type) { 'Spree::Product' }
+
+      it 'links and positions the saved picture instead of adding a copy' do
+        variant.product.media.create!(attachment: attachable_fixture('thinking-cat.jpg'))
+        saved = nil
+        allow(SsrfFilter).to receive(:get) do
+          saved ||= variant.product.media.create!(attachment: attachable_fixture('thinking-cat.jpg'), external_url: external_url)
+          response
+        end
+
+        described_class.perform_now(viewable_id, viewable_type, external_url, nil, 1, variant.id)
+
+        expect(variant.product.media.with_external_url(external_url)).to contain_exactly(saved)
+        expect(saved.reload.position).to eq(1)
+        expect(Spree::VariantMedia.where(variant: variant).pluck(:media_id)).to eq([saved.id])
+      end
+    end
+
     context "when image already exists with the given external_url" do
-      let!(:image) { create(:media, viewable: variant) }
+      let!(:image) { Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: variant) }
 
       before do
         image.external_url = external_url.strip
@@ -65,7 +89,7 @@ RSpec.describe Spree::Images::SaveFromUrlJob, type: :job do
 
     # A store that has not run the 6.1 upgrade step yet.
     context 'when the existing image keeps its URL in the pre-6.1 custom field' do
-      let!(:image) { create(:media, viewable: variant) }
+      let!(:image) { Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: variant) }
 
       before { image.set_custom_field('external.url', external_url.strip) }
 
@@ -121,7 +145,7 @@ RSpec.describe Spree::Images::SaveFromUrlJob, type: :job do
         image.save!
       end
 
-      let!(:image) { create(:media, viewable: variant) }
+      let!(:image) { Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: variant) }
 
       it "does not download the image" do
         expect(SsrfFilter).not_to receive(:get)
@@ -291,8 +315,8 @@ RSpec.describe Spree::Images::SaveFromUrlJob, type: :job do
     end
 
     context 'when link_variant_id is provided for a product-level upload' do
-      let(:product) { create(:product) }
-      let!(:linked_variant) { create(:variant, product: product) }
+      let(:product) { spree_products(:shirt) }
+      let!(:linked_variant) { create_variant(sku: 'SKU-1', product: product) }
       let(:viewable_id) { product.id }
       let(:viewable_type) { 'Spree::Product' }
 
@@ -315,7 +339,7 @@ RSpec.describe Spree::Images::SaveFromUrlJob, type: :job do
     end
 
     context 'when link_variant_id is provided but the upload targets a Variant (legacy)' do
-      let!(:linked_variant) { create(:variant) }
+      let!(:linked_variant) { spree_variants(:large_hoodie) }
 
       subject { described_class.new(variant.id, 'Spree::Variant', external_url, external_id, position, linked_variant.id).perform_now }
 

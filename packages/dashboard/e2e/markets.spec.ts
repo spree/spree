@@ -154,6 +154,30 @@ test.describe('markets', () => {
     await expect(page.locator('#market-tax-provider')).toHaveText(/^spree tax rates$/i)
   })
 
+  test('saves the return window and withdrawal period, and blank for neither', async ({ page }) => {
+    const creds = await login(page)
+    await gotoIndex(page, MARKETS_PATH(creds.store_id), CTA)
+
+    const name = `E2E Returns Market ${Date.now()}`
+    await createMarket(page, { name, countries: ['Spain'] })
+    await rowButton(page, name).click()
+
+    const returnWindow = page.getByLabel(/^return window$/i)
+    const withdrawalPeriod = page.getByLabel(/^withdrawal period$/i)
+    await expect(returnWindow).toHaveValue('30', { timeout: 15_000 })
+    await expect(withdrawalPeriod).toHaveValue('14')
+
+    await returnWindow.fill('60')
+    await withdrawalPeriod.fill('')
+    await page.getByRole('button', { name: /^save$/i }).click()
+    await expect(page.getByRole('heading', { name })).toHaveCount(0, { timeout: 15_000 })
+
+    await page.reload()
+    await rowButton(page, name).click()
+    await expect(returnWindow).toHaveValue('60', { timeout: 15_000 })
+    await expect(withdrawalPeriod).toHaveValue('')
+  })
+
   // The test app installs no engine with setup checks, so one is answered
   // here: E2E Fussy reports a location it ships from without an address.
   test('warns when the chosen tax engine finds a problem in the store setup', async ({ page }) => {

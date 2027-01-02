@@ -16,7 +16,17 @@ RSpec.describe Spree::Api::V3::Store::MarketsController, type: :controller do
       market.update!(name: 'North America', currency: 'USD', default_locale: 'en', supported_locales: 'en,es')
     end
   end
-  let!(:eu_market) { create(:market, name: 'Europe', store: store, countries: [germany, france], currency: 'EUR', default_locale: 'de', supported_locales: 'de,en,fr', tax_inclusive: true) }
+  let!(:eu_market) do
+    create_market(
+      name: 'Europe',
+      store: store,
+      countries: [germany, france],
+      currency: 'EUR',
+      default_locale: 'de',
+      supported_locales: 'de,en,fr',
+      tax_inclusive: true
+    )
+  end
 
   before do
     request.headers['X-Spree-Api-Key'] = api_key.token
@@ -99,7 +109,7 @@ RSpec.describe Spree::Api::V3::Store::MarketsController, type: :controller do
     end
 
     it 'returns 404 for a country not in any market' do
-      create(:country, iso: 'JP', name: 'Japan')
+      Spree::Country.by_iso('JP')
       get :resolve, params: { country: 'JP' }
 
       expect(response).to have_http_status(:not_found)
@@ -108,6 +118,15 @@ RSpec.describe Spree::Api::V3::Store::MarketsController, type: :controller do
     it 'returns 404 for an invalid country ISO' do
       get :resolve, params: { country: 'XX' }
 
+      expect(response).to have_http_status(:not_found)
+    end
+
+    # `country[]=DE` and `country[a]=DE` arrive as an Array and a Hash.
+    it 'returns 404 for a country sent as an array or a hash' do
+      get :resolve, params: { country: ['DE'] }
+      expect(response).to have_http_status(:not_found)
+
+      get :resolve, params: { country: { a: 'DE' } }
       expect(response).to have_http_status(:not_found)
     end
   end

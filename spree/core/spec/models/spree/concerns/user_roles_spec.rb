@@ -1,9 +1,11 @@
 require 'spec_helper'
 
 describe Spree::UserRoles do
-  let(:test_user) { create :user }
+  use_record_fixtures
+
+  let(:test_user) { spree_customers(:jane) }
   let(:current_store) { @default_store }
-  let!(:role) { create(:role, name: 'test') }
+  let!(:role) { Spree::Role.create!(resource: @default_store, name: 'test') }
 
   describe '#add_role' do
     it 'adds a role to the user' do
@@ -22,9 +24,9 @@ describe Spree::UserRoles do
     end
 
     context 'when a resource parameter is provided' do
-      let(:resource) { create(:store) }
+      let(:resource) { spree_stores(:other) }
       # A role belongs to what it governs, so the grant needs one here.
-      let!(:resource_role) { create(:role, name: 'test', resource: resource) }
+      let!(:resource_role) { Spree::Role.create!(name: 'test', resource: resource) }
 
       before { test_user.add_role('test', resource) }
 
@@ -50,9 +52,9 @@ describe Spree::UserRoles do
     end
 
     context 'when a resource parameter is provided' do
-      let(:resource) { create(:store) }
+      let(:resource) { spree_stores(:other) }
       # A role belongs to what it governs, so the grant needs one here.
-      let!(:resource_role) { create(:role, name: 'test', resource: resource) }
+      let!(:resource_role) { Spree::Role.create!(name: 'test', resource: resource) }
 
       context 'when the user has the role for the resource' do
         before { test_user.add_role('test', resource) }
@@ -72,16 +74,16 @@ describe Spree::UserRoles do
 
   describe '#spree_admin?' do
     it do
-      expect(create(:admin_user).spree_admin?).to be true
-      expect(create(:user).spree_admin?).to be false
+      expect(spree_admin_users(:admin).spree_admin?).to be true
+      expect(spree_customers(:sam).spree_admin?).to be false
     end
 
     context 'when a resource parameter is provided' do
-      let(:resource) { create(:store) }
+      let(:resource) { spree_stores(:other) }
 
       it 'checks against the resource' do
         Spree::Role.default_admin_role(resource)
-        admin_user = create(:admin_user)
+        admin_user = spree_admin_users(:admin)
         expect(admin_user.spree_admin?(resource)).to be false
 
         admin_user.add_role('admin', resource)

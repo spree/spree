@@ -2,7 +2,14 @@ require 'spec_helper'
 
 describe Spree::AdminUserMailer, type: :mailer do
   let(:store) { @default_store }
-  let(:admin_user) { create(:admin_user, email: 'admin@example.com') }
+  let(:admin_user) do
+    Spree.admin_user_class.create!(
+      password: 'secret123',
+      first_name: 'Ada',
+      last_name: 'Admin',
+      email: 'admin@example.com'
+    ).tap { |admin| Spree::RoleUser.create!(user: admin, role: Spree::Role.default_admin_role) }
+  end
   let(:token) { 'secret-reset-token' }
 
   describe '#password_reset_email' do
@@ -39,8 +46,16 @@ describe Spree::AdminUserMailer, type: :mailer do
       include_context 'with an editable email template'
 
       it 'sends the store version' do
-        create(:email_template, store: store, key: editable_key, subject: 'Store subject',
-                                body: '<mj-section><mj-column><mj-text>Store version</mj-text></mj-column></mj-section>')
+        Spree::EmailTemplate.create!(
+          locale: 'any',
+          base_subject: 'Reset {{ store.name }}',
+          base_body: '<mj-section><mj-column><mj-text>Default</mj-text></mj-column></mj-section>',
+          published_at: Time.current,
+          store: store,
+          key: editable_key,
+          subject: 'Store subject',
+          body: '<mj-section><mj-column><mj-text>Store version</mj-text></mj-column></mj-section>'
+        )
 
         message = described_class.password_reset_email(admin_user, token, store)
 
@@ -49,8 +64,16 @@ describe Spree::AdminUserMailer, type: :mailer do
       end
 
       it "falls back to Spree's template when the store version fails on real data, reporting the error" do
-        create(:email_template, store: store, key: editable_key,
-                                body: '<mj-section><mj-column><mj-text>{{ 1 | divided_by: 0 }}</mj-text></mj-column></mj-section>')
+        Spree::EmailTemplate.create!(
+          locale: 'any',
+          subject: 'Reset {{ store.name }}',
+          base_subject: 'Reset {{ store.name }}',
+          base_body: '<mj-section><mj-column><mj-text>Default</mj-text></mj-column></mj-section>',
+          published_at: Time.current,
+          store: store,
+          key: editable_key,
+          body: '<mj-section><mj-column><mj-text>{{ 1 | divided_by: 0 }}</mj-text></mj-column></mj-section>'
+        )
         allow(Rails.error).to receive(:report)
 
         message = described_class.password_reset_email(admin_user, token, store)

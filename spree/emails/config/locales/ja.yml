@@ -1,7 +1,39 @@
 ---
 ja:
   spree:
+    company_mailer:
+      approved_email:
+        action: 買い物を始める
+        heading: 会社が承認されました
+        instructions: "%{company}は%{store}で注文できるようになりました。ログインすると、価格の確認と注文ができます。"
+        subject: "%{company}が%{store}で承認されました"
+      certificate_revoked_email:
+        heading: 免税証明書は適用されません
+        instructions: "%{store}は%{company}の免税証明書%{number}を承認していないため、新しい注文は免税になりません。ご不明な点はストアにお問い合わせください。"
+        subject: '免税証明書は適用されません: %{company}'
+      certificate_submitted_email:
+        action: 証明書を確認
+        heading: 確認が必要な新しい免税証明書
+        instructions: "%{company}が%{store}で免税証明書%{number}を送信しました。承認するまで免税は適用されません。"
+        subject: '確認が必要な新しい免税証明書: %{company}'
+      certificate_verified_email:
+        heading: 免税証明書が承認されました
+        instructions: "%{store}は%{company}の免税証明書%{number}を承認しました。対象の注文には今後税金がかかりません。"
+        subject: '免税証明書が承認されました: %{company}'
+      store_owner_notification_email:
+        action: 会社を確認
+        answers: 登録時の回答
+        heading: 新しい会社の確認
+        instructions: "%{company}が%{store}に登録し、承認を待っています。"
+        registered_by: 登録者
+        subject: 新しい会社の確認：%{company}
     customer_mailer:
+      email_confirmation_email:
+        action: メールアドレスを確認
+        expiry_notice: このリンクの有効期限は%{date}です。
+        ignore_notice: 登録した覚えがない場合は、このメールを無視し、ボタンを押さないでください。
+        instructions: 当店にご登録いただきありがとうございます。登録を完了するために、これがご自身のメールアドレスであることを確認してください。
+        subject: メールアドレスを確認してください
       password_reset_email:
         action: パスワードをリセット
         expiry_notice: このパスワードリセットリンクはまもなく期限切れになります。心当たりがない場合は、何もする必要はありません。

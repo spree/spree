@@ -4,7 +4,7 @@
 # uniqueness spans every store, so each token carries the store's id.
 store = Spree::Current.store
 
-variants = store.products.where(name: ['Automatic Espresso Machine', 'Drip Coffee Maker 1.5L']).
+variants = store.products.where(name: ['Kiln Teapot', 'Alder Washed Linen Duvet Cover']).
            filter_map(&:default_variant)
 
 if variants.empty?
@@ -12,7 +12,7 @@ if variants.empty?
   return
 end
 
-customer = ->(email) { Spree.customer_class.find_by(email: email) }
+customer = ->(email) { store.customers.find_by(email: email) }
 
 address = lambda do |first_name, last_name|
   Spree::Address.find_or_create_by!(

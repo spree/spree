@@ -18,6 +18,7 @@ module Spree
 
     include Spree::SingleStoreResource
     include Spree::NumberIdentifier
+    include Spree::HasResultsPage
 
     has_spree_number prefix: 'EF'
 
@@ -72,15 +73,6 @@ module Spree
     scope :for_seller, ->(seller) { where(seller_id: seller) }
     # The operator's own, as opposed to those their sellers ran.
     scope :first_party, -> { where(seller_id: nil) }
-
-    #
-    # Preferences
-    #
-    # Absolute URL of the admin view for this export, captured at create by
-    # the caller (legacy admin passes its export page; see the import
-    # counterpart for the dashboard mechanics) — the export-done email links
-    # back to it. No URL, no button.
-    preference :results_url, :string, default: nil
 
     #
     # Attachments
@@ -251,6 +243,26 @@ module Spree
     def filtered_records
       return scope.ransack.result if search_params.blank?
 
+      filter_search.result
+    end
+
+    # Whether the filter holds a condition, a sort or a scope this audience
+    # may not use. Ransack leaves those out without a word, so the file would
+    # hold the rows picked by what was left of the filter.
+    #
+    # @param auth_object [Object] the Ransack auth object of whoever asks
+    # @return [Boolean]
+    def filter_beyond?(auth_object)
+      return false if search_params.blank?
+
+      Spree::RansackableAttributes.narrowed?(filter_search(auth_object), filter_search(nil), decoded_search_params.keys)
+    end
+
+    # @param auth_object [Object, nil] who filters. A seller's export filters
+    #   as the seller's own listings do, so a condition on data the seller
+    #   cannot read (the buyer's email) is ignored.
+    # @return [Ransack::Search]
+    def filter_search(auth_object = seller_id.present? ? :seller : nil)
       params = decoded_search_params
 
       # `cf_*` custom-field predicates aren't Ransack attributes — resolve them
@@ -261,9 +273,7 @@ module Spree
       filtered_scope = scope
       filtered_scope, params = scope.with_custom_field_filters(params, schema: schema) if scope.respond_to?(:with_custom_field_filters)
 
-      # A seller's export filters as the seller's own listings do, so a
-      # condition on data the seller cannot read (the buyer's email) is ignored.
-      filtered_scope.ransack(params, auth_object: seller_id.present? ? :seller : nil).result
+      filtered_scope.ransack(params, auth_object: auth_object)
     end
 
     # `search_params` as a Hash — whether it is still the Hash a caller
@@ -347,6 +357,14 @@ module Spree
       nil
     end
 
+    # The same, for a reader in the seller panel. Its own method because a
+    # seller's keys are not the operator's, and both may open a seller's file.
+    #
+    # @return [String, nil]
+    def additional_seller_read_permission
+      additional_read_permission
+    end
+
     # Capability is read against whatever granted it: a seller's roles are held
     # on the seller, not the store, so an ability built from the store alone
     # would answer "no rules" and empty the file.
@@ -363,16 +381,6 @@ module Spree
     # in the same second, and two workers writing one path corrupt each other.
     def export_tmp_file_path
       @export_tmp_file_path ||= Rails.root.join('tmp', "#{SecureRandom.hex(8)}-#{export_file_name}")
-    end
-
-    # Public API name for the +results_url+ preference (read/write symmetry).
-    # String preferences round-trip nil as "" — normalize blank to nil.
-    def results_url
-      preferred_results_url.presence
-    end
-
-    def results_url=(value)
-      self.preferred_results_url = value
     end
 
     def send_export_done_email
@@ -420,6 +428,11 @@ module Spree
     end
 
     private
+
+    # Every panel page downloads the export its URL names, so the home page does.
+    def default_results_url
+      panel_root_url
+    end
 
     # Runs the block reading translated columns the way a request for this
     # store's own language does. The job otherwise runs in the locale of

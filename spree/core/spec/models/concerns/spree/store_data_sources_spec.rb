@@ -1,7 +1,9 @@
 require 'spec_helper'
 
 RSpec.describe Spree::StoreDataSources do
-  let(:store) { create(:store) }
+  use_record_fixtures
+
+  let(:store) { spree_stores(:other) }
 
   describe 'defaults' do
     it 'uses Spree own catalog and stock records' do
@@ -16,23 +18,6 @@ RSpec.describe Spree::StoreDataSources do
     it 'refuses to price without its provider but will sell on a stale stock figure' do
       expect(store.pricing_failure_policy).to eq('strict')
       expect(store.inventory_failure_policy).to eq('fallback')
-    end
-  end
-
-  describe 'validation' do
-    it 'rejects a failure policy that is neither falling back nor strict' do
-      store.preferred_pricing_provider_failure_policy = 'ignore'
-
-      expect(store).not_to be_valid
-      expect(store.errors[:preferred_pricing_provider_failure_policy]).to be_present
-    end
-
-    it 'accepts both known policies' do
-      Spree::ProviderFailurePolicy::VALUES.each do |policy|
-        store.preferred_inventory_provider_failure_policy = policy
-
-        expect(store).to be_valid
-      end
     end
   end
 

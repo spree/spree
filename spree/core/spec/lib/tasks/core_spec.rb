@@ -1,9 +1,11 @@
 require 'spec_helper'
 
 describe 'core:activate_products' do
+  use_record_fixtures :catalog
+
   include_context 'rake'
 
-  let(:product) { create(:product) }
+  let(:product) { spree_products(:shirt) }
 
   describe '#prerequisites' do
     it { expect(subject.prerequisites).to include('environment') }
@@ -35,17 +37,23 @@ describe 'core:activate_products' do
 end
 
 describe 'core:migrate_newsletter_subscribers' do
+  use_record_fixtures :catalog
+
   include_context 'rake'
 
   before { allow_any_instance_of(Spree.customer_class).to receive(:sync_newsletter_subscription_with_marketing_consent) }
 
-  let!(:user) { create(:user, accepts_email_marketing: true) }
-  let(:conflicted_user) { create(:user, accepts_email_marketing: true) }
+  let!(:user) { create_customer(email: 'customer1@example.com', accepts_email_marketing: true) }
+  let(:conflicted_user) { create_customer(email: 'customer2@example.com', accepts_email_marketing: true) }
 
   before do
-    create_list(:user, 5, accepts_email_marketing: true)
-    create_list(:user, 5, accepts_email_marketing: false)
-    create(:newsletter_subscriber, :verified, email: conflicted_user.email, customer: conflicted_user)
+    Array.new(5) do
+      create_customer(email: "customer#{SecureRandom.hex(3)}@example.com", accepts_email_marketing: true)
+    end
+    Array.new(5) do
+      create_customer(email: "customer#{SecureRandom.hex(3)}@example.com", accepts_email_marketing: false)
+    end
+    Spree::NewsletterSubscriber.create!(email: conflicted_user.email, customer: conflicted_user, verified_at: Time.current)
   end
 
   it 'migrates newsletter subscribers' do
@@ -72,9 +80,11 @@ describe 'core:migrate_newsletter_subscribers' do
 end
 
 describe 'core:archive_products' do
+  use_record_fixtures :catalog
+
   include_context 'rake'
 
-  let(:product) { create(:product) }
+  let(:product) { spree_products(:shirt) }
 
   describe '#prerequisites' do
     it { expect(subject.prerequisites).to include('environment') }

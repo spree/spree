@@ -207,6 +207,10 @@ it:
           attributes:
             origin:
               must_be_origin_only: deve essere un'origine (schema e host) senza percorso, query o frammento
+        spree/cart:
+          attributes:
+            company:
+              not_active: non è ancora stata attivata per gli acquisti
         spree/classification:
           attributes:
             taxon_id:
@@ -446,6 +450,9 @@ it:
         ignore_notice: Se non hai richiesto la reimpostazione della password, puoi ignorare questa email in tutta sicurezza. La tua password non verrà modificata.
         instructions: Abbiamo ricevuto una richiesta di reimpostazione della password per il tuo account amministratore %{store_name}. Fai clic sul pulsante qui sotto per scegliere una nuova password.
         subject: Istruzioni per la reimpostazione della password
+    agent_payments:
+      amount_exceeds_owed: Il pagamento supera l'importo ancora dovuto per questo carrello.
+      purchase_not_payable: Gli agenti IA non possono pagare questo carrello. L'acquirente può pagare alla cassa del negozio.
     all: Tutto
     amount: Quantità
     api_key_mailer:
@@ -483,12 +490,18 @@ it:
       delivery_unavailable: "%{li_name} non può essere spedito all'indirizzo selezionato"
       discontinued: "%{li_name} è stato rimosso perché non più disponibile"
       out_of_stock: "%{li_name} è stato rimosso perché esaurito"
+    cart_total_changed: Il totale del carrello è cambiato. Controllalo prima di pagare.
     categories: Categorie
     category: Categoria
     channel: Canale di vendita
     channels: Canali di vendita
     checkout: Checkout
     checkout_requirements:
+      company_activation_required: Per ordinare in questo negozio è necessario un account aziendale attivo
+      company_selection_required: Scelga per quale azienda è questo ordine
+      custom_field_invalid: Il campo %{label} non è valido
+      custom_field_required: Il campo %{label} è obbligatorio
+      email_confirmation_required: Conferma il tuo indirizzo email per continuare
       email_required: L'indirizzo email è obbligatorio
       line_items_required: Aggiungi almeno un articolo al carrello
       payment_required: Aggiungi un metodo di pagamento
@@ -496,6 +509,26 @@ it:
     city: Città
     color_code: Codice colore
     company: Azienda
+    company_closed: Questa azienda non può più modificare i suoi dati fiscali in questo negozio.
+    company_invitation_accepted: Questo invito è già stato accettato. Acceda al suo account per continuare.
+    company_invitation_account_exists: ha già un account. Acceda a quell'account, o ne reimposti la password, per accettare questo invito
+    company_invitation_expired: Questo invito è scaduto. Ne richieda uno nuovo.
+    company_invitation_revoked: Questo invito è stato ritirato.
+    company_member_already_member: è già membro di questa azienda
+    company_member_last_manager: Questo membro è l'ultimo che può gestire i membri dell'azienda. Assegni prima quel ruolo a qualcun altro.
+    company_member_not_permitted: Non può più modificare questo membro.
+    company_member_tree_changed: L'azienda è stata spostata durante il salvataggio di questa modifica. Riprovi.
+    company_not_legal_entity: Una divisione non ha dati fiscali propri. Valgono quelli dell'azienda a cui appartiene.
+    company_registration:
+      already_registered: Ha già registrato un'azienda in questo negozio
+      disabled: Questo negozio non accetta registrazioni di aziende
+      invalid_registration: Le risposte di registrazione possono avere al massimo %{count} campi con testo fino a %{length} caratteri, numeri o valori sì/no
+    company_role_cannot_be_deleted: Questo ruolo è ancora assegnato a membri o inviti e non può essere eliminato
+    company_role_name_cannot_be_changed: non può essere modificato per i ruoli Amministratore e Acquirente presenti in ogni azienda
+    company_role_not_grantable: Non può assegnare un ruolo con autorizzazioni che lei non possiede
+    company_role_not_in_company: deve essere uno dei ruoli di questa azienda
+    company_role_permissions_invalid: 'non sono autorizzazioni aziendali: %{keys}'
+    company_tree_changed: Un'altra modifica ha spostato queste aziende durante il salvataggio di questa. Riprovi.
     compare_at_amount: Importo di confronto
     compare_at_price: Prezzo di confronto
     complete: completo
@@ -523,6 +556,8 @@ it:
     default_stock_location_name: Sede del negozio
     default_wishlist_name: Lista dei desideri
     delivery: Consegna
+    delivery_option_changed: L'opzione di consegna, il suo prezzo o il totale è cambiato. Controlla il nuovo totale prima di pagare
+    delivery_rate_unavailable: Questa opzione di consegna non è più disponibile. Rileggi il carrello e scegli una delle sue tariffe di consegna
     depth: Profondità
     description: Descrizione
     destination: Destinazione
@@ -554,6 +589,7 @@ it:
         only_excluded_products: Questo codice coupon non si applica ai prodotti nel tuo carrello.
         wrong_country: Questo codice coupon non è valido nel tuo Paese
     email: Email
+    email_confirmation_required: Conferma il tuo indirizzo email per continuare
     error: errore
     error_user_destroy_with_orders: Impossibile eliminare un utente associato a degli ordini
     error_user_does_not_have_any_store_credits: L'utente non dispone di alcun credito negozio
@@ -565,6 +601,8 @@ it:
         invalid_order_routing_strategy: non è una strategia di instradamento ordini registrata
         store_association_can_not_be_changed: L'associazione al negozio non può essere modificata
         store_is_already_set: Il negozio è già impostato
+        text_filter_on_non_text: "%{filter}: %{predicate} confronta testo, e %{attribute} non è un testo. Usa eq, not_eq, gt, gteq, lt, lteq o in."
+        unknown_row_attribute: non è accettato dal tipo %{type}
     expired: Scaduto
     export_mailer:
       export_done:
@@ -601,6 +639,7 @@ it:
     insufficient_stock_lines_present: Alcune linee di questo ordine hanno quantità insufficiente.
     internal_note: Nota interna
     inventory: Inventario
+    invitation_email_mismatch: Questo invito è stato inviato a un altro indirizzo e-mail.
     invitation_mailer:
       greeting: Ciao %{user_name},
       invitation_accepted:
@@ -610,6 +649,9 @@ it:
         body: "%{inviter_name} ti ha invitato a unirti a %{resource_name}"
         link_description: 'Per accettare questo invito, fai clic sul link qui sotto:'
         subject: Invito a unirti a %{resource_name}
+    invitation_not_pending: Questo invito non è più in attesa.
+    invitation_role_not_grantable: La persona che ha inviato questo invito non può più assegnarne il ruolo.
+    invitation_tree_changed: L'azienda è stata spostata durante l'accettazione di questo invito. Riprovi.
     iso: ISO Alpha-2
     item: articolo
     items_cannot_be_shipped: Non siamo in grado di spedire l'articolo selezionato al tuo indirizzo. Per favore scegli un altro indirizzo di spedizione.
@@ -648,6 +690,8 @@ it:
     or: o
     order: Ordine
     order_canceled: Ordine Annullato
+    order_change_fee_gone: Il costo, l'articolo o la spedizione indicati da questa modifica non sono più nell'ordine. Annulla la modifica e ripetila.
+    order_change_update_fee_empty: Assegna al costo una nuova etichetta, un nuovo importo o un nuovo tipo.
     order_routing:
       strategies:
         legacy: Legacy
@@ -810,6 +854,15 @@ it:
     tags: Tag
     tax: Tassazione
     tax_category: Categoria di Tassazione
+    tax_exemption_certificate_document_locked: è stato inviato dall'azienda e non può essere modificato. Aggiungi un nuovo certificato
+    tax_exemption_certificate_limit_reached: Questa azienda ha già %{limit} certificati in attesa di verifica. Ritirane uno o attendi la decisione del negozio.
+    tax_exemption_certificate_not_withdrawable: Questo certificato non può più essere ritirato.
+    tax_identifier_kinds:
+      au_abn: Numero aziendale australiano (ABN)
+      ch_vat: IVA svizzera
+      eu_vat: IVA UE
+      gb_vat: IVA britannica
+      us_ein: EIN statunitense
     terms_of_service: Termini di servizio
     there_are_no_items_for_this_order: Non ci sono articoli per questo ordine. Per favore aggiungi un articolo all'ordine per continuare.
     tiered_flat_rate: Tariffa Fissa a Livelli

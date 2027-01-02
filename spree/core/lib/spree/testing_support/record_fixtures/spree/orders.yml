@@ -1,0 +1,80 @@
+# Never set `channel` here: it is also the name of a legacy string column, and
+# Rails would read the value as a fixture label and overwrite channel_id.
+DEFAULTS: &DEFAULTS
+  store_id: <%= Spree::Store.default.id %>
+  channel_id: <%= Spree::Store.default.default_channel.id %>
+  market_id: <%= Spree::Store.default.default_market.id %>
+  token: token_$LABEL
+  customer: $LABEL_buyer
+  email: $LABEL_buyer@example.com
+  bill_address: $LABEL_billing
+  currency: USD
+  locale: en
+  status: draft
+
+# Nothing in them yet.
+<% %w[empty other_empty third_empty].each do |order| %>
+<%= order %>:
+  <<: *DEFAULTS
+  number: <%= Spree::TestingSupport::RecordFixtures.number_for('R', order) %>
+<% end %>
+
+# A fulfillment with nothing in it.
+empty_parcel:
+  <<: *DEFAULTS
+  number: <%= Spree::TestingSupport::RecordFixtures.number_for('R', 'empty_parcel') %>
+  delivery_total: 100
+  total: 100
+
+# One line, not packed into a fulfillment.
+<% Spree::TestingSupport::RecordFixtures::UNPACKED_ORDERS.each do |order| %>
+<%= order %>:
+  <<: *DEFAULTS
+  number: <%= Spree::TestingSupport::RecordFixtures.number_for('R', order) %>
+  item_total: 10
+  total: 10
+  total_quantity: 1
+<% end %>
+
+# One line in one fulfillment: drafts, orders placed but not paid for, and
+# orders paid in full, one of them shipped.
+<% Spree::TestingSupport::RecordFixtures::PACKED_ORDERS.each do |order| %>
+<%= order %>:
+  <<: *DEFAULTS
+  number: <%= Spree::TestingSupport::RecordFixtures.number_for('R', order) %>
+  ship_address: $LABEL_shipping
+  item_total: 10
+  delivery_total: 100
+  total: 110
+  total_quantity: 1
+<% unless order.end_with?('draft') %>
+  status: placed
+  completed_at: <%= 1.hour.ago.to_fs(:db) %>
+<% end %>
+<% if Spree::TestingSupport::RecordFixtures::PAID_ORDERS.include?(order) %>
+  payment_total: 110
+  payment_status: paid
+  fulfillment_status: <%= order.end_with?('shipped') ? 'fulfilled' : 'unfulfilled' %>
+<% end %>
+<% end %>
+
+# The same with two lines in the fulfillment.
+<% Spree::TestingSupport::RecordFixtures::PAIR_ORDERS.each do |order| %>
+<%= order %>:
+  <<: *DEFAULTS
+  number: <%= Spree::TestingSupport::RecordFixtures.number_for('R', order) %>
+  ship_address: $LABEL_shipping
+  item_total: 20
+  delivery_total: 100
+  total: 120
+  total_quantity: 2
+<% unless order.start_with?('draft') %>
+  status: placed
+  completed_at: <%= 1.hour.ago.to_fs(:db) %>
+<% end %>
+<% if order.start_with?('ready_to_ship', 'shipped') %>
+  payment_total: 120
+  payment_status: paid
+  fulfillment_status: <%= order.start_with?('shipped') ? 'fulfilled' : 'unfulfilled' %>
+<% end %>
+<% end %>

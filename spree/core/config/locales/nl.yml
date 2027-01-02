@@ -287,6 +287,10 @@ nl:
               thresholds_should_be_positive_number: moeten allemaal een drempel groter dan 0 hebben
               thresholds_should_be_unique: mogen geen drempel herhalen
               values_should_be_percent: moeten allemaal een waarde tussen 0% en 100% hebben
+        spree/cart:
+          attributes:
+            company:
+              not_active: is nog niet geactiveerd voor aankopen
         spree/catalog:
           attributes:
             base:
@@ -718,6 +722,9 @@ nl:
         ignore_notice: Als je geen nieuw wachtwoord hebt aangevraagd, kun je deze e-mail veilig negeren. Je wachtwoord wordt niet gewijzigd.
         instructions: We hebben een verzoek ontvangen om het wachtwoord van je %{store_name}-beheerdersaccount opnieuw in te stellen. Klik op de knop hieronder om een nieuw wachtwoord te kiezen.
         subject: Instructies voor het opnieuw instellen van het wachtwoord
+    agent_payments:
+      amount_exceeds_owed: De betaling is hoger dan het bedrag dat voor deze winkelwagen nog openstaat.
+      purchase_not_payable: AI-agents kunnen deze winkelwagen niet betalen. De koper kan betalen bij het afrekenen in de winkel.
     all: Alle
     amount: Bedrag
     any: Alle
@@ -787,6 +794,7 @@ nl:
       quantity_rule_violated: "%{li_name} kan niet in dat aantal worden besteld. Probeer %{quantities}."
       recipient_not_allowed: Een ontvanger kan alleen worden opgegeven voor een cadeaukaart.
       tax_unavailable: De belasting kon niet worden berekend. Probeer het opnieuw.
+    cart_total_changed: Het totaal van je winkelwagen is gewijzigd. Controleer het voordat je betaalt.
     catalogs:
       no_price_list_to_import: Deze catalogus heeft geen prijslijst om producten uit te importeren.
       product_not_in_store: Een van die producten hoort bij een andere winkel.
@@ -796,9 +804,13 @@ nl:
     channels: Verkoopkanalen
     checkout: Afrekenen
     checkout_requirements:
+      company_activation_required: Je hebt een actief bedrijfsaccount nodig om in deze winkel te bestellen
+      company_selection_required: Kies voor welk bedrijf deze bestelling is
       company_unavailable: Je kunt niet meer voor dit bedrijf kopen. Verwijder het of kies een ander bedrijf.
+      custom_field_invalid: "%{label} is ongeldig"
       custom_field_required: "%{label} is verplicht"
       delivery_method_required: Selecteer een verzendmethode voor alle zendingen
+      email_confirmation_required: Bevestig je e-mailadres om door te gaan
       email_required: E-mailadres is verplicht
       gift_card_paid_with_balance: Een cadeaukaart kan niet worden betaald met een cadeaukaart of winkeltegoed. Verwijder de cadeaukaart of het winkeltegoed uit je winkelwagen.
       line_item_custom_field_required: "%{label} is verplicht voor %{item}"
@@ -856,8 +868,28 @@ nl:
         description: Rekent dit tarief alleen als de verkoper een van de geselecteerde verkopers is
         name: Verkoper
     company: Bedrijf
+    company_closed: Dit bedrijf kan zijn belastinggegevens in deze winkel niet meer wijzigen.
+    company_invitation_accepted: Deze uitnodiging is al geaccepteerd. Log in op uw account om verder te gaan.
+    company_invitation_account_exists: heeft al een account. Log daarop in, of stel het wachtwoord opnieuw in, om deze uitnodiging te accepteren
+    company_invitation_expired: Deze uitnodiging is verlopen. Vraag om een nieuwe.
+    company_invitation_revoked: Deze uitnodiging is ingetrokken.
     company_invitations:
       not_pending: Deze uitnodiging is niet meer in afwachting en kan niet worden ingetrokken.
+    company_member_already_member: is al lid van dit bedrijf
+    company_member_last_manager: Dit lid is het laatste dat de leden van het bedrijf kan beheren. Geef eerst iemand anders die rol.
+    company_member_not_permitted: U kunt dit lid niet meer wijzigen.
+    company_member_tree_changed: Het bedrijf is verplaatst terwijl deze wijziging werd opgeslagen. Probeer het opnieuw.
+    company_not_legal_entity: Een afdeling heeft geen eigen belastinggegevens. Die van het bedrijf waartoe zij behoort, gelden.
+    company_registration:
+      already_registered: U hebt al een bedrijf geregistreerd in deze winkel
+      disabled: Deze winkel accepteert geen bedrijfsregistraties
+      invalid_registration: Registratieantwoorden mogen maximaal %{count} velden bevatten met tekst van maximaal %{length} tekens, getallen of ja/nee-waarden
+    company_role_cannot_be_deleted: Deze rol is nog in gebruik bij leden of uitnodigingen en kan niet worden verwijderd
+    company_role_name_cannot_be_changed: kan niet worden gewijzigd voor de rollen Beheerder en Koper die elk bedrijf heeft
+    company_role_not_grantable: U kunt geen rol geven met rechten die u zelf niet hebt
+    company_role_not_in_company: moet een van de rollen van dit bedrijf zijn
+    company_role_permissions_invalid: 'zijn geen bedrijfsrechten: %{keys}'
+    company_tree_changed: Een andere wijziging heeft deze bedrijven verplaatst terwijl deze werd opgeslagen. Probeer het opnieuw.
     compare_at_amount: Vergelijkbaar bedrag
     compare_at_price: Vergelijkbare prijs
     complete: Voltooid
@@ -920,6 +952,8 @@ nl:
       weight_rule:
         description: Beperkt de verzendmethode tot pakketten binnen een gewichtsbereik
         name: Gewicht
+    delivery_option_changed: De bezorgoptie, de prijs ervan of het totaal is gewijzigd. Controleer het nieuwe totaal voordat u betaalt
+    delivery_rate_unavailable: Deze bezorgoptie wordt niet meer aangeboden. Lees de winkelwagen opnieuw en kies een van de bezorgtarieven
     delivery_rates:
       quoted_after_review: Prijs na beoordeling
     depth: Diepte
@@ -964,6 +998,7 @@ nl:
         wrong_country: Deze couponcode is niet geldig in jouw land
         wrong_currency: Deze kortingscode geldt niet voor bestellingen in deze valuta.
     email: E-mail
+    email_confirmation_required: Bevestig je e-mailadres om door te gaan
     email_templates:
       another_admin: een andere beheerder
       no_sample_record: Er is in deze winkel nog geen %{record} om een voorbeeld van deze e-mail mee te tonen.
@@ -999,7 +1034,7 @@ nl:
         custom_field_not_taken_by_product: is geen veld dat %{item} accepteert
         custom_field_not_translatable: "%{label} kan niet worden vertaald: dat kan alleen bij velden met korte tekst, lange tekst en opgemaakte tekst"
         custom_field_regex_mismatch: komt niet overeen met de vereiste notatie
-        custom_field_resource_not_storefront_writable: is alleen beschikbaar voor velden van bestellingen, klanten en bestelregels
+        custom_field_resource_not_storefront_writable: is alleen beschikbaar voor velden van bestellingen, klanten, bestelregels en bedrijven
         custom_field_single_choice_only: staat maar één keuze toe
         custom_field_sortable_single_choice_only: wordt niet ondersteund voor een keuzeveld dat meerdere waarden toestaat
         custom_field_too_long: is te lang (maximaal %{bound} tekens)
@@ -1078,10 +1113,12 @@ nl:
         stock_level_immutable: kan niet worden gewijzigd nadat de reservering is gemaakt — geef de reservering vrij en maak deze opnieuw
         store_association_can_not_be_changed: De winkelkoppeling kan niet worden gewijzigd
         store_is_already_set: Winkel is al ingesteld
+        text_filter_on_non_text: "%{filter}: %{predicate} vergelijkt tekst, en %{attribute} is geen tekst. Gebruik eq, not_eq, gt, gteq, lt, lteq of in."
         unknown_calculator_type: "%{type} is geen calculator die hier wordt aangeboden"
         unknown_custom_field_type: 'is geen bekend type aangepast veld (verwacht een van: %{types})'
         unknown_option_type: noemt %{name}, dat niet een van de optietypen van de marktplaats is
         unknown_option_value: noemt %{value}, dat niet een van de waarden van %{option_type} is
+        unknown_row_attribute: wordt niet geaccepteerd door het type %{type}
         unknown_row_type: "%{type} is geen %{family} die hier wordt aangeboden (verwacht een van: %{types})"
         unknown_scopes: 'bevat onbekende scopes: %{scopes}'
         unregistered_actor: is geen geregistreerde actorklasse
@@ -1166,6 +1203,7 @@ nl:
     invalid_password: Ongeldig wachtwoord.
     inventory: Voorraad
     invitation_already_accepted: Deze uitnodiging is al geaccepteerd.
+    invitation_email_mismatch: Deze uitnodiging is naar een ander e-mailadres gestuurd.
     invitation_expired: Deze uitnodiging is verlopen. Nodig opnieuw uit om een nieuwe te versturen.
     invitation_invitee_missing: Deze uitnodiging heeft geen genodigde.
     invitation_mailer:
@@ -1178,9 +1216,12 @@ nl:
         link_description: 'Klik op de onderstaande link om deze uitnodiging te accepteren:'
         subject: Uitnodiging om lid te worden van %{resource_name}
     invitation_not_acceptable: Uitnodiging niet gevonden, verlopen of al geaccepteerd.
+    invitation_not_pending: Deze uitnodiging staat niet meer open.
     invitation_revoked: Deze uitnodiging is ingetrokken. Nodig opnieuw uit om een nieuwe te versturen.
+    invitation_role_not_grantable: De persoon die deze uitnodiging heeft gestuurd, kan de rol ervan niet meer geven.
     invitation_role_resource_mismatch: moet bij dezelfde winkel of verkoper horen als de uitnodiging
     invitation_seller_rejected: Deze verkoper is afgewezen, dus niemand kan lid worden van het team.
+    invitation_tree_changed: Het bedrijf is verplaatst terwijl deze uitnodiging werd geaccepteerd. Probeer het opnieuw.
     invoice_requests:
       errors:
         already_invoiced: Deze bestelling heeft al een factuur.
@@ -1298,6 +1339,7 @@ nl:
     order_cannot_be_deleted: Voltooide bestellingen en bestellingen met afgehandelde betalingen kunnen niet worden verwijderd
     order_change_actions_malformed: Elke actie moet een object met een kind zijn.
     order_change_empty: Voeg ten minste één wijziging toe voordat je deze indient.
+    order_change_fee_gone: De toeslag, het artikel of de levering in deze wijziging staat niet meer op de bestelling. Annuleer de wijziging en maak haar opnieuw aan.
     order_change_in_progress: Er loopt al een andere wijziging voor deze bestelling. Bevestig of annuleer die eerst.
     order_change_line_item_gone: Een regel die deze wijziging bewerkt, staat niet meer op de bestelling. Annuleer de wijziging en maak haar opnieuw aan.
     order_change_not_open: Deze wijziging is al bevestigd of geannuleerd.
@@ -1307,6 +1349,7 @@ nl:
     order_change_order_not_placed: Alleen een geplaatste bestelling kan op deze manier worden gewijzigd. Bewerk een conceptbestelling rechtstreeks.
     order_change_requires_post_sale_record: verloopt via retouren, ruilingen en claims, die eerst controleren wat er is teruggekomen en wat er verschuldigd is
     order_change_update_discount_empty: Geef de korting een nieuw label of bedrag.
+    order_change_update_fee_empty: Geef de toeslag een nieuw label, bedrag of soort.
     order_item_quantity_must_be_positive: Aantal moet minimaal 1 zijn (artikel %{position})
     order_line_items_required: Voeg ten minste één artikel toe aan de bestelling
     order_payment_already_covered: De andere betalingen van de bestelling dekken al wat er verschuldigd is, dus deze betaling is niet in rekening gebracht.
@@ -2103,6 +2146,9 @@ nl:
         description: County-, stads- en districtstarieven worden niet toegepast — alleen de tarieven die per land of staat zijn ingesteld. Bij verkoop naar Amerikaanse staten met lokale belasting wordt te weinig geïnd.
         label: Lokale belasting VS
     tax_category: Belastingcategorie
+    tax_exemption_certificate_document_locked: is door het bedrijf verstuurd en kan niet worden gewijzigd. Voeg een nieuw certificaat toe
+    tax_exemption_certificate_limit_reached: Dit bedrijf heeft al %{limit} certificaten die op beoordeling wachten. Trek er een in of wacht op de beslissing van de winkel.
+    tax_exemption_certificate_not_withdrawable: Dit certificaat kan niet meer worden ingetrokken.
     tax_identifier_kinds:
       au_abn: Australian Business Number
       ch_vat: Zwitserse btw

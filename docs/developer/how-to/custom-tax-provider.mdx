@@ -5,7 +5,7 @@ description: Connect a tax service to Spree so a market's tax is calculated, fil
 
 ## Overview
 
-A tax provider decides **how a market's tax is worked out**. Spree ships with `Spree::TaxProvider::Internal`, which prices from the tax rates you set up in the admin, and with [Avalara AvaTax](/integrations/tax/avalara) as the `spree_avalara` gem. Each [market](/developer/core-concepts/markets) chooses its provider, so one store can use its own rates in a simple market and a tax service in a complicated one.
+A tax provider decides **how a market's tax is worked out**. Spree ships with `Spree::TaxProvider::Internal`, which prices from the tax rates you set up in the admin, with [Avalara AvaTax](/integrations/tax/avalara) as the `spree_avalara` gem, and with [Stripe Tax](/integrations/tax/stripe-tax) as the `spree_stripe_tax` gem. Each [market](/developer/core-concepts/markets) chooses its provider, so one store can use its own rates in a simple market and a tax service in a complicated one.
 
 Write a provider when a service outside Spree should calculate the tax: a tax engine, an ERP, an in-house rules service. `spree_avalara` (`spree/providers/avalara` in the Spree repository) is a complete provider built on this contract, and the best place to see each piece working.
 

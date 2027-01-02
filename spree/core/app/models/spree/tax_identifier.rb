@@ -40,10 +40,16 @@ module Spree
 
     has_prefix_id :txi
 
+    # The registrations Spree has names for, offered wherever somebody picks one.
+    KINDS = %w[eu_vat gb_vat ch_vat au_abn us_ein].freeze
+
     # Statuses the platform records rather than the buyer chooses: nil means
     # validation was never attempted, which includes having no validator
     # registered for the kind.
     VALIDATION_STATUSES = %w[pending verified unverified unavailable unsupported].freeze
+
+    # What a payment session keeps of the number its amount was taxed with.
+    SNAPSHOT_ATTRIBUTES = %w[id kind value validation_status validated_at validation_evidence].freeze
 
     # Which link of the resolution chain produced an order's snapshot.
     SOURCES = %w[override company customer].freeze
@@ -74,7 +80,7 @@ module Spree
     # ends it. Reset as part of the write, not afterwards: the response to the
     # request that made the change has to report the new state, not a stale
     # verdict or a blank one.
-    before_save :reset_validation_verdict, if: :number_changing?
+    before_save :mark_number_changed, if: :number_changing?
     after_commit :publish_number_changed, on: %i[create update]
 
     validates :kind, :value, presence: true
@@ -97,8 +103,34 @@ module Spree
     # by relaxing this alone.
     validate :company_is_legal_entity
 
+    # Set by the storefront's write path on a company's number.
+    attr_accessor :changed_by_customer
+
     scope :for_kind, ->(kind) { where(kind: kind) }
     scope :verified, -> { where(validation_status: 'verified') }
+
+    # Every kind a form can offer: the ones Spree names, then those an extension
+    # registered a validator for.
+    #
+    # @return [Array<Spree::TaxIdentifierKind>]
+    def self.available_kinds
+      (KINDS | Spree.tax_identifier_validators.keys.map(&:to_s)).map { |kind| Spree::TaxIdentifierKind.new(kind: kind) }
+    end
+
+    # What a sale is taxed with, as plain values, naming whose number it was.
+    #
+    # @return [Hash]
+    def to_snapshot
+      whose = { 'Spree::Cart' => 'override', 'Spree::Company' => 'company' }.fetch(owner_type, 'customer')
+
+      slice(*SNAPSHOT_ATTRIBUTES).merge('source' => source || whose).as_json
+    end
+
+    # @param snapshot [Hash]
+    # @return [Spree::TaxIdentifier, nil] an unsaved copy under the original's id, nil for a sale that had no number
+    def self.from_snapshot(snapshot)
+      new(snapshot.slice(*SNAPSHOT_ATTRIBUTES, 'source')) if snapshot['value'].present?
+    end
 
     # An order-owned row is a completion snapshot: immutable once written, so
     # the tax treatment of a placed order can always be explained.
@@ -199,7 +231,7 @@ module Spree
     # The kind as the dashboard shows it, falling back to the raw key so an
     # extension's kind reads as itself rather than blank.
     def kind_label
-      I18n.t("spree.tax_identifier_kinds.#{kind}", default: kind.to_s.humanize)
+      Spree::TaxIdentifierKind.new(kind: kind).name
     end
 
     # The class registered for this kind, or nil when nothing is registered and
@@ -220,6 +252,11 @@ module Spree
 
     def number_changing?
       !order_owned? && (will_save_change_to_value? || will_save_change_to_kind?)
+    end
+
+    def mark_number_changed
+      self.customer_changed_at = changed_by_customer ? Time.current : nil
+      reset_validation_verdict
     end
 
     # `pending` when something here can answer for the new number, and nothing at

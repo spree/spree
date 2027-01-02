@@ -28,7 +28,7 @@ Lead time is a column because its whole point is the query: *"show me everything
 
 ## 1. Backend
 
-Four small pieces — each one unlocks a specific frontend capability. In a host app these live in `server/` (or `api/`); in a distributed plugin, in the Rails engine half.
+Four small pieces — each one unlocks a specific frontend capability. In a host app these live in `server/` (or `api/`); in a distributed plugin, in the gem half.
 
 **The column** (with an index — you're adding it *because* it will be queried):
 
@@ -73,7 +73,7 @@ Rails.application.config.to_prepare do
 end
 ```
 
-Add a Rails validation while you're here (`validates :lead_time_days, numericality: { greater_than_or_equal_to: 0, allow_nil: true }`) — it's the authoritative validation, and the dashboard renders its 422 message inline on the field automatically.
+Add a backend validation while you're here (`validates :lead_time_days, numericality: { greater_than_or_equal_to: 0, allow_nil: true }`) — it's the authoritative validation, and the dashboard renders its 422 message inline on the field automatically.
 
 ## 2. Frontend — one declaration
 
@@ -190,7 +190,7 @@ Then the UI: open a product — the Lead time card sits in the sidebar; edit it 
 | Table cell renders | serializer attribute + `ColumnDef.render` |
 | Header sort works | `sortable: true` + Ransack allowlist |
 | Filter panel entry works | `filterable: true` + `filterType` + Ransack allowlist |
-| Inline validation message | the Rails validation (422 → mapped onto the field) |
+| Inline validation message | the backend validation (422 → mapped onto the field) |
 
 Two `ColumnDef` extras worth knowing: `ransackAttribute` points the predicate somewhere other than the column key (the built-in `sku` column filters through `master_sku`), and `displayable: false` makes a filter-only field that never renders as a column.
 

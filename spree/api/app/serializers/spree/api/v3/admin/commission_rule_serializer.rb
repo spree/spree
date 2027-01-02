@@ -43,9 +43,11 @@ module Spree
             rule.categories.map(&:prefixed_id) if rule.respond_to?(:categories)
           end
 
+          # Whole seller records, so only for a caller who may read sellers;
+          # the rule keeps its `seller_ids` either way.
           many :sellers,
                resource: proc { Spree.api.admin_seller_serializer },
-               if: proc { |rule| rule.respond_to?(:sellers) }
+               if: proc { |rule| rule.respond_to?(:sellers) && params[:seller_records] }
 
           many :categories,
                resource: proc { Spree.api.admin_category_serializer },

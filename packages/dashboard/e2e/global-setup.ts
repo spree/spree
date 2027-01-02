@@ -35,6 +35,7 @@ import {
   FIXTURE_LEDGER_PRODUCT_IN_REVIEW,
   FIXTURE_LEDGER_RETURNS_LOCATION,
   FIXTURE_LEDGER_SELLER,
+  FIXTURE_LEDGER_STREET,
   FIXTURE_PANEL_SELLER,
   FIXTURE_POSTAL_ONLY_ORDER_EMAIL,
   FIXTURE_PROMO_CUSTOMER_EMAIL,
@@ -57,6 +58,7 @@ import {
 import {
   ASYNC_JOBS_INITIALIZER,
   CREDENTIALS_FILE,
+  IDEMPOTENCY_CACHE_INITIALIZER,
   QUIET_SERVER_INITIALIZER,
   RAILS_PID_FILE,
   SLOT_PROBES_INITIALIZER,
@@ -140,7 +142,7 @@ const BOOTSTRAP_RUBY = [
   // Category used by the bulk-add-to-categories test, found by permalink for the
   // same reason as the promo category above.
   `s.categories.where(permalink: '${FIXTURE_BULK_CATEGORY_PERMALINK}').first_or_create!(name: '${FIXTURE_BULK_CATEGORY}', parent: nil)`,
-  `Spree.customer_class.where(email: '${FIXTURE_PROMO_CUSTOMER_EMAIL}').first_or_create! { |u| u.password = 'customer123'; u.password_confirmation = 'customer123'; u.first_name = '${FIXTURE_PROMO_CUSTOMER_FIRST_NAME}'; u.last_name = '${FIXTURE_PROMO_CUSTOMER_LAST_NAME}' }`,
+  `Spree.customer_class.where(email: '${FIXTURE_PROMO_CUSTOMER_EMAIL}').first_or_create! { |u| u.password = 'customer123'; u.password_confirmation = 'customer123'; u.first_name = '${FIXTURE_PROMO_CUSTOMER_FIRST_NAME}'; u.last_name = '${FIXTURE_PROMO_CUSTOMER_LAST_NAME}'; u.email_confirmed_at = Time.current }`,
   `s.customer_groups.where(name: '${FIXTURE_PROMO_CUSTOMER_GROUP}').first_or_create!`,
   // Make the store multi-currency so the money-entry forms (store credit,
   // refunds, manual prices) offer EUR alongside the USD default. Markets own
@@ -166,6 +168,7 @@ const BOOTSTRAP_RUBY = [
   `ledger_payout = ledger_seller.seller_payouts.where(amount: ${FIXTURE_LEDGER_PAYOUT_AMOUNT}).first_or_create!(store: s, currency: s.default_currency, provider: Spree::PayoutProvider::System.provider_key, status: 'pending')`,
   `ledger_seller.seller_payouts.where(amount: ${FIXTURE_LEDGER_OWED_AMOUNT}).first_or_create!(store: s, currency: s.default_currency, provider: Spree::PayoutProvider::System.provider_key, status: 'pending')`,
   `ledger_order = s.orders.where(seller: ledger_seller).first || Spree::Order.create!(store: s, seller: ledger_seller, currency: s.default_currency, email: 'e2e-ledger@example.com', status: 'placed', completed_at: Time.current)`,
+  `ledger_order.ship_address || Spree::Address.create!(firstname: 'Ada', lastname: 'Ledger', address1: '${FIXTURE_LEDGER_STREET}', city: 'Albany', zipcode: '12207', country_code: 'US', state_code: 'NY', phone: '5555555555').tap { |a| ledger_order.update_columns(ship_address_id: a.id, bill_address_id: a.id) }`,
   // What the buyer filled in at checkout, which the seller reads on the
   // order, beside an admin-only field the seller must not see.
   `gift_message = s.custom_field_definitions.where(resource_type: 'Spree::Order', namespace: 'e2e_checkout', key: 'gift_message').first_or_create!(label: 'Gift message', storefront_visible: true, storefront_writable: true)`,
@@ -324,6 +327,22 @@ export default async function globalSetup() {
       '      model.additional_permitted_attributes += [{ metadata: {} }]',
       '    end',
       '  end',
+      'end',
+      '',
+    ].join('\n'),
+  )
+
+  // The test environment caches nothing, so a repeated write would always run
+  // again. Only the answers kept for an idempotency key are remembered: with
+  // everything else cached, the login rate limit would stop the suite.
+  writeFileSync(
+    IDEMPOTENCY_CACHE_INITIALIZER,
+    [
+      '# Written by packages/dashboard/e2e/global-setup.ts — safe to delete.',
+      "if ENV['DASHBOARD_E2E'] == '1'",
+      '  Rails.cache = ActiveSupport::Cache::MemoryStore.new.extend(Module.new do',
+      "    private def write_entry(key, ...) = key.start_with?('spree:idempotency:') ? super : true",
+      '  end)',
       'end',
       '',
     ].join('\n'),

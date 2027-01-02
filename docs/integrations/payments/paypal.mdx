@@ -10,20 +10,11 @@ PayPal is a global online payment system that allows your customers to pay using
 
 Before you can enable PayPal, it must be installed. To do so, you need to run the following command:
 
-<CodeGroup>
-
-```bash Spree CLI (Docker)
+```bash
 spree add paypal
 ```
 
-```ruby Without Spree CLI
-# server/Gemfile — use the same version requirement as your `spree` gem, then run `bundle install`
-gem 'spree_paypal_checkout', '>= 6.0.0'
-```
-
-</CodeGroup>
-
-The Spree CLI restarts the server for you. Without it, restart the server yourself. The gateway registers itself, so there is nothing to generate and no migrations to run.
+The command restarts the server for you. The gateway registers itself, so there is nothing to generate and no migrations to run.
 
 ## Connect PayPal
 
@@ -83,8 +74,6 @@ PayPal sometimes holds a capture for review (an eCheck, or a payment PayPal is c
 ## Storefront
 
 The Next.js storefront shows PayPal's buttons for every PayPal payment method, using the client ID and the capture setting that each checkout's payment session carries. There is nothing to configure.
-
-`NEXT_PUBLIC_PAYPAL_CLIENT_ID` is still read, but only for Spree backends older than 6.0 that do not send the client ID with the session.
 
 ### Building your own storefront
 

@@ -8,6 +8,8 @@
       "@spree/admin-sdk",
       "@spree/seller-sdk",
       "@spree/core",
+      "@spree/mcp",
+      "@spree/server",
       "@spree/dashboard",
       "@spree/dashboard-core",
       "@spree/dashboard-ui",

@@ -96,6 +96,7 @@
         "failed_to_delete": "Juridische entiteit verwijderen mislukt",
         "failed_to_update": "Juridische entiteit bijwerken mislukt",
         "number_format_invalid": "Een nummerformaat moet {number} bevatten",
+        "tax_number_taken": "Dit nummer staat al in de lijst",
         "tax_number_kind_taken": "Elk type kan maar één keer worden gebruikt"
       },
       "messages": {
@@ -109,7 +110,8 @@
         "title": "Nummerformaten"
       },
       "remove_tax_number": "Belastingnummer verwijderen",
-      "search_placeholder": "Zoeken op naam…"
+      "search_placeholder": "Zoeken op naam…",
+      "tax_number_country": "Geregistreerd in: {{country}}"
     },
     "business_entity_notice": {
       "text": "Voor facturen zijn eerst de gegevens van je bedrijf nodig.",
@@ -577,6 +579,8 @@
       }
     },
     "companies": {
+      "approve_before_confirmation": "Je kunt het wel alvast goedkeuren.",
+      "awaiting_email_confirmation": "Dit bedrijf kan nog geen prijzen zien of bestellen, omdat de klant die het heeft geregistreerd het e-mailadres niet heeft bevestigd.",
       "add_cta": "Bedrijf toevoegen",
       "add_sheet_title": "Nieuw bedrijf",
       "autocomplete": {
@@ -606,7 +610,8 @@
       "messages": {
         "created": "Bedrijf aangemaakt",
         "deleted": "Bedrijf verwijderd",
-        "updated": "Bedrijf bijgewerkt"
+        "updated": "Bedrijf bijgewerkt",
+        "status_updated": "Bedrijfsstatus bijgewerkt"
       },
       "search_placeholder": "Bedrijven zoeken",
       "sub_units": {
@@ -615,6 +620,32 @@
         "add_title": "Nieuwe subeenheid van {{name}}",
         "empty": "Nog geen subeenheden",
         "title": "Subeenheden"
+      },
+      "status": {
+        "pending": "In afwachting",
+        "active": "Actief",
+        "suspended": "Opgeschort",
+        "denied": "Afgewezen",
+        "closed": "Gesloten"
+      },
+      "actions": {
+        "approve": "Goedkeuren",
+        "reactivate": "Heractiveren",
+        "deny": "Afwijzen",
+        "suspend": "Opschorten",
+        "close": "Sluiten"
+      },
+      "deny_confirm": {
+        "title": "Bedrijf afwijzen?",
+        "message": "{{name}} krijgt geen bedrijfsprijzen en kan niet bestellen. Je kunt het bedrijf later goedkeuren."
+      },
+      "suspend_confirm": {
+        "title": "Bedrijf opschorten?",
+        "message": "{{name}} en de onderliggende eenheden zien geen bedrijfsprijzen meer en kunnen niet bestellen. Geplaatste bestellingen blijven ongewijzigd en je kunt het bedrijf later heractiveren."
+      },
+      "close_confirm": {
+        "title": "Bedrijf sluiten?",
+        "message": "{{name}} en de onderliggende eenheden kunnen niet meer bestellen. De gegevens en bestellingen blijven behouden en je kunt het bedrijf later heractiveren."
       }
     },
     "company_addresses": {
@@ -651,22 +682,38 @@
     "company_memberships": {
       "add_cta": "Lid toevoegen",
       "add_title": "Een lid toevoegen",
-      "dialog_description": "Leden kunnen kopen voor deze eenheid en alles daaronder. Een e-mailadres zonder account wordt een uitnodiging.",
+      "dialog_description": "Leden kunnen kopen voor dit onderdeel en alles daaronder. Een e-mailadres zonder account, of dat door het account niet is bevestigd, wordt een uitnodiging. Een gekozen klant wordt meteen toegevoegd.",
       "empty": "Nog geen leden",
       "messages": {
         "added": "Lid toegevoegd",
-        "removed": "Lid verwijderd"
+        "removed": "Lid verwijderd",
+        "role_changed": "Rol gewijzigd"
       },
       "remove_action": "Lid verwijderen",
       "remove_confirm": {
         "message": "{{email}} koopt dan niet meer voor dit bedrijf. Het klantaccount wordt niet beïnvloed.",
         "title": "Dit lid verwijderen?"
       },
-      "roles_enterprise_help": "Leden die je hier toevoegt, kunnen voor dit bedrijf kopen en de gegevens ervan beheren. Rollen, goedkeuringsworkflows en bestedingslimieten zijn onderdeel van Spree Enterprise.",
-      "roles_enterprise_title": "Rollen en goedkeuringen zijn een Enterprise-functie",
       "title": "Leden",
       "columns": {
-        "member": "Lid"
+        "member": "Lid",
+        "role": "Rol"
+      },
+      "change_role_action": "Rol wijzigen",
+      "change_role_description": "Kies wat {{email}} voor dit bedrijf in de winkel mag doen.",
+      "change_role_title": "Rol wijzigen",
+      "last_manager_confirm": {
+        "message": "{{email}} is het enige lid van dit bedrijf dat de leden in de winkel kan beheren. Daarna kunnen alleen medewerkers of een Beheerder van een bovenliggend bedrijf dat nog.",
+        "title": "Laatste ledenbeheerder verwijderen?"
+      },
+      "last_manager_warning": "Dit lid is het enige dat de leden van dit bedrijf in de winkel kan beheren. Na deze wijziging kunnen alleen medewerkers of een Beheerder van een bovenliggend bedrijf dat nog.",
+      "no_manager_notice": "Geen enkel lid van dit bedrijf kan de leden ervan in de winkel beheren. Geef iemand de rol Beheerder, tenzij een Beheerder van een bovenliggend bedrijf dit al doet."
+    },
+    "company_roles": {
+      "load_failed": "De rollen konden niet worden geladen.",
+      "names": {
+        "admin": "Beheerder",
+        "buyer": "Koper"
       }
     },
     "components": {
@@ -683,16 +730,7 @@
         "api_key": "API-sleutel",
         "unnamed": "Naamloos"
       },
-      "adjustment_action_editor": {
-        "calculator_label": "Calculator",
-        "loading_calculators": "Calculators laden…",
-        "no_extra_settings": "Deze calculator heeft geen extra instellingen.",
-        "select_calculator": "Selecteer een calculator",
-        "settings_label": "Calculatorinstellingen"
-      },
       "create_line_items_action_editor": {
-        "description": "Wanneer de promotie van toepassing is, worden deze artikelen gratis aan de winkelwagen toegevoegd.",
-        "empty": "Nog geen varianten. Zoek hieronder om er een toe te voegen.",
         "search_placeholder": "Varianten zoeken op naam of SKU…",
         "variant_label": "Variant toevoegen"
       },
@@ -922,6 +960,54 @@
         }
       }
     },
+    "data_feeds": {
+      "description": "Je catalogus als bestanden die shoppingdiensten zoals Google Merchant Center en ChatGPT lezen.",
+      "details_title": "Details",
+      "edit_title": "Productfeed bewerken",
+      "enable": "Inschakelen",
+      "files": {
+        "copy_address_aria": "Adres kopiëren voor {{market}}, {{language}}",
+        "empty": "Nog geen bestanden",
+        "empty_generating": "Bestanden worden gegenereerd. Dit kan een paar minuten duren.",
+        "empty_inactive": "Deze feed staat uit en heeft daarom geen bestanden.",
+        "empty_no_market": "Kies een markt voor deze feed om het bestand te krijgen.",
+        "generated_at": "Laatst gegenereerd",
+        "items": "Artikelen",
+        "market": "Markt en taal",
+        "title": "Bestanden"
+      },
+      "inactive": "Inactief",
+      "load_failed": "Kan deze productfeed niet laden",
+      "manage": "Bestanden bekijken",
+      "messages": {
+        "regenerate_failed": "Kan de feed niet opnieuw genereren",
+        "regenerating": "Nieuwe bestanden worden gegenereerd",
+        "updated": "Productfeed bijgewerkt",
+        "enabled": "Productfeed ingeschakeld"
+      },
+      "not_enabled": "Niet ingeschakeld",
+      "regenerate": "Nu opnieuw genereren",
+      "state_help": {
+        "generation_failed": "De laatste keer is mislukt. Als er een eerder bestand is, blijft dat op dit adres beschikbaar.",
+        "storefront_url_missing": "De links in het bestand hebben de URL van je storefront nodig. Vul die in bij de storefrontinstellingen en genereer de feed daarna opnieuw."
+      },
+      "states": {
+        "generating": "Wordt gegenereerd",
+        "generation_failed": "Mislukt",
+        "pending": "Nog niet gegenereerd",
+        "ready": "Klaar",
+        "storefront_url_missing": "Geen storefront-URL"
+      },
+      "storefront_url_notice": {
+        "link": "Storefrontinstellingen",
+        "text": "Deze feed heeft geen adressen totdat je de URL van je storefront invult."
+      },
+      "title": "Productfeeds",
+      "turn_off_confirm": {
+        "title": "{{name}} uitzetten?",
+        "confirm": "Uitzetten"
+      }
+    },
     "delivery_methods": {
       "add_sheet_title": "Nieuwe verzendmethode",
       "cards": {
@@ -1105,11 +1191,8 @@
     },
     "digital_links": {
       "columns": {
-        "file": "Bestand",
-        "item": "Artikel",
         "downloads": "Gebruikte downloads",
-        "expires": "Verloopt",
-        "status": "Status"
+        "expires": "Verloopt"
       },
       "never_expires": "Verloopt niet",
       "resend_email": "E-mail opnieuw verzenden",
@@ -1208,7 +1291,7 @@
         "company_onboarding": {
           "benefits": {
             "agreement": {
-              "description": "Door een bedrijf goed te keuren krijgt het zijn catalogus en prijzen. Je kunt een account later opschorten en herstellen.",
+              "description": "Door een bedrijf goed te keuren krijgt het in één stap zijn catalogus en prijzen.",
               "title": "Goedkeuren met voorwaarden"
             },
             "checklist": {
@@ -1220,7 +1303,7 @@
               "title": "Om meer informatie vragen"
             }
           },
-          "intro": "Wanneer een bedrijf zich registreert op je storefront, houdt Spree Enterprise het account vast voor beoordeling. Het bedrijf kan je catalogus bekijken zonder prijzen terwijl je team de gegevens controleert, om ontbrekende informatie vraagt en het goedkeurt.",
+          "intro": "Je kunt elk bedrijf dat zich registreert op je storefront goedkeuren of afwijzen. Spree Enterprise voegt de controles vóór die beslissing toe: het bedrijf vult je checklist in terwijl je team de gegevens controleert en om ontbrekende informatie vraagt.",
           "nav": "Onboarding",
           "steps": {
             "approve": {
@@ -1240,7 +1323,7 @@
               "title": "Controleren"
             }
           },
-          "subtitle": "Beoordeel registraties van bedrijven voordat ze kunnen kopen.",
+          "subtitle": "Toets registraties van bedrijven aan je eigen eisen.",
           "title": "Onboarding van bedrijven"
         },
         "lots": {
@@ -1497,6 +1580,10 @@
           "label": "Code",
           "placeholder": "Automatisch afgeleid van de naam"
         },
+        "create_publishable_api_key": {
+          "help": "Een sleutel die aan dit kanaal is gekoppeld, voor een storefront of app die alleen hier verkoopt. Je vindt hem onder API-sleutels.",
+          "label": "Publiceerbare API-sleutel aanmaken"
+        },
         "default": {
           "help": "Precies één kanaal per winkel is het standaardkanaal. Wordt gebruikt als terugvaloptie wanneer geen kanaal is geselecteerd en als doel voor automatisch publiceren van nieuwe producten.",
           "label": "Standaardkanaal"
@@ -1539,6 +1626,7 @@
           "inherit": "Overnemen van winkel",
           "label": "Toegang tot storefront",
           "options": {
+            "company_required": "Alleen bedrijfsleden — prijzen en afrekenen alleen voor leden van een actief bedrijf",
             "login_required": "Inloggen vereist — bezoekers moeten inloggen om te browsen",
             "prices_hidden": "Prijzen verborgen — bezoekers moeten inloggen om prijzen te zien",
             "public": "Openbaar — iedereen kan browsen en prijzen zien"
@@ -1633,6 +1721,10 @@
           "label": "Of uitnodigen via e-mail",
           "help": "Iemand die nog geen klant is, krijgt een uitnodiging per e-mail.",
           "placeholder": "buyer@example.com"
+        },
+        "role_id": {
+          "help": "Beheerders beheren het bedrijf en de leden, en zien alle bestellingen. Kopers kopen ervoor in.",
+          "label": "Rol"
         }
       },
       "country": {
@@ -1718,6 +1810,7 @@
           "label": "Zichtbaar in storefront"
         },
         "storefront_writable": {
+          "help_company": "Gevraagd wanneer een klant een bedrijf registreert en in het bedrijfsprofiel. Vereist dat het veld zichtbaar is in de storefront.",
           "help_customer": "Gevraagd bij registratie en in het account van de klant. Vereist dat het veld zichtbaar is in de storefront.",
           "help_order": "Gevraagd bij het afrekenen en bewaard bij de bestelling. Vereist dat het veld zichtbaar is in de storefront.",
           "label": "Klanten vullen dit in",
@@ -1788,6 +1881,18 @@
       },
       "customer_id": {
         "label": "Klant"
+      },
+      "data_feed": {
+        "active": {
+          "help": "Als je een feed uitzet, worden de bestanden verwijderd."
+        },
+        "market_id": {
+          "help": "De feed bevat de producten en prijzen van deze markt. Als je de markt wijzigt, registreer dan het nieuwe adres bij de shoppingdienst.",
+          "label": "Markt"
+        },
+        "slug": {
+          "help": "Het laatste deel van het adres van elk bestand. Als je dit wijzigt, registreer dan de nieuwe adressen bij de shoppingdienst."
+        }
       },
       "delivery_method": {
         "admin_name": {
@@ -1929,6 +2034,12 @@
         "name": {
           "placeholder": "bijv. Europa"
         },
+        "return_window_days": {
+          "help": "Hoeveel dagen na de bestelling klanten om een retour of omruiling kunnen vragen. Laat leeg voor geen limiet.",
+          "label": "Retourtermijn",
+          "placeholder": "Geen limiet",
+          "suffix": "dagen"
+        },
         "supported_locales": {
           "help": "Extra talen waarnaar shoppers kunnen overschakelen. De standaardtaal is altijd inbegrepen.",
           "label": "Ondersteunde talen"
@@ -1940,6 +2051,12 @@
         "tax_provider": {
           "help": "Welke engine de belasting berekent voor bestellingen in deze markt.",
           "label": "Belastingengine"
+        },
+        "withdrawal_period_days": {
+          "help": "Hoeveel dagen na levering klanten de aankoop kunnen herroepen. EU-recht vereist minstens 14. Laat leeg als ze dat recht in deze markt niet hebben.",
+          "label": "Herroepingstermijn",
+          "placeholder": "Geen",
+          "suffix": "dagen"
         }
       },
       "match_policy": {
@@ -2283,7 +2400,7 @@
           "placeholder": "VIP"
         },
         "description": {
-          "placeholder": "Interne beschrijving (optioneel)"
+          "placeholder": "Optioneel. Je winkel kan dit aan klanten tonen."
         },
         "expires_at": {
           "placeholder": "Verloopt niet"
@@ -2501,7 +2618,7 @@
           "label": "Winkelnaam"
         },
         "new_order_notifications_email": {
-          "help": "Ontvanger van meldingen \"nieuwe bestelling geplaatst\". Laat leeg om uit te schakelen.",
+          "help": "Ontvanger van meldingen \"nieuwe bestelling geplaatst\" en van meldingen dat een nieuw bedrijf op je goedkeuring wacht. Laat leeg om uit te schakelen.",
           "label": "Meldingen nieuwe bestellingen",
           "placeholder": "ops@yourstore.com"
         },
@@ -2553,6 +2670,7 @@
           "help": "Standaardinstelling voor de hele winkel voor wat anonieme bezoekers kunnen zien. Kanalen kunnen dit overschrijven. Als prijzen verborgen zijn, moeten gasten inloggen om af te rekenen.",
           "label": "Toegang tot storefront",
           "options": {
+            "company_required": "Alleen bedrijfsleden — prijzen en afrekenen alleen voor leden van een actief bedrijf",
             "login_required": "Inloggen vereist — bezoekers moeten inloggen om te browsen",
             "prices_hidden": "Prijzen verborgen — bezoekers moeten inloggen om prijzen te zien",
             "public": "Openbaar — iedereen kan browsen en prijzen zien"
@@ -2715,6 +2833,31 @@
         "instagram": {
           "label": "Instagram",
           "placeholder": "@jouwwinkel"
+        },
+        "seller_option_additions": {
+          "label": "Verkopers mogen toevoegen",
+          "help": "Een waarde die een verkoper toevoegt, verschijnt in de winkelfilters zodra een product dat haar gebruikt te koop is. Een type dat een verkoper toevoegt, blijft buiten de filters tot je ze aanzet onder Producten → Opties.",
+          "levels": {
+            "none": "Niets: verkopers gebruiken de opties van de marktplaats",
+            "values": "Waarden bij bestaande optietypen",
+            "types_and_values": "Optietypen en waarden"
+          }
+        },
+        "company_registration": {
+          "label": "Bedrijfsregistratie",
+          "help": "Laat ingelogde klanten een bedrijf registreren in je winkel. Je kunt zelf nog steeds bedrijven toevoegen, en bedrijven kunnen nog steeds mensen uitnodigen. Een bedrijf dat ze registreren kan pas bestellen nadat ze hun e-mailadres hebben bevestigd. Je webwinkel heeft daarom een pagina nodig om het e-mailadres te bevestigen, en e-mails aan klanten moeten aanstaan."
+        },
+        "auto_approve_companies": {
+          "label": "Nieuwe bedrijven automatisch goedkeuren",
+          "help": "Als dit aan staat, is een bedrijf dat een klant in je winkel registreert direct actief. Als dit uit staat, wacht het op je goedkeuring."
+        },
+        "require_customer_email_confirmation": {
+          "label": "Klanten hun e-mailadres laten bevestigen",
+          "help": "Als dit aanstaat, kunnen nieuwe klanten pas met een wachtwoord inloggen nadat ze hun e-mailadres hebben bevestigd. Spree stuurt de link per e-mail. Bestaande accounts merken hier niets van. Je webwinkel heeft een pagina nodig om het e-mailadres te bevestigen, en e-mails aan klanten moeten aanstaan."
+        },
+        "seller_pages": {
+          "label": "Verkoperspagina’s",
+          "help": "Laat klanten zien wie elk product verkoopt: een overzicht van verkopers, een profiel per verkoper en ‘Verkocht door’ op productpagina’s. Zet dit aan als je een marktplaats hebt. Het verandert alleen wat je webwinkel toont: verkopers, hun bestellingen en hun uitbetalingen werken in beide gevallen."
         }
       },
       "store_credit": {
@@ -2750,9 +2893,6 @@
           "empty": "Geen overeenkomende codes",
           "typed": "Deze code gebruiken"
         }
-      },
-      "tax_category_id": {
-        "label": "Belastingcategorie"
       },
       "tax_exemption_certificate": {
         "country_code": {
@@ -3313,7 +3453,12 @@
         "search_placeholder": "Zoeken op naam…"
       },
       "value_count_one": "{{count}} waarde",
-      "value_count_other": "{{count}} waarden"
+      "value_count_other": "{{count}} waarden",
+      "seller_additions": {
+        "label": "Toevoegingen van verkopers",
+        "true": "Met toevoegingen van verkopers",
+        "false": "Zonder toevoegingen van verkopers"
+      }
     },
     "order_routing_rules": {
       "messages": {
@@ -3323,6 +3468,7 @@
     },
     "orders": {
       "columns": {
+        "agent": "Winkelagent",
         "customer": "Klant",
         "date": "Datum",
         "fulfillment": "Afhandeling",
@@ -3349,11 +3495,6 @@
           "add_fee": "Toeslag toevoegen",
           "add_fee_description": "Maakt een toeslag aan, zoals een opslag, verwerkingskosten of kosten voor cadeauverpakking.",
           "amount_field": "Bedrag",
-          "column_amount": "Bedrag",
-          "column_code": "Code",
-          "column_kind": "Soort",
-          "column_label": "Omschrijving",
-          "column_source": "Bron",
           "delete_discount_message": "De korting \"{{label}}\" van deze bestelling verwijderen? De totalen worden opnieuw berekend.",
           "delete_discount_title": "Korting verwijderen",
           "delete_fee_message": "De toeslag \"{{label}}\" van deze bestelling verwijderen? De totalen worden opnieuw berekend.",
@@ -3411,10 +3552,7 @@
         },
         "commission_lines": {
           "column_fee": "Kosten",
-          "column_rate": "Tarief",
-          "column_subject": "Artikel",
           "column_tax": "Belasting",
-          "column_total": "Totaal",
           "delivery": "Levering",
           "empty": "Er is geen commissie berekend over deze bestelling.",
           "line_item_fallback": "Bestelregel",
@@ -3425,7 +3563,6 @@
           "title": "Commissie",
           "total": "Totaal"
         },
-        "completed_prefix": "Voltooid",
         "confirm": {
           "approve_message": "Deze bestelling goedkeuren?",
           "authorize_message": "Deze betaling autoriseren op de opgeslagen kaart? Het bedrag wordt op de kaart gereserveerd totdat het wordt vastgelegd.",
@@ -3459,7 +3596,6 @@
           "cancel_shipment": "Zending annuleren",
           "complete_order": "Bestelling voltooien",
           "edit_quantity": "Aantal bewerken",
-          "preview_order": "Voorbeeld van bestelling",
           "resend_confirmation": "Bevestiging opnieuw verzenden",
           "void_payment": "Betaling annuleren"
         },
@@ -3590,9 +3726,8 @@
           "voided": "Betaling geannuleerd"
         },
         "no_customer": "Geen klantgegevens",
-        "order_group_help": "Deze bestelling is samen met andere geplaatst in één checkout.",
         "order_group_part_of": "Onderdeel van een grotere aankoop",
-        "order_group_view_all": "Alle bestellingen in deze aankoop bekijken",
+        "order_group_view_all": "Alle bestellingen bekijken",
         "order_changes": {
           "unknown_item": "Een artikel dat niet meer in de catalogus staat",
           "actions": {
@@ -3605,7 +3740,15 @@
             "update_discount": "Korting gewijzigd naar “{{label}}”, {{amount}}",
             "update_discount_label": "Korting hernoemd naar “{{label}}”",
             "update_discount_amount": "Korting gewijzigd naar {{amount}}",
-            "remove_discount": "Korting “{{label}}” verwijderd"
+            "remove_discount": "Korting “{{label}}” verwijderd",
+            "remove_discount_amount": "Korting “{{label}}” ({{amount}}) verwijderd",
+            "add_fee": "Toeslag “{{label}}” ({{amount}}) toegevoegd",
+            "update_fee": "Toeslag gewijzigd naar “{{label}}”, {{amount}}",
+            "update_fee_label": "Toeslag hernoemd naar “{{label}}”",
+            "update_fee_amount": "Toeslag gewijzigd naar {{amount}}",
+            "update_fee_kind": "Soort toeslag gewijzigd naar {{fee_kind}}",
+            "update_fee_kind_named": "Toeslag gewijzigd naar “{{label}}”, {{fee_kind}}",
+            "remove_fee": "Toeslag “{{label}}” ({{amount}}) verwijderd"
           }
         },
         "timeline": {
@@ -3655,22 +3798,12 @@
         },
         "section_customer_note": "Speciale instructies",
         "section_internal_note": "Interne notitie",
-        "section_seller": "Verkoper",
         "summary": {
-          "adjustments": "Aanpassingen",
           "approved_by": "Goedgekeurd door",
           "cancel_note": "Annuleringsnotitie",
           "cancel_reason": "Reden van annulering",
           "canceled_at": "Geannuleerd op",
-          "canceler": "Geannuleerd door",
-          "commission_fee": "Marktplaatskosten",
-          "commission_tax": "Btw over marktplaatskosten",
-          "commission_total": "Totale marktplaatskosten",
-          "outstanding_balance": "Openstaand saldo",
-          "payment_total": "Totaal betalingen",
-          "promotions": "Promoties",
-          "tax_additional": "Belasting (bovenop prijs)",
-          "tax_included": "Belasting (inbegrepen)"
+          "canceler": "Geannuleerd door"
         },
         "tracking": {
           "fulfilled_prefix": "Afgehandeld",
@@ -3794,10 +3927,7 @@
           "title": "Uitgegeven cadeaukaarten",
           "never_expires": "Nooit",
           "columns": {
-            "code": "Code",
-            "amount": "Bedrag",
-            "expires": "Verloopt",
-            "recipient": "Ontvanger"
+            "expires": "Verloopt"
           }
         },
         "refund_form": {
@@ -3812,7 +3942,29 @@
           "submitting": "Terugbetalen…",
           "created": "Terugbetaling uitgevoerd",
           "failed": "De terugbetaling kon niet worden uitgevoerd."
-        }
+        },
+        "agent": {
+          "title": "Winkelagent",
+          "verified": "Geverifieerd",
+          "unverified": "Niet geverifieerd",
+          "verified_help": "De agent heeft de aanroep ondertekend waarmee deze winkelwagen begon, en de handtekening klopt.",
+          "unverified_help": "De aanroep van de agent die deze winkelwagen startte was niet ondertekend, of de handtekening kon niet worden gecontroleerd. De naam is dus wat de agent over zichzelf zegt.",
+          "handed_off": "De koper heeft deze winkelwagen overgenomen via de afrekenlink van de agent."
+        },
+        "title": "Bestelling {{number}}",
+        "placed_prefix": "Geplaatst",
+        "details": {
+          "title": "Bestelgegevens"
+        },
+        "extras": {
+          "title": "Toevoegen aan deze bestelling",
+          "customer_note": "Speciale instructies",
+          "internal_note": "Interne notitie",
+          "tags": "Tags"
+        },
+        "guest_customer": "Gast",
+        "customer_orders_one": "{{count}} bestelling",
+        "customer_orders_other": "{{count}} bestellingen"
       },
       "edit": {
         "action_label": "Bestelling bewerken",
@@ -3843,6 +3995,7 @@
           "unit_price": "Stuksprijs"
         },
         "empty": "Deze bestelling heeft geen artikelen.",
+        "fulfillments_hidden": "Je hebt toestemming nodig om verzendingen te bekijken om de artikelen van een geplaatste bestelling te bewerken.",
         "fully_fulfilled": "Deze bestelling is volledig afgehandeld en kan niet meer worden bewerkt.",
         "items_title": "Artikelen",
         "saved_not_reloaded": "Opgeslagen, maar de bestelling kon niet opnieuw worden geladen. Vernieuw de pagina om de meest recente totalen te zien.",
@@ -4150,61 +4303,6 @@
         "title": "Dashboard",
         "top_products": "Topproducten",
         "top_products_description": "Bestverkochte producten in je winkel.",
-        "legend": {
-          "current": "Deze periode",
-          "previous": "Vorige periode"
-        },
-        "growth": {
-          "vs_previous": "t.o.v. vorige periode"
-        },
-        "operations": {
-          "title": "Taken",
-          "subtitle": "Wat nu je aandacht nodig heeft.",
-          "failed": "Kan deze aantallen niet laden.",
-          "empty": "Niets hiervan is zichtbaar voor je rol.",
-          "counters": {
-            "low_stock_items": {
-              "label": "Lage voorraad",
-              "description_zero": "Uitgeschakeld. Stel in de winkelinstellingen een drempel voor lage voorraad in om dit te gebruiken.",
-              "description_one": "1 eenheid of minder over om te verkopen, over alle locaties samen.",
-              "description_other": "{{count}} eenheden of minder over om te verkopen, over alle locaties samen.",
-              "hint_zero": "Uit",
-              "hint_one": "≤ {{count}}",
-              "hint_other": "≤ {{count}}"
-            },
-            "open_claims": {
-              "label": "Open claims",
-              "description": "Claims die nog open staan of zijn goedgekeurd en nog niet zijn afgehandeld."
-            },
-            "open_exchanges": {
-              "label": "Open ruilingen",
-              "description": "Ruilingen die nog niet zijn afgehandeld."
-            },
-            "open_returns": {
-              "label": "Open retouren",
-              "description": "Retouren die nog niet zijn terugbetaald."
-            },
-            "orders_to_fulfill": {
-              "label": "Af te handelen bestellingen",
-              "description": "Geplaatste bestellingen waarvan nog niets is verzonden."
-            },
-            "out_of_stock_items": {
-              "label": "Niet op voorraad",
-              "description": "Op geen enkele locatie nog iets te verkopen."
-            },
-            "payments_to_collect": {
-              "label": "Te innen betalingen",
-              "description": "Geplaatste bestellingen waarvoor nog geld openstaat."
-            }
-          },
-          "all_clear": "Je bent helemaal bij.",
-          "groups": {
-            "orders": "Bestellingen",
-            "post_sale": "Retouren en claims",
-            "inventory": "Voorraad",
-            "other": "Overig"
-          }
-        },
         "rankings": {
           "title": "Ranglijsten",
           "subtitle": "Best presterend in de geselecteerde periode.",
@@ -4230,11 +4328,7 @@
         "unavailable": {
           "title": "Rapporten zijn niet beschikbaar voor je rol",
           "description": "Vraag een beheerder om de machtiging “Rapporten” (met toegang tot bestellingen) om hier verkoopcijfers te zien."
-        },
-        "currency": {
-          "search": "Valuta's zoeken"
-        },
-        "chart_sparse": "Nog niet genoeg gegevens om een trend te tonen"
+        }
       },
       "orders": {
         "detail": {
@@ -4351,6 +4445,7 @@
           "section_exchanges": "Ruilingen",
           "section_fulfillments": "Zendingen",
           "section_history": "Geschiedenis",
+          "section_items": "Artikelen",
           "section_internal_note": "Interne notitie",
           "section_payments": "Betalingen",
           "section_returns": "Retouren",
@@ -4477,7 +4572,9 @@
             "values": "Waarden"
           },
           "values_empty": "Nog geen waarden.",
-          "values_section": "Waarden"
+          "values_section": "Waarden",
+          "added_by_seller": "Toegevoegd door {{seller}}",
+          "added_by_a_seller": "Toegevoegd door een verkoper"
         },
         "price_lists": {
           "activate": "Activeren",
@@ -4913,6 +5010,7 @@
             "collection": "Collectie",
             "company": "Bedrijf",
             "company_invitation": "Bedrijfsuitnodiging",
+            "company_membership": "Bedrijfslidmaatschap",
             "custom": "Aangepast",
             "customer": "Klant",
             "data_request": "Gegevensverzoek",
@@ -5033,6 +5131,8 @@
           "payouts_description": "Hoe en wanneer deze marktplaats zijn verkopers uitbetaalt. Een verkoper kan in plaats daarvan een eigen schema en minimum hebben.",
           "admission_title": "Toelating van verkopers",
           "admission_description": "Als je een van beide inschakelt, vervalt een menselijke beslissing. Prima voor een marktplaats op uitnodiging waar je elke verkoper al kent; riskant voor een marktplaats waar iedereen zich kan aansluiten.",
+          "seller_options_title": "Opties van verkopers",
+          "seller_options_description": "Of verkopers optietypen en waarden mogen toevoegen aan die welke alle producten van de marktplaats delen. Alleen goedgekeurde verkopers voegen toe, en ze wijzigen of verwijderen nooit een optie.",
           "seller_files_title": "Verkopersbestanden",
           "seller_files_description": "Of verkopers downloadbare bestanden aan hun producten mogen toevoegen, welke soorten, en of een gewijzigd bestand bij een goedgekeurd product opnieuw moet worden beoordeeld.",
           "communication_title": "Communicatie",
@@ -5110,6 +5210,10 @@
           "availability_notice": {
             "title": "Bied elke methode aan waar die past",
             "description": "Beperk een betaalmethode tot bepaalde markten, kanalen, klantgroepen of bedrijven, of tot een bereik van besteltotalen, onder Beschikbaarheid wanneer je die configureert. Gebruik bijvoorbeeld een apart Stripe-account per markt, of bied betalen op factuur alleen aan groothandelskopers aan."
+          },
+          "overlap_warning": {
+            "title": "{{first}} en {{second}} kunnen in dezelfde markt worden aangeboden",
+            "description": "Klanten daar zien bij het afrekenen mogelijk twee {{provider}}-opties. Geef elk onder Beschikbaarheid een Markt-voorwaarde met markten die de ander niet heeft."
           }
         },
         "storefront": {
@@ -5124,6 +5228,52 @@
             "connect": "Koppelen",
             "change": "Wijzigen",
             "help": "Waar klanten winkelen. Spree linkt ernaar vanuit e-mails en het dashboard, en staat toe dat deze de Store API aanroept."
+          },
+          "sync": {
+            "title": "Winkelsynchronisatie",
+            "description": "Je webwinkel bewaart pagina's in een cache zodat ze snel laden. Winkelsynchronisatie leegt die cache zodra je producten, collecties, categorieën, verkopers of winkelgegevens wijzigt, zodat klanten je wijzigingen meteen zien.",
+            "status": {
+              "off": "Uit",
+              "needs_update": "Moet bijgewerkt worden",
+              "paused": "Gepauzeerd",
+              "checking": "Controleren…",
+              "unknown": "Nog niet gecontroleerd",
+              "working": "Werkt",
+              "key_missing": "Werkt niet",
+              "key_mismatch": "Werkt niet",
+              "unsupported": "Niet ondersteund",
+              "unreachable": "Werkt niet"
+            },
+            "help": {
+              "off": "Zet het aan zodat je wijzigingen meteen zichtbaar zijn. Tot die tijd verschijnen ze pas als de cache verloopt.",
+              "needs_update": "Het adres van je webwinkel of de wijzigingen waarop hij let zijn veranderd. Werk de synchronisatie bij zodat de cache geleegd blijft worden.",
+              "paused": "Winkelsynchronisatie is gepauzeerd, dus je wijzigingen verschijnen pas als de cache verloopt.",
+              "unknown": "Controleer of je webwinkel antwoordt.",
+              "key_missing": "Je webwinkel heeft zijn synchronisatiesleutel nog niet. Voeg hem toe aan de omgevingsvariabelen van je webwinkel als SPREE_WEBHOOK_SECRET, deploy opnieuw en controleer dan opnieuw.",
+              "key_mismatch": "Je webwinkel heeft een andere synchronisatiesleutel. Zet SPREE_WEBHOOK_SECRET in zijn omgevingsvariabelen op de huidige sleutel, deploy opnieuw en controleer dan opnieuw.",
+              "unsupported": "Je webwinkel ondersteunt winkelsynchronisatie niet. De Spree Next.js-webwinkel wel.",
+              "unreachable": "Spree kon je webwinkel niet bereiken. Controleer of hij online is en controleer dan opnieuw."
+            },
+            "key": {
+              "label": "Synchronisatiesleutel",
+              "help": "Wordt maar één keer getoond. Kopieer hem nu, voeg hem toe aan de omgevingsvariabelen van je webwinkel als SPREE_WEBHOOK_SECRET en deploy opnieuw."
+            },
+            "actions": {
+              "turn_on": "Aanzetten",
+              "update": "Bijwerken",
+              "resume": "Hervatten",
+              "check": "Opnieuw controleren",
+              "new_key": "Nieuwe sleutel maken"
+            },
+            "errors": {
+              "turn_on_failed": "Winkelsynchronisatie kon niet worden aangezet.",
+              "check_failed": "Winkelsynchronisatie kon niet worden gecontroleerd.",
+              "new_key_failed": "Er kon geen nieuwe synchronisatiesleutel worden gemaakt."
+            },
+            "new_key_confirm": {
+              "title": "Nieuwe synchronisatiesleutel maken?",
+              "message": "De huidige sleutel werkt dan niet meer. Spree toont de nieuwe één keer: zet hem als SPREE_WEBHOOK_SECRET in je webwinkel en deploy opnieuw."
+            }
           }
         }
       },
@@ -5199,6 +5349,8 @@
           "title": "Applicatie autoriseren",
           "subtitle": "Bekijk waar deze applicatie om vraagt voordat je toegang geeft.",
           "intro": "{{client}} wil namens jou toegang tot deze winkel. De applicatie kan alleen doen wat je hieronder toestaat, en nooit meer dan je eigen machtigingen toestaan.",
+          "client_host": "Adres van de applicatie",
+          "resource_host": "Adres van de winkel",
           "permissions_heading": "Machtigingen",
           "revoke_hint": "Je kunt dit op elk moment intrekken via Instellingen → Gekoppelde apps.",
           "approve": "Toegang toestaan",
@@ -5206,6 +5358,10 @@
           "invalid_request": "Dit autorisatieverzoek is ongeldig. Begin opnieuw vanuit de applicatie die je hierheen heeft gestuurd.",
           "decision_failed": "De beslissing kon niet worden vastgelegd. Probeer het opnieuw.",
           "withheld": "Niet aangeboden, omdat je eigen rol het volgende niet bevat: {{permissions}}"
+        },
+        "connect": {
+          "title": "Kies een winkel",
+          "subtitle": "Deze verbinding geeft alleen toegang tot de winkel die je kiest."
         }
       }
     },
@@ -5273,6 +5429,7 @@
         "purchasing": "Leveranciers en inkooporders",
         "refunds": "Terugbetalingen uitvoeren en bekijken",
         "seller_profile": "De eigen gegevens, het adres en het beleid van een verkoper",
+        "seller_team": "Wie in het team van een verkoper zit, en uitnodigen of verwijderen",
         "sellers": "Verkopersaccounts, onboarding en goedkeuring",
         "settings": "Configuratie van winkel, betalingen, verzending, belastingen en kanalen",
         "staff": "Teamleden, uitnodigingen, rollen en hun machtigingen",
@@ -5326,6 +5483,7 @@
         "purchasing": "Inkoop",
         "refunds": "Terugbetalingen",
         "seller_profile": "Verkopersprofiel",
+        "seller_team": "Verkopersteam",
         "sellers": "Verkopers",
         "settings": "Instellingen",
         "staff": "Team en rollen",
@@ -5373,6 +5531,7 @@
     "preferences": {
       "additional_item": "Kosten extra artikel",
       "amount": "Bedrag",
+      "restricted_key": "Beperkte sleutel",
       "api_key": "API-sleutel",
       "api_key_description": "Te vinden in je EasyPost-dashboard. Een testsleutel en een livesleutel gedragen zich verschillend — de sleutel zelf bepaalt de modus.",
       "merchant_account": "Merchant-account",
@@ -5465,7 +5624,8 @@
       "amount_min": "Minimaal artikeltotaal",
       "amount_min_description": "Het artikeltotaal van de bestelling moet dit bedrag bereiken om in aanmerking te komen.",
       "amount_max": "Maximaal artikeltotaal",
-      "amount_max_description": "Optionele bovengrens. Laat leeg voor geen maximum."
+      "amount_max_description": "Optionele bovengrens. Laat leeg voor geen maximum.",
+      "apply_only_on_full_priced_items": "Alleen op artikelen zonder afprijzing"
     },
     "product_types": {
       "add_cta": "Producttype toevoegen",
@@ -5694,23 +5854,18 @@
     },
     "promotions": {
       "action_edit": {
-        "description": "Configureer de parameters van de actie.",
-        "no_options": "Deze actie heeft geen configureerbare opties."
-      },
-      "action_picker": {
-        "description": "Kies wat er moet gebeuren wanneer aan de voorwaarden van de promotie is voldaan.",
-        "title": "Actie toevoegen"
-      },
-      "action_summary": {
-        "variant_count": "{{count}} varianten"
+        "description": "Stel in wat klanten krijgen.",
+        "title": "Korting bewerken"
       },
       "actions_card": {
-        "add_action": "Actie toevoegen",
-        "description": "Wat er gebeurt wanneer aan de voorwaarden van de promotie is voldaan.",
-        "empty": "Nog geen acties. Een promotie zonder acties doet niets wanneer deze wordt toegepast."
+        "add_action": "Korting toevoegen",
+        "title": "Wat klanten krijgen",
+        "more_options": "Meer soorten korting",
+        "remove": "Korting verwijderen"
       },
       "basics_card": {
-        "title": "Basisgegevens"
+        "title": "Basisgegevens",
+        "name_help": "Klanten zien deze naam naast de korting."
       },
       "code": {
         "automatic": "Automatisch",
@@ -5765,28 +5920,43 @@
       },
       "remove_action_confirm": {
         "message": "Wordt verwijderd wanneer je de promotie opslaat.",
-        "title": "Actie verwijderen?"
+        "title": "Deze korting verwijderen?"
       },
       "remove_rule_confirm": {
         "message": "Wordt verwijderd wanneer je de promotie opslaat.",
         "title": "Regel verwijderen?"
       },
       "rule_edit": {
-        "description": "Stel de parameters van de regel af.",
-        "no_options": "Deze regel heeft geen configureerbare opties — alleen al de aanwezigheid ervan past de beperking toe."
+        "description": "Stel in voor wie of wat deze regel geldt.",
+        "no_options": "Voor deze regel valt niets in te stellen."
       },
       "rule_picker": {
-        "description": "Kies een regeltype om te configureren.",
-        "title": "Regel toevoegen"
+        "description": "Kies waar de promotie van afhangt.",
+        "title": "Regel toevoegen",
+        "groups": {
+          "customers": "Klanten",
+          "products": "Producten",
+          "order": "Bestelling",
+          "location": "Waar ze kopen",
+          "other": "Overig"
+        }
       },
       "rule_summary": {
-        "category_count": "{{count}} categorieën",
-        "collection_count": "{{count}} collecties",
-        "customer_count": "{{count}} klanten",
-        "product_count": "{{count}} producten"
+        "category_count_one": "{{count}} categorie",
+        "category_count_other": "{{count}} categorieën",
+        "collection_count_one": "{{count}} collectie",
+        "collection_count_other": "{{count}} collecties",
+        "customer_count_one": "{{count}} klant",
+        "customer_count_other": "{{count}} klanten",
+        "product_count_one": "{{count}} product",
+        "product_count_other": "{{count}} producten",
+        "total_over": "Meer dan {{amount}}",
+        "total_from": "{{amount}} of meer",
+        "total_under": "Minder dan {{amount}}",
+        "total_up_to": "Tot en met {{amount}}"
       },
       "rule_types_all_used": "Alle beschikbare regeltypes zijn al aan deze promotie toegevoegd.",
-      "rule_types_empty": "Geen regeltypes geregistreerd.",
+      "rule_types_empty": "Geen regels beschikbaar.",
       "rules": {
         "category": {
           "empty": "Geen overeenkomende categorieën",
@@ -5892,12 +6062,11 @@
       },
       "rules_card": {
         "add_rule": "Regel toevoegen",
-        "description": "Voorwaarden die bepalen of de promotie van toepassing is.",
-        "empty": "Geen regels. Zonder regels is de promotie altijd van toepassing (afhankelijk van planning en gebruikslimiet).",
+        "empty": "Iedereen, op elke bestelling. Voeg een regel toe om te beperken op klant, product, bestelbedrag of verkoopkanaal.",
         "title": "Regels"
       },
       "schedule_card": {
-        "title": "Planning en limieten"
+        "title": "Wanneer het loopt"
       },
       "table": {
         "empty": "Nog geen promoties",
@@ -5905,10 +6074,10 @@
         "search_placeholder": "Zoek op naam…"
       },
       "trigger_card": {
-        "title": "Trigger"
+        "title": "Hoe ze het krijgen"
       },
       "trigger_summary": {
-        "locked_help": "Triggerinstellingen kunnen na het aanmaken niet worden gewijzigd. Maak een nieuwe promotie aan om ze te wijzigen.",
+        "locked_help": "Dit kan na het aanmaken niet worden gewijzigd. Maak een nieuwe promotie om het te wijzigen.",
         "multi_code": "Kortingsbon met meerdere codes ({{count}} codes)",
         "multi_code_with_prefix": "Kortingsbon met meerdere codes ({{count}} codes met voorvoegsel \"{{prefix}}\")",
         "show_codes": "Codes weergeven",
@@ -5918,7 +6087,79 @@
         "code_required": "Code is verplicht (of klik op Genereren)",
         "expiry_after_start": "De vervaldatum moet na de startdatum liggen",
         "number_of_codes_required": "Kies hoeveel codes je wilt genereren",
-        "prefix_required": "Voorvoegsel is verplicht voor batches met meerdere codes"
+        "prefix_required": "Voorvoegsel is verplicht voor batches met meerdere codes",
+        "offer_value_required": "Vul in hoeveel korting je geeft.",
+        "offer_items_required": "Kies minstens één artikel."
+      },
+      "kind_help": {
+        "coupon_code": "Klanten voeren een code in.",
+        "automatic": "Toegepast wanneer een bestelling voldoet."
+      },
+      "offer_card": {
+        "applies_to": "Van toepassing op",
+        "set_up": "Instellen",
+        "tiers": "Staffels: {{number}}",
+        "items": "Artikelen: {{number}}",
+        "first_item": "Eerste artikel",
+        "additional_item": "Elk volgend artikel",
+        "max_items": "Maximumaantal artikelen"
+      },
+      "offer_kinds": {
+        "percent": {
+          "label": "Percentage korting",
+          "description": "Bijvoorbeeld 20% korting."
+        },
+        "amount": {
+          "label": "Vast bedrag korting",
+          "description": "Er gaat een vast bedrag af."
+        },
+        "free_shipping": {
+          "label": "Gratis verzending",
+          "description": "Geen verzendkosten op de bestelling."
+        },
+        "free_item": {
+          "label": "Gratis artikel",
+          "description": "Voegt gratis een product toe aan de winkelwagen."
+        },
+        "tiered_percent": {
+          "label": "Gestaffeld percentage",
+          "description": "Het percentage hangt af van het bestelbedrag."
+        },
+        "tiered_amount": {
+          "label": "Gestaffeld bedrag",
+          "description": "Het bedrag hangt af van het bestelbedrag."
+        },
+        "by_quantity": {
+          "label": "Bedrag per artikel",
+          "description": "Eén bedrag voor het eerste artikel, een ander voor elk volgend artikel."
+        }
+      },
+      "offer_scopes": {
+        "order": {
+          "label": "De hele bestelling",
+          "description": "Gaat één keer af van de artikelen in de bestelling."
+        },
+        "item": {
+          "label": "Elk artikel dat in aanmerking komt",
+          "description": "Gaat af van elke regel die aan de voorwaarden voldoet."
+        }
+      },
+      "summary_card": {
+        "title": "Samenvatting",
+        "no_offer": "Kies wat klanten krijgen.",
+        "off_order": "{{value}} korting op de hele bestelling",
+        "off_item": "{{value}} korting op elk artikel dat in aanmerking komt",
+        "automatic": "Automatisch toegepast",
+        "with_code": "Met code {{code}}",
+        "with_any_code": "Met een kortingscode",
+        "unique_codes": "Met codes voor eenmalig gebruik",
+        "everyone": "Iedereen, op elke bestelling",
+        "starts_now": "Begint direct",
+        "starts": "Begint op {{date}}",
+        "no_end": "Geen einddatum",
+        "ends": "Eindigt op {{date}}",
+        "no_usage_limit": "Geen gebruikslimiet",
+        "usage_limit": "Gebruikslimiet: {{limit}}"
       }
     },
     "reasons": {
@@ -6294,6 +6535,7 @@
         "markets": "Landen waarnaar je verkoopt en hun valuta",
         "payment_methods": "Betaalproviders, handmatige methoden en wanneer betalingen worden geïnd",
         "policies": "Documenten over voorwaarden, privacy, retouren en verzending",
+        "product_feeds": "Je catalogus als bestanden voor shoppingdiensten",
         "product_types": "Sjablonen die nieuwe producten vooraf invullen",
         "reasons": "Redenen voor retouren, terugbetalingen en claims",
         "roles": "Sets met machtigingen die je aan teamleden toewijst",
@@ -6336,6 +6578,7 @@
         "markets": "Markten",
         "payment_methods": "Betalingen",
         "policies": "Beleid",
+        "product_feeds": "Productfeeds",
         "product_types": "Producttypes",
         "profile": "Profiel",
         "reasons": "Retouren en redenen",
@@ -6742,6 +6985,13 @@
       }
     },
     "tax_exemption_certificates": {
+      "sent_by_customer": "Ingestuurd door de klant",
+      "to_review_count": "{{count}} te beoordelen",
+      "to_review": {
+        "label": "Certificaten te beoordelen",
+        "true": "Wacht op beoordeling",
+        "false": "Geen wachtend"
+      },
       "add_cta": "Certificaat toevoegen",
       "add_title": "Vrijstellingscertificaat toevoegen",
       "delete_confirm": {
@@ -6787,6 +7037,7 @@
       "add_cta": "Registratie toevoegen",
       "add_title": "Belastingregistratie toevoegen",
       "checked_prefix": "Gecontroleerd",
+      "customer_changed_prefix": "Ingevuld door de klant",
       "delete_confirm": {
         "message": "{{value}} wordt verwijderd. Bestellingen die al zijn geplaatst, behouden het nummer waarmee ze zijn gefactureerd.",
         "title": "Deze registratie verwijderen?"
@@ -7441,9 +7692,13 @@
         "return_mailer_refunded_email": "Retour terugbetaald",
         "digital_asset_mailer_files_ready_email": "Downloads klaar",
         "customer_mailer_password_reset_email": "Wachtwoord opnieuw instellen",
+        "customer_mailer_email_confirmation_email": "E-mailadres bevestigen",
         "customer_mailer_data_export_email": "Export van persoonsgegevens klaar",
         "customer_mailer_data_request_confirmation_email": "Bevestiging van gegevensverzoek",
         "newsletter_mailer_email_confirmation": "Nieuwsbriefbevestiging",
+        "company_mailer_approved_email": "Bedrijf goedgekeurd",
+        "company_mailer_certificate_verified_email": "Certificaat geaccepteerd",
+        "company_mailer_certificate_revoked_email": "Certificaat afgewezen of ingetrokken",
         "company_mailer_invitation_email": "Bedrijfsuitnodiging",
         "spree_base_mailer": "E-maillay-out",
         "shared_line_item": "Artikel",
@@ -7534,6 +7789,7 @@
         "overwrite": "Hun versie overschrijven met de mijne"
       },
       "variables": {
+        "certificate": "Het vrijstellingscertificaat waarover is besloten",
         "title": "Variabelen",
         "description": "Gegevens die deze e-mail kan tonen. Begin een variabele te typen in de code om alle velden ervan te zien.",
         "order": "De bestelling, met artikelen, adressen en totalen.",
@@ -7547,9 +7803,9 @@
         "reset_url": "De link om een nieuw wachtwoord te kiezen.",
         "download_url": "De link om de export te downloaden.",
         "expires_at": "Wanneer de link niet meer werkt.",
-        "confirmation_url": "De link die het abonnement of het gegevensverzoek bevestigt.",
+        "confirmation_url": "De link die het abonnement, het gegevensverzoek of het e-mailadres bevestigt.",
         "kind": "Of het gegevensverzoek om een kopie (access) of om verwijdering (erasure) vraagt.",
-        "company": "Het bedrijf waarvoor de klant wordt uitgenodigd.",
+        "company": "Het bedrijf waar de e-mail over gaat.",
         "accept_url": "De link waarmee de uitnodiging wordt geaccepteerd.",
         "store": "Je winkel: naam, links, logo en huisstijl.",
         "locale": "De taal waarin de e-mail wordt verzonden.",

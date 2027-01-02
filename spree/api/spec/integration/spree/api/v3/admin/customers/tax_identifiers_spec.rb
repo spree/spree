@@ -3,11 +3,13 @@
 require 'swagger_helper'
 
 RSpec.describe 'Admin Customer Tax Identifiers API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Admin'
 
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
-  let!(:customer) { create(:user) }
-  let!(:tax_identifier) { create(:tax_identifier, owner: customer) }
+  let!(:customer) { spree_customers(:jane) }
+  let!(:tax_identifier) { Spree::TaxIdentifier.create!(kind: 'eu_vat', value: 'DE100000016', owner: customer) }
 
   path '/api/v3/admin/customers/{customer_id}/tax_identifiers' do
     let(:customer_id) { customer.prefixed_id }

@@ -26,6 +26,15 @@ module Spree
     has_many :customers, through: :customer_group_users, source: :customer, source_type: Spree.customer_class.to_s,
                          validate: false
 
+    # Only the group's store's customers can join it.
+    def customer_ids=(ids)
+      super((store || Spree::Current.store).customers.ids_among(ids))
+    end
+
+    def user_ids=(ids)
+      super((store || Spree::Current.store).customers.ids_among(ids))
+    end
+
     #
     # Validations
     #
@@ -64,6 +73,9 @@ module Spree
       groups = Array(groups)
       return 0 if customer_ids.empty? || groups.empty?
 
+      # A customer joins only the groups of their own store.
+      store_customer_ids = groups.map(&:store).uniq.to_h { |store| [store.id, store.customers.where(id: customer_ids).pluck(:id).to_set(&:to_s)] }
+
       existing_pairs = Spree::CustomerGroupUser.
                        where(customer_group_id: groups.map(&:id), customer_id: customer_ids).
                        pluck(:customer_group_id, :customer_id).
@@ -74,6 +86,7 @@ module Spree
       records_to_insert = groups.flat_map do |group|
         customer_ids.filter_map do |customer_id|
           next if existing_pairs.include?([group.id, customer_id])
+          next unless store_customer_ids[group.store_id].include?(customer_id)
 
           {
             customer_group_id: group.id,

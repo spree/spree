@@ -64,6 +64,9 @@ Pull a shared piece in with `{% render %}`. The name maps to a file with a leadi
 | `spree/shared/purchase_totals` | `purchase` | Subtotal, discounts, delivery, tax, gift card, store credit, fees and total |
 | `spree/shared/fulfillment_group` | `group`, `position`, `count` | One parcel of a multi-seller purchase |
 | `spree/shared/summary_row` | `label`, `value`, `sub`, `total`, `translate` | One label and amount row inside an `<mj-table css-class="summary">` |
+| `spree/shared/custom_fields` | `fields` | A purchase's [custom fields](/developer/customization/email-variables#custom-fields), one line each |
+| `spree/shared/pickup_locations` | `fulfillments` | Where the buyer collects a pickup order, each location once |
+| `spree/shared/pickup_location` | `location` | One pickup location: name, address and collection instructions |
 
 Override a partial the same way as a template, by creating the file at its path in your app. Every email that uses it changes.
 
@@ -103,7 +106,7 @@ Nothing is escaped in the text version.
 
 In development and test, a variable that does not exist raises an error instead of printing nothing, so `{{ order.nubmer }}` fails your spec rather than sending a blank. In production it prints nothing. A template that loops endlessly fails that one email instead of stalling your background jobs.
 
-To look at every email with real data, open the mailer previews at `/rails/mailers` on your Spree server.
+To look at a customer email with your store's own data, open it in the dashboard under **Settings → Emails → Templates**. Staff, store-owner and seller emails have no preview: trigger one in development and read it in [Mailpit](https://mailpit.axllent.org) at `http://localhost:8025`.
 
 ## Templates merchants edit in the dashboard
 
@@ -190,7 +193,7 @@ end
 
 Each customer email subscriber in `spree_emails` asks `store.sends_customer_email?('<template key>')` before sending. The answer is `false` when the store's customer emails are turned off, or when any active integration of that store lists the key. With no such integration, every email is sent as before. Staff, store-owner and seller emails are never taken over.
 
-Never list an email whose link carries a token Spree must later redeem: the password reset, the data export, the data request confirmation, the digital downloads email, the payment link and company invitations. Your platform could not put a working link in its copy. The newsletter confirmation is the exception only when the platform runs the whole double opt-in itself, as [Klaviyo](/integrations/marketing/klaviyo) does, so Spree's token is never sent.
+Never list an email whose link carries a token Spree must later redeem: the password reset, the email confirmation, the data export, the data request confirmation, the digital downloads email, the payment link and company invitations. Your platform could not put a working link in its copy. The newsletter confirmation is the exception only when the platform runs the whole double opt-in itself, as [Klaviyo](/integrations/marketing/klaviyo) does, so Spree's token is never sent.
 
 A customer email your own app adds should ask the same question, so an integration can take it over too:
 
@@ -213,14 +216,14 @@ module Spree
       @current_store = store
 
       with_store_locale(store) do
-        mail_template({ customer: email_data(customer, Spree.api.customer_serializer) }, to: customer.email)
+        mail_template({ customer: email_data(customer, Spree::Emails::CustomerSerializer) }, to: customer.email)
       end
     end
   end
 end
 ```
 
-The template goes at `server/app/views/spree/welcome_mailer/welcome_email.liquid`. `email_data` serializes a record the way templates read it; pass a URL that carries a token as its own variable rather than serializing it.
+The template goes at `server/app/views/spree/welcome_mailer/welcome_email.liquid`. `email_data` serializes a record the way templates read it. Use the serializers Spree's own emails use, such as `Spree::Emails::CustomerSerializer` and `Spree::Emails::OrderSerializer`, so `customer` and `order` have the fields [Email Template Variables](/developer/customization/email-variables) lists. Pass a URL that carries a token as its own variable rather than serializing it.
 
 ## Recording an email on the order's timeline
 

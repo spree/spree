@@ -1,18 +1,20 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::Catalogs::ProductsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:catalog) { create(:catalog, store: store) }
+  let!(:catalog) { Spree::Catalog.create!(name: 'Wholesale Catalog 1', active: true, store: store) }
 
   before { request.headers.merge!(headers) }
 
   it_behaves_like 'a product membership surface' do
     let(:parent_route_params) { { catalog_id: catalog.prefixed_id } }
     let(:foreign_parent_route_params) do
-      { catalog_id: create(:catalog, store: create(:store)).prefixed_id }
+      { catalog_id: Spree::Catalog.create!(name: 'Wholesale Catalog 2', active: true, store: spree_stores(:other)).prefixed_id }
     end
 
     def seed_member(product)
@@ -26,8 +28,14 @@ RSpec.describe Spree::Api::V3::Admin::Catalogs::ProductsController, type: :contr
 
   describe 'GET #index' do
     it 'lists the assortment by name' do
-      last = create(:catalog_product, catalog: catalog, product: create(:product, store: store, name: 'Zebra'))
-      first = create(:catalog_product, catalog: catalog, product: create(:product, store: store, name: 'Aardvark'))
+      last = Spree::CatalogProduct.create!(
+        catalog: catalog,
+        product: spree_products(:shirt).tap { |product| product.update!(name: 'Zebra') }
+      )
+      first = Spree::CatalogProduct.create!(
+        catalog: catalog,
+        product: spree_products(:cap).tap { |product| product.update!(name: 'Aardvark') }
+      )
 
       get :index, params: { catalog_id: catalog.prefixed_id }, as: :json
 
@@ -37,7 +45,10 @@ RSpec.describe Spree::Api::V3::Admin::Catalogs::ProductsController, type: :contr
     end
 
     it 'leaves the resolved price out unless it is asked for' do
-      create(:catalog_product, catalog: catalog, product: create(:product, store: store, price: 100))
+      Spree::CatalogProduct.create!(
+        catalog: catalog,
+        product: spree_products(:shirt).tap { |product| product.update!(prices: [{ currency: 'USD', amount: 100 }]) }
+      )
 
       get :index, params: { catalog_id: catalog.prefixed_id }, as: :json
 
@@ -49,10 +60,14 @@ RSpec.describe Spree::Api::V3::Admin::Catalogs::ProductsController, type: :contr
     # grouped it by product — the same roll-up, over the variants this page
     # already holds (docs/plans/6.0-volume-pricing.md).
     it 'rolls a product\'s quantity terms up onto its row' do
-      product = create(:product, store: store)
-      create(:catalog_product, catalog: catalog, product: product)
-      create(:catalog_quantity_rule, catalog: catalog, variant: product.default_variant,
-                                     minimum_order_quantity: 48, order_multiple: 24)
+      product = spree_products(:shirt)
+      Spree::CatalogProduct.create!(catalog: catalog, product: product)
+      Spree::CatalogQuantityRule.create!(
+        catalog: catalog,
+        variant: product.default_variant,
+        minimum_order_quantity: 48,
+        order_multiple: 24
+      )
 
       get :index, params: { catalog_id: catalog.prefixed_id, expand: 'quantity_rule' }, as: :json
 
@@ -65,12 +80,11 @@ RSpec.describe Spree::Api::V3::Admin::Catalogs::ProductsController, type: :contr
     # The rows are per variant, so a product whose variants disagree is
     # reported honestly rather than by picking one of them.
     it 'marks a product whose variants carry different terms as mixed' do
-      product = create(:product, store: store)
-      second = create(:variant, product: product)
-      create(:catalog_product, catalog: catalog, product: product)
-      create(:catalog_quantity_rule, catalog: catalog, variant: product.default_variant,
-                                     minimum_order_quantity: 48)
-      create(:catalog_quantity_rule, catalog: catalog, variant: second, minimum_order_quantity: 96)
+      product = spree_products(:shirt)
+      second = create_variant(sku: 'SKU-1', product: product)
+      Spree::CatalogProduct.create!(catalog: catalog, product: product)
+      Spree::CatalogQuantityRule.create!(catalog: catalog, variant: product.default_variant, minimum_order_quantity: 48)
+      Spree::CatalogQuantityRule.create!(catalog: catalog, variant: second, minimum_order_quantity: 96)
 
       get :index, params: { catalog_id: catalog.prefixed_id, expand: 'quantity_rule' }, as: :json
 
@@ -78,10 +92,9 @@ RSpec.describe Spree::Api::V3::Admin::Catalogs::ProductsController, type: :contr
     end
 
     it 'leaves the terms out unless they are asked for' do
-      product = create(:product, store: store)
-      create(:catalog_product, catalog: catalog, product: product)
-      create(:catalog_quantity_rule, catalog: catalog, variant: product.default_variant,
-                                     minimum_order_quantity: 48)
+      product = spree_products(:shirt)
+      Spree::CatalogProduct.create!(catalog: catalog, product: product)
+      Spree::CatalogQuantityRule.create!(catalog: catalog, variant: product.default_variant, minimum_order_quantity: 48)
 
       get :index, params: { catalog_id: catalog.prefixed_id }, as: :json
 
@@ -93,7 +106,10 @@ RSpec.describe Spree::Api::V3::Admin::Catalogs::ProductsController, type: :contr
     # is pinned rather than left to whatever the admin serializer grows
     # (docs/plans/6.0-volume-pricing.md).
     it 'sends only what the membership card and the picker read' do
-      create(:catalog_product, catalog: catalog, product: create(:product, store: store, price: 100))
+      Spree::CatalogProduct.create!(
+        catalog: catalog,
+        product: spree_products(:shirt).tap { |product| product.update!(prices: [{ currency: 'USD', amount: 100 }]) }
+      )
 
       get :index, params: { catalog_id: catalog.prefixed_id }, as: :json
 
@@ -101,7 +117,10 @@ RSpec.describe Spree::Api::V3::Admin::Catalogs::ProductsController, type: :contr
     end
 
     it 'adds only the price reading when expanded' do
-      create(:catalog_product, catalog: catalog, product: create(:product, store: store, price: 100))
+      Spree::CatalogProduct.create!(
+        catalog: catalog,
+        product: spree_products(:shirt).tap { |product| product.update!(prices: [{ currency: 'USD', amount: 100 }]) }
+      )
 
       get :index, params: { catalog_id: catalog.prefixed_id, expand: 'catalog_price' }, as: :json
 
@@ -113,9 +132,15 @@ RSpec.describe Spree::Api::V3::Admin::Catalogs::ProductsController, type: :contr
     # agreement pays, and where it came from
     # (docs/plans/6.0-catalog-agreement-rework.md).
     it 'reports an amount derived from the catalog percentage' do
-      product = create(:product, store: store, price: 100)
-      create(:catalog_product, catalog: catalog, product: product)
-      create(:price_list, :active, store: store, catalog: catalog, price_adjustment_percentage: -15)
+      product = spree_products(:shirt).tap { |product| product.update!(prices: [{ currency: 'USD', amount: 100 }]) }
+      Spree::CatalogProduct.create!(catalog: catalog, product: product)
+      Spree::PriceList.create!(
+        name: 'Price List 1',
+        status: 'active',
+        store: store,
+        catalog: catalog,
+        price_adjustment_percentage: -15
+      )
 
       get :index, params: { catalog_id: catalog.prefixed_id, expand: 'catalog_price' }, as: :json
 
@@ -128,9 +153,15 @@ RSpec.describe Spree::Api::V3::Admin::Catalogs::ProductsController, type: :contr
     # a stricter gate renders the attribute with no resolver behind it, and
     # every row reads as unpriced.
     it 'still resolves when the expand carries a nested path' do
-      product = create(:product, store: store, price: 100)
-      create(:catalog_product, catalog: catalog, product: product)
-      create(:price_list, :active, store: store, catalog: catalog, price_adjustment_percentage: -15)
+      product = spree_products(:shirt).tap { |product| product.update!(prices: [{ currency: 'USD', amount: 100 }]) }
+      Spree::CatalogProduct.create!(catalog: catalog, product: product)
+      Spree::PriceList.create!(
+        name: 'Price List 2',
+        status: 'active',
+        store: store,
+        catalog: catalog,
+        price_adjustment_percentage: -15
+      )
 
       get :index, params: { catalog_id: catalog.prefixed_id, expand: 'catalog_price.anything' },
                   as: :json
@@ -141,9 +172,9 @@ RSpec.describe Spree::Api::V3::Admin::Catalogs::ProductsController, type: :contr
     # The divergence the view exists to expose: in the assortment, priced by
     # nothing the agreement says.
     it 'reports a product the agreement does not price as base' do
-      product = create(:product, store: store, price: 100)
-      create(:catalog_product, catalog: catalog, product: product)
-      create(:price_list, :active, store: store, catalog: catalog)
+      product = spree_products(:shirt).tap { |product| product.update!(prices: [{ currency: 'USD', amount: 100 }]) }
+      Spree::CatalogProduct.create!(catalog: catalog, product: product)
+      Spree::PriceList.create!(name: 'Price List 3', status: 'active', store: store, catalog: catalog)
 
       get :index, params: { catalog_id: catalog.prefixed_id, expand: 'catalog_price' }, as: :json
 

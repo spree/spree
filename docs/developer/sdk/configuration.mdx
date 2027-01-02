@@ -43,6 +43,22 @@ client.setChannel('wholesale')
 const products = await client.products.list({}, { channel: 'pos' })
 ```
 
+## Buying Company <Since version="6.2" />
+
+Name the [company](/developer/core-concepts/companies#browsing-for-a-company) a signed-in customer buys for. The SDK sends its ID as the `X-Spree-Company` header, and products, prices, price breaks and quantity rules follow that company. A customer with one company doesn't need it.
+
+```typescript
+const products = await client.products.list({}, { token, company: 'comp_xxx' })
+
+// In a browser or an app, where the client serves one customer
+client.setCompany('comp_xxx')
+client.setCompany(undefined) // e.g. on sign-out
+```
+
+<Warning>
+On a server that shares one client between shoppers, pass `company` with each request. `setCompany` would apply one shopper's company to everyone.
+</Warning>
+
 The channel scopes product visibility (only products published on that channel are returned), pricing fallback (per-channel pricing rules), and order attribution (a cart created with `channel: 'pos'` gets `order.channel_id` set to the POS channel).
 
 ## Server-side Storefronts

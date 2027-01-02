@@ -4,9 +4,13 @@ import {
   adminClient,
   currencyParts,
   formatAmount,
+  holdsPermission,
   Money,
+  Subject,
   toastMutationError,
   useMoneyLocale,
+  usePermissions,
+  useStore,
 } from '@spree/dashboard-core'
 import {
   Badge,
@@ -69,6 +73,9 @@ import { type FormEvent, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useOrderMutation } from '../../../hooks/use-order'
 import { useOrderGroup } from '../../../hooks/use-seller-ledger'
+import { translatedLabel } from '../../../lib/translated-label'
+import { OrderAdjustmentActions } from './order-adjustments-cards'
+import { OrderTotals } from './order-summary-card'
 import { PaymentRefundDialog } from './payment-refund-dialog'
 import {
   failureReason,
@@ -80,6 +87,15 @@ import {
 } from './payment-sheet'
 import { PaymentSourceIcon, paymentSourceLabel } from './payment-source'
 
+/** Whether a payment's own badge reads the same as the order's payment status. */
+function saysOrderStatus(payment: Payment, order: Order): boolean {
+  if (order.payment_status === 'authorized')
+    return payment.status === 'pending' && payment.can_capture
+  if (order.payment_status === 'paid') return payment.status === 'completed'
+  return false
+}
+
+/** The order's payments, with its totals and what adds to them in the same card. */
 export function PaymentsCard({ order }: { order: Order }) {
   const { t } = useTranslation()
   const orderId = order.id
@@ -226,7 +242,14 @@ export function PaymentsCard({ order }: { order: Order }) {
           {payments.length > 0 && <Badge variant="outline">{payments.length}</Badge>}
         </SectionTitle>
         <SectionActions className="flex items-center gap-2">
-          {order.payment_status && <StatusBadge status={order.payment_status} />}
+          {/* A single payment in the same state already says it on its row. */}
+          {order.payment_status &&
+            !(payments.length === 1 && saysOrderStatus(payments[0], order)) && (
+              <StatusBadge
+                status={order.payment_status}
+                label={translatedLabel('admin.orders.payment_statuses', order.payment_status)}
+              />
+            )}
           {/* Adding, capturing and voting a grouped payment acts on every
               order in the checkout, not just this one — so this order's page
               reads that money rather than moving it. */}
@@ -259,7 +282,7 @@ export function PaymentsCard({ order }: { order: Order }) {
           </CardContent>
         ) : payments.length === 0 ? (
           <CardContent>
-            <p className="text-center text-muted-foreground py-8">
+            <p className="text-base text-muted-foreground">
               {t('admin.pages.orders.detail.empty_payments')}
             </p>
           </CardContent>
@@ -288,6 +311,10 @@ export function PaymentsCard({ order }: { order: Order }) {
             ))}
           </ul>
         )}
+        <div className="border-t border-border-subtle">
+          <OrderTotals order={order} />
+        </div>
+        <OrderAdjustmentActions order={order} />
       </Card>
       {viewed && (
         <PaymentSheet
@@ -349,6 +376,7 @@ function PaymentItem({
   onAuthorize: () => void
 }) {
   const { t } = useTranslation()
+  const { timezone } = useStore()
   const paidWith = paymentSourceLabel(payment, t)
   const method = payment.payment_method?.name
   // Only while it is why the payment failed: the reason Spree recorded, else
@@ -387,7 +415,7 @@ function PaymentItem({
           <ItemDescription className="line-clamp-1 flex flex-wrap gap-x-3">
             <span>{payment.number}</span>
             {method && method !== paidWith && <span>{method}</span>}
-            <RelativeTime iso={payment.created_at} />
+            <RelativeTime iso={payment.created_at} timezone={timezone} />
           </ItemDescription>
           {refusal && (
             <p className="flex items-start gap-1.5 text-danger text-base">
@@ -536,10 +564,19 @@ function AddPaymentDialog({
     enabled: open,
     staleTime: 60_000,
   })
+  // Store credit is the customer's, so spending it needs that permission too.
+  const { permissions, permissionKeys } = usePermissions()
+  const canUseStoreCredit = holdsPermission(
+    permissionKeys,
+    'write_store_credits',
+    permissions.can('update', Subject.StoreCredit),
+  )
   // A method that needs a source is offered only when it can charge a saved
   // one with no buyer present; the rest take payment at checkout.
-  const paymentMethods = (methodsData?.data ?? []).filter(
-    (m) => m.type === 'store_credit' || !m.source_required || m.unattended_payments_supported,
+  const paymentMethods = (methodsData?.data ?? []).filter((m) =>
+    m.type === 'store_credit'
+      ? canUseStoreCredit
+      : !m.source_required || m.unattended_payments_supported,
   )
   const selectedMethod = paymentMethods.find((m) => m.id === paymentMethodId)
   const isStoreCredit = selectedMethod?.type === 'store_credit'

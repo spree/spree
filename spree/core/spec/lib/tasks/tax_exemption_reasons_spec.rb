@@ -12,7 +12,7 @@ describe 'spree:upgrade:tax_exemption_reasons' do
   before { subject.reenable }
 
   let(:store) { @default_store }
-  let(:company) { create(:company, store: store) }
+  let(:company) { Spree::Company.create!(name: 'Acme Corp 1', store: store) }
 
   # A code saved before codes were upper-cased. Written as SQL because the
   # normalizer upper-cases hash values even in update_all.
@@ -22,7 +22,11 @@ describe 'spree:upgrade:tax_exemption_reasons' do
 
   # What a certificate recorded before reasons existed looks like.
   def legacy_certificate(reason_code)
-    create(:tax_exemption_certificate, company: company).tap do |certificate|
+    Spree::TaxExemptionCertificate.create!(
+      certificate_number: 'CERT-1',
+      tax_exemption_reason: Spree::TaxExemptionReason.find_or_create_by!(store: @default_store, code: 'RESALE', name: 'Resale'),
+      company: company
+    ).tap do |certificate|
       certificate.update_columns(tax_exemption_reason_id: nil, reason_code: reason_code)
     end
   end
@@ -34,7 +38,7 @@ describe 'spree:upgrade:tax_exemption_reasons' do
   end
 
   it 'saves a lower-case code in capitals' do
-    reason = create(:tax_exemption_reason, store: store, name: 'Diplomatic')
+    reason = Spree::TaxExemptionReason.create!(code: 'REASON_1', store: store, name: 'Diplomatic')
     legacy_code(reason, 'diplomatic')
 
     subject.invoke
@@ -46,8 +50,8 @@ describe 'spree:upgrade:tax_exemption_reasons' do
   # refuses a lower-case twin and the clash cannot exist there.
   it 'leaves a lower-case code alone when its capitals are taken',
      skip: (ActiveRecord::Base.connection.adapter_name.match?(/mysql/i) && 'MySQL codes are case-insensitive') do
-    create(:tax_exemption_reason, store: store, code: 'DIPLOMATIC', name: 'Diplomatic')
-    reason = create(:tax_exemption_reason, store: store, name: 'Embassy')
+    Spree::TaxExemptionReason.create!(store: store, code: 'DIPLOMATIC', name: 'Diplomatic')
+    reason = Spree::TaxExemptionReason.create!(code: 'REASON_3', store: store, name: 'Embassy')
     legacy_code(reason, 'diplomatic')
 
     expect { subject.invoke }.to output(/DIPLOMATIC is taken/).to_stdout

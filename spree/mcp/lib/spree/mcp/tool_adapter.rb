@@ -10,8 +10,9 @@ module Spree
     module ToolAdapter
       class << self
         # @param tool [Spree::AgentTool] instantiated for the caller's context
+        # @param rate_limit [Spree::Mcp::RateLimit, nil] what the caller's tool calls count against
         # @return [Class<MCP::Tool>]
-        def build(tool)
+        def build(tool, rate_limit: nil)
           # The block is instance_exec'd on the generated tool class, so it
           # cannot call back into this module by name — `adapter` closes over
           # it instead.
@@ -23,7 +24,7 @@ module Spree
             description: tool.description,
             input_schema: input_schema(tool),
             annotations: annotations(tool)
-          ) { |**arguments| adapter.respond(tool, arguments) }
+          ) { |**arguments| adapter.respond(tool, arguments, rate_limit: rate_limit) }
         end
 
         # The tool's arguments as the gem's schema object, built once per tool
@@ -74,8 +75,9 @@ module Spree
         #
         # @param tool [Spree::AgentTool]
         # @param arguments [Hash]
+        # @param rate_limit [Spree::Mcp::RateLimit, nil]
         # @return [MCP::Tool::Response]
-        def respond(tool, arguments)
+        def respond(tool, arguments, rate_limit: nil)
           arguments = Spree::AgentTools::Intent.strip(tool.class, arguments.symbolize_keys.except(:server_context))
           # A missing or unknown keyword means the model filled the schema in
           # wrongly; naming the parameter lets it retry correctly. Checked
@@ -84,11 +86,15 @@ module Spree
           mismatch = keyword_mismatch(tool, arguments)
           return ::MCP::Tool::Response.new([{ type: 'text', text: mismatch }], error: true) if mismatch
 
-          result = tool.call(**arguments)
+          result = rate_limit ? rate_limit.count(tool.context) { tool.call(**arguments) } : tool.call(**arguments)
 
           if result.is_a?(Hash) && result[:error].present?
+            # What the refusal offered, by name, for Spree::AgentTools::CallLog.
+            ActiveSupport::Notifications.instrument('refusal.spree_agent_tools',
+                                                    offered: result.except(:error).compact_blank.keys.map(&:to_s))
             ::MCP::Tool::Response.new([{ type: 'text', text: refusal_text(result) }], error: true)
           else
+            ActiveSupport::Notifications.instrument('refusal.spree_agent_tools', offered: []) if tool.refused?(result)
             ::MCP::Tool::Response.new([{ type: 'text', text: text_for(result) }], structured_content: result)
           end
         end

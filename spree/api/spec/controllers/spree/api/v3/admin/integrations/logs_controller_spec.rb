@@ -27,8 +27,11 @@ RSpec.describe Spree::Api::V3::Admin::Integrations::LogsController, type: :contr
   after { Spree.integrations.delete('TestIntegrations::Logged') }
 
   def staffer_with(*permissions)
-    create(:admin_user, :without_admin_role).tap do |user|
-      create(:role_user, user: user, role: create(:role, name: "role-#{permissions.join}", permissions: permissions, resource: store))
+    Spree.admin_user_class.create!(email: 'staffer@example.com', password: 'secret123').tap do |user|
+      Spree::RoleUser.create!(
+        user: user,
+        role: Spree::Role.create!(name: "role-#{permissions.join}", permissions: permissions, resource: store)
+      )
     end
   end
 

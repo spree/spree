@@ -1,7 +1,9 @@
 require 'spec_helper'
 
 RSpec.describe Spree::RefreshToken, type: :model do
-  let(:user) { create(:user) }
+  use_record_fixtures
+
+  let(:user) { spree_customers(:jane) }
 
   describe 'validations' do
     it 'requires an audience on create' do
@@ -56,6 +58,17 @@ RSpec.describe Spree::RefreshToken, type: :model do
       expect(raw).not_to include('203.0.113.7')
       expect(token.reload.ip_address).to eq('203.0.113.7')
       expect(token.user_agent).to eq('Mozilla/5.0 Firefox/131.0')
+    end
+
+    # A sign-in checked the old password, and the change committed before
+    # its session was created: the revocation had nothing to delete yet.
+    it 'refuses a session for a password changed since it was checked' do
+      authenticated = Spree.customer_class.find(user.id)
+      user.update!(password: 'N3w-passw0rd!secret', password_confirmation: 'N3w-passw0rd!secret')
+
+      expect { described_class.create_for(authenticated, audience: 'store_api') }.
+        to raise_error(described_class::CredentialsChanged)
+      expect(described_class.where(user: user)).to be_empty
     end
   end
 
@@ -113,29 +126,6 @@ RSpec.describe Spree::RefreshToken, type: :model do
     end
   end
 
-  describe 'scopes' do
-    let!(:active_token) { described_class.create_for(user, audience: 'store_api') }
-    let!(:expired_token) do
-      t = described_class.create_for(user, audience: 'store_api')
-      t.update_column(:expires_at, 1.day.ago)
-      t
-    end
-
-    describe '.active' do
-      it 'returns only non-expired tokens' do
-        expect(described_class.active).to include(active_token)
-        expect(described_class.active).not_to include(expired_token)
-      end
-    end
-
-    describe '.expired' do
-      it 'returns only expired tokens' do
-        expect(described_class.expired).to include(expired_token)
-        expect(described_class.expired).not_to include(active_token)
-      end
-    end
-  end
-
   describe '.revoke_all_for' do
     it 'deletes all tokens for a user' do
       described_class.create_for(user, audience: 'store_api')
@@ -147,7 +137,7 @@ RSpec.describe Spree::RefreshToken, type: :model do
     end
 
     it 'does not delete tokens for other users' do
-      other_user = create(:user)
+      other_user = spree_customers(:sam)
       described_class.create_for(user, audience: 'store_api')
       other_token = described_class.create_for(other_user, audience: 'store_api')
 

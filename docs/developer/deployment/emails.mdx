@@ -8,7 +8,7 @@ Spree handles two categories of emails:
 
 | Category | Sent by | Examples |
 |----------|---------|----------|
-| **Customer-facing** | Spree by default; optionally your storefront (via webhooks) | Order confirmation, shipping notification, password reset |
+| **Customer-facing** | Spree by default; optionally your storefront (via webhooks) | Order confirmation, shipping notification, company approval, password reset |
 | **System/admin** | Spree | Staff invitation, report ready, export complete |
 
 ## Customer-Facing Emails
@@ -30,7 +30,7 @@ Spree Backend → Webhook POST → Storefront → render email → send via Rese
 
 1. **Create a webhook endpoint** in Spree Admin → Settings → Developer → Webhooks:
    - **URL:** `https://your-storefront.com/api/webhooks/spree`
-   - **Events:** `order.placed`, `order.canceled`, `order.fulfilled`, `customer.password_reset_requested`, `data_request.confirmation_requested`
+   - **Events:** `order.placed`, `order.canceled`, `order.fulfilled`, `customer.password_reset_requested`, `customer.email_confirmation_requested`, `data_request.confirmation_requested`
 
 2. **Configure the storefront** with the webhook secret and email provider:
 
@@ -53,6 +53,7 @@ Spree Backend → Webhook POST → Storefront → render email → send via Rese
 | `order.canceled` | Cancellation notice |
 | `order.fulfilled` | Shipping notification with tracking link |
 | `customer.password_reset_requested` | Password reset link |
+| `customer.email_confirmation_requested` | Link that confirms a customer's email address. Without this email a [company they registered](/developer/core-concepts/companies#confirming-the-email-address) can't order, and new customers can't sign in to a store that [requires it](/developer/core-concepts/customers#confirming-the-email-address). Build it from `confirmation_token` |
 | `data_request.confirmation_requested` | Link that confirms a customer's data request |
 
 <Note>
@@ -77,6 +78,8 @@ System emails are internal notifications sent to **store staff**, not customers.
 |-------|------|
 | Staff invitation | Admin invites a new team member |
 | Invitation accepted | Invited user accepts |
+| New order | A customer places an order, sent to the store's new order notifications address |
+| Company to review | A customer registers a company that waits for approval, sent to the same address once the customer has confirmed their email |
 | Report ready | Background report generation completes |
 | Export complete | Data export finishes |
 | Webhook endpoint disabled | Endpoint auto-disabled after repeated failures |
@@ -94,7 +97,7 @@ Set the following environment variables on the **Spree backend** to enable email
 | `SMTP_FROM_ADDRESS` | — | Default "from" email address (e.g., `admin@mystore.com`) |
 | `SPREE_HOST` | `example.com` | Public host used in email links and other [generated URLs](/developer/deployment/environment_variables#urls-and-hosts) — image/attachment URLs use `CDN_HOST` instead when set |
 
-When `SMTP_HOST` is not set, emails are printed to the Rails log instead of being sent.
+When `SMTP_HOST` is not set, emails are printed to the server log instead of being sent.
 
 Any SMTP provider works — there is nothing provider-specific to install. For how the configuration behaves and what to weigh when choosing between providers, see [Emails](/developer/providers/emails). Step-by-step setup for each one: [Resend](/integrations/email/resend), [Postmark](/integrations/email/postmark), [SendGrid](/integrations/email/sendgrid), [Mailgun](/integrations/email/mailgun) and [Amazon SES](/integrations/email/amazon-ses).
 

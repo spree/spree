@@ -1,0 +1,6 @@
+other_general:
+  store: other
+  name: General
+  type: Spree::DeliveryProfiles::Shipping
+  default: true
+  position: 1

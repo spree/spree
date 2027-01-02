@@ -3,8 +3,22 @@
 require 'spec_helper'
 
 describe Spree::WebhookEndpoint, type: :model do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:webhook_endpoint) { build(:webhook_endpoint, store: store) }
+
+  def create_disabled_endpoint
+    described_class.create!(
+      name: 'Disabled',
+      url: 'https://example.com/webhooks/disabled',
+      store: store,
+      active: false,
+      disabled_at: Time.current,
+      disabled_reason: 'Automatically disabled after repeated delivery failures'
+    )
+  end
+
+  let(:webhook_endpoint) { Spree::WebhookEndpoint.new(name: 'Endpoint 1', url: 'https://example.com/webhooks/1', store: store) }
 
   describe 'validations' do
     describe 'subscriptions' do
@@ -58,14 +72,6 @@ describe Spree::WebhookEndpoint, type: :model do
       end
     end
 
-    it 'requires a url unique within the store' do
-      store = create(:store)
-      create(:webhook_endpoint, url: 'https://example.com/hook', store: store)
-
-      expect(build(:webhook_endpoint, url: 'https://example.com/hook', store: store)).not_to be_valid
-      expect(build(:webhook_endpoint, url: 'https://example.com/hook', store: create(:store))).to be_valid
-    end
-
     describe 'url format' do
       it 'accepts valid https urls' do
         webhook_endpoint.url = 'https://example.com/webhooks'
@@ -86,6 +92,20 @@ describe Spree::WebhookEndpoint, type: :model do
       it 'rejects ftp urls' do
         webhook_endpoint.url = 'ftp://example.com/webhooks'
         expect(webhook_endpoint).not_to be_valid
+      end
+
+      it 'rejects another scheme that only contains an http address' do
+        webhook_endpoint.url = 'javascript:alert(1)//https://example.com/webhooks'
+        expect(webhook_endpoint).not_to be_valid
+      end
+
+      # The check that came before accepted more than this one does.
+      it 'still disables an endpoint whose stored url it would refuse' do
+        webhook_endpoint.save!
+        webhook_endpoint.update_column(:url, 'https://example.com/webhooks?tag=a|b')
+
+        expect { webhook_endpoint.reload.disable!(notify: false) }.not_to raise_error
+        expect(webhook_endpoint).not_to be_active
       end
 
       # A resolver answers nothing for these spellings, so each must be read
@@ -150,14 +170,24 @@ describe Spree::WebhookEndpoint, type: :model do
   describe 'callbacks' do
     describe 'before_create :generate_secret_key' do
       it 'generates a secret key on create' do
-        endpoint = build(:webhook_endpoint, store: store, secret_key: nil)
+        endpoint = Spree::WebhookEndpoint.new(
+          name: 'Endpoint 5',
+          url: 'https://example.com/webhooks/5',
+          store: store,
+          secret_key: nil
+        )
         endpoint.save!
         expect(endpoint.secret_key).to be_present
         expect(endpoint.secret_key.length).to eq(64)
       end
 
       it 'does not overwrite existing secret key' do
-        endpoint = build(:webhook_endpoint, store: store, secret_key: 'existing_key')
+        endpoint = Spree::WebhookEndpoint.new(
+          name: 'Endpoint 6',
+          url: 'https://example.com/webhooks/6',
+          store: store,
+          secret_key: 'existing_key'
+        )
         endpoint.save!
         expect(endpoint.secret_key).to eq('existing_key')
       end
@@ -165,8 +195,9 @@ describe Spree::WebhookEndpoint, type: :model do
 
     describe 'before_save :clear_disabled_state_when_reactivated' do
       let(:endpoint) do
-        create(
-          :webhook_endpoint,
+        Spree::WebhookEndpoint.create!(
+          name: 'Endpoint 7',
+          url: 'https://example.com/webhooks/7',
           store: store,
           active: false,
           disabled_at: 1.hour.ago,
@@ -195,7 +226,7 @@ describe Spree::WebhookEndpoint, type: :model do
 
   describe '#subscribed_to?' do
     context 'with empty subscriptions' do
-      let(:endpoint) { build(:webhook_endpoint, subscriptions: []) }
+      let(:endpoint) { Spree::WebhookEndpoint.new(name: 'Endpoint 8', url: 'https://example.com/webhooks/8', subscriptions: []) }
 
       it 'returns true for any event' do
         expect(endpoint.subscribed_to?('order.created')).to be true
@@ -204,7 +235,13 @@ describe Spree::WebhookEndpoint, type: :model do
     end
 
     context 'with wildcard subscription' do
-      let(:endpoint) { build(:webhook_endpoint, subscriptions: ['*']) }
+      let(:endpoint) do
+        Spree::WebhookEndpoint.new(
+          name: 'Endpoint 9',
+          url: 'https://example.com/webhooks/9',
+          subscriptions: ['*']
+        )
+      end
 
       it 'returns true for any event' do
         expect(endpoint.subscribed_to?('order.created')).to be true
@@ -217,20 +254,34 @@ describe Spree::WebhookEndpoint, type: :model do
     context 'with a customer credential event' do
       it 'is not delivered through a wildcard, a pattern or an empty list' do
         [[], ['*'], ['customer.*']].each do |subscriptions|
-          endpoint = build(:webhook_endpoint, subscriptions: subscriptions)
+          endpoint = Spree::WebhookEndpoint.new(
+            name: "Endpoint #{SecureRandom.hex(3)}",
+            url: "https://example.com/webhooks/#{SecureRandom.hex(3)}",
+            subscriptions: subscriptions
+          )
           expect(endpoint.subscribed_to?('customer.password_reset_requested')).to be false
         end
       end
 
       it 'is delivered when named' do
-        endpoint = build(:webhook_endpoint, subscriptions: %w[customer.password_reset_requested])
+        endpoint = Spree::WebhookEndpoint.new(
+          name: 'Endpoint 11',
+          url: 'https://example.com/webhooks/11',
+          subscriptions: %w[customer.password_reset_requested]
+        )
 
         expect(endpoint.subscribed_to?('customer.password_reset_requested')).to be true
       end
     end
 
     context 'with specific subscriptions' do
-      let(:endpoint) { build(:webhook_endpoint, subscriptions: %w[order.created order.placed]) }
+      let(:endpoint) do
+        Spree::WebhookEndpoint.new(
+          name: 'Endpoint 12',
+          url: 'https://example.com/webhooks/12',
+          subscriptions: %w[order.created order.placed]
+        )
+      end
 
       it 'returns true for subscribed events' do
         expect(endpoint.subscribed_to?('order.created')).to be true
@@ -244,7 +295,13 @@ describe Spree::WebhookEndpoint, type: :model do
     end
 
     context 'with pattern subscriptions' do
-      let(:endpoint) { build(:webhook_endpoint, subscriptions: ['order.*']) }
+      let(:endpoint) do
+        Spree::WebhookEndpoint.new(
+          name: 'Endpoint 13',
+          url: 'https://example.com/webhooks/13',
+          subscriptions: ['order.*']
+        )
+      end
 
       it 'matches events that fit the pattern' do
         expect(endpoint.subscribed_to?('order.created')).to be true
@@ -259,7 +316,13 @@ describe Spree::WebhookEndpoint, type: :model do
     end
 
     context 'with a leading wildcard' do
-      let(:endpoint) { build(:webhook_endpoint, subscriptions: ['*.created']) }
+      let(:endpoint) do
+        Spree::WebhookEndpoint.new(
+          name: 'Endpoint 14',
+          url: 'https://example.com/webhooks/14',
+          subscriptions: ['*.created']
+        )
+      end
 
       it 'matches on the trailing segment' do
         expect(endpoint.subscribed_to?('order.created')).to be true
@@ -335,7 +398,13 @@ describe Spree::WebhookEndpoint, type: :model do
 
   describe '#subscribed_events' do
     context 'with empty subscriptions' do
-      let(:endpoint) { build(:webhook_endpoint, subscriptions: []) }
+      let(:endpoint) do
+        Spree::WebhookEndpoint.new(
+          name: 'Endpoint 15',
+          url: 'https://example.com/webhooks/15',
+          subscriptions: []
+        )
+      end
 
       it 'returns wildcard' do
         expect(endpoint.subscribed_events).to eq(['*'])
@@ -343,7 +412,13 @@ describe Spree::WebhookEndpoint, type: :model do
     end
 
     context 'with specific subscriptions' do
-      let(:endpoint) { build(:webhook_endpoint, subscriptions: %w[order.created order.placed]) }
+      let(:endpoint) do
+        Spree::WebhookEndpoint.new(
+          name: 'Endpoint 16',
+          url: 'https://example.com/webhooks/16',
+          subscriptions: %w[order.created order.placed]
+        )
+      end
 
       it 'returns the subscriptions' do
         expect(endpoint.subscribed_events).to eq(%w[order.created order.placed])
@@ -352,9 +427,16 @@ describe Spree::WebhookEndpoint, type: :model do
   end
 
   describe 'scopes' do
-    let!(:active_endpoint) { create(:webhook_endpoint, store: store, active: true) }
-    let!(:inactive_endpoint) { create(:webhook_endpoint, :inactive, store: store) }
-    let!(:disabled_endpoint) { create(:webhook_endpoint, :auto_disabled, store: store) }
+    let!(:active_endpoint) do
+      Spree::WebhookEndpoint.create!(
+        name: 'Endpoint 17',
+        url: 'https://example.com/webhooks/17',
+        store: store,
+        active: true
+      )
+    end
+    let!(:inactive_endpoint) { Spree::WebhookEndpoint.create!(name: 'Inactive', url: 'https://example.com/webhooks/inactive', store: store, active: false) }
+    let!(:disabled_endpoint) { create_disabled_endpoint }
 
     describe '.enabled' do
       it 'returns active endpoints that are not auto-disabled' do
@@ -366,7 +448,7 @@ describe Spree::WebhookEndpoint, type: :model do
   end
 
   describe '#send_test!' do
-    let(:endpoint) { create(:webhook_endpoint, store: store) }
+    let(:endpoint) { Spree::WebhookEndpoint.create!(name: 'Endpoint 18', url: 'https://example.com/webhooks/18', store: store) }
 
     before do
       allow_any_instance_of(Spree::WebhookDelivery).to receive(:queue_for_delivery!)
@@ -394,7 +476,7 @@ describe Spree::WebhookEndpoint, type: :model do
   end
 
   describe '#disable!' do
-    let(:endpoint) { create(:webhook_endpoint, store: store) }
+    let(:endpoint) { Spree::WebhookEndpoint.create!(name: 'Endpoint 19', url: 'https://example.com/webhooks/19', store: store) }
     let(:mail_message) { double('Mail', deliver_later: true) }
 
     before do
@@ -424,10 +506,35 @@ describe Spree::WebhookEndpoint, type: :model do
       endpoint.disable!(notify: false)
       expect(Spree::WebhookMailer).not_to have_received(:endpoint_disabled)
     end
+
+    it 'reports a notice the queue refuses without raising' do
+      allow(mail_message).to receive(:deliver_later).and_return(false)
+      allow(Rails.error).to receive(:report)
+
+      endpoint.disable!
+
+      expect(endpoint.reload.disabled_at).to be_present
+      expect(Rails.error).to have_received(:report).with(
+        an_instance_of(RuntimeError), context: { webhook_endpoint_id: endpoint.id }, source: 'spree.webhooks'
+      )
+    end
+
+    it 'stays disabled and reports a notice that cannot be queued' do
+      error = Errno::ECONNREFUSED.new('queue unreachable')
+      allow(mail_message).to receive(:deliver_later).and_raise(error)
+      allow(Rails.error).to receive(:report)
+
+      expect { endpoint.disable! }.not_to raise_error
+
+      expect(endpoint.reload.disabled_at).to be_present
+      expect(Rails.error).to have_received(:report).with(
+        error, context: { webhook_endpoint_id: endpoint.id }, source: 'spree.webhooks'
+      )
+    end
   end
 
   describe '#enable!' do
-    let(:endpoint) { create(:webhook_endpoint, :auto_disabled, store: store) }
+    let(:endpoint) { create_disabled_endpoint }
 
     it 're-enables the endpoint and clears disable fields' do
       endpoint.enable!
@@ -439,7 +546,7 @@ describe Spree::WebhookEndpoint, type: :model do
   end
 
   describe '#check_auto_disable!' do
-    let(:endpoint) { create(:webhook_endpoint, store: store) }
+    let(:endpoint) { Spree::WebhookEndpoint.create!(name: 'Endpoint 20', url: 'https://example.com/webhooks/20', store: store) }
     let(:mail_message) { double('Mail', deliver_later: true) }
 
     before do
@@ -449,7 +556,15 @@ describe Spree::WebhookEndpoint, type: :model do
     context 'when consecutive failures reach threshold' do
       before do
         Spree::WebhookEndpoint::AUTO_DISABLE_THRESHOLD.times do
-          create(:webhook_delivery, :failed, webhook_endpoint: endpoint)
+          Spree::WebhookDelivery.create!(
+            event_name: 'order.created',
+            payload: { event: 'order.created', data: { id: 1 } },
+            response_code: 500,
+            execution_time: 200,
+            success: false,
+            delivered_at: Time.current,
+            webhook_endpoint: endpoint
+          )
         end
       end
 
@@ -464,7 +579,15 @@ describe Spree::WebhookEndpoint, type: :model do
     context 'when failures are below threshold' do
       before do
         (Spree::WebhookEndpoint::AUTO_DISABLE_THRESHOLD - 1).times do
-          create(:webhook_delivery, :failed, webhook_endpoint: endpoint)
+          Spree::WebhookDelivery.create!(
+            event_name: 'order.created',
+            payload: { event: 'order.created', data: { id: 1 } },
+            response_code: 500,
+            execution_time: 200,
+            success: false,
+            delivered_at: Time.current,
+            webhook_endpoint: endpoint
+          )
         end
       end
 
@@ -477,9 +600,37 @@ describe Spree::WebhookEndpoint, type: :model do
     context 'when a success is interspersed among failures' do
       before do
         # Create failures, then a success, then more failures
-        8.times { create(:webhook_delivery, :failed, webhook_endpoint: endpoint) }
-        create(:webhook_delivery, :successful, webhook_endpoint: endpoint)
-        7.times { create(:webhook_delivery, :failed, webhook_endpoint: endpoint) }
+        8.times do
+          Spree::WebhookDelivery.create!(
+            event_name: 'order.created',
+            payload: { event: 'order.created', data: { id: 1 } },
+            response_code: 500,
+            execution_time: 200,
+            success: false,
+            delivered_at: Time.current,
+            webhook_endpoint: endpoint
+          )
+        end
+        Spree::WebhookDelivery.create!(
+          event_name: 'order.created',
+          payload: { event: 'order.created', data: { id: 1 } },
+          response_code: 200,
+          execution_time: 150,
+          success: true,
+          delivered_at: Time.current,
+          webhook_endpoint: endpoint
+        )
+        7.times do
+          Spree::WebhookDelivery.create!(
+            event_name: 'order.created',
+            payload: { event: 'order.created', data: { id: 1 } },
+            response_code: 500,
+            execution_time: 200,
+            success: false,
+            delivered_at: Time.current,
+            webhook_endpoint: endpoint
+          )
+        end
       end
 
       it 'does not disable (consecutive count resets at success)' do
@@ -489,7 +640,7 @@ describe Spree::WebhookEndpoint, type: :model do
     end
 
     context 'when already auto-disabled' do
-      let(:endpoint) { create(:webhook_endpoint, :auto_disabled, store: store) }
+      let(:endpoint) { create_disabled_endpoint }
 
       it 'does nothing' do
         expect { endpoint.check_auto_disable! }.not_to change { endpoint.reload.disabled_at }

@@ -5,6 +5,16 @@ import { TEST_API_KEY, TEST_BASE_URL } from './helpers'
 describe('createClient', () => {
   afterEach(() => vi.unstubAllGlobals())
 
+  it('says whether it retries', () => {
+    expect(
+      createClient({ baseUrl: TEST_BASE_URL, publishableKey: TEST_API_KEY }).retryEnabled,
+    ).toBe(true)
+    expect(
+      createClient({ baseUrl: TEST_BASE_URL, publishableKey: TEST_API_KEY, retry: false })
+        .retryEnabled,
+    ).toBe(false)
+  })
+
   it('uses an explicit base URL when a native window has no location', async () => {
     vi.stubGlobal('window', {})
     const client = createClient({ baseUrl: TEST_BASE_URL, publishableKey: TEST_API_KEY })
@@ -360,5 +370,29 @@ describe('createClient', () => {
     client.setChannel('wholesale')
     await client.products.list()
     expect(capturedHeaders['x-spree-channel']).toBe('wholesale')
+  })
+
+  it('names the company a customer buys for, per request or on the client', async () => {
+    const sent: (string | undefined)[] = []
+    const client = createClient({
+      baseUrl: TEST_BASE_URL,
+      publishableKey: TEST_API_KEY,
+      fetch: async (_input, init) => {
+        sent.push(new Headers(init?.headers).get('x-spree-company') ?? undefined)
+        return Response.json({ data: [], meta: {} })
+      },
+    })
+
+    await client.products.list()
+    await client.products.list({}, { company: 'comp_1' })
+    client.setCompany('comp_2')
+    await client.products.list()
+    await client.products.list({}, { company: 'comp_1' })
+    // Not joined with a header of the caller's own in another case.
+    await client.products.list({}, { headers: { 'X-Spree-Company': 'comp_1' } })
+    client.setCompany(undefined)
+    await client.products.list()
+
+    expect(sent).toEqual([undefined, 'comp_1', 'comp_2', 'comp_1', 'comp_2', undefined])
   })
 })

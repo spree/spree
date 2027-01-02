@@ -1,3 +1,4 @@
+import { isPositiveMoney, isZeroMoney } from '@spree/core'
 import {
   OrderDocumentsCard,
   RecordMetadataCard,
@@ -5,7 +6,7 @@ import {
   Subject,
   usePermissions,
 } from '@spree/dashboard-core'
-import { ErrorState, ResourceLayout } from '@spree/dashboard-ui'
+import { ErrorState, OrderSkeleton, ResourceLayout } from '@spree/dashboard-ui'
 import { createFileRoute } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import {
@@ -20,32 +21,26 @@ import { EnterprisePreviewNote } from '../../../../../components/spree/enterpris
 import { OrderDigitalLinksCard } from '../../../../../components/spree/order-digital-links-card'
 import { OrderIssuedGiftCardsCard } from '../../../../../components/spree/order-issued-gift-cards-card'
 import {
-  OrderClaimsCard,
-  OrderExchangesCard,
-} from '../../../../../components/spree/order-post-sale-cards'
-import { OrderReturnsCard } from '../../../../../components/spree/order-returns-card'
-import { FulfillmentsCard } from '../../../../../components/spree/orders/fulfillments-card'
+  FulfillmentsCard,
+  OrderItemsCard,
+} from '../../../../../components/spree/orders/fulfillments-card'
 import {
   FeesCard,
   OrderDiscountsCard,
   TaxLinesCard,
 } from '../../../../../components/spree/orders/order-adjustments-cards'
+import { OrderAgentCard } from '../../../../../components/spree/orders/order-agent-card'
 import { CommissionLinesCard } from '../../../../../components/spree/orders/order-commission-lines-card'
 import { CustomerCard } from '../../../../../components/spree/orders/order-customer-card'
 import { DiscountsCard } from '../../../../../components/spree/orders/order-discounts-sidebar-card'
+import { OrderExtras } from '../../../../../components/spree/orders/order-extras'
 import { OrderHeader } from '../../../../../components/spree/orders/order-header'
 import { OrderLogisticsCard } from '../../../../../components/spree/orders/order-logistics-card'
-import { MarketplaceCard } from '../../../../../components/spree/orders/order-marketplace-card'
-import {
-  InternalNoteCard,
-  SpecialInstructionsCard,
-  TagsCard,
-} from '../../../../../components/spree/orders/order-notes-cards'
 import { PaymentsCard } from '../../../../../components/spree/orders/order-payments-card'
-import { OrderPurchaseOrderCard } from '../../../../../components/spree/orders/order-purchase-order-card'
+import { OrderPostSale } from '../../../../../components/spree/orders/order-post-sale'
+import { OrderPurchaseOrderSection } from '../../../../../components/spree/orders/order-purchase-order-card'
 import { SellerTransfersCard } from '../../../../../components/spree/orders/order-seller-transfers-card'
-import { OrderSkeleton } from '../../../../../components/spree/orders/order-skeleton'
-import { OrderSummaryCard } from '../../../../../components/spree/orders/order-summary-card'
+import { OrderDetailsCard } from '../../../../../components/spree/orders/order-summary-card'
 import { OrderTimeline } from '../../../../../components/spree/orders/order-timeline'
 import { useOrder } from '../../../../../hooks/use-order'
 import { useSeller } from '../../../../../hooks/use-sellers'
@@ -63,7 +58,7 @@ function OrderDetailPage() {
   const { orderId } = Route.useParams()
   const { data: order, isLoading, error, refetch } = useOrder(orderId)
   const { permissions } = usePermissions()
-  // The same request the marketplace card makes, so it is shared with it.
+  // The same request the order details make, so it is shared with them.
   const seller = useSeller(order?.seller_id ?? undefined)
   const entityIncomplete = useBusinessEntityIncomplete()
 
@@ -89,15 +84,19 @@ function OrderDetailPage() {
       header={<OrderHeader order={order} />}
       main={
         <>
-          <FulfillmentsCard order={order} />
+          {/* The order arrives without its fulfillments for a caller that may
+              not read them; the card would show every item as unshipped. */}
+          {order.fulfillments ? (
+            <FulfillmentsCard order={order} />
+          ) : (
+            <OrderItemsCard order={order} />
+          )}
           <OrderDigitalLinksCard order={order} />
           <OrderIssuedGiftCardsCard order={order} />
           <PaymentsCard order={order} />
           <TaxLinesCard order={order} />
           <OrderDiscountsCard order={order} />
           <FeesCard order={order} />
-          {/* The totals follow the payments and adjustments they add up. */}
-          <OrderSummaryCard order={order} />
           {order.completed_at && (
             <OrderDocumentsCard
               orderId={order.id}
@@ -108,16 +107,8 @@ function OrderDetailPage() {
               notice={canGenerate && entityIncomplete ? <BusinessEntityNotice /> : undefined}
             />
           )}
-          {/* Nothing can come back from an order that has not been placed:
-              all three read fulfilled units, and a draft has none, so they
-              would only ever render an empty card with a disabled action. */}
-          {order.completed_at && (
-            <>
-              <OrderReturnsCard order={order} />
-              <OrderExchangesCard order={order} />
-              <OrderClaimsCard order={order} />
-            </>
-          )}
+          {/* Nothing can come back from an order that has not been placed. */}
+          {order.completed_at && <OrderPostSale order={order} />}
           <CommissionLinesCard order={order} />
           <SellerTransfersCard order={order} />
           <EditableApiCustomFieldsProvider
@@ -139,14 +130,18 @@ function OrderDetailPage() {
       }
       sidebar={
         <>
-          <CustomerCard order={order} />
-          <MarketplaceCard order={order} />
-          <TagsCard order={order} />
-          <DiscountsCard order={order} />
+          <CustomerCard order={order} purchaseOrder={<OrderPurchaseOrderSection order={order} />} />
+          <OrderAgentCard order={order} />
+          {/* A placed order takes no code or gift card, so only a used one is shown. */}
+          {(!order.completed_at ||
+            !!order.gift_card ||
+            isPositiveMoney(order.gift_card_total) ||
+            (!!order.coupon_code && isZeroMoney(order.discount_total))) && (
+            <DiscountsCard order={order} />
+          )}
           <OrderLogisticsCard order={order} />
-          <OrderPurchaseOrderCard order={order} />
-          <SpecialInstructionsCard order={order} />
-          <InternalNoteCard order={order} />
+          <OrderExtras order={order} />
+          <OrderDetailsCard order={order} />
           {/* A draft is where a negotiated price starts. */}
           {!order.completed_at && <EnterprisePreviewNote previewKey="orders.quotes" />}
           <Slot name="order.form_sidebar" context={{ order }} />

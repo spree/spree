@@ -37,10 +37,7 @@ module Spree
 
             # The category's products, ordered by classification position.
             def scope
-              product_scope.
-                joins(:product_categories).
-                where(Spree::ProductCategory.table_name => { category_id: @category.id }).
-                order(Spree::ProductCategory.table_name => { position: :asc })
+              positioned_members(Spree::ProductCategory, :category_id, @category.id)
             end
 
             # A product is classified at most once per taxon (unique [taxon_id,

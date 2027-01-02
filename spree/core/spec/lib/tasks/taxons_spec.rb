@@ -13,7 +13,21 @@ describe 'spree:taxons:backfill_store_id' do
 
   before { subject.reenable }
 
-  let!(:store) { Spree::Store.default || create(:store, default: true) }
+  let!(:store) do
+    Spree::Store.default || create_store(
+      name: 'Other Store 1',
+      code: 'other-1',
+      url: 'other1.example.com',
+      default: true
+    )
+  end
+
+  def taxonomy_with_root
+    Spree::Taxonomy.create!(name: 'Shop', store: store).tap do |taxonomy|
+      Spree::Category.create!(name: 'Shop', taxonomy: taxonomy, store: store)
+      taxonomy.reload
+    end
+  end
 
   # ensure_store stamps store_id on create, so null it to reproduce a row
   # created before the column existed. Build the tree first and downgrade
@@ -26,8 +40,8 @@ describe 'spree:taxons:backfill_store_id' do
   end
 
   context 'taxonomy-backed category' do
-    let(:taxonomy) { create(:taxonomy, store: store) }
-    let!(:category) { downgrade!(create(:category, taxonomy: taxonomy)) }
+    let(:taxonomy) { taxonomy_with_root }
+    let!(:category) { downgrade!(Spree::Category.create!(name: 'Category 1', taxonomy: taxonomy)) }
 
 
     it 'backfills store_id from the taxonomy' do
@@ -38,9 +52,9 @@ describe 'spree:taxons:backfill_store_id' do
   context 'taxonomy-less taxons in a parent chain' do
     # Root keeps its store (resolved via the taxonomy pass or pre-existing);
     # descendants must inherit it down the chain.
-    let!(:root) { create(:category, name: 'Root', store: store) }
-    let!(:mid) { create(:category, name: 'Mid', parent: root) }
-    let!(:leaf) { create(:category, name: 'Leaf', parent: mid) }
+    let!(:root) { Spree::Category.create!(name: 'Root', store: store) }
+    let!(:mid) { Spree::Category.create!(name: 'Mid', parent: root) }
+    let!(:leaf) { Spree::Category.create!(name: 'Leaf', parent: mid) }
 
     # Downgrade only once the chain exists, so each child is built under a
     # parent that still has its store.
@@ -63,7 +77,7 @@ describe 'spree:taxons:backfill_store_id' do
   context 'when nothing needs backfilling' do
     # Every category already has a store_id — the task must still run cleanly.
     # The buggy join-update raised at SQL-parse time even with zero matching rows.
-    let!(:category) { create(:category, taxonomy: create(:taxonomy, store: store)) }
+    let!(:category) { Spree::Category.create!(name: 'Category 2', taxonomy: taxonomy_with_root) }
 
     it 'is a safe no-op' do
       expect { subject.invoke }.not_to raise_error
@@ -75,7 +89,7 @@ describe 'spree:taxons:backfill_store_id' do
     # resolve it against, so the row is intentionally left untouched rather than
     # defaulted (ensure_store's current-store fallback needs request context the
     # task doesn't have).
-    let!(:orphan) { downgrade!(create(:category, name: 'Orphan', store: store)) }
+    let!(:orphan) { downgrade!(Spree::Category.create!(name: 'Orphan', store: store)) }
 
     it 'leaves store_id nil' do
       expect { subject.invoke }.not_to change { orphan.reload.store_id }.from(nil)

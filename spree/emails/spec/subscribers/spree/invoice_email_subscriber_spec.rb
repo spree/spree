@@ -1,8 +1,29 @@
 require 'spec_helper'
 
 describe Spree::InvoiceEmailSubscriber do
-  let(:store) { create(:store) }
-  let(:invoice) { create(:invoice, order: create(:completed_order_with_totals, store: store)) }
+  use_record_fixtures
+
+  let(:store) { spree_stores(:other) }
+  let(:issuer) { Spree::BusinessEntity.create!(store: store, name: 'Acme Trading GmbH') }
+  let(:order) do
+    spree_orders(:placed).tap do |order|
+      order.update_columns(store_id: store.id, channel_id: store.default_channel.id, market_id: store.default_market.id)
+    end
+  end
+  let(:invoice) do
+    Spree::Invoice.create!(
+      order: order,
+      store: store,
+      issuer: issuer,
+      kind: 'invoice',
+      source: 'uploaded',
+      number: 'INV-2026-0001',
+      issued_on: Date.current,
+      currency: 'USD',
+      total: 100,
+      file: { io: StringIO.new("%PDF-1.4\n%invoice\n%%EOF\n"), filename: 'invoice.pdf', content_type: 'application/pdf' }
+    )
+  end
   let(:subscriber) { described_class.new }
 
   def event(record, name)
@@ -35,15 +56,49 @@ describe Spree::InvoiceEmailSubscriber do
 
   it "sends sellers their commission invoices even when the store's own system sends buyer invoices" do
     store.update!(preferred_send_invoice_email: false)
-    seller = create(:seller, store: store, billing_email: 'accounts@seller.test')
-    commission = create(:invoice, :commission, seller_payout: create(:seller_payout, seller: seller, store: store))
+    seller = Spree::Seller.create!(name: 'Seller 1', store: store, billing_email: 'accounts@seller.test')
+    commission = Spree::Invoice.create!(
+      seller_payout: Spree::SellerPayout.create!(
+        currency: 'USD',
+        amount: 20,
+        provider: 'Spree::PayoutProvider::System',
+        seller: seller,
+        store: store
+      ),
+      store: store,
+      issuer: issuer,
+      kind: 'invoice',
+      source: 'uploaded',
+      number: 'COM-1',
+      issued_on: Date.current,
+      currency: 'USD',
+      total: 100,
+      file: { io: StringIO.new("%PDF-1.4\n%invoice\n%%EOF\n"), filename: 'invoice.pdf', content_type: 'application/pdf' }
+    )
 
     expect { subscriber.call(event(commission, 'invoice.created')) }.to have_enqueued_job(ActionMailer::MailDeliveryJob)
   end
 
   it 'sends a commission invoice to the seller' do
-    seller = create(:seller, store: store, billing_email: 'accounts@seller.test')
-    commission = create(:invoice, :commission, seller_payout: create(:seller_payout, seller: seller, store: store))
+    seller = Spree::Seller.create!(name: 'Seller 2', store: store, billing_email: 'accounts@seller.test')
+    commission = Spree::Invoice.create!(
+      seller_payout: Spree::SellerPayout.create!(
+        currency: 'USD',
+        amount: 20,
+        provider: 'Spree::PayoutProvider::System',
+        seller: seller,
+        store: store
+      ),
+      store: store,
+      issuer: issuer,
+      kind: 'invoice',
+      source: 'uploaded',
+      number: 'COM-1',
+      issued_on: Date.current,
+      currency: 'USD',
+      total: 100,
+      file: { io: StringIO.new("%PDF-1.4\n%invoice\n%%EOF\n"), filename: 'invoice.pdf', content_type: 'application/pdf' }
+    )
 
     expect { subscriber.call(event(commission, 'invoice.created')) }.to have_enqueued_job(ActionMailer::MailDeliveryJob).
       with('Spree::InvoiceMailer', 'commission_invoice_email', 'deliver_now', args: [commission.id, { resend: false }])

@@ -22,7 +22,7 @@ const imageFields = {
 export const categoryFormSchema = z.object({
   /**
    * Staged product membership, applied on Save through the nested products
-   * endpoints. Deliberately opaque: it holds SDK `Product` records so a
+   * endpoints. Deliberately opaque: it holds a shallow `StagedProduct` so a
    * staged addition can render before it exists server-side, and RHF's
    * `Path<T>` must not walk that object graph (see the note on
    * `RuleEmbedRecord` in schemas/price-list.ts). Never sent to the API —

@@ -19,7 +19,7 @@ module Spree
           channel.name = 'Wholesale'
           channel.preferred_storefront_access = 'login_required'
           channel.preferred_guest_checkout = false
-        end
+        end.ensure_publishable_api_key
       end
     end
   end

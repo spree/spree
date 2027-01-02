@@ -12,6 +12,10 @@ module Spree
                      comment: 'Whether the method can charge a saved payment source with no buyer present, ' \
                               'as `source_id` on an order payment asks it to.'
                    ],
+                   agent_payments_supported: [
+                     :boolean,
+                     comment: "Whether shoppers' AI agents can pay with the method, so `agent_payments_enabled` can be turned on."
+                   ],
                    position: :number,
                    metadata: 'Record<string, unknown>',
                    preferences: 'Record<string, unknown>',
@@ -27,6 +31,17 @@ module Spree
                      created_at: :iso8601, updated_at: :iso8601
 
           attribute :unattended_payments_supported, &:unattended_payments_supported?
+          attribute :agent_payments_supported, &:agent_payments_supported?
+
+          preference_attributes Spree::PaymentMethod, :agent_payments_enabled
+
+          many :agent_payment_handlers, source: proc { offered_agent_payment_handlers },
+                                        resource: proc { Spree.api.admin_agent_payment_handler_serializer }
+
+          # Asking may call the provider, so only on request.
+          many :agent_payment_requirements, source: proc { checked_agent_payment_requirements },
+                                            resource: proc { Spree.api.admin_agent_payment_requirement_serializer },
+                                            if: proc { expand?('agent_payment_requirements') }
 
           attribute :preferences, &:serialized_preferences
           attribute(:logo_url) { |payment_method| payment_method.class.logo_url }

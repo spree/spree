@@ -1,6 +1,6 @@
 import type { Fulfillment, LineItem, Order } from '@spree/admin-sdk'
 import { isDecimalString, isZeroMoney, multiplyMoney, sumMoney } from '@spree/core'
-import { formatAmount, fulfillmentItemRows } from '@spree/dashboard-core'
+import { formatAmount, formatStoreTime, fulfillmentItemRows } from '@spree/dashboard-core'
 import type { TFunction } from 'i18next'
 import i18n from 'i18next'
 
@@ -10,14 +10,6 @@ function escapeHtml(value: string): string {
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;')
-}
-
-function formatDate(iso: string | null | undefined): string | null {
-  if (!iso) return null
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return null
-
-  return date.toLocaleDateString(i18n.language, { year: 'numeric', month: 'long', day: 'numeric' })
 }
 
 /** Renders a stacked list of address lines, dropping the empty ones. */
@@ -289,13 +281,18 @@ function summaryBlock(data: PackingSlipData): string {
  * shell (sidebar, top bar) would print with an in-app page, and everything
  * the slip needs is already loaded on the order screen.
  */
-export function printPackingSlip(order: Order, fulfillment: Fulfillment, t: TFunction): void {
+export function printPackingSlip(
+  order: Order,
+  fulfillment: Fulfillment,
+  t: TFunction,
+  timezone: string,
+): void {
   const data = collectData(order, fulfillment, t)
 
   const title = t('admin.orders.detail.fulfillments.packing_slip_title', { number: order.number })
   const shipTo = shipToBlock(order)
   const shipsFrom = shipsFromBlock(fulfillment)
-  const orderDate = formatDate(order.completed_at ?? order.created_at)
+  const orderDate = formatStoreTime(order.completed_at ?? order.created_at, timezone, 'PPP')
 
   const metaLines = [
     `<div class="meta-line">${escapeHtml(
@@ -308,7 +305,7 @@ export function printPackingSlip(order: Order, fulfillment: Fulfillment, t: TFun
           }),
         )}</div>`
       : '',
-    orderDate ? `<div class="meta-date">${escapeHtml(orderDate)}</div>` : '',
+    `<div class="meta-date">${escapeHtml(orderDate)}</div>`,
   ]
     .filter(Boolean)
     .join('')

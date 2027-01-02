@@ -14,6 +14,7 @@ npm install @spree/core
 
 - [Code lists](#code-lists) — countries, currencies, locales, weight and dimension units, and checking a code you received
 - [Statuses and kinds](#statuses-and-kinds) — every status and kind the API returns, and picking the ones an action accepts
+- [ID prefixes](#id-prefixes) — the prefix each kind of record has in its ID
 - [Unit systems](#unit-systems) — which weight units belong to metric and imperial
 - [Display names](#display-names) — country, currency and language names in any language
 - [Card checks](#card-checks) — what the address (AVS) and security code (CVV) results on a payment mean
@@ -97,6 +98,18 @@ if (ACTIONABLE.includes(ret.status)) {
 ```
 
 The SDKs re-export the types each of them uses, so `import type { PaymentStatus } from '@spree/sdk'` works too.
+
+## ID prefixes
+
+An ID says what it belongs to: `prod_86Rf07xd4z` is a product. `ID_PREFIXES` holds the prefix of each kind of record, by the type name the API uses:
+
+```typescript
+import { ID_PREFIXES } from '@spree/core';
+
+ID_PREFIXES.product; // 'prod'
+
+const isProductId = id.startsWith(`${ID_PREFIXES.product}_`);
+```
 
 ## Unit systems
 

@@ -11,6 +11,7 @@ import { getParams, transformListParams, uploadFile } from '@spree/sdk-core'
 import type { RequestOptions, StoreRequestFn } from './request-options'
 import type {
   AcceptCompanyInvitationParams,
+  AcceptedCompanyInvitation,
   AddCompanyMemberParams,
   AddLineItemParams,
   Address,
@@ -33,6 +34,7 @@ import type {
   CompanyInvitationFilters,
   CompanyInvitationSort,
   CompanyMembership,
+  CompanyRole,
   CompletePaymentSessionParams,
   CompletePaymentSetupSessionParams,
   Country,
@@ -46,11 +48,13 @@ import type {
   CreatePaymentSessionParams,
   CreatePaymentSetupSessionParams,
   CreateReturnParams,
+  CreateTaxExemptionCertificateParams,
   CreateWishlistItemParams,
   CreateWishlistParams,
   CreditCard,
   Currency,
   Customer,
+  CustomerRegistration,
   CustomFieldDefinition,
   CustomFieldDefinitionFilters,
   CustomFieldDefinitionSort,
@@ -68,11 +72,16 @@ import type {
   LogoutParams,
   Market,
   NewsletterSubscriber,
+  OauthAuthorizationParams,
+  OauthConsentRequest,
+  OauthGrant,
+  OauthRedirect,
   Order,
   OrderDocument,
   OrderGroup,
   OrderListParams,
   Payment,
+  PaymentMethod,
   PaymentSession,
   PaymentSetupSession,
   Policy,
@@ -80,8 +89,12 @@ import type {
   ProductFiltersParams,
   ProductFiltersResponse,
   ProductListParams,
+  ProductListResponse,
+  ProductLookupParams,
   RefreshTokenParams,
+  RegisterCompanyParams,
   RegisterParams,
+  RequestEmailConfirmationParams,
   RequestNewsletterUnsubscribeParams,
   RequestPasswordResetParams,
   ResetPasswordParams,
@@ -92,7 +105,13 @@ import type {
   StockLocation,
   Store,
   StoreCredit,
+  TaxExemptionCertificate,
+  TaxExemptionReason,
+  TaxIdentifier,
+  TaxIdentifierKind,
+  TaxIdentifierParams,
   UpdateCartParams,
+  UpdateCompanyMemberParams,
   UpdateCompanyParams,
   UpdateCustomerParams,
   UpdateFulfillmentParams,
@@ -107,8 +126,12 @@ import type {
 import type {
   AddressFilters,
   AddressSort,
+  CompanyFilters,
   CompanyMembershipFilters,
   CompanyMembershipSort,
+  CompanyRoleFilters,
+  CompanyRoleSort,
+  CompanySort,
   CreditCardFilters,
   CreditCardSort,
   GiftCardFilters,
@@ -123,6 +146,8 @@ import type {
   SellerSort,
   StoreCreditFilters,
   StoreCreditSort,
+  TaxExemptionCertificateFilters,
+  TaxExemptionCertificateSort,
   WishlistFilters,
   WishlistSort,
 } from './types/filters.generated'
@@ -143,6 +168,50 @@ interface ApplyStoreCredit {
   (cartId: string, amount?: string, options?: RequestOptions): Promise<Cart>
   /** @deprecated Pass the amount as a decimal string (`'25.00'`). A number is refused from 6.5. */
   (cartId: string, amount: number, options?: RequestOptions): Promise<Cart>
+}
+
+type CartReadParams = { expand?: string[]; fields?: string[] }
+
+/** A page of a paginated list. */
+type PageParams = { page?: number; limit?: number }
+
+interface ListPolicies {
+  /**
+   * List store policies (return policy, privacy policy, terms of service, etc.)
+   * @param params - The page to read and how many policies it holds
+   */
+  (params?: PageParams, options?: RequestOptions): Promise<PaginatedResponse<Policy>>
+  /** @deprecated Pass request options as the second argument: `list({}, options)`. Removed in 6.5. */
+  (options: RequestOptions): Promise<PaginatedResponse<Policy>>
+}
+
+// Every request option key; typed so that adding an option without listing it fails to compile.
+const REQUEST_OPTION_KEYS: Record<keyof RequestOptions, true> = {
+  token: true,
+  spreeToken: true,
+  locale: true,
+  currency: true,
+  country: true,
+  channel: true,
+  company: true,
+  idempotencyKey: true,
+  headers: true,
+  signal: true,
+  buyerIp: true,
+  orderToken: true,
+  bearerToken: true,
+}
+
+interface GetCart {
+  /**
+   * Get a cart by prefixed ID. Pass `expand: ['custom_fields']` for the
+   * values the shopper filled in, which the cart leaves out otherwise.
+   * @param cartId - Cart prefixed ID (e.g., "cart_abc123")
+   * @param params - Associations to expand and fields to return
+   */
+  (cartId: string, params?: CartReadParams, options?: RequestOptions): Promise<Cart>
+  /** @deprecated Pass request options third: `carts.get(id, {}, { spreeToken })`. Removed in 6.5. */
+  (cartId: string, options?: RequestOptions): Promise<Cart>
 }
 
 // `pnpm docs:examples` writes the `@example` and `@see` tags on the methods
@@ -240,13 +309,15 @@ export class StoreClient {
      * @see {@link https://spreecommerce.org/docs/api-reference/store-api/product-catalog/list-products | API reference}
      */
     list: (
-      params?: ProductListParams,
+      params?: ProductListParams & ProductLookupParams,
       options?: RequestOptions,
-    ): Promise<PaginatedResponse<Product>> =>
-      this.request<PaginatedResponse<Product>>('GET', '/products', {
+    ): Promise<ProductListResponse> => {
+      const { ids, ...rest } = params ?? {}
+      return this.request<ProductListResponse>('GET', '/products', {
         ...options,
-        params: transformListParams({ ...params }),
-      }),
+        params: { ...transformListParams(rest), ...(ids && { 'ids[]': ids }) },
+      })
+    },
 
     /**
      * Get a product by ID or slug
@@ -475,6 +546,21 @@ export class StoreClient {
       }),
   }
 
+  readonly agentPaymentMethods = {
+    /**
+     * List the payment methods shoppers' AI agents can pay with, each with the
+     * handlers it offers in `agent_payment_handlers`. Needs no cart.
+     *
+     * @example
+     * ```ts
+     * const { data: paymentMethods } = await client.agentPaymentMethods.list()
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/store-api/carts/list-payment-methods-for-ai-agents | API reference}
+     */
+    list: (options?: RequestOptions): Promise<ListResponse<PaymentMethod>> =>
+      this.request<ListResponse<PaymentMethod>>('GET', '/agent_payment_methods', options),
+  }
+
   readonly currencies = {
     /**
      * List currencies supported by the store (derived from markets)
@@ -487,6 +573,37 @@ export class StoreClient {
      */
     list: (options?: RequestOptions): Promise<ListResponse<Currency>> =>
       this.request<ListResponse<Currency>>('GET', '/currencies', options),
+  }
+
+  readonly taxIdentifierKinds = {
+    /**
+     * Lists the kinds of tax number a form can offer, with their names.
+     *
+     * @example
+     * ```ts
+     * // The kinds a form can offer, named in the language of the request.
+     * const { data: kinds } = await client.taxIdentifierKinds.list({ locale: 'de' })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/store-api/store/list-tax-number-kinds | API reference}
+     */
+    list: (options?: RequestOptions): Promise<ListResponse<TaxIdentifierKind>> =>
+      this.request<ListResponse<TaxIdentifierKind>>('GET', '/tax_identifier_kinds', options),
+  }
+
+  /** Why a company buys without tax, for the certificate form. */
+  readonly taxExemptionReasons = {
+    /**
+     * Lists the reasons the store takes on an exemption certificate. For
+     * signed-in customers.
+     *
+     * @example
+     * ```ts
+     * const { data: reasons } = await client.taxExemptionReasons.list({ token: '<token>' })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/store-api/companies/list-tax-exemption-reasons | API reference}
+     */
+    list: (options?: RequestOptions): Promise<ListResponse<TaxExemptionReason>> =>
+      this.request<ListResponse<TaxExemptionReason>>('GET', '/tax_exemption_reasons', options),
   }
 
   readonly locales = {
@@ -529,7 +646,9 @@ export class StoreClient {
     /**
      * Get the current store's name and default SEO metadata (`seo_title`,
      * `meta_description`) in the request locale. A field without a
-     * translation falls back to the store's default locale.
+     * translation falls back to the store's default locale. It also says
+     * whether customers can register a company (`company_registration`) and
+     * whether to show sellers (`seller_pages`).
      *
      * @example
      * ```ts
@@ -562,10 +681,12 @@ export class StoreClient {
      * @see {@link https://spreecommerce.org/docs/api-reference/store-api/delivery/list-delivery-methods | API reference}
      */
     list: (
-      params?: { fulfillment_type?: 'shipping' | 'digital' | 'pickup' | 'pickup_point' },
+      params?: {
+        fulfillment_type?: 'shipping' | 'digital' | 'pickup' | 'pickup_point'
+      } & PageParams,
       options?: RequestOptions,
-    ): Promise<ListResponse<DeliveryMethod>> =>
-      this.request<ListResponse<DeliveryMethod>>('GET', '/delivery_methods', {
+    ): Promise<PaginatedResponse<DeliveryMethod>> =>
+      this.request<PaginatedResponse<DeliveryMethod>>('GET', '/delivery_methods', {
         ...options,
         params: params,
       }),
@@ -622,8 +743,20 @@ export class StoreClient {
      * ```
      * @see {@link https://spreecommerce.org/docs/api-reference/store-api/policies/list-store-policies | API reference}
      */
-    list: (options?: RequestOptions): Promise<ListResponse<Policy>> =>
-      this.request<ListResponse<Policy>>('GET', '/policies', options),
+    list: ((params?: PageParams | RequestOptions, options?: RequestOptions) => {
+      // The one-argument call with request options, from before `params`.
+      if (
+        !options &&
+        params &&
+        Object.keys(params).some((key) => Object.hasOwn(REQUEST_OPTION_KEYS, key))
+      ) {
+        return this.request<PaginatedResponse<Policy>>('GET', '/policies', params as RequestOptions)
+      }
+      return this.request<PaginatedResponse<Policy>>('GET', '/policies', {
+        ...options,
+        params: params as PageParams | undefined,
+      })
+    }) as ListPolicies,
 
     /**
      * Get a policy by slug or prefixed ID
@@ -661,6 +794,11 @@ export class StoreClient {
      * // The fields to ask for at registration and in the customer's account.
      * const accountFields = await client.customFieldDefinitions.list({
      *   resource_type_eq: 'customer',
+     * })
+     *
+     * // The fields to ask for when a customer registers a company.
+     * const companyFields = await client.customFieldDefinitions.list({
+     *   resource_type_eq: 'company',
      * })
      * ```
      * @see {@link https://spreecommerce.org/docs/api-reference/store-api/custom-fields/list-the-custom-fields-shoppers-fill-in | API reference}
@@ -778,18 +916,30 @@ export class StoreClient {
       this.request<PaginatedResponse<Cart>>('GET', '/carts', options),
 
     /**
-     * Get a cart by prefixed ID
-     * @param cartId - Cart prefixed ID (e.g., "cart_abc123")
      * @example
      * ```ts
-     * const cart = await client.carts.get('cart_abc123', {
-     *   spreeToken: '<cart-token>',
-     * })
+     * const cart = await client.carts.get(
+     *   'cart_abc123',
+     *   { expand: ['custom_fields'] },
+     *   { spreeToken: '<cart-token>' },
+     * )
      * ```
      * @see {@link https://spreecommerce.org/docs/api-reference/store-api/carts/get-a-cart | API reference}
      */
-    get: (cartId: string, options?: RequestOptions): Promise<Cart> =>
-      this.request<Cart>('GET', `/carts/${cartId}`, options),
+    get: ((cartId: string, params?: CartReadParams | RequestOptions, options?: RequestOptions) => {
+      // Deprecated two-argument call: request options second, no params.
+      if (
+        !options &&
+        params &&
+        Object.keys(params).some((key) => Object.hasOwn(REQUEST_OPTION_KEYS, key))
+      ) {
+        return this.request<Cart>('GET', `/carts/${cartId}`, params as RequestOptions)
+      }
+      return this.request<Cart>('GET', `/carts/${cartId}`, {
+        ...options,
+        params: getParams(params as CartReadParams),
+      })
+    }) as GetCart,
 
     /**
      * Create a new cart
@@ -887,6 +1037,33 @@ export class StoreClient {
      */
     associate: (cartId: string, options: RequestOptions): Promise<Cart> =>
       this.request<Cart>('PATCH', `/carts/${cartId}/associate`, options),
+
+    /**
+     * Replace a guest cart's token, so whoever built the cart (a shopping
+     * agent, or anyone who sent its checkout link) loses access to it.
+     * Returns the cart carrying the new token; store it in place of the old one.
+     *
+     * Pass `idempotencyKey` to make the call safe to retry. If the answer is
+     * lost, calling again with the same key, publishable key and old token
+     * returns the same new token for 24 hours. Without a key, the old token is
+     * refused once it has been replaced, and the cart cannot be recovered.
+     * @param cartId - Cart prefixed ID
+     * @param options - Must include `spreeToken` (the current cart token); pass
+     *   `idempotencyKey` so a retry gets the same new token
+     * @example
+     * ```ts
+     * const cart = await client.carts.rotateToken('cart_abc123', {
+     *   spreeToken: '<cart-token>',
+     *   // Reuse this key when retrying: the retry gets the same new token
+     *   idempotencyKey: '<idempotency-key>',
+     * })
+     *
+     * // cart.token is the new token; the old one no longer opens the cart
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/store-api/carts/replace-the-cart-token | API reference}
+     */
+    rotateToken: (cartId: string, options: RequestOptions): Promise<Cart> =>
+      this.request<Cart>('PATCH', `/carts/${cartId}/token`, options),
 
     /**
      * Complete the cart and finalize the purchase.
@@ -1643,12 +1820,18 @@ export class StoreClient {
      *     { key: 'profile.birthday', value: '1990-05-14' },
      *     { key: 'profile.preferred_contact', value: 'email' },
      *   ],
+     *   // Leave out unless the customer also registers a company, where the store's
+     *   // `company_registration` is on.
+     *   company: {
+     *     name: 'Nowak Tools sp. z o.o.',
+     *     registration: { vat_number: 'PL1234567890' },
+     *   },
      * })
      * ```
      * @see {@link https://spreecommerce.org/docs/api-reference/store-api/customers/register-a-new-customer | API reference}
      */
-    create: (params: RegisterParams, options?: RequestOptions): Promise<AuthTokens> =>
-      this.request<AuthTokens>('POST', '/customers', { ...options, body: params }),
+    create: (params: RegisterParams, options?: RequestOptions): Promise<CustomerRegistration> =>
+      this.request<CustomerRegistration>('POST', '/customers', { ...options, body: params }),
   }
 
   // ============================================
@@ -1925,6 +2108,50 @@ export class StoreClient {
           ...options,
           body: params,
         }),
+    },
+
+    /**
+     * Nested resource: the applications the customer connected to their account
+     */
+    oauthGrants: {
+      /**
+       * List the applications that can act for the customer in this store, one
+       * entry per application, most recent first
+       *
+       * @example
+       * ```ts
+       * const grants = await client.customer.oauthGrants.list(
+       *   {},
+       *   {
+       *     token: '<token>',
+       *   },
+       * )
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/store-api/customers/list-connected-applications | API reference}
+       */
+      list: (
+        params?: ListParams,
+        options?: RequestOptions,
+      ): Promise<PaginatedResponse<OauthGrant>> =>
+        this.request<PaginatedResponse<OauthGrant>>('GET', '/customers/me/oauth_grants', {
+          ...options,
+          params: transformListParams({ ...params }),
+        }),
+
+      /**
+       * Disconnect an application. Ends all its access to the customer's
+       * account in this store at once.
+       *
+       * @example
+       * ```ts
+       * await client.customer.oauthGrants.delete('oauthtok_UkLWZg9DAJ', {
+       *   token: '<token>',
+       * })
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/store-api/customers/disconnect-an-application | API reference}
+       */
+      delete: (id: string, options?: RequestOptions): Promise<void> =>
+        this.request<void>('DELETE', `/customers/me/oauth_grants/${id}`, options),
     },
 
     /**
@@ -2232,6 +2459,105 @@ export class StoreClient {
   }
 
   // ============================================
+  // OAuth consent
+  // ============================================
+
+  /**
+   * The consent step of connecting an application, such as a shopping agent,
+   * to a customer's account. The storefront's `/account/authorize` page passes
+   * on the query string it was opened with. Needs a signed-in customer.
+   */
+  readonly oauth = {
+    /**
+     * Describe what an application asks for, to show the customer
+     *
+     * @example
+     * ```ts
+     * const request = await client.oauth.authorization(
+     *   {
+     *     client_id: 'https://agent.example/client.json',
+     *     redirect_uri: 'https://agent.example/callback',
+     *     response_type: 'code',
+     *     scope: 'dev.ucp.shopping.order:read dev.ucp.shopping.cart:manage',
+     *     state: 'af0ifjsldkj',
+     *     code_challenge: 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM',
+     *     code_challenge_method: 'S256',
+     *     resource: 'https://your-store.com/mcp',
+     *   },
+     *   {
+     *     token: '<token>',
+     *   },
+     * )
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/store-api/customers/describe-what-an-application-is-asking-for | API reference}
+     */
+    authorization: (
+      params: OauthAuthorizationParams,
+      options?: RequestOptions,
+    ): Promise<OauthConsentRequest> =>
+      this.request<OauthConsentRequest>('GET', '/oauth/authorize', {
+        ...options,
+        params: { ...params },
+      }),
+
+    /**
+     * Approve the request. Send the browser to the returned `redirect_uri`.
+     *
+     * @example
+     * ```ts
+     * const redirect = await client.oauth.approve(
+     *   {
+     *     client_id: 'https://agent.example/client.json',
+     *     redirect_uri: 'https://agent.example/callback',
+     *     response_type: 'code',
+     *     scope: 'dev.ucp.shopping.order:read dev.ucp.shopping.cart:manage',
+     *     state: 'af0ifjsldkj',
+     *     code_challenge: 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM',
+     *     code_challenge_method: 'S256',
+     *     resource: 'https://your-store.com/mcp',
+     *   },
+     *   {
+     *     token: '<token>',
+     *   },
+     * )
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/store-api/customers/approve-an-applications-request | API reference}
+     */
+    approve: (params: OauthAuthorizationParams, options?: RequestOptions): Promise<OauthRedirect> =>
+      this.request<OauthRedirect>('POST', '/oauth/authorize', { ...options, body: params }),
+
+    /**
+     * Deny the request. Send the browser to the returned `redirect_uri`, which
+     * tells the application.
+     *
+     * @example
+     * ```ts
+     * const redirect = await client.oauth.deny(
+     *   {
+     *     client_id: 'https://agent.example/client.json',
+     *     redirect_uri: 'https://agent.example/callback',
+     *     response_type: 'code',
+     *     scope: 'dev.ucp.shopping.order:read dev.ucp.shopping.cart:manage',
+     *     state: 'af0ifjsldkj',
+     *     code_challenge: 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM',
+     *     code_challenge_method: 'S256',
+     *     resource: 'https://your-store.com/mcp',
+     *   },
+     *   {
+     *     token: '<token>',
+     *   },
+     * )
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/store-api/customers/deny-an-applications-request | API reference}
+     */
+    deny: (params: OauthAuthorizationParams, options?: RequestOptions): Promise<OauthRedirect> =>
+      this.request<OauthRedirect>('DELETE', '/oauth/authorize', {
+        ...options,
+        params: { ...params },
+      }),
+  }
+
+  // ============================================
   // Data Requests (by confirmation token)
   // ============================================
 
@@ -2309,14 +2635,61 @@ export class StoreClient {
   }
 
   // ============================================
+  // Email Confirmations
+  // ============================================
+
+  readonly emailConfirmations = {
+    /**
+     * Send the confirmation email again to a customer who has to confirm their
+     * address: signing in fails with `email_confirmation_required`, or
+     * `pricing_access` says so for a company they registered.
+     * Always succeeds (202), whether or not an email was sent, so it never
+     * tells which addresses have an account.
+     *
+     * @example
+     * ```ts
+     * await client.emailConfirmations.create({
+     *   email: 'customer@example.com',
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/store-api/authentication/request-an-email-confirmation | API reference}
+     */
+    create: (
+      params: RequestEmailConfirmationParams,
+      options?: RequestOptions,
+    ): Promise<{ message: string }> =>
+      this.request<{ message: string }>('POST', '/email_confirmations', {
+        ...options,
+        body: params,
+      }),
+
+    /**
+     * Confirm an email address with the token from the email. Call it when the
+     * person presses a button, never on page load: some mail scanners open
+     * links and run the page's scripts. It signs nobody in, and a token works
+     * once.
+     *
+     * @param token - Confirmation token from the email
+     * @example
+     * ```ts
+     * await client.emailConfirmations.confirm('confirmation-token-from-email')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/store-api/authentication/confirm-an-email-address | API reference}
+     */
+    confirm: (token: string, options?: RequestOptions): Promise<void> =>
+      this.request<void>('PATCH', `/email_confirmations/${encodeURIComponent(token)}`, options),
+  }
+
+  // ============================================
   // Companies (B2B self-service)
   // ============================================
 
   /**
    * The signed-in buyer's company directory. Every endpoint requires a
    * customer JWT and standing over the node — a membership on it or an
-   * ancestor; within a company, any member may read and manage the directory
-   * (roles and approvals are an Enterprise layer).
+   * ancestor. What a member may do there comes from their company role:
+   * each company carries the buyer's `permissions`, which a storefront gates
+   * its pages on.
    */
   readonly account = {
     /**
@@ -2340,6 +2713,54 @@ export class StoreClient {
   }
 
   readonly companies = {
+    /**
+     * Registers a company and makes the signed-in customer its first member,
+     * with the Admin role. Send the answers from your registration form in
+     * `registration`. A customer can register one company per store.
+     *
+     * Fails with the code `company_registration_disabled` unless the store
+     * takes registrations: check `company_registration` from `store.get()`.
+     *
+     * @example
+     * ```ts
+     * const company = await client.companies.create(
+     *   {
+     *     name: 'Nowak Tools sp. z o.o.',
+     *     registration: { vat_number: 'PL1234567890', employees: '50' },
+     *     // Company fields the store asks for. Each key is the `full_key` of a
+     *     // definition from `client.customFieldDefinitions.list()`.
+     *     custom_fields: [{ key: 'profile.industry', value: 'Construction' }],
+     *   },
+     *   { token: '<token>' },
+     * )
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/store-api/companies/register-a-company | API reference}
+     */
+    create: (params: RegisterCompanyParams, options?: RequestOptions): Promise<Company> =>
+      this.request<Company>('POST', '/companies', { ...options, body: params }),
+
+    /**
+     * Every company the buyer may act for, divisions below their own
+     * companies included, each with the buyer's `permissions` on it.
+     *
+     * @example
+     * ```ts
+     * // Every company the buyer may act for, divisions included. Gate pages on
+     * // `permissions`, never on a role name.
+     * const { data: companies } = await client.companies.list({}, { token: '<token>' })
+     * const canManageMembers = companies[0]?.permissions?.includes('write_company_members')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/store-api/companies/list-my-companies | API reference}
+     */
+    list: (
+      params?: ListParams<CompanyFilters, CompanySort>,
+      options?: RequestOptions,
+    ): Promise<PaginatedResponse<Company>> =>
+      this.request<PaginatedResponse<Company>>('GET', '/companies', {
+        ...options,
+        params: transformListParams({ ...params }),
+      }),
+
     /**
      * @example
      * ```ts
@@ -2404,6 +2825,220 @@ export class StoreClient {
         this.request<void>('DELETE', `/companies/${companyId}/addresses/${id}`, options),
     },
 
+    /** The company's tax numbers, one per kind. Divisions hold none of their own. */
+    taxIdentifiers: {
+      /**
+       * Lists the tax numbers that apply to a company. A division answers with
+       * those of the company it belongs to.
+       *
+       * @example
+       * ```ts
+       * // A division answers with the numbers of the company it belongs to.
+       * const { data: taxNumbers } = await client.companies.taxIdentifiers.list('comp_86Rf07xd4z', {
+       *   token: '<token>',
+       * })
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/store-api/companies/list-company-tax-numbers | API reference}
+       */
+      list: (companyId: string, options?: RequestOptions): Promise<ListResponse<TaxIdentifier>> =>
+        this.request<ListResponse<TaxIdentifier>>(
+          'GET',
+          `/companies/${companyId}/tax_identifiers`,
+          options,
+        ),
+
+      /**
+       * Fails with `record_not_found` when the company has no number of this kind.
+       *
+       * @example
+       * ```ts
+       * const vat = await client.companies.taxIdentifiers.get('comp_86Rf07xd4z', 'eu_vat', {
+       *   token: '<token>',
+       * })
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/store-api/companies/get-a-company-tax-number | API reference}
+       */
+      get: (companyId: string, kind: string, options?: RequestOptions): Promise<TaxIdentifier> =>
+        this.request<TaxIdentifier>('GET', `/companies/${companyId}/tax_identifier`, {
+          ...options,
+          params: { kind },
+        }),
+
+      /**
+       * Adds the company's number of a kind, or replaces it. Needs the
+       * `write_company_profile` permission. Fails with
+       * `company_not_legal_entity` for a division and `company_closed` for a
+       * denied or closed company.
+       *
+       * @example
+       * ```ts
+       * // Adds the company's number of this kind, or replaces it.
+       * const vat = await client.companies.taxIdentifiers.set(
+       *   'comp_86Rf07xd4z',
+       *   { kind: 'eu_vat', value: 'DE123456788' },
+       *   { token: '<token>' },
+       * )
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/store-api/companies/set-a-company-tax-number | API reference}
+       */
+      set: (
+        companyId: string,
+        params: TaxIdentifierParams,
+        options?: RequestOptions,
+      ): Promise<TaxIdentifier> =>
+        this.request<TaxIdentifier>('PUT', `/companies/${companyId}/tax_identifier`, {
+          ...options,
+          body: params,
+        }),
+
+      /**
+       * Removes the company's number of a kind. Placed orders keep theirs.
+       *
+       * @example
+       * ```ts
+       * await client.companies.taxIdentifiers.delete('comp_86Rf07xd4z', 'eu_vat', { token: '<token>' })
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/store-api/companies/remove-a-company-tax-number | API reference}
+       */
+      delete: (companyId: string, kind: string, options?: RequestOptions): Promise<void> =>
+        this.request<void>('DELETE', `/companies/${companyId}/tax_identifier`, {
+          ...options,
+          params: { kind },
+        }),
+    },
+
+    /**
+     * The company's exemption certificates. Members send one and may take it
+     * back until the store decides; they can't edit one.
+     */
+    taxExemptionCertificates: {
+      /**
+       * @example
+       * ```ts
+       * const { data: certificates } = await client.companies.taxExemptionCertificates.list(
+       *   'comp_86Rf07xd4z',
+       *   {},
+       *   { token: '<token>' },
+       * )
+       *
+       * // `active`, not `status`, tells whether one exempts orders now.
+       * const applying = certificates.filter((certificate) => certificate.active)
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/store-api/companies/list-company-exemption-certificates | API reference}
+       */
+      list: (
+        companyId: string,
+        params?: ListParams<TaxExemptionCertificateFilters, TaxExemptionCertificateSort>,
+        options?: RequestOptions,
+      ): Promise<PaginatedResponse<TaxExemptionCertificate>> =>
+        this.request<PaginatedResponse<TaxExemptionCertificate>>(
+          'GET',
+          `/companies/${companyId}/tax_exemption_certificates`,
+          { ...options, params: transformListParams({ ...params }) },
+        ),
+
+      /**
+       * @see {@link https://spreecommerce.org/docs/api-reference/store-api/companies/get-a-company-exemption-certificate | API reference}
+       */
+      get: (
+        companyId: string,
+        id: string,
+        options?: RequestOptions,
+      ): Promise<TaxExemptionCertificate> =>
+        this.request<TaxExemptionCertificate>(
+          'GET',
+          `/companies/${companyId}/tax_exemption_certificates/${id}`,
+          options,
+        ),
+
+      /**
+       * Uploads the document to send with a certificate: a PDF, JPEG, PNG,
+       * HEIC or WebP file of up to 10 MB. Pass the returned `signed_id` to
+       * `create` as `document_signed_id`.
+       *
+       * @example
+       * ```ts
+       * declare const file: Blob
+       *
+       * const upload = await client.companies.taxExemptionCertificates.upload(
+       *   'comp_86Rf07xd4z',
+       *   file,
+       *   {},
+       *   { token: '<token>' },
+       * )
+       *
+       * // Waits for the store's review, and exempts nothing until then.
+       * const certificate = await client.companies.taxExemptionCertificates.create(
+       *   'comp_86Rf07xd4z',
+       *   {
+       *     certificate_number: 'TX-RESALE-0042',
+       *     tax_exemption_reason_id: 'txr_86Rf07xd4z',
+       *     country_code: 'US',
+       *     state_code: 'TX',
+       *     document_signed_id: upload.signed_id,
+       *   },
+       *   { token: '<token>' },
+       * )
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/store-api/companies/prepare-a-certificate-document-upload | API reference}
+       */
+      upload: (
+        companyId: string,
+        file: Blob,
+        uploadOptions?: Omit<UploadFileOptions, 'visibility' | 'method'>,
+        options?: RequestOptions,
+      ): Promise<FileUpload> =>
+        uploadFile<FileUpload>(
+          (body) =>
+            this.request<FileUpload>(
+              'POST',
+              `/companies/${companyId}/tax_exemption_certificates/upload`,
+              { ...options, body: body as FileUploadCreateParams },
+            ),
+          file,
+          { ...uploadOptions, visibility: 'private' },
+        ),
+
+      /**
+       * Sends a certificate to the store for review. Needs the
+       * `write_company_profile` permission. Fails with
+       * `company_not_legal_entity` for a division, `company_closed` for a
+       * denied or closed company, and
+       * `tax_exemption_certificate_limit_reached` when five already wait.
+       *
+       * @see {@link https://spreecommerce.org/docs/api-reference/store-api/companies/send-a-company-exemption-certificate | API reference}
+       */
+      create: (
+        companyId: string,
+        params: CreateTaxExemptionCertificateParams,
+        options?: RequestOptions,
+      ): Promise<TaxExemptionCertificate> =>
+        this.request<TaxExemptionCertificate>(
+          'POST',
+          `/companies/${companyId}/tax_exemption_certificates`,
+          { ...options, body: params },
+        ),
+
+      /**
+       * Takes back a certificate that still waits for review. Fails with
+       * `tax_exemption_certificate_not_withdrawable` for any other.
+       *
+       * @example
+       * ```ts
+       * await client.companies.taxExemptionCertificates.withdraw('comp_86Rf07xd4z', 'cert_86Rf07xd4z', {
+       *   token: '<token>',
+       * })
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/store-api/companies/withdraw-a-company-exemption-certificate | API reference}
+       */
+      withdraw: (companyId: string, id: string, options?: RequestOptions): Promise<void> =>
+        this.request<void>(
+          'DELETE',
+          `/companies/${companyId}/tax_exemption_certificates/${id}`,
+          options,
+        ),
+    },
+
     members: {
       /**
        * @see {@link https://spreecommerce.org/docs/api-reference/store-api/companies/list-company-members | API reference}
@@ -2448,9 +3083,64 @@ export class StoreClient {
           body: params,
         }),
 
-      /** Withdraws the member's standing. The customer account is untouched. */
+      /**
+       * Gives a member another of the company's roles.
+       *
+       * @example
+       * ```ts
+       * const member = await client.companies.members.update(
+       *   'comp_86Rf07xd4z',
+       *   'cmem_UkLWZg9DAJ',
+       *   { role_id: 'crole_k5nR8xLq' },
+       *   { token: '<token>' },
+       * )
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/store-api/companies/change-a-member-role | API reference}
+       */
+      update: (
+        companyId: string,
+        id: string,
+        params: UpdateCompanyMemberParams,
+        options?: RequestOptions,
+      ): Promise<CompanyMembership> =>
+        this.request<CompanyMembership>('PATCH', `/companies/${companyId}/members/${id}`, {
+          ...options,
+          body: params,
+        }),
+
+      /**
+       * Removes a member, or lets the signed-in buyer leave. The customer
+       * account is untouched.
+       *
+       * @see {@link https://spreecommerce.org/docs/api-reference/store-api/companies/remove-a-member | API reference}
+       */
       delete: (companyId: string, id: string, options?: RequestOptions): Promise<void> =>
         this.request<void>('DELETE', `/companies/${companyId}/members/${id}`, options),
+    },
+
+    /** The company roles the signed-in member may give, read only. */
+    roles: {
+      /**
+       * @example
+       * ```ts
+       * // The roles the signed-in member may give, for a role picker.
+       * const { data: roles } = await client.companies.roles.list(
+       *   'comp_86Rf07xd4z',
+       *   {},
+       *   { token: '<token>' },
+       * )
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/store-api/companies/list-the-roles-i-can-give | API reference}
+       */
+      list: (
+        companyId: string,
+        params?: ListParams<CompanyRoleFilters, CompanyRoleSort>,
+        options?: RequestOptions,
+      ): Promise<PaginatedResponse<CompanyRole>> =>
+        this.request<PaginatedResponse<CompanyRole>>('GET', `/companies/${companyId}/roles`, {
+          ...options,
+          params: transformListParams({ ...params }),
+        }),
     },
 
     invitations: {
@@ -2491,6 +3181,95 @@ export class StoreClient {
           ...options,
           params: transformListParams({ ...params }),
         }),
+
+      /**
+       * One of the company's orders, whoever placed it. Without
+       * `read_company_orders` only the signed-in buyer's own are found. Takes
+       * the id of the order, of its cart, or of its order group.
+       *
+       * @example
+       * ```ts
+       * // Whoever placed it. Compare `order.buyer?.id` with the signed-in customer's id.
+       * const order = await client.companies.orders.get(
+       *   'comp_86Rf07xd4z',
+       *   'or_abc123',
+       *   {},
+       *   { token: '<token>' },
+       * )
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/store-api/companies/get-a-company-purchase | API reference}
+       */
+      get: (
+        companyId: string,
+        id: string,
+        params?: { expand?: string[]; fields?: string[] },
+        options?: RequestOptions,
+      ): Promise<Order | OrderGroup> =>
+        this.request<Order | OrderGroup>('GET', `/companies/${companyId}/orders/${id}`, {
+          ...options,
+          params: getParams(params),
+        }),
+
+      /**
+       * The invoices, receipts and credit notes on one of the company's
+       * orders. Download each from its `download_url` with the signed-in
+       * buyer's credentials.
+       */
+      invoices: {
+        /**
+         * @example
+         * ```ts
+         * const { data: invoices } = await client.companies.orders.invoices.list(
+         *   'comp_86Rf07xd4z',
+         *   'or_abc123',
+         *   {},
+         *   { token: '<token>' },
+         * )
+         * ```
+         * @see {@link https://spreecommerce.org/docs/api-reference/store-api/companies/list-a-company-purchases-invoices | API reference}
+         */
+        list: (
+          companyId: string,
+          orderId: string,
+          params?: ListParams<InvoiceFilters, InvoiceSort>,
+          options?: RequestOptions,
+        ): Promise<PaginatedResponse<Invoice>> =>
+          this.request<PaginatedResponse<Invoice>>(
+            'GET',
+            `/companies/${companyId}/orders/${orderId}/invoices`,
+            { ...options, params: transformListParams({ ...params }) },
+          ),
+      },
+
+      /**
+       * The documents the merchant shared on one of the company's orders. What
+       * the buyer uploaded themselves is listed only for the buyer.
+       */
+      documents: {
+        /**
+         * @example
+         * ```ts
+         * const { data: documents } = await client.companies.orders.documents.list(
+         *   'comp_86Rf07xd4z',
+         *   'or_abc123',
+         *   {},
+         *   { token: '<token>' },
+         * )
+         * ```
+         * @see {@link https://spreecommerce.org/docs/api-reference/store-api/companies/list-a-company-purchases-documents | API reference}
+         */
+        list: (
+          companyId: string,
+          orderId: string,
+          params?: ListParams<OrderDocumentFilters, OrderDocumentSort>,
+          options?: RequestOptions,
+        ): Promise<PaginatedResponse<OrderDocument>> =>
+          this.request<PaginatedResponse<OrderDocument>>(
+            'GET',
+            `/companies/${companyId}/orders/${orderId}/documents`,
+            { ...options, params: transformListParams({ ...params }) },
+          ),
+      },
     },
   }
 
@@ -2502,6 +3281,10 @@ export class StoreClient {
   readonly companyInvitations = {
     /**
      * Pass `expand: ['company']` to get the company the invitation is to.
+     *
+     * A token that no longer works throws a `404` `SpreeError` whose `code` says
+     * why: `company_invitation_accepted`, `company_invitation_revoked` or
+     * `company_invitation_expired`. An unknown token is `record_not_found`.
      *
      * @see {@link https://spreecommerce.org/docs/api-reference/store-api/companies/look-up-an-invitation | API reference}
      */
@@ -2518,16 +3301,21 @@ export class StoreClient {
     /**
      * Accepts by token: pass a registration payload for a new account (it is
      * created with the invited email), or call authenticated to bind the
-     * invitation to the signed-in customer. Returns the created membership.
+     * invitation to the signed-in customer. Returns the created membership, and
+     * the new customer's session when it registered one. A token that no longer
+     * works throws the same errors as `lookup`.
      *
      * @example
      * ```ts
      * // Unauthenticated: the token from the invite email is the credential, and the
-     * // registration payload creates the account with the invited address.
+     * // registration payload creates the account with the invited address. The new
+     * // customer is signed in: `token` and `refresh_token` come with the membership.
      * const membership = await client.companyInvitations.accept('<invitation-token>', {
      *   first_name: 'Ada',
      *   password: 'a-strong-password',
      *   password_confirmation: 'a-strong-password',
+     *   accepts_email_marketing: true,
+     *   terms_of_service: true,
      * })
      * ```
      * @see {@link https://spreecommerce.org/docs/api-reference/store-api/companies/accept-an-invitation | API reference}
@@ -2536,8 +3324,8 @@ export class StoreClient {
       token: string,
       params?: AcceptCompanyInvitationParams,
       options?: RequestOptions,
-    ): Promise<CompanyMembership> =>
-      this.request<CompanyMembership>('POST', `/company_invitations/${token}/accept`, {
+    ): Promise<AcceptedCompanyInvitation> =>
+      this.request<AcceptedCompanyInvitation>('POST', `/company_invitations/${token}/accept`, {
         ...options,
         body: params ?? {},
       }),

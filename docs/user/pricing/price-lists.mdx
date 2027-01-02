@@ -15,7 +15,7 @@ To manage price lists, navigate to **Products → Price Lists** in the admin das
 
 ## Reviewing Price Lists
 
-![The Price Lists screen, with one active list](/docs/images/user/pricing/price-lists/1-price-lists.png)
+![The Price Lists screen, with three active lists and a scheduled one](/docs/images/user/pricing/price-lists/1-price-lists.png)
 
 The list shows one row per price list, with its description under its name.
 
@@ -43,7 +43,7 @@ Click **Create**, and the list opens on its own page as a **Draft**, ready for i
 
 ## How to Choose Who a List Applies To
 
-![A price list's page, with its rules, products and schedule](/docs/images/user/pricing/price-lists/2-price-list-page.png)
+![A price list's page, with its rules, products and start and end dates](/docs/images/user/pricing/price-lists/2-price-list-page.png)
 
 The **Rules** card holds the conditions a shopper has to meet. With more than one rule, **All rules must match** and **Any rule may match** decide how they combine. Each kind of rule can be used once per list, so one already in use is not offered again.
 
@@ -53,7 +53,13 @@ The **Rules** card holds the conditions a shopper has to meet. With more than on
 
 The pencil beside a rule edits it and the bin removes it, with the removal taking effect when the price list is saved.
 
-<Note>Customer group and individual customer rules are not offered on price lists. To give a customer group or a company its own prices, assign them to a catalog instead.</Note>
+<Note>Customer group and individual customer rules are no longer offered on price lists. Lists that already have one keep working. To give a customer group or a company its own prices, assign them to a [<u>catalog</u>](/user/catalogs/catalogs) instead.</Note>
+
+### When Several Lists Match
+
+A shopper pays the price from the first matching list that has a price for the product, from top to bottom on the **Price Lists** page. It does not have to be the lowest price. Drag a row by its handle to change the order, and keep specific lists above general ones.
+
+A buyer's [<u>catalog</u>](/user/catalogs/catalogs) comes before all of them. If it has a price for the product, price lists are not consulted.
 
 ## How to Add Products to a Price List
 
@@ -67,11 +73,11 @@ Until the page is saved, new products show as **New** with **After save** in the
 
 Once saved, every variant of each product carries a price with a badge. **Entered** means an amount was typed on this list, and **Shop price** means the list holds no amount for it so the normal price is shown instead. Where quantity breaks exist, a marker beside the price says how many, and hovering it shows the price at each quantity.
 
-![The Products card, showing entered prices, shop prices and a product added but not yet saved](/docs/images/user/pricing/price-lists/4-product-states.png)
+![The Products card, showing entered prices with quantity breaks, and three products added but not yet saved](/docs/images/user/pricing/price-lists/4-product-states.png)
 
 ## How to Enter Prices and Quantity Breaks
 
-![The Edit prices grid, with a quantity break from 10 units](/docs/images/user/pricing/price-lists/5-edit-prices.png)
+![The Edit prices grid, with quantity breaks from 10 and 25 units](/docs/images/user/pricing/price-lists/5-edit-prices.png)
 
 A price list has no currency of its own. A price is entered for each currency you sell in, and a shopper paying in that currency gets that price.
 

@@ -38,6 +38,33 @@ Or use `npx` without installing:
 npx @spree/cli dev
 ```
 
+## Apps that don't run in Docker
+
+The CLI is the way to run every Spree command, also in an app that does not use Docker, such as one created before Spree 5.4. Install the CLI globally (3.9.3 or newer) and set `SPREE_CLI_RUNNER=direct`. Commands then run in the current directory instead of a container:
+
+```bash
+npm install -g @spree/cli
+export SPREE_CLI_RUNNER=direct
+
+cd my-spree-app   # the directory with the Gemfile
+spree console
+```
+
+`spree migrate`, `spree generate`, `spree task`, `spree upgrade`, `spree console`, `spree seed` and `spree exec` work this way. The other commands stop with an error while `SPREE_CLI_RUNNER` is set. For those that need a Docker project, use these instead:
+
+| In a Docker project | In an app without Docker |
+| --- | --- |
+| `spree migrate` | `spree task install:migrations`, then `spree migrate` |
+| `spree dev` | Start your app's own server: `spree exec bin/dev` if the app has that file, otherwise `spree exec bin/rails server` |
+| `spree test` | `spree exec env RAILS_ENV=test bin/rails db:create` to create the test database, then `spree exec env RAILS_ENV=test bundle exec rspec` |
+| `spree sample-data` | `spree task load_sample_data` |
+| `spree encryption init --print` | `spree exec bin/rails db:encryption:init` |
+| `spree add <extension>` | Add the gem to your `Gemfile`, run `spree exec bundle install`, then the extension's installer if it has one: `spree generate <gem>:install` |
+| `spree filters types` | `spree exec bin/rails spree:api:filter_tables > filter-tables.json`, then `env -u SPREE_CLI_RUNNER spree filters types --from filter-tables.json --api store --out <file>` |
+| `spree upgrade` | See [upgrading an app that doesn't run in Docker](/developer/upgrades/quickstart#apps-that-dont-run-in-docker) |
+
+Commands that do not use your app's containers, such as `spree api`, `spree docs`, `spree plugin new` and `spree sdk generate`, run without the variable: `env -u SPREE_CLI_RUNNER spree plugin new reviews`.
+
 ## Pair with AI agents
 
 The CLI's predictable command surface is what AI coding agents drive when working on Spree projects. The [Spree agent skills](/developer/agentic/agent-skills) teach agents these commands and conventions (install them with `spree add ai`), and the Claude Code plugin adds `/spree:doctor` (stack diagnosis) and `/spree:audit-upgrade` (upgrade-readiness audit) on top. See [Agentic Development](/developer/agentic/overview).

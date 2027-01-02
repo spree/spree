@@ -6,10 +6,10 @@ RSpec.describe 'Admin Company Tax Identifiers API', type: :request, swagger_doc:
   include_context 'API v3 Admin'
 
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
-  let!(:company) { create(:company, store: store) }
+  let!(:company) { Spree::Company.create!(name: 'Acme Corp 1', store: store) }
   let(:vat_number) { eu_vat_number(0) }
   let!(:tax_identifier) do
-    create(:tax_identifier, owner: company, kind: 'eu_vat', value: vat_number)
+    Spree::TaxIdentifier.create!(owner: company, kind: 'eu_vat', value: vat_number)
   end
 
   path '/api/v3/admin/companies/{company_id}/tax_identifiers' do

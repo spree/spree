@@ -3,7 +3,7 @@ title: "Delivery Profiles"
 description: "Learn how to set up delivery profiles in Spree Commerce, the origins, zones and delivery methods that decide what a customer is offered at checkout."
 ---
 
-A delivery profile is a set of rules for how a group of products ships. It holds the warehouses those products ship from, the places they can be sent to, and the delivery methods offered for each of those places. Every product ships on a profile, so the delivery methods a customer sees at checkout are dependant on which profile their address and the products in their cart qualify for.
+A delivery profile is a set of rules for how a group of products ships. It holds the warehouses those products ship from, the places they can be sent to, and the delivery methods offered for each of those places. Every product ships on a profile, so the delivery methods a customer sees at checkout are dependent on which profile their address and the products in their cart qualify for.
 
 Most stores need more than one. Bulky furniture does not ship like a pair of shoes, and a download does not ship at all. Rather than setting rules product by product, you build a profile for each kind of goods and point products at it.
 
@@ -149,7 +149,7 @@ Conditions limit when a method is offered, based on what is in the cart or who i
 - **Excluded products** - Hide the method when the cart contains particular products.
 - **Channel** - Offer the method only on certain sales channels.
 - **Volume** - Offer the method only within a certain size range.
-- **Company** - Offer the method only to particular business customers.
+- **Company** - Offer the method only to orders placed for a company, or only to orders that are not.
 
 With no conditions set, the method is offered wherever it otherwise applies.
 

@@ -132,6 +132,7 @@ The **Edit** form is where a credit is changed, and it is not the same as the re
 - The **amount** and the **memo** can both be changed while none of the credit has been spent.
 - The **currency** can never be changed, on a new store credit or an old one.
 - Once any of the credit has been spent, only the **memo** can be changed, because the money has already gone against an order.
+- On a marketplace, only the **memo** of a credit that refunded a seller's order can be changed, because the seller's earnings were already reduced by it.
 
 ## How to Delete Store Credit
 
@@ -142,6 +143,8 @@ If a store credit was given by mistake, for the wrong amount or to the wrong cus
 3. The credit is removed, and the **Store credit** figure on the customer's page drops by that amount. If it was the customer's only store credit, the card goes back to "No store credits issued".
 
 A store credit that has been partly or fully spent cannot be deleted, because the money has already gone against an order.
+
+On a marketplace, a credit that refunded a seller's order cannot be deleted either, because the seller's earnings were already reduced by it.
 
 <Warning>Deleting a store credit takes its whole amount off the customer's balance, and removes the line from both the customer's page and the Store Credits list. Check that the customer has not been promised that money before you delete it.</Warning>
 

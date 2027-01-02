@@ -8,6 +8,7 @@ import {
   decimalPlaces,
   formatMoney,
   fractionToPercent,
+  fromMinorUnits,
   isDecimalString,
   isPositiveMoney,
   isZeroMoney,
@@ -19,6 +20,7 @@ import {
   shiftDecimalPoint,
   subtractMoney,
   sumMoney,
+  toMinorUnits,
 } from '../src'
 
 describe('money helpers', () => {
@@ -166,5 +168,42 @@ describe('prorateMoney', () => {
     expect(prorateMoney('10.00', 2, 3, 'USD')).toBe('6.67')
     expect(prorateMoney('10.00', 3, 3, 'USD')).toBe('10.00')
     expect(prorateMoney('1000', 1, 3, 'JPY')).toBe('333')
+  })
+})
+
+describe('toMinorUnits', () => {
+  it("counts in the currency's smallest unit", () => {
+    expect(toMinorUnits('25.00', 'USD')).toBe(2500)
+    expect(toMinorUnits('25', 'USD')).toBe(2500)
+    expect(toMinorUnits('2500', 'JPY')).toBe(2500)
+    expect(toMinorUnits('1.234', 'KWD')).toBe(1234)
+    expect(toMinorUnits('-3.10', 'EUR')).toBe(-310)
+  })
+
+  it("rounds decimals past the currency's half away from zero", () => {
+    expect(toMinorUnits('0.125', 'USD')).toBe(13)
+    expect(toMinorUnits('0.1249', 'USD')).toBe(12)
+    expect(toMinorUnits('-0.125', 'USD')).toBe(-13)
+  })
+
+  it('answers null for what it cannot count exactly', () => {
+    expect(toMinorUnits('cheap', 'USD')).toBeNull()
+    expect(toMinorUnits('1e3', 'USD')).toBeNull()
+    expect(toMinorUnits('99999999999999999', 'USD')).toBeNull()
+  })
+})
+
+describe('fromMinorUnits', () => {
+  it('writes the decimal string the API reads', () => {
+    expect(fromMinorUnits(2500, 'USD')).toBe('25.00')
+    expect(fromMinorUnits('7', 'USD')).toBe('0.07')
+    expect(fromMinorUnits(2500, 'JPY')).toBe('2500')
+    expect(fromMinorUnits(-310, 'EUR')).toBe('-3.10')
+  })
+
+  it('answers null for anything but whole units', () => {
+    expect(fromMinorUnits(25.5, 'USD')).toBeNull()
+    expect(fromMinorUnits('25.5', 'USD')).toBeNull()
+    expect(fromMinorUnits(Number.MAX_SAFE_INTEGER + 2, 'USD')).toBeNull()
   })
 })

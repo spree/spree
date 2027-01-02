@@ -26,6 +26,8 @@ Spree::Core::Engine.add_routes do
         resources :countries, only: [:index, :show]
         resources :currencies, only: [:index]
         resources :locales, only: [:index]
+        resources :tax_identifier_kinds, only: [:index]
+        resources :tax_exemption_reasons, only: [:index]
 
         # Current channel context (never a list — see Store::ChannelController)
         resource :channel, only: [:show], controller: 'channel'
@@ -66,6 +68,7 @@ Spree::Core::Engine.add_routes do
           resource :store_credits, only: [:create, :destroy], controller: 'carts/store_credits'
           resource :tax_identifier, only: [:show, :update, :destroy], controller: 'carts/tax_identifiers'
           resource :po_document, only: [:show, :create, :destroy], controller: 'carts/po_documents'
+          resource :token, only: [:update], controller: 'carts/tokens'
         end
 
         # Delivery methods (pickup discovery)
@@ -98,6 +101,9 @@ Spree::Core::Engine.add_routes do
           end
         end
 
+        # Payment methods AI agents can pay with, for a store's agent profile
+        resources :agent_payment_methods, only: [:index]
+
         # Policies (return policy, privacy policy, terms of service, etc.)
         resources :policies, only: [:index, :show]
 
@@ -106,6 +112,9 @@ Spree::Core::Engine.add_routes do
 
         # Password Resets (top-level, no auth required)
         resources :password_resets, only: [:create, :update], controller: 'customer/password_resets'
+
+        # Email Confirmations (top-level, no auth required)
+        resources :email_confirmations, only: [:create, :update], controller: 'customer/email_confirmations'
 
         # Customers
         resources :customers, only: [:create]
@@ -120,6 +129,14 @@ Spree::Core::Engine.add_routes do
             post :verify
             post :request_unsubscribe
           end
+        end
+
+        # A customer's consent to connect an application to their account.
+        namespace :oauth do
+          resource :authorize, only: [:show, :create, :destroy], controller: 'authorizations'
+          # The storefront hands an agent's token requests on to these.
+          post :token, to: 'tokens#create'
+          post :revoke, to: 'tokens#revoke'
         end
 
         # Current customer profile and nested resources (/customers/me/...)
@@ -140,6 +157,8 @@ Spree::Core::Engine.add_routes do
           # GDPR subject rights the customer exercises for themselves — a copy
           # of their data, or its erasure.
           resources :data_requests, only: [:index, :show, :create]
+          # Applications the customer connected to their account.
+          resources :oauth_grants, only: [:index, :destroy]
           resources :payment_setup_sessions, only: [:create, :show] do
             patch :complete, on: :member
           end
@@ -147,19 +166,42 @@ Spree::Core::Engine.add_routes do
 
         # Company self-service — the buyer's organization directory
         # (docs/plans/6.0-b2b-companies-and-catalogs.md). Authorization is
-        # standing + the storefront access policy, never roles.
+        # standing plus the permission keys of the caller's company roles,
+        # through the storefront access policy
+        # (docs/plans/6.2-company-member-roles.md).
         get 'account/companies', to: 'account/companies#index'
 
-        resources :companies, only: [:show, :update] do
+        # POST registers a company and makes the caller its Admin
+        # (docs/plans/6.2-b2b-company-self-registration.md).
+        resources :companies, only: [:index, :create, :show, :update] do
           resources :addresses, only: [:index, :create, :update, :destroy],
                                 controller: 'companies/addresses'
           # POST takes customer_email — a membership for an existing customer,
           # an invitation otherwise.
-          resources :members, only: [:index, :create, :destroy], controller: 'companies/members'
+          resources :members, only: [:index, :create, :update, :destroy], controller: 'companies/members'
+          # The company's tax numbers, addressed by kind like the customer's.
+          resources :tax_identifiers, only: [:index], controller: 'companies/tax_identifiers'
+          resource :tax_identifier, only: [:show, :update, :destroy], controller: 'companies/tax_identifiers'
+          # Sent by members, decided by staff. DELETE takes one back.
+          resources :tax_exemption_certificates, only: [:index, :show, :create, :destroy],
+                                                 controller: 'companies/tax_exemption_certificates' do
+            collection { post :upload }
+            member { get :download }
+          end
+          # The roles a member manager may give, read only.
+          resources :roles, only: [:index], controller: 'companies/roles'
           # DELETE revokes the invitation rather than erasing the record.
           resources :invitations, only: [:index, :destroy], controller: 'companies/invitations'
-          # Completed purchases across the node's subtree.
-          resources :orders, only: [:index], controller: 'companies/orders'
+          # Completed purchases across the node's subtree, read only: anything
+          # that changes an order stays under /orders, with whoever placed it.
+          resources :orders, only: [:index, :show], controller: 'companies/orders' do
+            resources :invoices, only: [:index], controller: 'companies/orders/invoices' do
+              get :download, on: :member
+            end
+            resources :documents, only: [:index], controller: 'companies/orders/documents' do
+              get :download, on: :member
+            end
+          end
         end
 
         # The invitee has no company yet — and no account — so the token flow
@@ -186,8 +228,10 @@ Spree::Core::Engine.add_routes do
         # Legacy path — emailed and bookmarked URLs outlive the rename. Removed in 6.5.
         get 'digitals/:token', to: 'digital_links#show', as: :digital_download
 
-        # Data Feeds (public, no auth required)
-        resources :feeds, only: [:show], controller: 'data_feeds', param: :slug
+        # Product feeds, for a server-side key
+        resources :data_feeds, only: [:show], param: :slug
+        # Keyless legacy feed URL. Removed in 6.5.
+        resources :feeds, only: [:show], param: :slug
       end
 
       namespace :admin do
@@ -327,6 +371,10 @@ Spree::Core::Engine.add_routes do
           patch :revoke, on: :member
         end
         resources :allowed_origins
+        resources :data_feeds do
+          get :types, on: :collection
+          post :regenerate, on: :member
+        end
         resources :webhook_events, only: [:index]
         resources :webhook_endpoints do
           member do
@@ -459,7 +507,10 @@ Spree::Core::Engine.add_routes do
         get 'collection_rules/types', to: 'collection_rules#types'
 
         # Option Types (with nested option_values in payload)
-        resources :option_types, concerns: [:custom_fieldable, :translatable]
+        resources :option_types, concerns: [:custom_fieldable, :translatable] do
+          # Adds one value without replacing the list, which may have grown since it was loaded.
+          resources :option_values, only: [:create], controller: 'option_types/option_values'
+        end
         # Option values are written inside their option type; only their
         # custom fields have a route of their own.
         resources :option_values, only: [], concerns: :custom_fieldable
@@ -547,6 +598,7 @@ Spree::Core::Engine.add_routes do
 
         resources :payment_methods, concerns: :custom_fieldable do
           get :types, on: :collection
+          post :test_agent_payment, on: :member
           resources :rules, controller: 'payment_methods/rules', only: [:index, :show, :create, :update, :destroy]
         end
         get 'payment_method_rules/types', to: 'payment_methods/rules#types'
@@ -705,13 +757,22 @@ Spree::Core::Engine.add_routes do
         # listed and created under their node and then addressed directly, so
         # a caller holding an entry id does not have to know its company.
         resources :companies, concerns: :custom_fieldable do
+          member do
+            patch :approve
+            patch :deny
+            patch :suspend
+            patch :close
+          end
+
           # The node's address book.
           resources :addresses, controller: 'companies/addresses'
 
           # The people with standing over the node. Creation takes an email:
           # a membership for an existing customer, an invitation otherwise.
           resources :memberships, controller: 'companies/memberships',
-                                  only: [:index, :show, :create, :destroy]
+                                  only: [:index, :show, :create, :update, :destroy]
+          # The node's member roles, read only.
+          resources :roles, controller: 'companies/roles', only: [:index]
           # DELETE revokes the invitation rather than erasing the record.
           resources :invitations, controller: 'companies/invitations',
                                   only: [:index, :show, :destroy]
@@ -1090,6 +1151,12 @@ Spree::Core::Engine.add_routes do
           end
         end
 
+        # What is open across every order. Read-only: each record is acted on
+        # from the order it belongs to.
+        resources :returns, only: [:index]
+        resources :exchanges, only: [:index]
+        resources :claims, only: [:index]
+
         # The marketplace's own vocabularies. Read-only: a seller picks a
         # reason, the operator decides what the reasons are.
         resources :return_reasons, only: [:index]
@@ -1130,10 +1197,12 @@ Spree::Core::Engine.add_routes do
         # the operator's (docs/plans/6.0-seller-product-submission.md).
         resources :product_types, only: [:index, :show]
 
-        # The option types and values a seller builds variants from. Read
-        # only: the vocabulary is the operator's, the variants are the seller's
-        # (docs/plans/6.0-multi-vendor-marketplace.md).
-        resources :option_types, only: [:index, :show]
+        # The option types and values a seller builds variants from. A seller
+        # may add to them when the store allows it, never change them
+        # (docs/plans/6.2-seller-permissions.md).
+        resources :option_types, only: [:index, :show, :create] do
+          resources :option_values, only: [:create], controller: 'option_types/option_values'
+        end
 
         # The marketplace's delivery vocabulary, for the product form's picker.
         # Read only: a seller assigns a profile, never creates one
@@ -1173,6 +1242,11 @@ Spree::Core::Engine.add_routes do
         # The seller's own books, read-only: where they stand, what each
         # order earned them, and what has been sent. Written by fulfilment
         # and the sweep, never by the seller.
+        namespace :dashboard do
+          resource :sales, only: [:show]
+          resources :counters, only: [:index]
+        end
+
         resources :balances, only: [:index]
         resources :transfers, only: [:index, :show]
         resources :payouts, only: [:index, :show]
@@ -1209,6 +1283,10 @@ Spree::Core::Engine.add_routes do
       get 'oauth/protected-resource/:resource_key',
           to: 'oauth/metadata#show',
           as: :oauth_protected_resource
+
+      # RFC 8414 metadata of the store's own authorization server, read by its
+      # storefront with a publishable key.
+      get 'oauth/authorization-server/store', to: 'oauth/metadata#authorization_server'
 
       # Webhooks (outside of store namespace — no API key authentication)
       namespace :webhooks do
@@ -1249,8 +1327,8 @@ Spree::Core::Engine.add_routes do
   # URL with `url_for(controller: "/#{name}")` and adds the slash itself.
   use_doorkeeper scope: 'oauth' do
     controllers authorizations: 'api/v3/oauth/authorizations',
-                tokens: '/doorkeeper/tokens',
-                token_info: '/doorkeeper/token_info',
+                tokens: 'api/v3/oauth/tokens',
+                token_info: 'api/v3/oauth/token_info',
                 metadata: '/spree/api/v3/oauth/server_metadata'
     skip_controllers :applications, :authorized_applications
   end

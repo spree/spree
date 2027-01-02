@@ -2,6 +2,7 @@ import * as path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { expect, type Page, test } from '@playwright/test'
 import { formatMoney, subtractMoney } from '@spree/core'
+import { formatInTimeZone } from 'date-fns-tz'
 import {
   addNewOrderItem,
   adminRequest,
@@ -46,6 +47,13 @@ const CTA = /new order/i
 async function gotoOrdersIndex(page: Page, path: string) {
   await page.goto(path)
   await expect(page.getByRole('link', { name: CTA })).toBeVisible({ timeout: 15_000 })
+}
+
+/** The purchase order part of the customer card. */
+function purchaseOrderSection(page: Page) {
+  return page
+    .locator('section')
+    .filter({ has: page.getByRole('heading', { level: 3, name: /^purchase order$/i }) })
 }
 
 test.describe('orders', () => {
@@ -227,11 +235,9 @@ test.describe('new order', () => {
       timeout: 15_000,
     })
 
-    const poCard = page
-      .locator('[data-slot="card"]')
-      .filter({ has: page.locator('[data-slot="card-title"]', { hasText: /^Purchase order$/ }) })
-    await expect(poCard.getByText(poNumber)).toBeVisible({ timeout: 15_000 })
-    await expect(poCard.getByRole('button', { name: /test-image\.png/i })).toBeVisible()
+    const poSection = purchaseOrderSection(page)
+    await expect(poSection.getByText(poNumber)).toBeVisible({ timeout: 15_000 })
+    await expect(poSection.getByRole('button', { name: /test-image\.png/i })).toBeVisible()
   })
 
   test('asks before resending the order confirmation, naming the address', async ({ page }) => {
@@ -251,6 +257,24 @@ test.describe('new order', () => {
     await expect(page.getByText(/^confirmation sent$/i).first()).toBeVisible({ timeout: 15_000 })
   })
 
+  test('always shows the purchase order in the customer card', async ({ page }) => {
+    const creds = await login(page)
+    const order = await createPlacedOrder(page, creds.accessToken, { ship: false })
+    await page.goto(`/${creds.store_id}/orders/${order.id}`)
+
+    const poSection = page
+      .locator('[data-slot="card"]')
+      .filter({ has: page.getByText(/^customer$/i) })
+      .locator(purchaseOrderSection(page))
+    await expect(poSection.getByText(/^none$/i)).toBeVisible({ timeout: 15_000 })
+
+    const poNumber = `PO-${Date.now()}`
+    await poSection.getByRole('button', { name: /^edit: purchase order$/i }).click()
+    await poSection.getByRole('textbox').fill(poNumber)
+    await poSection.getByRole('button', { name: /^save$/i }).click()
+    await expect(poSection.getByText(poNumber)).toBeVisible({ timeout: 15_000 })
+  })
+
   // The picker's file input is visually hidden; clicking the drop zone focuses
   // it, and an input placed outside the field scrolled the page's fixed layout.
   test('opens the purchase order file picker without shifting the page', async ({ page }) => {
@@ -258,15 +282,17 @@ test.describe('new order', () => {
     const order = await createPlacedOrder(page, creds.accessToken, { ship: false })
     await page.goto(`/${creds.store_id}/orders/${order.id}`)
 
-    const poCard = page
-      .locator('[data-slot="card"]')
-      .filter({ has: page.locator('[data-slot="card-title"]', { hasText: /^Purchase order$/ }) })
-    await poCard.getByRole('button', { name: /^edit$/i }).click()
+    const poSection = purchaseOrderSection(page)
+    await poSection.getByRole('button', { name: /^edit: purchase order$/i }).click()
+    const browse = poSection.getByText(/browse files/i)
+    await browse.scrollIntoViewIfNeeded()
+    const scrollTop = () => page.locator('main').evaluate((main) => main.scrollTop)
+    const before = await scrollTop()
     const chooser = page.waitForEvent('filechooser')
-    await poCard.getByText(/browse files/i).click()
+    await browse.click()
     await chooser
 
-    expect(await page.locator('main').evaluate((main) => main.scrollTop)).toBe(0)
+    expect(await scrollTop()).toBe(before)
   })
 
   // A division buys for itself but ships to the sites it inherits, so the
@@ -314,6 +340,8 @@ test.describe('new order', () => {
       timeout: 15_000,
     })
     await expect(page.getByText(street)).toBeVisible({ timeout: 15_000 })
+    // The customer card names the company that is buying.
+    await expect(page.getByRole('link', { name: divisionName, exact: true })).toBeVisible()
   })
 
   test('newly-created draft shows up in the drafts list', async ({ page }) => {
@@ -574,7 +602,7 @@ async function expectOnlyKeptLine(page: Page, kept: string, removed: string) {
   await expect(page.getByText(kept)).toBeVisible({ timeout: 15_000 })
   await expect(page.getByText(removed)).toHaveCount(0)
 
-  const summary = section(page, /^summary$/i)
+  const summary = page.getByTestId('order-totals')
   await expect(summary.getByText(/^subtotal$/i).locator('..')).toContainText('$49.00')
   await expect(summary.getByText(/^total$/i).locator('..')).toContainText('$49.00')
 }
@@ -1391,7 +1419,8 @@ test.describe('order customer', () => {
     expect(withCredit.amount_due).not.toBe(withCredit.total)
 
     await page.goto(`${ORDERS_PATH(creds.store_id)}/${order.id}`)
-    const outstanding = section(page, /^summary$/i)
+    const outstanding = page
+      .getByTestId('order-totals')
       .getByText(/^outstanding balance$/i)
       .locator('..')
     await expect(outstanding).toContainText(formatMoney(withCredit.amount_due, 'USD', 'en'), {
@@ -1472,11 +1501,8 @@ test.describe('order discounts and credit', () => {
     const order = await createPlacedOrder(page, creds.accessToken, { quantity: 1, ship: false })
 
     await page.goto(`${ORDERS_PATH(creds.store_id)}/${order.id}`)
-    const discountsCard = page.locator('[data-slot="card"]').filter({
-      has: page.locator('[data-slot="card-title"]', { hasText: /^discounts & credit$/i }),
-    })
-    await expect(discountsCard.getByText(/^gift card$/i)).toBeVisible({ timeout: 15_000 })
-    await expect(discountsCard.getByRole('button', { name: /^apply$/i })).toHaveCount(0)
+    await expect(page.getByTestId('order-totals')).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByRole('button', { name: /^apply$/i })).toHaveCount(0)
   })
 })
 
@@ -1503,9 +1529,7 @@ test.describe('order tags', () => {
     const tagName = `e2e-order-tag-${suffix}`
 
     await createDraft(page, creds.store_id, `e2e-order-tag-a-${suffix}@example.com`)
-    await tagsCard(page)
-      .getByRole('button', { name: /^edit$/i })
-      .click()
+    await page.getByRole('button', { name: /^tags$/i }).click()
     const input = tagsCard(page).getByPlaceholder(/type to add tags/i)
     await input.fill(tagName)
     await input.press('Enter')
@@ -1518,9 +1542,7 @@ test.describe('order tags', () => {
     await expect(tagsCard(page).getByPlaceholder(/type to add tags/i)).toHaveCount(0)
 
     await createDraft(page, creds.store_id, `e2e-order-tag-b-${suffix}@example.com`)
-    await tagsCard(page)
-      .getByRole('button', { name: /^edit$/i })
-      .click()
+    await page.getByRole('button', { name: /^tags$/i }).click()
     await tagsCard(page)
       .getByPlaceholder(/type to add tags/i)
       .fill(tagName)
@@ -2081,5 +2103,48 @@ test.describe('order line custom fields', () => {
     } finally {
       await adminRequest(page, creds, 'delete', `/custom_field_definitions/${definition.id}`)
     }
+  })
+})
+
+test.describe('order dates', () => {
+  // The store keeps UTC. Whichever of these zones is on another calendar day
+  // right now makes the browser's own date wrong, at any hour the test runs.
+  test.use({
+    timezoneId: new Date().getUTCHours() >= 11 ? 'Pacific/Kiritimati' : 'Etc/GMT+12',
+  })
+
+  test("shows dates in the store's time zone, not the browser's", async ({ page }) => {
+    const creds = await login(page)
+    const { id } = await createPlacedOrder(page, creds.accessToken, { ship: false })
+    const [order, store] = await Promise.all([
+      adminRequest<{ completed_at: string }>(page, creds, 'get', `/orders/${id}`),
+      adminRequest<{ timezone: string }>(page, creds, 'get', '/store'),
+    ])
+
+    await page.goto(`${ORDERS_PATH(creds.store_id)}/${id}`)
+    const details = page
+      .locator('[data-slot="card"]')
+      .filter({ has: page.getByText(/^order details$/i) })
+    await expect(
+      details.getByText(formatInTimeZone(order.completed_at, store.timezone, 'PPP p')).first(),
+    ).toBeVisible({ timeout: 15_000 })
+
+    await page
+      .locator('time')
+      .filter({ hasText: /^placed/i })
+      .hover()
+    await expect(
+      page.getByText(formatInTimeZone(order.completed_at, store.timezone, 'PPpp')).first(),
+    ).toBeVisible()
+
+    const popup = page.waitForEvent('popup')
+    await section(page, /^fulfillments/i)
+      .getByRole('button', { name: /actions/i })
+      .first()
+      .click()
+    await page.getByRole('menuitem', { name: /packing slip/i }).click()
+    await expect(
+      (await popup).getByText(formatInTimeZone(order.completed_at, store.timezone, 'PPP')),
+    ).toBeVisible()
   })
 })

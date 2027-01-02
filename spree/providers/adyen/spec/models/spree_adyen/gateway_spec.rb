@@ -1,8 +1,18 @@
 require 'spec_helper'
 
 RSpec.describe SpreeAdyen::Gateway do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:gateway) { create(:adyen_gateway, store: store) }
+  let(:gateway) do
+    SpreeAdyen::Gateway.create!(
+      name: 'Adyen 1',
+      preferences: { api_key: ENV.fetch('ADYEN_API_KEY', 'adyen_api_key_test'),
+                     merchant_account: ENV.fetch('ADYEN_MERCHANT_ACCOUNT', 'SpreeTestECOM'),
+                     test_mode: true },
+      store: store
+    )
+  end
 
   describe 'declarations' do
     it 'asks the operator for five fields and hides the ones configuration writes' do
@@ -76,8 +86,18 @@ RSpec.describe SpreeAdyen::Gateway do
 end
 
 RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:gateway) { create(:adyen_gateway, store: store) }
+  let(:gateway) do
+    SpreeAdyen::Gateway.create!(
+      name: 'Adyen 2',
+      preferences: { api_key: ENV.fetch('ADYEN_API_KEY', 'adyen_api_key_test'),
+                     merchant_account: ENV.fetch('ADYEN_MERCHANT_ACCOUNT', 'SpreeTestECOM'),
+                     test_mode: true },
+      store: store
+    )
+  end
   let(:payment) { adyen_session_payment(gateway: gateway) }
   let(:money) { Spree::Money.new(payment.amount, currency: payment.currency) }
   let(:minor_units) { SpreeAdyen::Amounts.to_adyen(payment.amount, payment.currency) }
@@ -115,7 +135,7 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
     end
 
     it 'gets a new key once Adyen has answered an earlier attempt' do
-      create(:payment_capture_event, :failed, payment: payment, transaction_id: 'CAPTURE00000001')
+      Spree::PaymentCaptureEvent.create!(payment: payment, status: 'failed', transaction_id: 'CAPTURE00000001', amount: 10)
       stub = stub_request(:post, captures_url).with(headers: { 'Idempotency-Key' => key('capture', 1) }).
              to_return(adyen_json({ 'pspReference' => 'CAPTURE00000002' }, status: 201))
 
@@ -129,7 +149,9 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
         to_return(adyen_json({ 'status' => 401, 'errorCode' => '000', 'message' => 'Unauthorized' }, status: 401)).then.
         to_return(adyen_json({ 'pspReference' => 'CAPTURE00000004' }, status: 201))
       # Settled with the card it was paid with, as a real session payment is.
-      payment.update_columns(status: 'pending', source_type: 'Spree::CreditCard', source_id: create(:credit_card, payment_method: gateway).id)
+      payment.update_columns(status: 'pending', source_type: 'Spree::CreditCard', source_id: create_credit_card(
+        payment_method: gateway
+      ).id)
 
       expect(Spree.payment_capture_workflow.call(payment: payment.reload)).to be_failure
       expect(payment.reload).to be_failed
@@ -185,7 +207,7 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
     end
 
     it 'refuses a payment without a PSP reference, naming the Customer Area' do
-      payment.update_columns(metadata: {})
+      payment.external_references.destroy_all
 
       expect { gateway.capture(money, payment.response_code, {}) }.to raise_error(Spree::Core::GatewayError, /Customer Area/)
     end
@@ -222,7 +244,7 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
     end
 
     it 'refuses a payment without a PSP reference' do
-      payment.update_columns(metadata: {})
+      payment.external_references.destroy_all
 
       expect { gateway.void(payment.response_code, nil, {}) }.to raise_error(Spree::Core::GatewayError, /PSP reference/)
     end
@@ -232,8 +254,14 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
     let(:payment) { adyen_session_payment(gateway: gateway, status: 'completed') }
 
     it 'requests a refund keyed on the refunds before it, and answers requested with its reference' do
-      create(:refund, payment: payment, amount: 1)
-      refund = create(:refund, :requested, payment: payment, amount: 2, transaction_id: nil)
+      create_refund(transaction_id: 'refund-1', payment: payment, amount: 1)
+      refund = create_refund(
+        reason: Spree::RefundReason.create!(name: 'Goodwill 2'),
+        status: 'requested',
+        payment: payment,
+        amount: 2,
+        transaction_id: nil
+      )
       stub = stub_request(:post, refunds_url).
              with(body: hash_including('amount' => { 'value' => SpreeAdyen::Amounts.to_adyen(2, payment.currency), 'currency' => payment.currency },
                                        'reference' => reference('refund', 1)),
@@ -248,7 +276,13 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
     end
 
     it 'repeats the key of a refund retried after a timeout' do
-      refund = create(:refund, :requested, payment: payment, amount: 2, transaction_id: nil)
+      refund = create_refund(
+        reason: Spree::RefundReason.create!(name: 'Goodwill 3'),
+        status: 'requested',
+        payment: payment,
+        amount: 2,
+        transaction_id: nil
+      )
       stub = stub_request(:post, refunds_url).with(headers: { 'Idempotency-Key' => key('refund', 0) }).
              to_timeout.then.to_return(adyen_json({ 'pspReference' => 'REFUND000000002' }, status: 201))
 
@@ -282,10 +316,14 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
   end
 
   describe '#remove_payment_source' do
-    let(:customer) { create(:customer) }
+    let(:customer) { spree_customers(:jane) }
     let(:card) do
-      create(:credit_card, payment_method: gateway, customer: customer, gateway_customer_profile_id: "customer_#{customer.id}",
-                           gateway_payment_profile_id: 'TOKEN0000000001')
+      create_credit_card(
+        payment_method: gateway,
+        customer: customer,
+        gateway_customer_profile_id: "customer_#{customer.id}",
+        gateway_payment_profile_id: 'TOKEN0000000001'
+      )
     end
     let(:stored_url) do
       "#{AdyenHelpers::CHECKOUT_URL}/storedPaymentMethods/TOKEN0000000001?merchantAccount=#{gateway.preferred_merchant_account}" \
@@ -316,8 +354,12 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
 
     it 'keeps a token another saved card of the shopper still uses' do
       stub = stub_request(:delete, stored_url).to_return(status: 204)
-      create(:credit_card, payment_method: gateway, customer: customer, gateway_customer_profile_id: "customer_#{customer.id}",
-                           gateway_payment_profile_id: 'TOKEN0000000001')
+      create_credit_card(
+        payment_method: gateway,
+        customer: customer,
+        gateway_customer_profile_id: "customer_#{customer.id}",
+        gateway_payment_profile_id: 'TOKEN0000000001'
+      )
 
       gateway.remove_payment_source(card)
 
@@ -326,9 +368,18 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
 
     it 'keeps a token a saved card of another Adyen method on the account still uses' do
       stub = stub_request(:delete, stored_url).to_return(status: 204)
-      other = create(:adyen_gateway, store: store)
-      create(:credit_card, payment_method: other, customer: customer, gateway_customer_profile_id: "customer_#{customer.id}",
-                           gateway_payment_profile_id: 'TOKEN0000000001')
+      other = SpreeAdyen::Gateway.create!(
+        name: 'Adyen 3',
+        preferences: { api_key: ENV.fetch('ADYEN_API_KEY', 'adyen_api_key_test'),
+                       merchant_account: ENV.fetch('ADYEN_MERCHANT_ACCOUNT', 'SpreeTestECOM'), test_mode: true },
+        store: store
+      )
+      create_credit_card(
+        payment_method: other,
+        customer: customer,
+        gateway_customer_profile_id: "customer_#{customer.id}",
+        gateway_payment_profile_id: 'TOKEN0000000001'
+      )
 
       gateway.remove_payment_source(card)
 
@@ -337,9 +388,19 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
 
     it 'deletes a token that only cards of other accounts or providers carry' do
       stub = stub_request(:delete, stored_url).to_return(status: 204)
-      [create(:credit_card_payment_method), create(:adyen_gateway, store: store, preferred_merchant_account: 'OtherAccount')].each do |other|
-        create(:credit_card, payment_method: other, customer: customer, gateway_customer_profile_id: "customer_#{customer.id}",
-                             gateway_payment_profile_id: 'TOKEN0000000001')
+      [Spree::Gateway::Bogus.create!(
+        name: 'Credit Card 1'
+      ), SpreeAdyen::Gateway.create!(
+        name: 'Adyen 4',
+        preferences: { api_key: ENV.fetch('ADYEN_API_KEY', 'adyen_api_key_test'), merchant_account: 'OtherAccount', test_mode: true },
+        store: store
+      )].each do |other|
+        create_credit_card(
+          payment_method: other,
+          customer: customer,
+          gateway_customer_profile_id: "customer_#{customer.id}",
+          gateway_payment_profile_id: 'TOKEN0000000001'
+        )
       end
 
       gateway.remove_payment_source(card)
@@ -363,7 +424,13 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
     end
 
     it 'refuses a payment with no session' do
-      loose = create(:payment, payment_method: gateway, response_code: 'NOSESSION', source: nil, skip_source_requirement: true)
+      loose = create_payment(
+        order: spree_orders(:placed),
+        payment_method: gateway,
+        response_code: 'NOSESSION',
+        source: nil,
+        skip_source_requirement: true
+      )
 
       response = gateway.purchase(money, nil, payment_prefixed_id: loose.prefixed_id)
 
@@ -376,14 +443,24 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
   # session ever backed. Adyen's answers are written from its documentation.
   describe 'a payment staff add with a saved card' do
     let(:payments_url) { "#{AdyenHelpers::CHECKOUT_URL}/payments" }
-    let(:order) { create(:order_with_line_items, store: store, customer: create(:customer)) }
+    let(:order) { spree_orders(:draft).tap { |order| order.update!(customer: spree_customers(:jane)) } }
     let(:card) do
-      create(:credit_card, payment_method: gateway, customer: order.customer,
-                           gateway_payment_profile_id: 'STORED1', gateway_customer_profile_id: 'shopper_1')
+      create_credit_card(
+        payment_method: gateway,
+        customer: order.customer,
+        gateway_payment_profile_id: 'STORED1',
+        gateway_customer_profile_id: 'shopper_1'
+      )
     end
     let(:staff_payment) do
-      create(:payment, payment_method: gateway, order: order, source: card, amount: order.total,
-                       status: 'checkout', response_code: nil)
+      create_payment(
+        payment_method: gateway,
+        order: order,
+        source: card,
+        amount: order.total,
+        status: 'checkout',
+        response_code: nil
+      )
     end
     let(:amount) { { 'value' => SpreeAdyen::Amounts.to_adyen(order.total, order.currency), 'currency' => order.currency } }
     let(:charge_key) { "spree-#{staff_payment.prefixed_id}-authorise-0" }
@@ -427,7 +504,8 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
       expect(result).to be_success
       expect(staff_payment.reload).to be_pending
       expect(staff_payment.response_code).to eq('PSPCHARGE0000001')
-      expect(staff_payment.metadata).to include('adyen_psp_reference' => 'PSPCHARGE0000001', 'adyen_variant' => 'visa')
+      expect(staff_payment.external_id_for('adyen')).to eq('PSPCHARGE0000001')
+      expect(staff_payment.metadata).to include('adyen_variant' => 'visa')
     end
 
     it 'records the card checks Adyen reports for the charge' do
@@ -674,7 +752,14 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
 
     describe 'another payment on an order whose first charge Adyen never answered' do
       let(:second_payment) do
-        create(:payment, payment_method: gateway, order: order, source: card, amount: order.total, status: 'checkout', response_code: nil)
+        create_payment(
+          payment_method: gateway,
+          order: order,
+          source: card,
+          amount: order.total,
+          status: 'checkout',
+          response_code: nil
+        )
       end
 
       before do
@@ -701,11 +786,26 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
       end
 
       it 'is not charged through another Adyen method of the store either' do
-        other_method = create(:adyen_gateway, store: store)
-        other_card = create(:credit_card, payment_method: other_method, customer: order.customer,
-                                          gateway_payment_profile_id: 'STORED2', gateway_customer_profile_id: 'shopper_1')
-        other = create(:payment, payment_method: other_method, order: order, source: other_card, amount: order.total,
-                                 status: 'checkout', response_code: nil)
+        other_method = SpreeAdyen::Gateway.create!(
+          name: 'Adyen 5',
+          preferences: { api_key: ENV.fetch('ADYEN_API_KEY', 'adyen_api_key_test'),
+                         merchant_account: ENV.fetch('ADYEN_MERCHANT_ACCOUNT', 'SpreeTestECOM'), test_mode: true },
+          store: store
+        )
+        other_card = create_credit_card(
+          payment_method: other_method,
+          customer: order.customer,
+          gateway_payment_profile_id: 'STORED2',
+          gateway_customer_profile_id: 'shopper_1'
+        )
+        other = create_payment(
+          payment_method: other_method,
+          order: order,
+          source: other_card,
+          amount: order.total,
+          status: 'checkout',
+          response_code: nil
+        )
 
         result = Spree.payment_process_workflow.call(payment: other.reload, action: :authorize)
 
@@ -731,7 +831,7 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
 
       expect(result.error.value.to_s).to match(/\AAdyen authorised .+ for a payment of .+, so it was not recorded/)
       expect(staff_payment.reload).to be_failed
-      expect(staff_payment.metadata).not_to have_key('adyen_psp_reference')
+      expect(staff_payment.external_references).to be_empty
     end
 
     it 'passes on what Adyen says about a card it no longer stores' do
@@ -768,7 +868,7 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
 
       it 'is refused once the order belongs to another customer' do
         staff_payment
-        order.update_columns(customer_id: create(:customer).id)
+        order.update_columns(customer_id: spree_customers(:sam).id)
 
         expect(refusal).to eq("Adyen can only charge a card saved to the order customer's account.")
       end
@@ -782,7 +882,7 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
 
       it 'is refused on a retry too' do
         staff_payment.update_columns(status: 'failed')
-        order.update_columns(customer_id: create(:customer).id)
+        order.update_columns(customer_id: spree_customers(:sam).id)
 
         expect(refusal).to eq("Adyen can only charge a card saved to the order customer's account.")
       end
@@ -806,8 +906,26 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
       expect(remainder).to have_attributes(status: 'pending', response_code: 'PSPCHARGE0000002', amount: order.total - 10)
     end
 
+    it 'keeps an authorised charge whose reference another payment carries' do
+      adyen_session_payment(gateway: gateway, order: order, psp_reference: 'PSPCHARGE0000001', amount: 1)
+      stub_request(:post, payments_url).
+        to_return(adyen_json({ 'resultCode' => 'Authorised', 'pspReference' => 'PSPCHARGE0000001' }))
+
+      result = Spree.payment_process_workflow.call(payment: staff_payment.reload, action: :authorize)
+
+      expect(result).to be_success
+      expect(staff_payment.reload).to have_attributes(status: 'pending', response_code: 'PSPCHARGE0000001')
+
+      capture = stub_request(:post, "#{payments_url}/PSPCHARGE0000001/captures").
+                to_return(adyen_json({ 'pspReference' => 'CAPTURE00000009', 'status' => 'received' }, status: 201))
+      gateway.capture(Spree::Money.new(order.total, currency: order.currency), staff_payment.response_code)
+
+      expect(capture).to have_been_requested.once
+    end
+
     it 'makes no second charge for a payment Adyen already authorised' do
-      staff_payment.update_columns(response_code: 'PSPCHARGE0000001', metadata: { 'adyen_psp_reference' => 'PSPCHARGE0000001' })
+      staff_payment.update_columns(response_code: 'PSPCHARGE0000001')
+      staff_payment.set_external_id('adyen', 'PSPCHARGE0000001')
 
       response = gateway.authorize(Spree::Money.new(order.total, currency: order.currency), card,
                                    payment_prefixed_id: staff_payment.prefixed_id)
@@ -835,17 +953,46 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
 
   describe '#can_void?' do
     it 'is false for a completed payment, which is refunded instead' do
-      expect(gateway.can_void?(build(:payment, status: 'completed'))).to be(false)
-      expect(gateway.can_void?(build(:payment, status: 'pending'))).to be(true)
+      expect(gateway.can_void?(Spree::Payment.new(
+                                 order: spree_orders(:placed),
+                                 payment_method: spree_payment_methods(:credit_card),
+                                 source: spree_credit_cards(:ready_to_ship),
+                                 amount: 45.75,
+                                 response_code: 'BGS-5',
+                                 status: 'completed'
+                               ))).to be(false)
+      expect(gateway.can_void?(Spree::Payment.new(
+                                 order: spree_orders(:other_placed),
+                                 payment_method: spree_payment_methods(:credit_card),
+                                 source: spree_credit_cards(:ready_to_ship),
+                                 amount: 45.75,
+                                 response_code: 'BGS-6',
+                                 status: 'pending'
+                               ))).to be(true)
     end
   end
 
   describe '#can_capture?' do
     it 'is false while Adyen has only received the payment' do
-      awaiting = build(:payment, status: 'pending', metadata: { Spree::PaymentSessions::Adyen::AWAITING_AUTHORISATION => true })
+      awaiting = Spree::Payment.new(
+        order: spree_orders(:placed),
+        payment_method: spree_payment_methods(:credit_card),
+        source: spree_credit_cards(:ready_to_ship),
+        amount: 45.75,
+        response_code: 'BGS-7',
+        status: 'pending',
+        metadata: { Spree::PaymentSessions::Adyen::AWAITING_AUTHORISATION => true }
+      )
 
       expect(gateway.can_capture?(awaiting)).to be(false)
-      expect(gateway.can_capture?(build(:payment, status: 'pending'))).to be(true)
+      expect(gateway.can_capture?(Spree::Payment.new(
+                                    order: spree_orders(:other_placed),
+                                    payment_method: spree_payment_methods(:credit_card),
+                                    source: spree_credit_cards(:ready_to_ship),
+                                    amount: 45.75,
+                                    response_code: 'BGS-8',
+                                    status: 'pending'
+                                  ))).to be(true)
     end
   end
 
@@ -862,13 +1009,19 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
     end
 
     it 'links a failed payment kept for an attempt refused at checkout by its response code' do
-      refused = create(:payment, payment_method: gateway, status: 'failed', response_code: 'PSPREFUSED000001', metadata: {})
+      refused = create_payment(
+        order: spree_orders(:placed),
+        payment_method: gateway,
+        status: 'failed',
+        response_code: 'PSPREFUSED000001',
+        metadata: {}
+      )
 
       expect(gateway.gateway_dashboard_payment_url(refused)).to include('pspReference=PSPREFUSED000001')
     end
 
     it 'is nil without a PSP reference' do
-      payment.update_columns(metadata: {})
+      payment.external_references.destroy_all
 
       expect(gateway.gateway_dashboard_payment_url(payment)).to be_nil
     end
@@ -992,12 +1145,27 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
 end
 
 RSpec.describe SpreeAdyen::Gateway, 'configuration after save' do
+  use_record_fixtures
+
   include ActiveJob::TestHelper
 
-  let(:gateway) { create(:adyen_gateway) }
+  let(:gateway) do
+    SpreeAdyen::Gateway.create!(
+      name: 'Adyen 6',
+      preferences: { api_key: ENV.fetch('ADYEN_API_KEY', 'adyen_api_key_test'),
+                     merchant_account: ENV.fetch('ADYEN_MERCHANT_ACCOUNT', 'SpreeTestECOM'),
+                     test_mode: true }
+    )
+  end
 
   it 'is configured when created' do
-    expect { create(:adyen_gateway) }.to have_enqueued_job(SpreeAdyen::ConfigureJob)
+    expect {
+      SpreeAdyen::Gateway.create!(
+        name: 'Adyen 7',
+        preferences: { api_key: ENV.fetch('ADYEN_API_KEY', 'adyen_api_key_test'),
+                       merchant_account: ENV.fetch('ADYEN_MERCHANT_ACCOUNT', 'SpreeTestECOM'), test_mode: true }
+      )
+    }.to have_enqueued_job(SpreeAdyen::ConfigureJob)
   end
 
   it 'is configured again when the credential or merchant account changes' do

@@ -205,6 +205,10 @@ ar:
           attributes:
             origin:
               must_be_origin_only: يجب أن يكون أصلًا (المخطط والمضيف) بدون مسار أو استعلام أو جزء
+        spree/cart:
+          attributes:
+            company:
+              not_active: لم يتم تفعيلها للشراء بعد
         spree/credit_card:
           attributes:
             base:
@@ -431,6 +435,9 @@ ar:
         ignore_notice: إذا لم تطلب إعادة تعيين كلمة المرور، يمكنك تجاهل هذه الرسالة بأمان. لن يتم تغيير كلمة المرور الخاصة بك.
         instructions: تلقّينا طلبًا لإعادة تعيين كلمة المرور لحساب المشرف الخاص بك في %{store_name}. انقر على الزر أدناه لاختيار كلمة مرور جديدة.
         subject: تعليمات إعادة تعيين كلمة المرور
+    agent_payments:
+      amount_exceeds_owed: مبلغ الدفع أكبر من المبلغ المتبقي على هذه السلة.
+      purchase_not_payable: لا يمكن لوكلاء الذكاء الاصطناعي الدفع مقابل هذه السلة. يمكن للمشتري الدفع في صفحة إتمام الشراء بالمتجر.
     all: الكل
     amount: المبلغ
     api_key_mailer:
@@ -466,12 +473,18 @@ ar:
       delivery_unavailable: لا يمكن توصيل %{li_name} إلى العنوان المحدد
       discontinued: تمت إزالة %{li_name} لأنه تم إيقافه
       out_of_stock: تمت إزالة %{li_name} لأنه نفد من المخزون
+    cart_total_changed: تغيّر إجمالي سلتك. راجعه قبل الدفع.
     categories: " الفئات "
     category: " الفئة "
     channel: قناة المبيعات
     channels: قنوات المبيعات
     checkout: الدفع
     checkout_requirements:
+      company_activation_required: يلزم وجود حساب شركة نشط لتقديم الطلبات في هذا المتجر
+      company_selection_required: اختر الشركة التي يخصها هذا الطلب
+      custom_field_invalid: حقل %{label} غير صالح
+      custom_field_required: حقل %{label} مطلوب
+      email_confirmation_required: أكّد عنوان بريدك الإلكتروني للمتابعة
       email_required: البريد الإلكتروني مطلوب
       line_items_required: أضف عنصرًا واحدًا على الأقل إلى سلتك
       payment_required: أضف طريقة دفع
@@ -479,6 +492,26 @@ ar:
     city: " المدينة "
     color_code: كود اللون
     company: " شركة "
+    company_closed: لم يعد بإمكان هذه الشركة تغيير بياناتها الضريبية في هذا المتجر.
+    company_invitation_accepted: تم قبول هذه الدعوة بالفعل. سجّل الدخول إلى حسابك للمتابعة.
+    company_invitation_account_exists: لديه حساب بالفعل. سجّل الدخول إليه أو أعد تعيين كلمة مروره لقبول هذه الدعوة
+    company_invitation_expired: انتهت صلاحية هذه الدعوة. اطلب دعوة جديدة.
+    company_invitation_revoked: تم سحب هذه الدعوة.
+    company_member_already_member: عضو بالفعل في هذه الشركة
+    company_member_last_manager: هذا العضو هو آخر من يمكنه إدارة أعضاء الشركة. امنح هذا الدور لشخص آخر أولاً.
+    company_member_not_permitted: لم يعد بإمكانك تغيير هذا العضو.
+    company_member_tree_changed: نُقلت الشركة أثناء حفظ هذا التغيير. حاول مرة أخرى.
+    company_not_legal_entity: ليس للقسم بيانات ضريبية خاصة به. تُطبَّق بيانات الشركة التي يتبعها.
+    company_registration:
+      already_registered: لقد سجّلت شركة بالفعل في هذا المتجر
+      disabled: هذا المتجر لا يقبل تسجيل الشركات
+      invalid_registration: يجب ألا تتجاوز إجابات التسجيل %{count} حقلاً، وتكون كل إجابة نصًا لا يزيد على %{length} حرف أو رقمًا أو نعم/لا
+    company_role_cannot_be_deleted: لا يزال هذا الدور مستخدمًا لدى أعضاء أو دعوات ولا يمكن حذفه
+    company_role_name_cannot_be_changed: لا يمكن تغييره لدوري المسؤول والمشتري الموجودين في كل شركة
+    company_role_not_grantable: لا يمكنك منح دور يتضمن أذونات لا تملكها
+    company_role_not_in_company: يجب أن يكون أحد أدوار هذه الشركة
+    company_role_permissions_invalid: 'ليست أذونات شركة: %{keys}'
+    company_tree_changed: نقل تغيير آخر هذه الشركات أثناء حفظ هذا التغيير. حاول مرة أخرى.
     compare_at_amount: مبلغ المقارنة
     compare_at_price: سعر المقارنة
     complete: " اكتمال "
@@ -505,6 +538,8 @@ ar:
     default_stock_location_name: موقع المتجر
     default_wishlist_name: قائمة الأمنيات
     delivery: " التوصيل "
+    delivery_option_changed: تغيّر خيار التوصيل أو سعره أو الإجمالي. راجع الإجمالي الجديد قبل الدفع
+    delivery_rate_unavailable: خيار التوصيل هذا لم يعد متاحًا. اقرأ السلة من جديد واختر أحد أسعار التوصيل الخاصة بها
     depth: " العمق "
     description: الوصف
     destination: الوجهة
@@ -536,6 +571,7 @@ ar:
         only_excluded_products: لا ينطبق رمز القسيمة هذا على المنتجات الموجودة في سلة التسوق.
         wrong_country: رمز القسيمة هذا غير صالح في بلدك
     email: البريد الإلكتروني
+    email_confirmation_required: أكّد عنوان بريدك الإلكتروني للمتابعة
     error: خطأ
     error_user_destroy_with_orders: لا يمكن حذف مستخدم مرتبط بطلبات
     error_user_does_not_have_any_store_credits: لا يملك المستخدم أي أرصدة متجر متاحة
@@ -547,6 +583,8 @@ ar:
         invalid_order_routing_strategy: ليست استراتيجية توجيه طلبات مسجلة
         store_association_can_not_be_changed: لا يمكن تغيير ارتباط المتجر
         store_is_already_set: تم تعيين المتجر بالفعل
+        text_filter_on_non_text: "%{filter}: %{predicate} يطابق النصوص، و%{attribute} ليس نصًا. استخدم eq أو not_eq أو gt أو gteq أو lt أو lteq أو in."
+        unknown_row_attribute: غير مقبول في النوع %{type}
     expired: منتهٍ
     export_mailer:
       export_done:
@@ -582,6 +620,7 @@ ar:
     incomplete: غير مكتمل
     internal_note: ملاحظة داخلية
     inventory: المخزون
+    invitation_email_mismatch: أُرسلت هذه الدعوة إلى عنوان بريد إلكتروني آخر.
     invitation_mailer:
       greeting: مرحبًا %{user_name}،
       invitation_accepted:
@@ -591,6 +630,9 @@ ar:
         body: دعاك %{inviter_name} للانضمام إلى %{resource_name}
         link_description: 'لقبول هذه الدعوة، يُرجى النقر على الرابط أدناه:'
         subject: دعوة للانضمام إلى %{resource_name}
+    invitation_not_pending: لم تعد هذه الدعوة معلّقة.
+    invitation_role_not_grantable: لم يعد بإمكان الشخص الذي أرسل هذه الدعوة منح دورها.
+    invitation_tree_changed: نُقلت الشركة أثناء قبول هذه الدعوة. حاول مرة أخرى.
     iso: ISO Alpha-2
     item: العنصر
     items_cannot_be_shipped: " يتعذر علينا شحن العناصر المحددة إلى عنوان الشحن الخاص بك. يرجى اختيار عنوان شحن آخر. "
@@ -628,6 +670,8 @@ ar:
     or: أو
     order: الطلب
     order_canceled: تم إلغاء الطلب
+    order_change_fee_gone: الرسوم أو المنتج أو الشحنة التي يشير إليها هذا التغيير لم تعد موجودة في الطلب. ألغِ التغيير وأنشئه من جديد.
+    order_change_update_fee_empty: أعطِ الرسوم تسمية أو مبلغًا أو نوعًا جديدًا.
     order_routing:
       strategies:
         legacy: القديم
@@ -791,6 +835,15 @@ ar:
     tags: الوسوم
     tax: الضريبة
     tax_category: فئة الضريبة
+    tax_exemption_certificate_document_locked: أرسلته الشركة ولا يمكن تغييره. أضف شهادة جديدة بدلاً من ذلك
+    tax_exemption_certificate_limit_reached: لدى هذه الشركة بالفعل %{limit} شهادات في انتظار المراجعة. اسحب واحدة أو انتظر قرار المتجر.
+    tax_exemption_certificate_not_withdrawable: لم يعد من الممكن سحب هذه الشهادة.
+    tax_identifier_kinds:
+      au_abn: رقم الأعمال الأسترالي (ABN)
+      ch_vat: ضريبة القيمة المضافة السويسرية
+      eu_vat: ضريبة القيمة المضافة في الاتحاد الأوروبي
+      gb_vat: ضريبة القيمة المضافة في المملكة المتحدة
+      us_ein: رقم EIN الأمريكي
     terms_of_service: شروط الخدمة
     there_are_no_items_for_this_order: " لا توجد عناصر لهذا الطلب. يرجى إضافة عنصر إلى الطلب للمتابعة "
     total: الإجمالي

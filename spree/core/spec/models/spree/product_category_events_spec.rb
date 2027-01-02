@@ -1,11 +1,13 @@
 require 'spec_helper'
 
 RSpec.describe Spree::ProductCategory, 'lifecycle events', events: true do
+  use_record_fixtures
+
   include ActiveJob::TestHelper
 
-  let(:other_store) { create(:store) }
-  let(:product) { create(:product, store: other_store) }
-  let(:category) { create(:category, store: other_store) }
+  let(:other_store) { spree_stores(:other) }
+  let(:product) { spree_products(:elsewhere) }
+  let(:category) { Spree::Category.create!(name: 'Category 1', store: other_store) }
 
   before do
     Spree::Events.reset!
@@ -45,7 +47,7 @@ RSpec.describe Spree::ProductCategory, 'lifecycle events', events: true do
   end
 
   it 'attributes a collection membership deleted by the product going away' do
-    collection = create(:collection, store: other_store)
+    collection = Spree::Collection.create!(name: 'Collection 1', store: other_store)
     Spree::ProductCollection.create!(product: product, collection: collection, source: 'manual')
     Spree::Current.store = nil
 
@@ -58,7 +60,7 @@ RSpec.describe Spree::ProductCategory, 'lifecycle events', events: true do
   end
 
   describe 'removal through category_ids=' do
-    let(:other_category) { create(:category, store: other_store) }
+    let(:other_category) { Spree::Category.create!(name: 'Category 2', store: other_store) }
 
     before { product.update!(category_ids: [category.id, other_category.id]) }
 
@@ -78,7 +80,7 @@ RSpec.describe Spree::ProductCategory, 'lifecycle events', events: true do
   end
 
   describe 'addition through category_ids' do
-    let(:second_category) { create(:category, store: other_store) }
+    let(:second_category) { Spree::Category.create!(name: 'Category 3', store: other_store) }
 
     it 'announces each category added' do
       published = []

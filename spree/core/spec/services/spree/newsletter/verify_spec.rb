@@ -10,14 +10,14 @@ module Spree
       }
     end
 
-    let(:subscriber) { create(:newsletter_subscriber, :unverified, customer: user) }
+    let(:subscriber) { Spree::NewsletterSubscriber.create!(email: 'subscriber@example.com', store: @default_store, customer: user) }
 
     around do |example|
       travel_to('2137-01-01') { example.run }
     end
 
     context 'with associated user' do
-      let(:user) { create(:user, accepts_email_marketing: false) }
+      let(:user) { create_customer(email: 'customer1@example.com', accepts_email_marketing: false) }
 
       # Confirming a sign-up is a different gesture from editing a profile,
       # and the stronger evidence of the two — a double opt-in proves the

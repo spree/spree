@@ -15,7 +15,7 @@ So building a marketplace doesn't require weeks or months of development, it's j
 - **Payouts** — a transfer and payout ledger, with Stripe Connect payouts (Express onboarding, on-fulfillment transfers) shipping in the open-source monorepo.
 - **Invoices** — every seller order gets its invoice from the right party: the seller uploads their own, or Spree generates one from your company when you remit the seller's tax. Commission invoices go to sellers on their payouts.
 - **Seller operations** — sellers work through their own dedicated API surface, scoped so a seller only ever sees their own trade.
-- **Storefront seller pages** — the [Next.js Storefront](/developer/storefront/nextjs/marketplace) ships a seller directory, seller profiles and "Sold by" links, switched on with one environment variable.
+- **Storefront seller pages** — the [Next.js Storefront](/developer/storefront/nextjs/marketplace) ships a seller directory, seller profiles and "Sold by" links, switched on with one store setting.
 
 ## Before you start
 
@@ -25,25 +25,17 @@ You need a running Spree 6 project and admin credentials. The marketplace surfac
 |---|---|---|
 | Admin dashboard | The marketplace operator | [`@spree/dashboard`](/developer/dashboard/overview) |
 | Seller panel | Each seller's own team | [`@spree/seller-dashboard`](#stand-up-the-seller-panel) |
-| Storefront | Shoppers | [Next.js Storefront](#show-sellers-on-the-storefront) with `SPREE_MARKETPLACE_ENABLED=true` |
+| Storefront | Shoppers | [Next.js Storefront](#show-sellers-on-the-storefront) with **Seller pages** turned on |
 | Admin API | Operator-side integrations | [`@spree/admin-sdk`](/api-reference/admin-api/introduction) |
 | Seller API | A signed-in seller only | [`@spree/seller-sdk`](/api-reference/seller-api/introduction) |
 
-To try the flow quickly, you can seed a sample seller with an owner account, a pending invitation and a fund ledger:
+To try the flow quickly, you can seed a sample seller with an owner account, a pending invitation, and two months of orders with their earnings, payouts, a refund, a return and a claim:
 
-<CodeGroup>
-
-```bash Spree CLI
+```bash
 spree task sellers:sample_data
 ```
 
-```bash Without CLI
-bin/rails spree:sellers:sample_data
-```
-
-</CodeGroup>
-
-The task refuses to run outside development and test, because it writes a known password. It signs in at `seller@example.com` / `spree123` — override with `SELLER_EMAIL`, `SELLER_PASSWORD` and `SELLER_NAME`.
+The task refuses to run outside development and test, because it writes a known password. It signs in at `seller@example.com` / `spree123` — override with `SELLER_EMAIL`, `SELLER_PASSWORD` and `SELLER_NAME`, added after the task name (`spree task sellers:sample_data SELLER_EMAIL=owner@example.com`).
 
 ## Configure the store for marketplace trading
 
@@ -97,6 +89,7 @@ Admin API like the payout ones.
 |---|---|---|
 | `auto_approve_sellers` | `false` | Admit a seller the moment they finish the checklist, with nobody looking at them. |
 | `auto_approve_seller_products` | `false` | Put a seller's product on sale the moment they submit it. |
+| `seller_option_additions` | `none` | What approved sellers may add to the marketplace's option types: `none`, `values` of existing types, or `types_and_values`. |
 | `seller_digital_assets_enabled` | `false` | Let sellers attach downloadable files to their own products. |
 | `seller_digital_asset_content_types` | documents, ebooks, archives, audio, video, images, plain text | The content types a seller's file may have, checked against the file's own signature. Your own uploads are not restricted. |
 | `review_seller_digital_asset_changes` | `true` | Send a seller product already on sale back to review when the seller adds or replaces a file on it. |
@@ -133,6 +126,16 @@ Turning either auto-approve preference on removes a human decision from your mar
 </Warning>
 
 A file a buyer downloads under your marketplace's name is something your marketplace vouches for, so seller uploads are off until you turn them on. When you do, keep the accepted type list tight — executables and scripts are left out of the default — and leave file changes under review unless you auto-approve seller products anyway. See [Sell digital products → On a marketplace](/developer/how-to/sell-digital-products#on-a-marketplace) for what sellers can then do, and for scanning uploads with your own code.
+
+Option types are one list for the whole marketplace, so every seller selling a T-shirt lines up on the same Size. `seller_option_additions` decides whether sellers may add to it. The rule follows who is writing: a seller's product save, CSV import or `optionTypes.create` call checks it, and staff are never restricted, even on a seller's product. Only an approved seller adds, a seller never updates or deletes an option, and a type a seller adds starts with `filterable: false`. Staff see who added what through `added_by_seller_id` on the Admin API, and the option types list filters with `with_seller_additions`. When the setting refuses, the Seller API answers 422, not 403, with a message saying the marketplace manages its options. One product save, or one CSV import, may add at most 100 new options.
+
+```typescript Seller SDK
+// A name already taken answers that record, unchanged, with 200.
+const material = await sellerClient.optionTypes.create({ label: 'Material' })
+await sellerClient.optionTypes.optionValues.create(material.id, { label: 'Linen' })
+```
+
+A product save may also name a value the marketplace lacks, and the value is created as part of the save. A refused save creates nothing.
 
 Commission tax is stored as a fraction — `0.23` means 23%. The dashboard asks for
 a percentage and converts, so you only meet the fraction through the API. See
@@ -564,13 +567,24 @@ The [Next.js Storefront](/developer/storefront/nextjs/quickstart) already does t
 
 ## Show sellers on the storefront
 
-Checkout works on a marketplace without any storefront change. What a shopper doesn't get by default is a way to see *who* they are buying from. The [Next.js Storefront](/developer/storefront/nextjs/quickstart) ships seller pages for that, off by default so single-vendor stores never show them. Turn them on in the storefront's `.env.local` (or your host's environment settings):
+Checkout works on a marketplace without any storefront change. What a shopper doesn't get by default is a way to see *who* they are buying from. The [Next.js Storefront](/developer/storefront/nextjs/quickstart) ships seller pages for that, off by default so single-vendor stores never show them. Turn on **Settings → Storefront & checkout → Seller pages** in the dashboard, or the `seller_pages` store setting:
 
-```env
-SPREE_MARKETPLACE_ENABLED=true
+<CodeGroup>
+
+```typescript Admin SDK
+await adminClient.store.update({ seller_pages: true })
 ```
 
-Redeploy the storefront (or restart `pnpm dev`) and it adds:
+```bash cURL
+curl -X PATCH 'https://api.mystore.com/api/v3/admin/store' \
+  -H 'X-Spree-API-Key: sk_xxx' \
+  -H 'Content-Type: application/json' \
+  -d '{ "seller_pages": true }'
+```
+
+</CodeGroup>
+
+Within a minute or two, the storefront adds:
 
 - **`/sellers`** — a paginated directory of sellers
 - **`/sellers/[slug]`** — each seller's profile (cover photo, logo, about text, their own policies) and their products, with the usual filters and sorting
@@ -587,7 +601,7 @@ const seller = await client.sellers.get('acme-goods', { expand: ['policies'] })
 const { data: products } = await client.products.list({ seller_id_eq: seller.id })
 ```
 
-**Read more:** [Marketplace seller pages](/developer/storefront/nextjs/marketplace), [Storefront environment variables](/developer/storefront/nextjs/environment-variables).
+**Read more:** [Running a Marketplace](/developer/storefront/nextjs/marketplace), [Storefront & Checkout settings](/user/settings/storefront).
 
 ## Pay your sellers
 
@@ -811,7 +825,7 @@ cd apps/seller-dashboard && pnpm dev
 
 It serves on port **5174** (the admin dashboard is on 5173, so both run side by side).
 
-`.env.local` holds one setting — the Rails server the dev proxy forwards `/api` to:
+`.env.local` holds one setting — the Spree server the dev proxy forwards `/api` to:
 
 ```bash apps/seller-dashboard/.env.local
 VITE_API_PROXY_TARGET=http://localhost:3000
@@ -925,6 +939,7 @@ The chosen seller travels as `X-Spree-Seller-Id`. The store is derived from the 
 |---|---|
 | `auth` | `login`, `refresh`, `logout`, `providers`, `lookupInvitation`, `acceptInvitation`, `requestPasswordReset` |
 | `onboarding` | `get`, `submitForReview`, `payoutAccount` |
+| `dashboard` | `sales` and `counters`, the figures on the panel's Home page. `sales({ since, until, currency })` returns total sales, orders, average order value, units sold and customers for a period, day by day, beside the period before. `counters()` lists orders to fulfill, orders missing an invoice, and open returns, exchanges and claims |
 | `requirementSubmissions` | `create` — create only; the seller submits again rather than editing |
 | `profile`, `taxIdentifiers`, `policies` | The seller's own identity and legal documents |
 | `team`, `invitations` | The seller hires and manages their own staff |
@@ -933,7 +948,8 @@ The chosen seller travels as `X-Spree-Seller-Id`. The store is derived from the 
 | `balances`, `transfers`, `payouts` | Read-only — written by fulfilment and the sweep, never by the seller |
 | `deliveryMethods`, `packageTypes`, `stockLocations` | How and from where they ship |
 | `imports`, `exports`, `files` | Bulk listing by CSV, and CSV of what they sold |
-| `productTypes`, `optionTypes`, `deliveryProfiles`, `deliveryZones`, `returnReasons`, `claimReasons`, `trackingCarriers`, `countries` | Read-only marketplace vocabulary a seller picks from |
+| `productTypes`, `deliveryProfiles`, `deliveryZones`, `returnReasons`, `claimReasons`, `trackingCarriers`, `countries` | Read-only marketplace vocabulary a seller picks from |
+| `optionTypes` | The marketplace's options a seller builds variants from. `create` and `optionValues.create` add to them when the store's `seller_option_additions` allows it; a seller never updates or deletes one |
 
 Two asymmetries are worth noticing, because both are deliberate:
 
@@ -957,7 +973,7 @@ What a seller's staff may do within all this is governed by [roles the seller ow
 - [Stripe Connect](/integrations/payments/stripe-connect) — the shipped payout provider
 - [Seller API](/api-reference/seller-api/introduction) — the full endpoint reference
 - [Dashboard overview](/developer/dashboard/overview) — customizing either panel
-- [Marketplace seller pages](/developer/storefront/nextjs/marketplace) — the storefront's seller directory and profiles
+- [Running a Marketplace](/developer/storefront/nextjs/marketplace) — what shoppers see on the storefront
 - [Sellers (operator guide)](/user/sellers/sellers) — running a marketplace from the dashboard
 - [Seller requirements (operator guide)](/user/settings/seller-requirements) — building the checklist
 - [Payouts settings (operator guide)](/user/settings/marketplace) — who pays sellers and how often

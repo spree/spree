@@ -1,9 +1,23 @@
 require 'spec_helper'
 
 describe Spree::StockReservations::Extend do
-  let(:store) { create(:store, preferred_stock_reservation_ttl_minutes: 12) }
-  let(:order) { create(:order, store: store) }
-  let!(:reservation) { create(:stock_reservation, order: order, expires_at: 1.minute.from_now) }
+  use_record_fixtures
+
+  let(:store) { @default_store }
+  let(:order) { spree_orders(:draft) }
+  let!(:reservation) { reserve(spree_line_items(:draft)) }
+
+  before { stub_store_preferences(store, stock_reservation_ttl_minutes: 12) }
+
+  def reserve(line_item)
+    Spree::StockReservation.create!(
+      order: line_item.order,
+      line_item: line_item,
+      stock_level: line_item.variant.stock_levels.first,
+      quantity: 1,
+      expires_at: 1.minute.from_now
+    )
+  end
 
   context 'when stock_reservations_enabled is true' do
     before { stub_store_preferences(store, stock_reservations_enabled: true) }
@@ -16,8 +30,7 @@ describe Spree::StockReservations::Extend do
     end
 
     it 'updates only this order\'s reservations' do
-      other_order = create(:order, store: store)
-      other_reservation = create(:stock_reservation, order: other_order, expires_at: 1.minute.from_now)
+      other_reservation = reserve(spree_line_items(:other_draft))
       original_other_expires_at = other_reservation.expires_at
 
       described_class.call(cart: order)

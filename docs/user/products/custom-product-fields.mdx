@@ -156,7 +156,7 @@ Four switches decide where a product field appears and what the storefront and y
 
 If displayed on the storefront, custom fields can be used within your theme to enhance the Product Detail Page (PDP).
 
-<Warning>**Searchable** and **Sortable** need a follow-up step your developers have to run: after enabling either one with Meilisearch, somebody must run `rake spree:search:reindex` so existing products are updated. The switch alone does not update what is already there.</Warning>
+<Warning>**Searchable** and **Sortable** need a follow-up step your developers have to run: after enabling either one with Meilisearch, somebody must run `spree task search:reindex` so existing products are updated. The switch alone does not update what is already there.</Warning>
 
 ## Adding Custom Product Field Values
 
@@ -215,6 +215,8 @@ Please refer to the following support articles for more information about produc
 ## Custom Fields in the Google Merchant Center Feed
 
 The Google Merchant Center feed fills in optional product details from custom fields. A custom field is sent when it is **Visible on storefront** and its key is the name of a [Google product attribute](https://support.google.com/merchants/answer/7052112), such as `brand`, `mpn`, `color` or `material`. Its value goes to every variant of the product.
+
+A `sale_price` or `shipping` field holds one amount in one currency, such as `15.00 USD`. It is sent only in the files of markets that sell in that currency.
 
 The GTIN (the number under the barcode: UPC, EAN, JAN or ISBN-13) works differently, because Google needs a different one for each variant. For each variant the feed sends the first valid GTIN it finds in:
 

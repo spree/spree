@@ -46,7 +46,6 @@ module Spree
                                :custom_fields,
                                :reporting,
                                :admin_agent_tools,
-                               :store_agent_tools,
                                :integrations,
                                :maintenance_tasks,
                                :number_generators,
@@ -61,14 +60,6 @@ module Spree
       CustomFieldsEnvironment = Struct.new(:types, :enabled_resources)
       isolate_namespace Spree
       engine_name 'spree'
-
-      # Register bundled ActionMailer previews so they show up at /rails/mailers
-      # without the host app having to copy any files.
-      initializer 'spree.mailer_previews' do |app|
-        if app.config.action_mailer.show_previews
-          app.config.action_mailer.preview_paths << File.expand_path('previews', __dir__)
-        end
-      end
 
       initializer 'spree.environment', before: :load_config_initializers do |app|
         # Spree::Validators, not a Struct: the sets carry register/unregister so
@@ -101,6 +92,19 @@ module Spree
       config.after_initialize do
         Spree::Core::Configuration.validate_env!(Spree::Config)
         Rails.error.subscribe(Spree::RemovedApis::ErrorSubscriber.new)
+        Spree::Core::Engine.warn_without_public_host
+      end
+
+      # Every URL Spree hands out (file URLs, email links, the address OAuth
+      # clients sign in at) is built from the routes' URL options, which a
+      # deployment sets from SPREE_HOST. An image build precompiling assets
+      # runs with a dummy secret and needs no host.
+      def self.warn_without_public_host
+        return if Rails.env.local? || ENV['SECRET_KEY_BASE_DUMMY'].present?
+        return if Rails.application.routes.default_url_options.to_h.symbolize_keys[:host].present?
+
+        Rails.logger.warn('[Spree] SPREE_HOST is not set. Image URLs and email links will point at localhost, ' \
+                          'and AI assistants cannot connect over MCP. Set SPREE_HOST to your store\'s public host.')
       end
 
       # I18n's config lives in fiber/thread-local storage that survives across
@@ -166,15 +170,10 @@ module Spree
       end
 
       # Seed the agent-tool registry before app initializers so applications
-      # and extensions can register their own tools and expose their own
-      # workflows in config/initializers (see docs/plans/6.0-mcp-server.md).
-      # One registry per surface, the way the authentication strategies are
-      # split: a storefront agent and a back-office agent share the tool
-      # machinery but never the catalog, and a staff tool reaching a customer
-      # would be offering the back office to the public.
+      # and extensions can register their own tools in config/initializers
+      # (see docs/plans/6.0-mcp-server.md).
       initializer 'spree.register.agent_tools', before: :load_config_initializers do |app|
         app.config.spree.admin_agent_tools = Spree::AgentTools::Registry.new(audience: :admin)
-        app.config.spree.store_agent_tools = Spree::AgentTools::Registry.new(audience: :store)
         Spree::AgentTools::DefaultCatalog.install(app.config.spree.admin_agent_tools)
       end
 
@@ -411,7 +410,8 @@ module Spree
         ]
 
         Rails.application.config.spree.data_feed_types = [
-          Spree::DataFeed::Google
+          Spree::DataFeed::Google,
+          Spree::DataFeed::OpenAi
         ]
 
         Rails.application.config.spree.export_types = [
@@ -589,7 +589,8 @@ module Spree
           Spree::SellerUserEmailSubscriber,
           Spree::ProductMetricsSubscriber,
           Spree::TaxIdentifierValidationSubscriber,
-          Spree::InvoiceIssuingSubscriber
+          Spree::InvoiceIssuingSubscriber,
+          Spree::DataFeedSubscriber
         )
         Spree.subscribers << Spree::ActivitySubscriber
 
@@ -651,6 +652,9 @@ module Spree
           :client_id,
           :client_secret,
           :refresh_token,
+          # What a shopping agent pays with, whatever its provider calls the
+          # fields inside.
+          :credential,
           # The OAuth token exchange posts these. The code is single-use and
           # spent the moment it is logged, but the verifier beside it is what
           # PKCE relies on — logging both hands anyone who can read the log

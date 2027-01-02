@@ -201,7 +201,7 @@ Spree's built-in rate tables are fine when the rules are simple — one country,
 
 For those, connect a real tax service. **The provider is chosen per [Market](/developer/core-concepts/markets)**, which means one store can use its own rates in a simple market and an external service in a complicated one.
 
-Spree ships one: [Avalara AvaTax](/integrations/tax/avalara), installed with the `spree_avalara` gem, which calculates US sales tax, VAT and GST and files every order with Avalara. To connect another service, see [Build a custom tax provider](/developer/how-to/custom-tax-provider).
+Spree ships two. [Avalara AvaTax](/integrations/tax/avalara), installed with the `spree_avalara` gem, calculates US sales tax, VAT and GST and files every order with Avalara. [Stripe Tax](/integrations/tax/stripe-tax), installed with the `spree_stripe_tax` gem, quotes the same taxes and does not record the sale, so the merchant files and pays the tax. A market chooses the engine. To connect another service, see [Build a custom tax provider](/developer/how-to/custom-tax-provider).
 
 <CodeGroup>
 
@@ -245,7 +245,7 @@ end
 
 ## Tax-exempt customers
 
-Business customers are often exempt, and the paperwork is real. Spree records a customer's or company's **tax identifier** — a VAT number, an ABN — and can validate it. Companies can also hold exemption certificates, scoped to the country or state that issued them.
+Business customers are often exempt, and the paperwork is real. Spree records a customer's or company's **tax identifier** — a VAT number, an ABN — and can validate it. Members of a company [manage its numbers from the storefront](/developer/core-concepts/companies#tax-numbers-from-buyers), and staff do so from the dashboard. Companies can also hold exemption certificates, scoped to the country or state that issued them. Members can [send them from the storefront](/developer/core-concepts/companies#exemption-certificates) for your staff to review.
 
 Exemption is decided when tax is worked out, not stored as a flag on the customer, so an expired certificate stops applying by itself. See [Companies](/developer/core-concepts/companies).
 

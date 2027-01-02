@@ -17,6 +17,7 @@ import {
 } from '@spree/dashboard-core'
 import {
   Button,
+  Checkbox,
   Field,
   FieldError,
   FieldGroup,
@@ -158,7 +159,9 @@ function CreateChannelSheet({
   onOpenChange: (open: boolean) => void
 }) {
   const { t } = useTranslation()
+  const { permissions } = usePermissions()
   const createMutation = useCreateChannel()
+  const [createApiKey, setCreateApiKey] = useState(false)
   const form = useForm<ChannelFormValues>({
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     resolver: zodResolver(channelFormSchema) as any,
@@ -178,9 +181,11 @@ function CreateChannelSheet({
     try {
       await createMutation.mutateAsync({
         ...(channelValuesToParams(values) as ChannelCreateParams),
+        ...(createApiKey ? { create_publishable_api_key: true } : {}),
         ...extensionSubmitValues('channel', form),
       })
       form.reset(CHANNEL_DEFAULTS)
+      setCreateApiKey(false)
       onOpenChange(false)
     } catch (err) {
       if (!mapSpreeErrorsToForm(err, form.setError)) throw err
@@ -191,7 +196,10 @@ function CreateChannelSheet({
     <Sheet
       open={open}
       onOpenChange={(next) => {
-        if (!next) form.reset(CHANNEL_DEFAULTS)
+        if (!next) {
+          form.reset(CHANNEL_DEFAULTS)
+          setCreateApiKey(false)
+        }
         onOpenChange(next)
       }}
     >
@@ -203,6 +211,25 @@ function CreateChannelSheet({
         <form onSubmit={form.handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col">
           <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
             <ChannelFormFields form={form} />
+            {permissions.can('create', Subject.ApiKey) && (
+              <Field>
+                <div className="flex items-start gap-3">
+                  <Checkbox
+                    id="create_publishable_api_key"
+                    checked={createApiKey}
+                    onCheckedChange={(next) => setCreateApiKey(!!next)}
+                  />
+                  <div className="flex flex-col">
+                    <FieldLabel htmlFor="create_publishable_api_key" className="cursor-pointer">
+                      {t('admin.fields.channel.create_publishable_api_key.label')}
+                    </FieldLabel>
+                    <span className="text-xs text-muted-foreground">
+                      {t('admin.fields.channel.create_publishable_api_key.help')}
+                    </span>
+                  </div>
+                </div>
+              </Field>
+            )}
             <HostFormSlot
               form={form}
               name="channel.form_fields"

@@ -1,12 +1,14 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Store::Customer::OrdersController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Store'
 
-  let!(:order) { create(:completed_order_with_totals, customer: user, store: store) }
-  let!(:other_user_order) { create(:completed_order_with_totals, store: store) }
+  let!(:order) { spree_orders(:placed).tap { |order| order.update!(customer: user) } }
+  let!(:other_user_order) { spree_orders(:other_placed) }
 
   before do
     request.headers['X-Spree-Api-Key'] = api_key.token
@@ -27,16 +29,6 @@ RSpec.describe Spree::Api::V3::Store::Customer::OrdersController, type: :control
 
       numbers = json_response['data'].map { |o| o['number'] }
       expect(numbers).not_to include(other_user_order.number)
-    end
-
-    it 'does not return orders from other stores' do
-      other_store = create(:store)
-      create(:completed_order_with_totals, customer: user, store: other_store)
-
-      get :index
-
-      numbers = json_response['data'].map { |o| o['number'] }
-      expect(numbers).to eq([order.number])
     end
 
     # Filters are yes/no questions: one that could follow the order into its

@@ -3,9 +3,15 @@
 require 'swagger_helper'
 
 RSpec.describe 'Customer Orders API', type: :request, swagger_doc: 'api-reference/store.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Store'
 
-  let(:user) { create(:user_with_addresses) }
+  let(:placed_order) do
+    spree_products(:placed_goods).update_columns(name: 'Denim Shirt', slug: 'denim-shirt')
+    spree_fulfillments(:placed).update_columns(number: 'R123456789-F1')
+    spree_orders(:placed).tap { |order| order.update!(customer: user, number: 'R123456789', email: user.email) }
+  end
 
   path '/api/v3/store/customers/me/orders' do
     get 'List orders' do
@@ -29,8 +35,8 @@ RSpec.describe 'Customer Orders API', type: :request, swagger_doc: 'api-referenc
                 description: 'Comma-separated list of fields to include (e.g., total,amount_due,item_count). id is always included.'
 
       response '200', 'orders listed' do
-        let!(:completed_order) { create(:completed_order_with_totals, store: store, customer: user) }
-        let!(:incomplete_order) { create(:order_with_line_items, store: store, customer: user) }
+        let!(:completed_order) { placed_order }
+        let!(:incomplete_order) { spree_orders(:draft).tap { |order| order.update!(customer: user) } }
         let(:'x-spree-api-key') { api_key.token }
         let(:'Authorization') { "Bearer #{jwt_token}" }
 
@@ -79,7 +85,7 @@ RSpec.describe 'Customer Orders API', type: :request, swagger_doc: 'api-referenc
                 description: 'Comma-separated list of fields to include (e.g., total,amount_due,item_count). id is always included.'
 
       response '200', 'order found' do
-        let(:completed_order) { create(:completed_order_with_totals, store: store, customer: user) }
+        let(:completed_order) { placed_order }
         let(:'x-spree-api-key') { api_key.token }
         let(:'Authorization') { "Bearer #{jwt_token}" }
         let(:id) { completed_order.to_param }
@@ -95,8 +101,7 @@ RSpec.describe 'Customer Orders API', type: :request, swagger_doc: 'api-referenc
       end
 
       response '404', 'order belongs to another user' do
-        let(:other_user) { create(:user) }
-        let(:other_order) { create(:completed_order_with_totals, store: store, customer: other_user) }
+        let(:other_order) { spree_orders(:placed).tap { |order| order.update!(customer: spree_customers(:jane)) } }
         let(:'x-spree-api-key') { api_key.token }
         let(:'Authorization') { "Bearer #{jwt_token}" }
         let(:id) { other_order.to_param }

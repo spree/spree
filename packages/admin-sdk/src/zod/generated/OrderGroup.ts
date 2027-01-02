@@ -22,7 +22,7 @@ export const OrderGroupSchema = z.object({
   total: z.string().nullable(),
   amount_due: z.string().nullable(),
   covered_by_store_credit: z.boolean(),
-  get payments() { return z.array(PaymentSchema); },
+  get payments() { return z.array(PaymentSchema).optional(); },
   fulfillment_status: z.enum(ORDER_FULFILLMENT_STATUSES).nullable(),
   payment_status: z.enum(ORDER_PAYMENT_STATUSES).nullable(),
   completed_at: z.string().nullable(),

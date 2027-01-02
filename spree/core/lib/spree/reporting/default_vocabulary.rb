@@ -211,6 +211,43 @@ module Spree
         end
       }
 
+      # SQL groups and filters on the stored order email, which is ciphertext in
+      # an app that encrypts it, so both directions go through the attribute's
+      # type: filter values are encrypted, group keys decrypted. A filter also
+      # matches the plain address, so orders stored before the app turned
+      # encryption on still count.
+      CUSTOMER_RESOLVE = lambda { |store, value|
+        email = Spree::PrefixedId.prefixed_id?(value.to_s) ? store.customers.find_by_prefix_id!(value).email : value
+        begin
+          [Spree::Order.type_for_attribute(:email).serialize(email), email].uniq
+        rescue ActiveRecord::Encryption::Errors::Base
+          [email]
+        end
+      }
+      CUSTOMER_HYDRATE = lambda { |store, stored_emails, _params|
+        email_type = Spree::Order.type_for_attribute(:email)
+        # One row left in plaintext, or under a key the app no longer holds,
+        # must not fail the whole report.
+        emails = stored_emails.index_with do |stored|
+          email_type.deserialize(stored)
+        rescue ActiveRecord::Encryption::Errors::Decryption
+          stored
+        end
+        # Whatever the casing, as Spree.customer_class.lookup_by_email matches:
+        # an app may downcase one email column and not the other. An exact
+        # match wins, so two accounts differing only by case stay apart.
+        addresses = emails.values.compact.uniq
+        customers = store.customers.where(email: addresses).
+                    or(store.customers.where(Spree.customer_class.arel_table[:email].lower.in(addresses.map(&:downcase)))).
+                    order(:id).to_a
+        exact = customers.index_by(&:email)
+        folded = customers.reverse.index_by { |customer| customer.email.to_s.downcase }
+        emails.to_h do |stored, email|
+          customer = exact[email] || folded[email&.downcase]
+          [stored, { id: customer&.prefixed_id, label: customer&.full_name.presence || email, meta: { email: email } }]
+        end
+      }
+
       # One movement kind's quantity. The kind carries the direction, so
       # summing across kinds would net a receipt against a dispatch.
       def self.movement_sum(kind)
@@ -236,6 +273,11 @@ module Spree
         relation.joins(:order).where(status: statuses).merge(Spree::Order.for_channel(channel)).count
       }
 
+      SELLER_PLACED_ORDERS = ->(seller) { seller.orders.complete.not_canceled }
+      SELLER_OPEN_POST_SALE = lambda { |model, seller, statuses|
+        model.where(order_id: seller.orders.not_drafts.select(:id), status: statuses).count
+      }
+
       # The Inventory page's own view of the shelves, so a counter and the list
       # it links to cannot disagree: the same rows, one per variant and
       # location, read through the same scopes the page filters on.
@@ -254,7 +296,7 @@ module Spree
           # `currency` is nil when the question does not involve money — see
           # Query#scope_currency. Counting orders in one currency and calling
           # it "orders" would understate a multi-currency store's trade.
-          base :orders, family: :sales, table: '%{orders}',
+          base :orders, family: :sales, table: '%{orders}', seller_column: '%{orders}.seller_id',
                time_column: '%{orders}.completed_at',
                clock: 'anchored on when the order completed',
                relation: lambda { |store, range, currency|
@@ -262,7 +304,7 @@ module Spree
                  currency ? scope.where(currency: currency) : scope
                }
 
-          base :line_items, family: :sales, table: '%{line_items}',
+          base :line_items, family: :sales, table: '%{line_items}', seller_column: '%{orders}.seller_id',
                reaches: { line_items: nil, orders: :order },
                time_column: '%{orders}.completed_at',
                clock: 'anchored on when the order completed',
@@ -517,17 +559,8 @@ module Spree
           # Keyed by the order's email (guests have no customer row); a
           # prefixed customer id in a filter resolves to that customer's email.
           dimension :customer, base: :orders, column: :email, lookup: :customer,
-                    subject: -> { Spree.customer_class }, key_scope: 'read_customers',
-                    resolve: lambda { |store, value|
-                      Spree::PrefixedId.prefixed_id?(value.to_s) ? Spree.customer_class.find_by_prefix_id!(value).email : value
-                    },
-                    hydrate: lambda { |store, emails, _params|
-                      customers = store.customers.distinct.where(email: emails).index_by(&:email)
-                      emails.to_h do |email|
-                        customer = customers[email]
-                        [email, { id: customer&.prefixed_id, label: customer&.full_name.presence || email, meta: { email: email } }]
-                      end
-                    }
+                               subject: -> { Spree.customer_class }, key_scope: 'read_customers',
+                               resolve: CUSTOMER_RESOLVE, hydrate: CUSTOMER_HYDRATE
 
           # The buying organisation. Keyed by whichever node the purchase named
           # — a division's spend stays that division's, rather than rolling
@@ -714,6 +747,7 @@ module Spree
           counter :orders_to_fulfill,
                   subject: -> { Spree::Order }, key_scope: 'read_orders', nav: 'orders',
                   count: ->(store, channel:) { PLACED_ORDERS.call(store, channel).ready_to_ship.count },
+                  seller_count: ->(seller) { SELLER_PLACED_ORDERS.call(seller).ready_to_ship.count },
                   # `in` rather than `eq`, though it names one value: the
                   # orders table's Fulfillment control reads `in`, so an `eq`
                   # rule lands beside it as a separate chip and the control
@@ -731,21 +765,31 @@ module Spree
                   link: { resource: 'orders',
                           filters: [{ field: 'payment_status', operator: 'in', value: PAYMENTS_OWED.join(',') }] }
 
+          # What the marketplace asks a seller for, so only a seller is shown it.
+          counter :orders_missing_invoice,
+                  subject: -> { Spree::Order }, key_scope: 'read_orders',
+                  seller_count: ->(seller) { seller.orders.missing_invoice(true).count },
+                  link: { resource: 'orders',
+                          filters: [{ field: 'missing_invoice', operator: 'eq', value: 'true' }] }
+
           counter :open_returns,
                   subject: -> { Spree::Return }, key_scope: 'read_orders', nav: 'returns',
                   count: ->(store, channel:) { OPEN_POST_SALE.call(store.returns, channel, OPEN_RETURN_STATUSES) },
+                  seller_count: ->(seller) { SELLER_OPEN_POST_SALE.call(Spree::Return, seller, OPEN_RETURN_STATUSES) },
                   link: { resource: 'returns',
                           filters: [{ field: 'status', operator: 'in', value: OPEN_RETURN_STATUSES.join(',') }] }
 
           counter :open_exchanges,
                   subject: -> { Spree::Exchange }, key_scope: 'read_orders', nav: 'exchanges',
                   count: ->(store, channel:) { OPEN_POST_SALE.call(store.exchanges, channel, OPEN_EXCHANGE_STATUSES) },
+                  seller_count: ->(seller) { SELLER_OPEN_POST_SALE.call(Spree::Exchange, seller, OPEN_EXCHANGE_STATUSES) },
                   link: { resource: 'exchanges',
                           filters: [{ field: 'status', operator: 'in', value: OPEN_EXCHANGE_STATUSES.join(',') }] }
 
           counter :open_claims,
                   subject: -> { Spree::Claim }, key_scope: 'read_orders', nav: 'claims',
                   count: ->(store, channel:) { OPEN_POST_SALE.call(store.claims, channel, OPEN_CLAIM_STATUSES) },
+                  seller_count: ->(seller) { SELLER_OPEN_POST_SALE.call(Spree::Claim, seller, OPEN_CLAIM_STATUSES) },
                   link: { resource: 'claims',
                           filters: [{ field: 'status', operator: 'in', value: OPEN_CLAIM_STATUSES.join(',') }] }
 

@@ -2,8 +2,9 @@ module SpreeAdyen
   # Adyen gateway built on the payment session API: Adyen's Sessions flow with
   # Drop-in. A session payment's response code is always its Adyen session id,
   # the key core links a session to its payment by; the PSP reference Adyen
-  # needs for a capture, cancel or refund lives in the payment's metadata. A
-  # saved card charged with no session has the PSP reference as both.
+  # needs for a capture, cancel or refund is the payment's external reference
+  # (SpreeAdyen::PspReference). A saved card charged with no session has the
+  # PSP reference as both.
   class Gateway < ::Spree::Gateway
     self.accepts_money_amounts = true
 
@@ -104,7 +105,7 @@ module SpreeAdyen
     # A failed payment kept for an attempt refused at checkout carries its PSP
     # reference as its response code, where a session's payment names the session.
     def gateway_dashboard_payment_url(payment)
-      psp_reference = payment.metadata['adyen_psp_reference'].presence ||
+      psp_reference = PspReference.of(payment) ||
                       (payment.response_code.presence if payment.failed? && payment.payment_session.nil?)
       return if psp_reference.nil?
 
@@ -430,7 +431,7 @@ module SpreeAdyen
     end
 
     def psp_reference!(payment)
-      payment.metadata['adyen_psp_reference'].presence ||
+      PspReference.of(payment) ||
         raise(Spree::Core::GatewayError, I18n.t('spree.adyen.errors.psp_reference_missing'))
     end
 

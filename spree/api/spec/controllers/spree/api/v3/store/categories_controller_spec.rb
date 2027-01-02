@@ -1,14 +1,16 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Store::CategoriesController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Store'
-  let!(:category) { create(:category) }
-  let!(:child_category) { create(:category, parent: category) }
-  let!(:grandchild_category) { create(:category, parent: child_category) }
-  let!(:other_store) { create(:store) }
-  let!(:other_store_category) { create(:category, store: other_store) }
+  let!(:category) { Spree::Category.create!(name: 'Category 1', channels: [store.default_channel]) }
+  let!(:child_category) { Spree::Category.create!(name: 'Category 2', parent: category, channels: [store.default_channel]) }
+  let!(:grandchild_category) { Spree::Category.create!(name: 'Category 3', parent: child_category, channels: [store.default_channel]) }
+  let!(:other_store) { spree_stores(:other) }
+  let!(:other_store_category) { Spree::Category.create!(name: 'Category 4', store: other_store, channels: [other_store.default_channel]) }
 
   before do
     request.headers['X-Spree-Api-Key'] = api_key.token
@@ -19,22 +21,13 @@ RSpec.describe Spree::Api::V3::Store::CategoriesController, type: :controller do
   end
 
   describe 'GET #index' do
-    it 'returns categories for the current store' do
+    it 'returns a page of the current store\'s categories with their public attributes', :aggregate_failures do
       get :index
 
       expect(response).to have_http_status(:ok)
       expect(json_response['data'].pluck('id')).to include(category.prefixed_id, child_category.prefixed_id)
       expect(json_response['data'].pluck('id')).not_to include(other_store_category.prefixed_id)
-    end
-
-    it 'returns pagination metadata' do
-      get :index
-
       expect(json_response['meta']).to include('page', 'limit', 'count', 'pages')
-    end
-
-    it 'returns category attributes' do
-      get :index
 
       category_data = json_response['data'].find { |t| t['id'] == category.prefixed_id }
       expect(category_data).to include('name', 'permalink', 'position', 'depth')
@@ -42,8 +35,20 @@ RSpec.describe Spree::Api::V3::Store::CategoriesController, type: :controller do
       expect(category_data).not_to include('lft', 'rgt')
     end
 
+    # `q=Category` and `q[]=Category` arrive as a String and an Array.
+    it 'ignores a q that is not a hash' do
+      get :index, params: { q: 'Category' }
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response['data'].pluck('id')).to include(category.prefixed_id, child_category.prefixed_id)
+
+      get :index, params: { q: ['Category'] }
+
+      expect(response).to have_http_status(:ok)
+    end
+
     context 'with images' do
-      let!(:category_with_image) { create(:category, :with_header_image, store: store) }
+      let!(:category_with_image) { Spree::Category.create!(store: store, name: 'Hats', image: attachable_fixture('thinking-cat.jpg'), channels: [store.default_channel]) }
 
       it 'returns image URLs' do
         get :index
@@ -70,8 +75,8 @@ RSpec.describe Spree::Api::V3::Store::CategoriesController, type: :controller do
     end
 
     context 'sorting' do
-      let!(:taxon_b) { create(:category, name: 'Bags') }
-      let!(:taxon_z) { create(:category, name: 'Zippers') }
+      let!(:taxon_b) { Spree::Category.create!(name: 'Bags', channels: [store.default_channel]) }
+      let!(:taxon_z) { Spree::Category.create!(name: 'Zippers', channels: [store.default_channel]) }
 
       it 'sorts by name ascending' do
         get :index, params: { sort: 'name' }
@@ -92,6 +97,18 @@ RSpec.describe Spree::Api::V3::Store::CategoriesController, type: :controller do
         zippers_index = names.index('Zippers')
         expect(zippers_index).to be < bags_index
       end
+
+      # `sort[]=-name` and `page[]=2` arrive as an Array, `limit[a]=1` as a Hash.
+      it 'ignores sort, page and limit sent as an array or a hash' do
+        get :index, params: { sort: ['-name'], page: ['2'], limit: { a: '1' } }
+
+        expect(response).to have_http_status(:ok)
+        expect(json_response['meta']).to include('page' => 1, 'limit' => 25)
+
+        get :index, params: { sort: { a: '-name' } }
+
+        expect(response).to have_http_status(:ok)
+      end
     end
 
     context 'without API key' do
@@ -107,26 +124,28 @@ RSpec.describe Spree::Api::V3::Store::CategoriesController, type: :controller do
 
   describe 'GET #show' do
     context 'finding by permalink' do
-      it 'returns the category by permalink' do
+      it 'returns the category by permalink', :aggregate_failures do
         get :show, params: { id: category.permalink }
 
         expect(response).to have_http_status(:ok)
+        expect(json_response).to include('id', 'name', 'permalink')
         expect(json_response['id']).to eq(category.prefixed_id)
         expect(json_response['name']).to eq(category.name)
         expect(json_response['permalink']).to eq(category.permalink)
       end
 
-      it 'returns nested category by full permalink path' do
+      it 'returns a nested category, with its parent, by full permalink path', :aggregate_failures do
         get :show, params: { id: child_category.permalink }
 
         expect(response).to have_http_status(:ok)
         expect(json_response['id']).to eq(child_category.prefixed_id)
         expect(json_response['name']).to eq(child_category.name)
+        expect(json_response['parent_id']).to eq(category.prefixed_id)
       end
     end
 
     context 'after a rename' do
-      let!(:renamed) { create(:category, name: 'Shoes', permalink: 'shoes') }
+      let!(:renamed) { Spree::Category.create!(name: 'Shoes', permalink: 'shoes', channels: [store.default_channel]) }
 
       before { renamed.update!(permalink: 'footwear') }
 
@@ -139,7 +158,7 @@ RSpec.describe Spree::Api::V3::Store::CategoriesController, type: :controller do
       end
 
       it "does not resolve another store's old permalink" do
-        foreign = create(:category, store: other_store, name: 'Hats', permalink: 'hats')
+        foreign = Spree::Category.create!(store: other_store, name: 'Hats', permalink: 'hats', channels: [other_store.default_channel])
         foreign.update!(permalink: 'caps')
 
         get :show, params: { id: 'hats' }
@@ -148,7 +167,7 @@ RSpec.describe Spree::Api::V3::Store::CategoriesController, type: :controller do
       end
 
       it 'returns not found for an old permalink of a category unpublished from the channel' do
-        pos = create(:channel, store: store, code: 'pos', name: 'POS')
+        pos = Spree::Channel.create!(store: store, code: 'pos', name: 'POS')
         renamed.update!(publications: [{ channel_id: pos.prefixed_id }])
 
         get :show, params: { id: 'shoes' }
@@ -166,19 +185,6 @@ RSpec.describe Spree::Api::V3::Store::CategoriesController, type: :controller do
         expect(json_response['name']).to eq(category.name)
         expect(json_response['permalink']).to eq(category.permalink)
       end
-    end
-
-    it 'returns category attributes' do
-      get :show, params: { id: category.permalink }
-
-      expect(json_response).to include('id', 'name', 'permalink')
-    end
-
-    it 'includes parent information for child category' do
-      get :show, params: { id: child_category.permalink }
-
-      expect(response).to have_http_status(:ok)
-      expect(json_response['parent_id']).to eq(category.prefixed_id)
     end
 
     it 'does not include lft and rgt in store API' do
@@ -217,7 +223,7 @@ RSpec.describe Spree::Api::V3::Store::CategoriesController, type: :controller do
 
     context 'with translations', if: Spree::Category.include?(Spree::TranslatableResource) do
       let!(:translated_taxon) do
-        create(:category, name: 'Clothing', permalink: 'clothing').tap do |t|
+        Spree::Category.create!(name: 'Clothing', permalink: 'clothing', channels: [store.default_channel]).tap do |t|
           Mobility.with_locale(:fr) do
             t.name = 'Vêtements'
             t.permalink = 'vetements'
@@ -278,7 +284,7 @@ RSpec.describe Spree::Api::V3::Store::CategoriesController, type: :controller do
 
       context 'locale fallback' do
         let!(:english_only_taxon) do
-          create(:category, name: 'Electronics')
+          Spree::Category.create!(name: 'Electronics', channels: [store.default_channel])
         end
 
         it 'falls back to default locale when category has no translation in requested locale' do
@@ -339,7 +345,7 @@ RSpec.describe Spree::Api::V3::Store::CategoriesController, type: :controller do
   end
 
   describe 'channel publishing' do
-    let(:pos) { create(:channel, store: store, code: 'pos', name: 'POS') }
+    let(:pos) { Spree::Channel.create!(store: store, code: 'pos', name: 'POS') }
 
     before { child_category.update!(publications: [{ channel_id: pos.prefixed_id }]) }
 

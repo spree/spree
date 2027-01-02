@@ -4,12 +4,14 @@ require 'spec_helper'
 # matters here runs three ways: another seller's policies, the operator's
 # store policies, and — on writes — a payload trying to claim either.
 RSpec.describe Spree::Api::V3::Seller::PoliciesController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Seller'
 
   let(:seller_user) do
-    create(:admin_user, :without_admin_role).tap { |user| seller.add_user(user) }
+    Spree.admin_user_class.create!(email: 'seller-staff@example.com', password: 'secret123').tap { |user| seller.add_user(user) }
   end
   let(:token) do
     Spree::Api::V3::TestingSupport.generate_jwt(
@@ -18,11 +20,11 @@ RSpec.describe Spree::Api::V3::Seller::PoliciesController, type: :controller do
   end
 
   let!(:mine) do
-    create(:policy, owner: seller, name: 'My Returns Policy', body: '<p>Thirty days.</p>')
+    Spree::Policy.create!(owner: seller, name: 'My Returns Policy', body: '<p>Thirty days.</p>')
   end
-  let(:other_seller) { create(:seller, :approved, store: store) }
-  let!(:theirs) { create(:policy, owner: other_seller, name: 'Their Returns Policy') }
-  let!(:store_policy) { create(:policy, owner: store, name: 'Marketplace Terms') }
+  let(:other_seller) { spree_sellers(:northwind) }
+  let!(:theirs) { Spree::Policy.create!(owner: other_seller, name: 'Their Returns Policy') }
+  let!(:store_policy) { Spree::Policy.create!(owner: store, name: 'Marketplace Terms') }
 
   before do
     request.headers['Authorization'] = "Bearer #{token}"

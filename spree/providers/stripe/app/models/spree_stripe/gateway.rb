@@ -9,6 +9,7 @@ module SpreeStripe
     include SpreeStripe::Gateway::PaymentSetupSessions
     include SpreeStripe::Gateway::Webhooks
     include SpreeStripe::Gateway::Connect
+    include SpreeStripe::Gateway::AgentPayments
 
     # Public by design — Stripe.js is initialised with it in the browser — so
     # it travels with the method to the storefront and is never masked.
@@ -187,7 +188,7 @@ module SpreeStripe
     def gateway_dashboard_payment_url(payment)
       return if payment.transaction_id.blank?
 
-      mode_path = preferred_secret_key.to_s.match?(/\A(sk|rk)_test_/) ? 'test/' : ''
+      mode_path = stripe_test_mode? ? 'test/' : ''
       "https://dashboard.stripe.com/#{mode_path}payments/#{payment.transaction_id}"
     end
 
@@ -227,13 +228,32 @@ module SpreeStripe
       end
     end
 
-    def credit(money, _source, payment_intent_id, _gateway_options = {})
+    # Stripe can hold a refund, for example while the account's balance is
+    # short, and settle it later: such a refund is answered +requested?+ and
+    # its webhook completes or fails it.
+    def credit(money, _source, payment_intent_id, gateway_options = {})
       protect_from_error do
         response = send_request do |opts|
-          Stripe::Refund.create({ amount: SpreeStripe::Units.to_stripe(money, money.currency), payment_intent: payment_intent_id }, opts)
+          Stripe::Refund.create(
+            {
+              amount: SpreeStripe::Units.to_stripe(money, money.currency),
+              payment_intent: payment_intent_id,
+              metadata: {
+                REFUND_METADATA_KEY => prefixed_id,
+                REFUND_ID_METADATA_KEY => gateway_options[:originator].try(:prefixed_id)
+              }.compact
+            },
+            opts
+          )
         end
 
-        success(response.id, response)
+        case response.status
+        when 'failed', 'canceled'
+          reason = response.try(:failure_reason).presence
+          failure(I18n.t('spree.stripe.errors.refund_not_completed', reason: reason || response.status), reason_code: reason)
+        else
+          success(response.id, response, requested: response.status.in?(%w[pending requires_action]))
+        end
       end
     end
 
@@ -385,6 +405,11 @@ module SpreeStripe
       }
     end
 
+    # @return [Boolean] whether the secret key is one of Stripe's test keys
+    def stripe_test_mode?
+      preferred_secret_key.to_s.match?(/\A(sk|rk)_test_/)
+    end
+
     def api_options
       { api_key: preferred_secret_key }
     end
@@ -502,8 +527,8 @@ module SpreeStripe
       SpreeStripe::CustomerPresenter.new(name: name, email: email, address: address).call
     end
 
-    def success(authorization, full_response)
-      Spree::PaymentResponse.new(true, nil, full_response.as_json, authorization: authorization)
+    def success(authorization, full_response, requested: false)
+      Spree::PaymentResponse.new(true, nil, full_response.as_json, authorization: authorization, requested: requested)
     end
 
     # An intent Stripe already accepted, as through the session flow. A
@@ -548,6 +573,8 @@ module SpreeStripe
     # authenticating, or the reason its last attempt was refused.
     def intent_failure_kind(payment_intent)
       return :action_required if payment_intent.status == 'requires_action'
+      # Nothing was refused: the charge never reached Stripe.
+      return :provider_error if payment_intent.try(:last_payment_error).blank? && agent_payment?(payment_intent)
 
       failure_kind_for(payment_intent.try(:last_payment_error))
     end

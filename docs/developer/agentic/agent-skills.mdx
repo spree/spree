@@ -67,8 +67,8 @@ The plugin delivers everything the skills CLI does **plus** `/spree:doctor`, `/s
 
 The skills detect your project flavor before running commands:
 
-- **create-spree-app projects** (Docker, Rails app in `server/`) — commands route through the [Spree CLI](/developer/cli/installation) (`spree migrate`, `spree console`, …).
-- **Classic Rails apps** (Spree gems in a plain Rails app, no Docker — typical for apps created before Spree 5.4) — the skills fall back to native commands (`bin/rails`, `bundle exec rake`) from the app root.
+- **create-spree-app projects** (Docker, Spree app in `server/`) — commands route through the [Spree CLI](/developer/cli/installation) (`spree migrate`, `spree console`, …).
+- **Spree apps without Docker** (typical for apps created before Spree 5.4) — the same CLI runs in the app's directory, with `SPREE_CLI_RUNNER=direct` set. See [Apps that don't run in Docker](/developer/cli/installation#apps-that-dont-run-in-docker).
 
 ## Updating
 

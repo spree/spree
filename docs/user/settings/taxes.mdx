@@ -29,9 +29,11 @@ Shipping address suits most stores, since tax usually follows where the goods ar
 
 ## Tax Exemption Reasons
 
-Why a business buys without tax, such as resale or a government purchase. Staff pick one when recording a company's [<u>tax exemption certificate</u>](/user/customers/companies).
+Why a business buys without tax, such as resale or a government purchase. Staff pick one when recording a company's [<u>tax exemption certificate</u>](/user/customers/companies#exemption-certificates), and companies pick one when they [<u>send you a certificate</u>](/user/customers/companies#certificates-your-customers-send) from your storefront.
 
-Each reason has a **Name**, which is your own wording, and a **Code**, which your tax service receives. Spree's built-in calculation only keeps the code for reference, so any short code works. If a market calculates tax through Avalara, the code decides the exemption: once a market uses Avalara, the form offers Avalara's codes, such as `G` for resale or `A` for federal government, and you name each reason however you like. Change the code of each reason you use to Avalara's.
+![The list of tax exemption reasons, each with its name, code and status](/docs/images/user/settings/taxes/1-exemption-reasons.png)
+
+Each reason has a **Name**, which is your own wording, and a **Code**, which your tax service receives. Spree's built-in calculation only keeps the code for reference, so any short code works. If a market calculates tax through Avalara, the code decides the exemption. Adding the Avalara integration adds a reason for each of Avalara's codes, such as **Resale (G)** or **Federal gov (A)**, which you can rename, and the form then offers Avalara's codes for any reason you add. Use those reasons on certificates, or change the code of a reason below to Avalara's: Avalara does not know these codes, apart from Resale's.
 
 A new store arrives with six:
 
@@ -44,16 +46,16 @@ A new store arrives with six:
 
 To add one, click **Add reason** and fill in:
 
-- **Name** - What staff pick from the list on a certificate.
+- **Name** - What staff pick from the list on a certificate. Your customers see it too, so use words they know.
 - **Code** - What your tax service receives. Saved in capital letters.
-- **Available on new records** - On by default. Turn it off to stop offering the reason on new certificates.
+- **Available on new records** - On by default. Turn it off to stop offering the reason on new certificates, in the dashboard and on your storefront.
 
-<Note>You can change a reason's name or code at any time. Every certificate with that reason follows, while orders already placed keep the reason they were taxed with. A reason that certificates use cannot be deleted, but you can retire it by turning off **Available on new records**.</Note>
+<Note>You can change a reason's name or code at any time. Every certificate with that reason follows, while orders already placed keep the reason they were taxed with. A reason that certificates use cannot be deleted, but you can retire it by turning off **Available on new records**. Keep at least one reason available if you want companies to send certificates: without one, your storefront can't offer the form.</Note>
 
 ## Further Reading
 
 - [<u>Tax Categories</u>](/user/settings/tax-categories) - Grouping products by how they are taxed
 - [<u>Tax Rates</u>](/user/settings/tax-rates) - The percentages charged in each place
 - [<u>Markets</u>](/user/settings/markets) - Where each market's tax service is chosen
-- [<u>Companies</u>](/user/customers/companies) - Recording a business's tax exemption certificates
+- [<u>Companies</u>](/user/customers/companies) - Recording and reviewing a business's tax exemption certificates
 - [<u>Integrations</u>](/user/settings/integrations) - Connecting a tax service such as Avalara

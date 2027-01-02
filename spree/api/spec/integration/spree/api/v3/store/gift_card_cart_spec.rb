@@ -3,9 +3,11 @@
 require 'swagger_helper'
 
 RSpec.describe 'Cart Gift Card API', type: :request, swagger_doc: 'api-reference/store.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Store'
 
-  let!(:order) { create(:cart_with_line_items, store: store, customer: user) }
+  let!(:order) { spree_carts(:filled).tap { |cart| cart.update!(customer: user) } }
   let(:cart_id) { order.prefixed_id }
 
   path '/api/v3/store/carts/{cart_id}/gift_cards' do
@@ -34,8 +36,8 @@ RSpec.describe 'Cart Gift Card API', type: :request, swagger_doc: 'api-reference
       request_body_for
 
       response '201', 'gift card applied (guest via cart token)' do
-        let!(:order) { create(:cart_with_line_items, store: store, customer: nil) }
-        let!(:gift_card) { create(:gift_card, store: store, amount: 50, code: 'giftcode1') }
+        let!(:order) { spree_carts(:filled) }
+        let!(:gift_card) { Spree::GiftCard.create!(store: store, amount: 50, code: 'giftcode1') }
         let(:'x-spree-api-key') { api_key.token }
         let(:'x-spree-token') { order.token }
         let(:body) { { code: 'giftcode1' } }
@@ -48,7 +50,7 @@ RSpec.describe 'Cart Gift Card API', type: :request, swagger_doc: 'api-reference
       end
 
       response '201', 'gift card applied' do
-        let!(:gift_card) { create(:gift_card, store: store, amount: 50, code: 'giftcode1') }
+        let!(:gift_card) { Spree::GiftCard.create!(store: store, amount: 50, code: 'giftcode1') }
         let(:'x-spree-api-key') { api_key.token }
         let(:'Authorization') { "Bearer #{jwt_token}" }
         let(:body) { { code: 'giftcode1' } }
@@ -77,7 +79,7 @@ RSpec.describe 'Cart Gift Card API', type: :request, swagger_doc: 'api-reference
       end
 
       response '422', 'gift card expired' do
-        let!(:gift_card) { create(:gift_card, store: store, amount: 50, code: 'expiredgc', expires_at: 1.day.ago) }
+        let!(:gift_card) { Spree::GiftCard.create!(store: store, amount: 50, code: 'expiredgc', expires_at: 1.day.ago) }
         let(:'x-spree-api-key') { api_key.token }
         let(:'Authorization') { "Bearer #{jwt_token}" }
         let(:body) { { code: 'expiredgc' } }
@@ -91,7 +93,16 @@ RSpec.describe 'Cart Gift Card API', type: :request, swagger_doc: 'api-reference
       end
 
       response '422', 'gift card already redeemed' do
-        let!(:gift_card) { create(:gift_card, store: store, amount: 50, code: 'redeemedgc', amount_used: 50, status: :redeemed, redeemed_at: Time.current) }
+        let!(:gift_card) do
+          Spree::GiftCard.create!(
+            store: store,
+            amount: 50,
+            code: 'redeemedgc',
+            amount_used: 50,
+            status: :redeemed,
+            redeemed_at: Time.current
+          )
+        end
         let(:'x-spree-api-key') { api_key.token }
         let(:'Authorization') { "Bearer #{jwt_token}" }
         let(:body) { { code: 'redeemedgc' } }
@@ -125,8 +136,8 @@ RSpec.describe 'Cart Gift Card API', type: :request, swagger_doc: 'api-reference
                 description: 'Order token for guest access'
 
       response '200', 'gift card removed (guest via cart token)' do
-        let!(:order) { create(:cart_with_line_items, store: store, customer: nil) }
-        let!(:gift_card) { create(:gift_card, store: store, amount: 50, code: 'removegc') }
+        let!(:order) { spree_carts(:filled) }
+        let!(:gift_card) { Spree::GiftCard.create!(store: store, amount: 50, code: 'removegc') }
         let(:'x-spree-api-key') { api_key.token }
         let(:'x-spree-token') { order.token }
         let(:id) do
@@ -142,7 +153,7 @@ RSpec.describe 'Cart Gift Card API', type: :request, swagger_doc: 'api-reference
       end
 
       response '200', 'gift card removed' do
-        let!(:gift_card) { create(:gift_card, store: store, amount: 50, code: 'removegc') }
+        let!(:gift_card) { Spree::GiftCard.create!(store: store, amount: 50, code: 'removegc') }
         let(:'x-spree-api-key') { api_key.token }
         let(:'Authorization') { "Bearer #{jwt_token}" }
         let(:id) do

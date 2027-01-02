@@ -34,10 +34,17 @@ export interface RequestOptions {
   country?: CodeInput<CountryCode>
   /** Channel code (e.g., 'pos', 'wholesale') sent as X-Spree-Channel — selects which sales channel scopes the request */
   channel?: string
+  /**
+   * Id of the company a signed-in customer buys for (e.g., 'comp_86Rf07xd4z'), sent as X-Spree-Company.
+   * Products, prices, price breaks and quantity rules then follow that company. A cart keeps its own. Store API only.
+   */
+  company?: string
   /** Idempotency key for safe retries of mutating requests (max 255 characters) */
   idempotencyKey?: string
   /** Custom headers */
   headers?: Record<string, string>
+  /** Aborts the request, for example `AbortSignal.timeout(5000)` to give up after five seconds. */
+  signal?: AbortSignal
   /** @deprecated Not an option in Spree 6. The guest cart token is `spreeToken`. */
   orderToken?: never
   /** @deprecated Not an option in Spree 6. The customer or admin JWT is `token`. */
@@ -53,13 +60,16 @@ export class SpreeError extends Error {
   public readonly code: string
   public readonly status: number
   public readonly details?: Record<string, string[] | ValidationErrorDetail[]>
+  /** The response's headers, such as `Retry-After` on a `429`. */
+  public readonly headers?: Headers
 
-  constructor(response: ErrorResponse, status: number) {
+  constructor(response: ErrorResponse, status: number, headers?: Headers) {
     super(response.error.message)
     this.name = 'SpreeError'
     this.code = response.error.code
     this.status = status
     this.details = response.error.details
+    this.headers = headers
   }
 }
 
@@ -68,6 +78,14 @@ export type RequestFn = <T>(
   path: string,
   options?: InternalRequestOptions,
 ) => Promise<T>
+
+/** Sets a header in place of one the caller sent in another case, which fetch would join to it. */
+function setHeader(headers: Record<string, string>, name: string, value: string): void {
+  for (const key of Object.keys(headers)) {
+    if (key.toLowerCase() === name) delete headers[key]
+  }
+  headers[name] = value
+}
 
 function calculateDelay(attempt: number, config: Required<RetryConfig>): number {
   const exponentialDelay = config.baseDelay * 2 ** attempt
@@ -85,12 +103,40 @@ function retryAfterDelay(retryAfter: string | null): number | undefined {
   return Number.isNaN(delay) ? undefined : Math.max(delay, 0)
 }
 
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms))
+/** Waits `ms`, or rejects with the signal's reason as soon as it aborts. */
+function sleep(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(signal.reason)
+      return
+    }
+    const onAbort = () => {
+      clearTimeout(timer)
+      reject(signal?.reason)
+    }
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort)
+      resolve()
+    }, ms)
+    signal?.addEventListener('abort', onAbort, { once: true })
+  })
 }
 
-function generateIdempotencyKey(): string {
-  return `spree-sdk-retry-${randomUUID()}`
+/**
+ * The idempotency key a request goes out with: the caller's own, or a new one
+ * for a write that may be retried. A client that sends a request again itself,
+ * such as after renewing the token, asks for the key once and passes it to
+ * every attempt.
+ */
+export function resolveIdempotencyKey(
+  method: string,
+  idempotencyKey: string | undefined,
+  retryConfig: RequestConfig['retryConfig'],
+): string | undefined {
+  const isMutating = method !== 'GET' && method !== 'HEAD'
+  return (
+    idempotencyKey ?? (isMutating && retryConfig ? `spree-sdk-retry-${randomUUID()}` : undefined)
+  )
 }
 
 function shouldRetryOnStatus(
@@ -179,7 +225,7 @@ export function createRequestFn(
     path: string,
     options: InternalRequestOptions = {},
   ): Promise<T> {
-    const { token, spreeToken, idempotencyKey, headers = {}, body, params } = options
+    const { token, spreeToken, idempotencyKey, headers = {}, body, params, signal } = options
     warnOnRemovedRequestOptions(options)
 
     // Per-request options override client-level defaults
@@ -187,6 +233,7 @@ export function createRequestFn(
     const currency = options.currency ?? defaults?.currency
     const country = options.country ?? defaults?.country
     const channel = options.channel ?? defaults?.channel
+    const company = options.company ?? defaults?.company
 
     // Build URL with query params.
     // `new URL(path)` throws on a relative path. When baseUrl is empty (browser
@@ -230,30 +277,36 @@ export function createRequestFn(
     }
 
     if (spreeToken) {
-      requestHeaders['x-spree-token'] = spreeToken
+      setHeader(requestHeaders, 'x-spree-token', spreeToken)
     }
 
     if (locale) {
-      requestHeaders['x-spree-locale'] = locale
+      setHeader(requestHeaders, 'x-spree-locale', locale)
     }
 
     if (currency) {
-      requestHeaders['x-spree-currency'] = currency
+      setHeader(requestHeaders, 'x-spree-currency', currency)
     }
 
     if (country) {
-      requestHeaders['x-spree-country'] = country
+      setHeader(requestHeaders, 'x-spree-country', country)
     }
 
     if (channel) {
-      requestHeaders['x-spree-channel'] = channel
+      setHeader(requestHeaders, 'x-spree-channel', channel)
+    }
+
+    if (company) {
+      setHeader(requestHeaders, 'x-spree-company', company)
     }
 
     // Auto-generate idempotency key for mutating requests when retries are enabled (Stripe-style).
     // User-supplied keys take precedence over auto-generated ones.
-    const isMutating = method !== 'GET' && method !== 'HEAD'
-    const effectiveIdempotencyKey =
-      idempotencyKey ?? (isMutating && config.retryConfig ? generateIdempotencyKey() : undefined)
+    const effectiveIdempotencyKey = resolveIdempotencyKey(
+      method,
+      idempotencyKey,
+      config.retryConfig,
+    )
 
     if (effectiveIdempotencyKey) {
       requestHeaders['Idempotency-Key'] = effectiveIdempotencyKey
@@ -301,12 +354,15 @@ export function createRequestFn(
 
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
       if (onComplete) startedAt = performance.now()
+      // Whether this attempt's response was already reported, so an abort after it is not reported again.
+      let reported = false
       try {
         const response = await config.fetchFn(url.toString(), {
           method,
           headers: requestHeaders,
           body: isFormData ? body : body ? JSON.stringify(body) : undefined,
           credentials: config.credentials,
+          signal,
         })
 
         if (!response.ok) {
@@ -318,21 +374,28 @@ export function createRequestFn(
             shouldRetryOnStatus(method, response, config.retryConfig, hasIdempotencyKey)
           ) {
             report(response, undefined)
+            reported = true
             const retryAfter = retryAfterDelay(response.headers.get('Retry-After'))
             const delay =
               retryAfter === undefined
                 ? calculateDelay(attempt, config.retryConfig)
                 : Math.min(retryAfter, config.retryConfig.maxDelay)
-            await sleep(delay)
+            await sleep(delay, signal)
             continue
           }
 
-          const errorBody: ErrorResponse | null = await response.json().catch(() => null)
+          // An abort while the body arrives is the caller's, not a malformed body.
+          const errorBody: ErrorResponse | null = await response.json().catch((error) => {
+            if (!signal?.aborted) return null
+            report(response, undefined, error)
+            reported = true
+            throw error
+          })
           // Proxy error pages and empty bodies must not turn HTTP failures into network retries.
           const spreeError =
             typeof errorBody?.error?.code === 'string' &&
             typeof errorBody.error.message === 'string'
-              ? new SpreeError(errorBody, response.status)
+              ? new SpreeError(errorBody, response.status, response.headers)
               : new SpreeError(
                   {
                     error: {
@@ -341,6 +404,7 @@ export function createRequestFn(
                     },
                   },
                   response.status,
+                  response.headers,
                 )
           report(response, errorBody ?? undefined, spreeError)
           throw spreeError
@@ -368,17 +432,18 @@ export function createRequestFn(
           throw error
         }
 
-        report(null, undefined, error)
+        if (!reported) report(null, undefined, error)
 
         const isLastAttempt = attempt >= maxAttempts - 1
 
         if (
           !isLastAttempt &&
+          !signal?.aborted &&
           config.retryConfig &&
           shouldRetryOnNetworkError(method, config.retryConfig, hasIdempotencyKey)
         ) {
           const delay = calculateDelay(attempt, config.retryConfig)
-          await sleep(delay)
+          await sleep(delay, signal)
           continue
         }
 

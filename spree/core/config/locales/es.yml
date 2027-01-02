@@ -208,6 +208,10 @@ es:
           attributes:
             origin:
               must_be_origin_only: debe ser un origen (esquema y host) sin ruta, consulta ni fragmento
+        spree/cart:
+          attributes:
+            company:
+              not_active: aún no se ha activado para comprar
         spree/classification:
           attributes:
             taxon_id:
@@ -444,6 +448,9 @@ es:
         ignore_notice: Si no solicitaste restablecer tu contraseña, puedes ignorar este correo electrónico sin problema. Tu contraseña no se cambiará.
         instructions: Hemos recibido una solicitud para restablecer la contraseña de tu cuenta de administrador de %{store_name}. Haz clic en el botón de abajo para elegir una nueva contraseña.
         subject: Instrucciones para restablecer la contraseña
+    agent_payments:
+      amount_exceeds_owed: El pago supera el importe pendiente de este carrito.
+      purchase_not_payable: Los agentes de IA no pueden pagar este carrito. El comprador puede pagar en la página de pago de la tienda.
     all: Todos
     amount: Cuantía
     api_key_mailer:
@@ -481,12 +488,18 @@ es:
       delivery_unavailable: "%{li_name} no se puede enviar a la dirección seleccionada"
       discontinued: "%{li_name} se eliminó porque se descatalogó"
       out_of_stock: "%{li_name} se eliminó porque se agotó"
+    cart_total_changed: El total de tu cesta ha cambiado. Compruébalo antes de pagar.
     categories: Categorías
     category: Categoría
     channel: Canal
     channels: Canales de venta
     checkout: Realizar pedido
     checkout_requirements:
+      company_activation_required: Se necesita una cuenta de empresa activa para hacer pedidos en esta tienda
+      company_selection_required: Elija para qué empresa es este pedido
+      custom_field_invalid: El campo %{label} no es válido
+      custom_field_required: El campo %{label} es obligatorio
+      email_confirmation_required: Confirma tu dirección de correo electrónico para continuar
       email_required: La dirección de correo electrónico es obligatoria
       line_items_required: Añade al menos un artículo a tu carrito
       payment_required: Añade un método de pago
@@ -494,6 +507,26 @@ es:
     city: Ciudad
     color_code: Código de color
     company: Empresa
+    company_closed: Esta empresa ya no puede cambiar sus datos fiscales en esta tienda.
+    company_invitation_accepted: Esta invitación ya se ha aceptado. Inicie sesión en su cuenta para continuar.
+    company_invitation_account_exists: ya tiene una cuenta. Inicie sesión en ella, o restablezca su contraseña, para aceptar esta invitación
+    company_invitation_expired: Esta invitación ha caducado. Solicite una nueva.
+    company_invitation_revoked: Esta invitación se ha retirado.
+    company_member_already_member: ya es miembro de esta empresa
+    company_member_last_manager: Este miembro es el último que puede gestionar los miembros de la empresa. Asigne antes ese rol a otra persona.
+    company_member_not_permitted: Ya no puede modificar este miembro.
+    company_member_tree_changed: La empresa se movió mientras se guardaba este cambio. Inténtelo de nuevo.
+    company_not_legal_entity: Una división no tiene datos fiscales propios. Se aplican los de la empresa a la que pertenece.
+    company_registration:
+      already_registered: Ya ha registrado una empresa en esta tienda
+      disabled: Esta tienda no acepta registros de empresas
+      invalid_registration: Las respuestas del registro deben tener como máximo %{count} campos con texto de hasta %{length} caracteres, números o valores sí/no
+    company_role_cannot_be_deleted: Este rol todavía lo tienen miembros o invitaciones y no se puede eliminar
+    company_role_name_cannot_be_changed: no se puede cambiar en los roles Administrador y Comprador que tiene cada empresa
+    company_role_not_grantable: No puede asignar un rol con permisos que usted no tiene
+    company_role_not_in_company: debe ser uno de los roles de esta empresa
+    company_role_permissions_invalid: 'no son permisos de empresa: %{keys}'
+    company_tree_changed: Otro cambio movió estas empresas mientras se guardaba este. Inténtelo de nuevo.
     compare_at_amount: Precio comparativo
     compare_at_price: Comparar precios
     complete: Completar
@@ -521,6 +554,8 @@ es:
     default_stock_location_name: Ubicación de la tienda
     default_wishlist_name: Lista de deseos
     delivery: Entregar
+    delivery_option_changed: La opción de entrega, su precio o el total ha cambiado. Revisa el nuevo total antes de pagar
+    delivery_rate_unavailable: Esta opción de entrega ya no está disponible. Vuelve a leer el carrito y elige una de sus tarifas de entrega
     depth: Profundidad
     description: Descripción
     destination: Destino
@@ -552,6 +587,7 @@ es:
         only_excluded_products: Este código de cupón no se aplica a los productos de tu carrito.
         wrong_country: Este código de cupón no es válido en tu país
     email: Email
+    email_confirmation_required: Confirma tu dirección de correo electrónico para continuar
     error: error
     error_user_destroy_with_orders: El usuario asociado con órdenes no puede eliminarse
     error_user_does_not_have_any_store_credits: El usuario no tiene ningún crédito de la tienda disponible
@@ -563,6 +599,8 @@ es:
         invalid_order_routing_strategy: no es una estrategia de enrutamiento de pedidos registrada
         store_association_can_not_be_changed: La asociación con la tienda no se puede cambiar
         store_is_already_set: La tienda ya está establecida
+        text_filter_on_non_text: "%{filter}: %{predicate} busca texto, y %{attribute} no es texto. Usa eq, not_eq, gt, gteq, lt, lteq o in."
+        unknown_row_attribute: no lo acepta el tipo %{type}
     expired: Caducado
     export_mailer:
       export_done:
@@ -599,6 +637,7 @@ es:
     insufficient_stock_lines_present: Insuficientes lineas de inventario presentes
     internal_note: Nota interna
     inventory: Inventario
+    invitation_email_mismatch: Esta invitación se envió a otra dirección de correo electrónico.
     invitation_mailer:
       greeting: 'Hola %{user_name}:'
       invitation_accepted:
@@ -608,6 +647,9 @@ es:
         body: "%{inviter_name} te ha invitado a unirte a %{resource_name}"
         link_description: 'Para aceptar esta invitación, haz clic en el enlace de abajo:'
         subject: Invitación para unirte a %{resource_name}
+    invitation_not_pending: Esta invitación ya no está pendiente.
+    invitation_role_not_grantable: La persona que envió esta invitación ya no puede asignar su rol.
+    invitation_tree_changed: La empresa se movió mientras se aceptaba esta invitación. Inténtelo de nuevo.
     iso: ISO Alpha-2
     item: Artículo
     items_cannot_be_shipped: No es posible enviar los elementos seleccionados a su dirección de entrega. Por favor indica otra dirección de entrega.
@@ -646,6 +688,8 @@ es:
     or: o
     order: Pedido
     order_canceled: Pedido Cancelado
+    order_change_fee_gone: El cargo, el artículo o el envío que indica este cambio ya no está en el pedido. Cancela el cambio y vuelve a hacerlo.
+    order_change_update_fee_empty: Asigna al cargo una etiqueta, un importe o un tipo nuevo.
     order_routing:
       strategies:
         legacy: Heredado
@@ -808,6 +852,15 @@ es:
     tags: Etiquetas
     tax: Impuestos
     tax_category: Categoría Fiscal
+    tax_exemption_certificate_document_locked: lo envió la empresa y no se puede cambiar. Añada un certificado nuevo
+    tax_exemption_certificate_limit_reached: Esta empresa ya tiene %{limit} certificados pendientes de revisión. Retire uno o espere la decisión de la tienda.
+    tax_exemption_certificate_not_withdrawable: Este certificado ya no se puede retirar.
+    tax_identifier_kinds:
+      au_abn: Número de empresa australiano (ABN)
+      ch_vat: IVA suizo
+      eu_vat: IVA de la UE
+      gb_vat: IVA del Reino Unido
+      us_ein: EIN de EE. UU.
     terms_of_service: Términos del servicio
     there_are_no_items_for_this_order: El pedido no contiene artículos. Por favor, añade un artículo al pedido para continuar.
     tiered_flat_rate: Taza plana por niveles

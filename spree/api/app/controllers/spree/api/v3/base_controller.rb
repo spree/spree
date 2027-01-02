@@ -32,20 +32,21 @@ module Spree
                    scope: RateLimitHeaders::RATE_LIMIT_SCOPE,
                    by: :rate_limit_bucket,
                    with: RATE_LIMIT_RESPONSE,
-                   if: :known_secret_key_request?
+                   if: %i[count_against_api_wide_limit? known_secret_key_request?]
 
         rate_limit to: Spree::Api::Config[:rate_limit_per_server_key], within: Spree::Api::Config[:rate_limit_window].seconds,
                    store: Rails.cache,
                    scope: RateLimitHeaders::RATE_LIMIT_SCOPE,
                    by: :rate_limit_bucket,
                    with: RATE_LIMIT_RESPONSE,
-                   if: :server_side_request_without_buyer?
+                   if: %i[count_against_api_wide_limit? server_side_request_without_buyer?]
 
         rate_limit to: Spree::Api::Config[:rate_limit_per_key], within: Spree::Api::Config[:rate_limit_window].seconds,
                    store: Rails.cache,
                    scope: RateLimitHeaders::RATE_LIMIT_SCOPE,
                    by: :rate_limit_bucket,
                    with: RATE_LIMIT_RESPONSE,
+                   if: :count_against_api_wide_limit?,
                    unless: -> { known_secret_key_request? || server_side_request_without_buyer? }
 
         # After the API-wide limits, so a malformed header still counts, but
@@ -110,8 +111,9 @@ module Spree
         # RateLimitHeaders never runs for a 429. Endpoint throttles pass the
         # +limit+ that actually tripped so the header reports their ceiling,
         # not the API-wide one.
-        def render_rate_limited(limit: rate_limit_ceiling)
-          response.headers['Retry-After'] = Spree::Api::Config[:rate_limit_window].to_s
+        # An endpoint counted over its own window passes that as +retry_after+.
+        def render_rate_limited(limit: rate_limit_ceiling, retry_after: Spree::Api::Config[:rate_limit_window])
+          response.headers['Retry-After'] = retry_after.to_i.to_s
           response.headers['X-RateLimit-Limit'] = limit.to_s
           response.headers['X-RateLimit-Remaining'] = '0'
           render json: { error: { code: 'rate_limit_exceeded', message: 'Too many requests. Please retry later.' } },

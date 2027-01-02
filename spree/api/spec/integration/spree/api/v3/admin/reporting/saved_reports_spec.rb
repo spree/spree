@@ -6,7 +6,11 @@ RSpec.describe 'Admin Saved Reports API', type: :request, swagger_doc: 'api-refe
   include_context 'API v3 Admin'
 
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
-  let!(:saved_report) { create(:saved_report, store: store, name: 'Sales by channel') }
+  let!(:saved_report) do
+    Spree::SavedReport.create!(
+      store: store, name: 'Sales by channel', query: { 'metrics' => %w[total_sales orders], 'dimensions' => %w[channel] }
+    )
+  end
 
   path '/api/v3/admin/reporting/saved_reports' do
     get 'List saved reports' do

@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::TagsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin'
@@ -11,7 +13,7 @@ RSpec.describe Spree::Api::V3::Admin::TagsController, type: :controller do
     context 'authenticated as an admin (JWT)' do
       let(:headers) { bearer_headers }
 
-      let!(:tagged_product) { create(:product, store: store, tag_list: ['summer']) }
+      let!(:tagged_product) { spree_products(:shirt).tap { |product| product.update!(tag_list: ['summer']) } }
 
       it 'returns matching tag names for the type' do
         get :index, params: { taggable_type: 'product' }, as: :json
@@ -37,9 +39,9 @@ RSpec.describe Spree::Api::V3::Admin::TagsController, type: :controller do
     context 'order tag vocabulary is store-scoped' do
       let(:headers) { bearer_headers }
 
-      let(:other_store) { create(:store) }
-      let!(:own_order) { create(:order, store: store, tag_list: ['vip']) }
-      let!(:foreign_order) { create(:order, store: other_store, tag_list: ['fraud-watch']) }
+      let(:other_store) { spree_stores(:other) }
+      let!(:own_order) { Spree::Order.create!(email: 'buyer@example.com', store: store, tag_list: ['vip']) }
+      let!(:foreign_order) { Spree::Order.create!(email: 'buyer@example.com', store: other_store, tag_list: ['fraud-watch']) }
 
       it 'excludes another store\'s order tags' do
         get :index, params: { taggable_type: 'order' }, as: :json
@@ -53,9 +55,11 @@ RSpec.describe Spree::Api::V3::Admin::TagsController, type: :controller do
     context 'product tag vocabulary is store-scoped' do
       let(:headers) { bearer_headers }
 
-      let(:other_store) { create(:store) }
-      let!(:own_product) { create(:product, store: store, tag_list: ['bestseller']) }
-      let!(:foreign_product) { create(:product, store: other_store, tag_list: ['clearance']) }
+      let(:other_store) { spree_stores(:other) }
+      let!(:own_product) { spree_products(:shirt).tap { |product| product.update!(tag_list: ['bestseller']) } }
+      let!(:foreign_product) do
+        create_product(name: 'Product 1', sku: 'PRODUCT-1', store: other_store, tag_list: ['clearance'])
+      end
 
       it 'excludes another store\'s product tags' do
         get :index, params: { taggable_type: 'product' }, as: :json
@@ -77,9 +81,9 @@ RSpec.describe Spree::Api::V3::Admin::TagsController, type: :controller do
     context 'a taggable that declares a store tenant' do
       let(:headers) { bearer_headers }
 
-      let(:other_store) { create(:store) }
-      let!(:own_user) { create(:user, tag_list: ['newsletter']) }
-      let!(:foreign_user) { create(:user, tag_list: ['wholesale']) }
+      let(:other_store) { spree_stores(:other) }
+      let!(:own_user) { create_customer(email: 'customer1@example.com', tag_list: ['newsletter']) }
+      let!(:foreign_user) { create_customer(email: 'customer2@example.com', tag_list: ['wholesale']) }
 
       before do
         own_user.taggings.update_all(tenant: store.id.to_s)
@@ -98,10 +102,10 @@ RSpec.describe Spree::Api::V3::Admin::TagsController, type: :controller do
 
     describe 'API-key scope enforcement' do
       let(:headers) { { 'x-spree-api-key' => api_key.plaintext_token } }
-      let!(:tagged_user) { create(:user, tag_list: ['vip']) }
+      let!(:tagged_user) { create_customer(email: 'customer3@example.com', tag_list: ['vip']) }
 
       context 'with a key lacking read_customers' do
-        let(:api_key) { create(:api_key, :secret, store: store, scopes: ['read_products']) }
+        let(:api_key) { create_api_key(name: 'API key 1', store: store, scopes: ['read_products']) }
 
         it 'forbids listing customer tags' do
           get :index, params: { taggable_type: Spree.customer_class.api_type }, as: :json
@@ -112,7 +116,7 @@ RSpec.describe Spree::Api::V3::Admin::TagsController, type: :controller do
       end
 
       context 'with a key holding read_customers' do
-        let(:api_key) { create(:api_key, :secret, store: store, scopes: ['read_customers']) }
+        let(:api_key) { create_api_key(name: 'API key 2', store: store, scopes: ['read_customers']) }
 
         it 'allows listing customer tags' do
           get :index, params: { taggable_type: Spree.customer_class.api_type }, as: :json

@@ -6,6 +6,7 @@ import type {
   EmailOrderGroup,
   EmailReturn,
   EmailStore,
+  TaxExemptionCertificate,
 } from '@spree/admin-sdk'
 import {
   EmailCustomerSchema,
@@ -51,6 +52,14 @@ export function insertionFor(variable: EmailTemplateVariable, field: string): st
   const path = `${variable.name}.${field}`
   return variable.moneyFields?.includes(field) ? `{{ ${path} | money }}` : `{{ ${path} }}`
 }
+
+const CERTIFICATE_EMAIL_VARIABLES = [
+  variable('company', ['name'] as const satisfies FieldsOf<Company>),
+  variable('certificate', [
+    'certificate_number',
+    'issuing_authority',
+  ] as const satisfies FieldsOf<TaxExemptionCertificate>),
+]
 
 const ORDER_FIELDS = [
   'number',
@@ -170,6 +179,10 @@ export const EMAIL_TEMPLATE_VARIABLES: Record<string, EmailTemplateVariable[]> =
     ),
     variable('reset_url'),
   ],
+  'spree.customer_mailer.email_confirmation_email': [
+    variable('confirmation_url'),
+    variable('expires_at'),
+  ],
   'spree.customer_mailer.data_export_email': [variable('download_url'), variable('expires_at')],
   'spree.customer_mailer.data_request_confirmation_email': [
     variable('kind'),
@@ -181,6 +194,11 @@ export const EMAIL_TEMPLATE_VARIABLES: Record<string, EmailTemplateVariable[]> =
     variable('company', ['name'] as const satisfies FieldsOf<Company>),
     variable('accept_url'),
   ],
+  'spree.company_mailer.approved_email': [
+    variable('company', ['name'] as const satisfies FieldsOf<Company>),
+  ],
+  'spree.company_mailer.certificate_verified_email': CERTIFICATE_EMAIL_VARIABLES,
+  'spree.company_mailer.certificate_revoked_email': CERTIFICATE_EMAIL_VARIABLES,
 }
 
 /** The variables a template receives: its own, then the shared ones. */

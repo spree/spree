@@ -1,26 +1,55 @@
 require 'spec_helper'
 
 RSpec.describe SpreeKlaviyo::RequestProfileDeletion do
-  let(:store) { @default_store }
-  let(:other_store) { create(:store) }
-  let(:customer) { create(:customer, email: 'ada@example.com') }
-  let!(:integration) { create(:klaviyo_integration, :active, store: store) }
-  let!(:other_integration) { create(:klaviyo_integration, :active, store: other_store) }
+  use_record_fixtures
 
-  before { create(:klaviyo_integration, store: create(:store), active: false) }
+  let(:store) { @default_store }
+  let(:other_store) { spree_stores(:other) }
+  let(:customer) { create_customer(store: store, email: 'ada@example.com') }
+  let!(:integration) { active_integration(store) }
+  let!(:other_integration) { active_integration(other_store) }
+
+  before do
+    Spree::Integrations::Klaviyo.create!(
+      preferred_klaviyo_private_api_key: 'pk_test_key',
+      preferred_default_newsletter_list_id: 'LIST01',
+      store: create_store(name: 'Other Store 1', code: 'other-1', url: 'other1.example.com'),
+      active: false
+    )
+  end
+
+  # Activation calls Klaviyo, so an active integration is saved as inactive
+  # and switched on without the connection check.
+  def active_integration(store)
+    Spree::Integrations::Klaviyo.create!(
+      preferred_klaviyo_private_api_key: 'pk_test_key',
+      preferred_default_newsletter_list_id: 'LIST01',
+      store: store
+    ).tap { |record| record.update_column(:active, true) }
+  end
 
   it 'is registered on the erasure hook' do
     expect(Spree.hooks.for('customers.anonymize.after_anonymize').map(&:class)).to include(described_class)
   end
 
-  it 'requests the deletion through every active integration, 30 minutes later, with the original email' do
+  it "requests the deletion through the customer's store's integration, 30 minutes later, with the original email" do
     freeze_time do
       expect { Spree::Customers::Anonymize.call(customer: customer, store: store) }.
-        to have_enqueued_job(SpreeKlaviyo::DeleteProfileJob).with(integration, 'ada@example.com').at(30.minutes.from_now).
-        and have_enqueued_job(SpreeKlaviyo::DeleteProfileJob).with(other_integration, 'ada@example.com').at(30.minutes.from_now)
+        to have_enqueued_job(SpreeKlaviyo::DeleteProfileJob).with(integration, 'ada@example.com').at(30.minutes.from_now)
     end
 
-    expect(enqueued_jobs.count { |job| job['job_class'] == 'SpreeKlaviyo::DeleteProfileJob' }).to eq(2)
+    expect(enqueued_jobs.count { |job| job['job_class'] == 'SpreeKlaviyo::DeleteProfileJob' }).to eq(1)
+  end
+
+  # The same email in another store is that store's own customer.
+  it "leaves another store's Klaviyo account alone" do
+    Spree::Customers::Anonymize.call(customer: customer, store: store)
+
+    other_store_jobs = enqueued_jobs.select do |job|
+      job['job_class'].start_with?('SpreeKlaviyo::') &&
+        job['arguments'].first.is_a?(Hash) && job['arguments'].first['_aj_globalid'].to_s.end_with?("/#{other_integration.id}")
+    end
+    expect(other_store_jobs).to be_empty
   end
 
   it 'sends nothing when erasing someone already erased' do
@@ -32,33 +61,16 @@ RSpec.describe SpreeKlaviyo::RequestProfileDeletion do
     expect(enqueued_jobs.pluck('job_class')).not_to include('SpreeKlaviyo::DeleteProfileJob')
   end
 
-  it 'unsubscribes the person at once through every active integration' do
+  it "unsubscribes the person at once through the customer's store's integration" do
     expect { Spree::Customers::Anonymize.call(customer: customer, store: store) }.
-      to have_enqueued_job(SpreeKlaviyo::UpdateSubscriptionJob).with(integration, 'ada@example.com', subscribed: false).
-      and have_enqueued_job(SpreeKlaviyo::UpdateSubscriptionJob).with(other_integration, 'ada@example.com', subscribed: false)
+      to have_enqueued_job(SpreeKlaviyo::UpdateSubscriptionJob).with(integration, 'ada@example.com', subscribed: false)
 
     unsubscribes = enqueued_jobs.select { |job| job['job_class'] == 'SpreeKlaviyo::UpdateSubscriptionJob' }
     expect(unsubscribes.pluck('scheduled_at')).to all(be_nil)
   end
 
-  # The deleted subscription's event names the store the erasure ran in.
-  it "reaches another store's Klaviyo account for a subscription made there", :events do
-    create(:newsletter_subscriber, store: other_store, email: 'ada@example.com', customer: customer)
-    Spree::Current.store = store
-
-    perform_enqueued_jobs(only: Spree::Events::SubscriberJob) do
-      Spree::Customers::Anonymize.call(customer: customer, store: store)
-    end
-
-    other_store_unsubscribes = enqueued_jobs.select do |job|
-      job['job_class'] == 'SpreeKlaviyo::UpdateSubscriptionJob' &&
-        job['arguments'].first['_aj_globalid'].end_with?("/#{other_integration.id}")
-    end
-    expect(other_store_unsubscribes).not_to be_empty
-  end
-
   it "enqueues the erasure's own unsubscribes at once", :events do
-    create(:newsletter_subscriber, store: store, email: 'ada@example.com', customer: customer)
+    Spree::NewsletterSubscriber.create!(store: store, email: 'ada@example.com', customer: customer)
     Spree::Current.store = store
 
     perform_enqueued_jobs(only: Spree::Events::SubscriberJob) do

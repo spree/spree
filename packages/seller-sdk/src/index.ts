@@ -60,6 +60,7 @@ export type {
   SellerExportCreateParams,
   SellerExportType,
   SellerProductVariantParams,
+  SellerSalesParams,
   StockLocationCreateParams,
   StockLocationUpdateParams,
 } from './seller-client'

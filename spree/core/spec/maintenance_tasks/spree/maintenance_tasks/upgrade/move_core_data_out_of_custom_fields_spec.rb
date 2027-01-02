@@ -1,10 +1,12 @@
 require 'spec_helper'
 
 RSpec.describe Spree::MaintenanceTasks::Upgrade::MoveCoreDataOutOfCustomFields do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:order) { create(:completed_order_with_totals, store: store) }
-  let(:payment) { create(:payment, order: order) }
-  let(:media) { create(:media) }
+  let(:order) { spree_orders(:placed) }
+  let(:payment) { create_payment(response_code: 'BGS-1', order: order) }
+  let(:media) { Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg')) }
 
   # What 6.0 wrote: definitions created on first use, values in custom fields.
   before do
@@ -34,7 +36,7 @@ RSpec.describe Spree::MaintenanceTasks::Upgrade::MoveCoreDataOutOfCustomFields d
   end
 
   it 'leaves the merchant\'s own custom fields alone' do
-    definition = create(:custom_field_definition, namespace: 'custom', key: 'alt_source', resource_type: 'Spree::Media')
+    definition = create_custom_field_definition(label: 'Custom Field', key: 'alt_source', resource_type: 'Spree::Media')
     media.set_custom_field(definition, 'studio')
 
     run_task

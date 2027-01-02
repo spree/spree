@@ -1,48 +1,49 @@
 module Spree
   module CSV
     class ProductVariantPresenter
-      CSV_HEADERS = [
-        'product_id',
-        'sku',
-        'name',
-        'slug',
-        'status',
-        'seller_name',
-        'description',
-        'meta_title',
-        'meta_description',
-        'meta_keywords',
-        'tags',
-        'labels',
-        'price',
-        'compare_at_price',
-        'currency',
-        'width',
-        'height',
-        'depth',
-        'dimensions_unit',
-        'weight',
-        'weight_unit',
-        'available_on',
-        'discontinue_on',
-        'track_inventory',
-        'inventory_count',
-        'inventory_backorderable',
-        'stock_location',
-        'tax_category',
-        'product_type',
-        'image1_src',
-        'image2_src',
-        'image3_src',
-        'option1_name',
-        'option1_value',
-        'option2_name',
-        'option2_value',
-        'option3_name',
-        'option3_value',
-        'category1',
-        'category2',
-        'category3',
+      CSV_HEADERS = %w[
+        product_id
+        sku
+        name
+        slug
+        status
+        seller_name
+        description
+        meta_title
+        meta_description
+        meta_keywords
+        tags
+        labels
+        price
+        compare_at_price
+        currency
+        width
+        height
+        depth
+        dimensions_unit
+        weight
+        weight_unit
+        available_on
+        discontinue_on
+        track_inventory
+        inventory_count
+        inventory_backorderable
+        stock_location
+        tax_category
+        product_type
+        image1_src
+        image2_src
+        image3_src
+        option1_name
+        option1_value
+        option2_name
+        option2_value
+        option3_name
+        option3_value
+        category1
+        category2
+        category3
+        channels
       ].freeze
 
       # @param default_stock_location [Spree::StockLocation, nil] where the full row's
@@ -86,16 +87,16 @@ module Spree
         csv = [
           product.id,
           variant.sku,
-          index.zero? ? product.name : nil,
+          first_row(product.name),
           product.slug,
-          index.zero? ? product.status : nil,
+          first_row(product.status),
           seller_name,
-          index.zero? ? product.description : nil,
-          index.zero? ? product.meta_title : nil,
-          index.zero? ? product.meta_description : nil,
-          index.zero? ? product.meta_keywords : nil,
-          index.zero? ? product.tag_list.to_s : nil,
-          index.zero? ? product.label_list.to_s : nil,
+          first_row(product.description),
+          first_row(product.meta_title),
+          first_row(product.meta_description),
+          first_row(product.meta_keywords),
+          first_row(product.tag_list.to_s),
+          first_row(product.label_list.to_s),
           unit_price(variant.amount_in(currency) || 0),
           unit_price(variant.compare_at_amount_in(currency) || 0),
           currency,
@@ -130,13 +131,7 @@ module Spree
           option_value(option_type(2))
         ]
 
-        if index.zero?
-          csv += categories
-          csv += properties
-          csv += custom_fields
-        end
-
-        csv
+        index.zero? ? csv + product_columns : csv
       end
 
       def option_type(index)
@@ -148,6 +143,18 @@ module Spree
       end
 
       private
+
+      # A product-level value, which only the product's first row carries.
+      def first_row(value)
+        index.zero? ? value : nil
+      end
+
+      # The columns only the product's first row carries. Always three
+      # category columns, so the ones after them stay under their headers;
+      # channel codes, which the import reads back.
+      def product_columns
+        Array.new(3) { |i| categories[i] } + [product.channels.map(&:code).sort.join(', ')] + properties + custom_fields
+      end
 
       # An owned product's seller is product-level, so it goes on the first
       # row only. A shared-catalog product (no product seller) has a seller

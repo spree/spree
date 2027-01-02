@@ -195,6 +195,10 @@ km:
           attributes:
             origin:
               must_be_origin_only: ត្រូវតែជា origin (scheme និង host) ដោយគ្មាន path, query ឬ fragment
+        spree/cart:
+          attributes:
+            company:
+              not_active: មិនទាន់ត្រូវបានធ្វើឱ្យសកម្មសម្រាប់ការទិញនៅឡើយទេ
         spree/credit_card:
           attributes:
             base:
@@ -412,6 +416,9 @@ km:
         excluding_tax: "%{name}%{amount}"
         including_tax: "%{name}%{amount} (រួមបញ្ចូលក្នុងតម្លៃ)"
     adjustments_deleted: ការកែតម្រូវត្រូវបានលុប
+    agent_payments:
+      amount_exceeds_owed: ការបង់ប្រាក់លើសពីចំនួនដែលកន្ត្រកនេះនៅជំពាក់។
+      purchase_not_payable: ភ្នាក់ងារ AI មិនអាចបង់ប្រាក់សម្រាប់កន្ត្រកនេះបានទេ។ អ្នកទិញអាចបង់ប្រាក់នៅទំព័រទូទាត់ប្រាក់របស់ហាង។
     all: ទាំងអស់
     amount: តម្លៃ
     api_key_mailer:
@@ -447,12 +454,18 @@ km:
       delivery_unavailable: "%{li_name} មិនអាចដឹកជញ្ជូនទៅអាសយដ្ឋានដែលបានជ្រើសរើសបានទេ"
       discontinued: "%{li_name} ត្រូវបានដកចេញ ដោយសារវាត្រូវបានឈប់លក់"
       out_of_stock: "%{li_name} ត្រូវបានដកចេញ ដោយសារវាលក់អស់"
+    cart_total_changed: ចំនួនសរុបនៃកន្ត្រករបស់អ្នកបានផ្លាស់ប្តូរ។ សូមពិនិត្យមើលមុនពេលបង់ប្រាក់។
     categories: ប្រភេទទំនិញ
     category: ប្រភេទទំនិញ
     channel: ឆានែលលក់
     channels: ឆានែលលក់
     checkout: បង់ប្រាក់
     checkout_requirements:
+      company_activation_required: ត្រូវមានគណនីក្រុមហ៊ុនសកម្ម ដើម្បីបញ្ជាទិញនៅហាងនេះ
+      company_selection_required: ជ្រើសរើសក្រុមហ៊ុនសម្រាប់ការបញ្ជាទិញនេះ
+      custom_field_invalid: "%{label}មិនត្រឹមត្រូវ"
+      custom_field_required: តម្រូវឱ្យមាន%{label}
+      email_confirmation_required: សូមបញ្ជាក់អាសយដ្ឋានអ៊ីមែលរបស់អ្នកដើម្បីបន្ត
       email_required: តម្រូវឱ្យមានអាសយដ្ឋានអ៊ីមែល
       line_items_required: បន្ថែមទំនិញយ៉ាងហោចណាស់មួយទៅរទេះរបស់អ្នក
       payment_required: បន្ថែមវិធីបង់ប្រាក់
@@ -460,6 +473,26 @@ km:
     city: ក្រុង/ស្រុក
     color_code: កូដពណ៌
     company: ក្រុមហ៊ុន
+    company_closed: ក្រុមហ៊ុននេះមិនអាចផ្លាស់ប្តូរព័ត៌មានពន្ធរបស់ខ្លួននៅហាងនេះទៀតទេ។
+    company_invitation_accepted: ការអញ្ជើញនេះត្រូវបានទទួលយករួចហើយ។ សូមចូលគណនីរបស់អ្នកដើម្បីបន្ត។
+    company_invitation_account_exists: មានគណនីរួចហើយ។ សូមចូលគណនីនោះ ឬកំណត់ពាក្យសម្ងាត់ឡើងវិញ ដើម្បីទទួលយកការអញ្ជើញនេះ
+    company_invitation_expired: ការអញ្ជើញនេះបានផុតកំណត់ហើយ។ សូមស្នើសុំការអញ្ជើញថ្មី។
+    company_invitation_revoked: ការអញ្ជើញនេះត្រូវបានដកហូតវិញហើយ។
+    company_member_already_member: ជាសមាជិករបស់ក្រុមហ៊ុននេះរួចហើយ
+    company_member_last_manager: សមាជិកនេះជាអ្នកចុងក្រោយដែលអាចគ្រប់គ្រងសមាជិករបស់ក្រុមហ៊ុន។ សូមផ្តល់តួនាទីនេះទៅអ្នកផ្សេងជាមុនសិន។
+    company_member_not_permitted: អ្នកមិនអាចផ្លាស់ប្តូរសមាជិកនេះទៀតទេ។
+    company_member_tree_changed: ក្រុមហ៊ុនត្រូវបានផ្លាស់ទីខណៈពេលរក្សាទុកការផ្លាស់ប្តូរនេះ។ សូមព្យាយាមម្តងទៀត។
+    company_not_legal_entity: ផ្នែកមិនមានព័ត៌មានពន្ធផ្ទាល់ខ្លួនទេ។ ព័ត៌មានរបស់ក្រុមហ៊ុនដែលវាស្ថិតនៅត្រូវបានអនុវត្ត។
+    company_registration:
+      already_registered: អ្នកបានចុះឈ្មោះក្រុមហ៊ុនមួយនៅហាងនេះរួចហើយ
+      disabled: ហាងនេះមិនទទួលយកការចុះឈ្មោះក្រុមហ៊ុនទេ
+      invalid_registration: ចម្លើយចុះឈ្មោះត្រូវមានយ៉ាងច្រើន %{count} វាល ដែលជាអត្ថបទមិនលើសពី %{length} តួអក្សរ លេខ ឬតម្លៃបាទ/ទេ
+    company_role_cannot_be_deleted: តួនាទីនេះនៅមានសមាជិក ឬការអញ្ជើញប្រើប្រាស់ ហើយមិនអាចលុបបានទេ
+    company_role_name_cannot_be_changed: មិនអាចផ្លាស់ប្តូរបានទេ សម្រាប់តួនាទីអ្នកគ្រប់គ្រង និងអ្នកទិញ ដែលក្រុមហ៊ុននីមួយៗមាន
+    company_role_not_grantable: អ្នកមិនអាចផ្តល់តួនាទីដែលមានសិទ្ធិដែលអ្នកគ្មានបានទេ
+    company_role_not_in_company: ត្រូវតែជាតួនាទីមួយរបស់ក្រុមហ៊ុននេះ
+    company_role_permissions_invalid: មិនមែនជាសិទ្ធិរបស់ក្រុមហ៊ុនទេ៖ %{keys}
+    company_tree_changed: ការផ្លាស់ប្តូរផ្សេងទៀតបានផ្លាស់ទីក្រុមហ៊ុនទាំងនេះ ខណៈពេលរក្សាទុកការផ្លាស់ប្តូរនេះ។ សូមព្យាយាមម្តងទៀត។
     compare_at_amount: ចំនួនទឹកប្រាក់ប្រៀបធៀប
     compare_at_price: តម្លៃប្រៀបធៀប
     complete: រួចរាលើ
@@ -486,6 +519,8 @@ km:
     default_stock_location_name: ទីតាំងហាង
     default_wishlist_name: បញ្ជីប្រាថ្នា
     delivery: ដឹកជញ្ជូន
+    delivery_option_changed: ជម្រើសដឹកជញ្ជូន តម្លៃរបស់វា ឬតម្លៃសរុបបានផ្លាស់ប្តូរ។ សូមពិនិត្យមើលតម្លៃសរុបថ្មីមុនពេលបង់ប្រាក់
+    delivery_rate_unavailable: ជម្រើសដឹកជញ្ជូននេះលែងមានផ្តល់ជូនទៀតហើយ។ សូមអានកន្ត្រកម្តងទៀត ហើយជ្រើសរើសអត្រាដឹកជញ្ជូនមួយរបស់វា
     depth: ជម្រៅ
     description: ពិពណ៌នា
     destination: ទិសដៅ
@@ -503,6 +538,7 @@ km:
         no_matching_market: កូដប័ណ្ណបញ្ចុះតម្លៃនេះមិនអាចប្រើបាននៅក្នុងទីផ្សាររបស់អ្នកទេ។
         wrong_country: កូដគូប៉ុងនេះមិនមានសិទ្ធិនៅក្នុងប្រទេសរបស់អ្នកទេ
     email: អ៊ីម៉ែល
+    email_confirmation_required: សូមបញ្ជាក់អាសយដ្ឋានអ៊ីមែលរបស់អ្នកដើម្បីបន្ត
     error: កំហុស
     error_user_destroy_with_orders: មិនអាចលុបអ្នកប្រើដែលភ្ជាប់ជាមួយការបញ្ជាទិញបានទេ
     error_user_does_not_have_any_store_credits: អ្នកប្រើមិនមានឥណទានហាងណាមួយដែលអាចប្រើបានទេ
@@ -514,6 +550,8 @@ km:
         invalid_order_routing_strategy: មិនមែនជាយុទ្ធសាស្ត្រនាំផ្លូវការបញ្ជាទិញដែលបានចុះបញ្ជីទេ
         store_association_can_not_be_changed: ការភ្ជាប់ហាងមិនអាចផ្លាស់ប្តូរបានទេ
         store_is_already_set: ហាងត្រូវបានកំណត់រួចហើយ
+        text_filter_on_non_text: "%{filter}: %{predicate} ផ្គូផ្គងអត្ថបទ ហើយ %{attribute} មិនមែនជាអត្ថបទទេ។ សូមប្រើ eq, not_eq, gt, gteq, lt, lteq ឬ in។"
+        unknown_row_attribute: មិនត្រូវបានទទួលយកដោយប្រភេទ %{type} ទេ
     expired: ផុតកំណត់
     export_mailer:
       export_done:
@@ -547,6 +585,7 @@ km:
     in_stock: មានស្តុក
     internal_note: កំណត់ចំណាំផ្ទៃក្នុង
     inventory: ទំនិញ
+    invitation_email_mismatch: ការអញ្ជើញនេះត្រូវបានផ្ញើទៅអាសយដ្ឋានអ៊ីមែលផ្សេង។
     invitation_mailer:
       greeting: សួស្តី %{user_name},
       invitation_accepted:
@@ -556,6 +595,9 @@ km:
         body: "%{inviter_name} បានអញ្ជើញអ្នកឱ្យចូលរួម %{resource_name}"
         link_description: ដើម្បីទទួលយកការអញ្ជើញនេះ សូមចុចតំណខាងក្រោម៖
         subject: ការអញ្ជើញឱ្យចូលរួម %{resource_name}
+    invitation_not_pending: ការអញ្ជើញនេះលែងរង់ចាំការឆ្លើយតបទៀតហើយ។
+    invitation_role_not_grantable: អ្នកដែលបានផ្ញើការអញ្ជើញនេះ មិនអាចផ្តល់តួនាទីរបស់វាទៀតទេ។
+    invitation_tree_changed: ក្រុមហ៊ុនត្រូវបានផ្លាស់ទីខណៈពេលទទួលយកការអញ្ជើញនេះ។ សូមព្យាយាមម្តងទៀត។
     iso: ISO Alpha-2
     item: មុខទំនិញ
     items_cannot_be_shipped: យើងខ្ញុំ​មិនអាចដឹកទំនិញដែលអ្នក​បាន​ជ្រើស​ទៅកាន់អាសយដ្ឋានរបស់អ្នកទេ ។ សូម​ជ្រើស​យក​ទីតាំងផ្សេង​ដើម្បី​ទទួល​ទំនិញ ។
@@ -592,6 +634,8 @@ km:
     options: ជម្រើស
     or: ឬ
     order: បញ្ជាទិញ
+    order_change_fee_gone: ថ្លៃសេវា ទំនិញ ឬការដឹកជញ្ជូនដែលការផ្លាស់ប្តូរនេះបញ្ជាក់ លែងមាននៅក្នុងការបញ្ជាទិញទៀតហើយ។ សូមបោះបង់ការផ្លាស់ប្តូរ ហើយធ្វើវាម្តងទៀត។
+    order_change_update_fee_empty: សូមផ្តល់ស្លាក ចំនួនទឹកប្រាក់ ឬប្រភេទថ្មីដល់ថ្លៃសេវា។
     order_routing:
       strategies:
         legacy: ចាស់
@@ -739,6 +783,15 @@ km:
     tags: ស្លាក
     tax: ពន្ធ
     tax_category: ប្រភេទពន្ធ
+    tax_exemption_certificate_document_locked: ត្រូវបានផ្ញើដោយក្រុមហ៊ុន ហើយមិនអាចផ្លាស់ប្តូរបានទេ។ សូមបន្ថែមវិញ្ញាបនបត្រថ្មី
+    tax_exemption_certificate_limit_reached: ក្រុមហ៊ុននេះមានវិញ្ញាបនបត្រ %{limit} កំពុងរង់ចាំការពិនិត្យរួចហើយ។ សូមដកមួយចេញ ឬរង់ចាំការសម្រេចរបស់ហាង។
+    tax_exemption_certificate_not_withdrawable: វិញ្ញាបនបត្រនេះមិនអាចដកវិញបានទៀតទេ។
+    tax_identifier_kinds:
+      au_abn: លេខអាជីវកម្មអូស្ត្រាលី (ABN)
+      ch_vat: អាករលើតម្លៃបន្ថែមស្វីស
+      eu_vat: អាករលើតម្លៃបន្ថែមសហភាពអឺរ៉ុប
+      gb_vat: អាករលើតម្លៃបន្ថែមចក្រភពអង់គ្លេស
+      us_ein: EIN សហរដ្ឋអាមេរិក
     terms_of_service: លក្ខខណ្ឌនៃសេវាកម្ម
     there_are_no_items_for_this_order: ក្នុង​បញ្ជាទិញនេះ ពុំ​មាន​មុខទំនិញណាឡើយ ។ សូមមត្តា​បន្ថែម​ទំនិញណាមួយ​ដើម្បីបន្ត​បញ្ជាទិញនេះ ។
     total: សរុប

@@ -1,7 +1,13 @@
 require 'spec_helper'
 
 RSpec.describe Spree::OrderStatusSubscriber do
-  let(:order) { create(:completed_order_with_totals, store: @default_store) }
+  use_record_fixtures
+
+  let(:order) { spree_orders(:placed) }
+
+  def refund_as_store_credit
+    create_store_credit(refunded_order: order, store: order.store, customer: order.customer, amount: order.total)
+  end
 
   it 'subscribes to every status-bearing record family' do
     expect(described_class.subscription_patterns).to include(
@@ -12,9 +18,9 @@ RSpec.describe Spree::OrderStatusSubscriber do
   end
 
   it 'recomputes the order once a refund completes, and not while it is requested' do
-    payment = create(:payment, order: order, cart: nil, amount: order.total, status: 'completed')
+    payment = create_payment(response_code: 'BGS-1', order: order, cart: nil, amount: order.total, status: 'completed')
     order.update_statuses!
-    refund = create(:refund, :requested, payment: payment, amount: order.total)
+    refund = create_refund(transaction_id: 'refund-1', status: 'requested', payment: payment, amount: order.total)
 
     created = Spree::Event.new(name: 'refund.created', payload: { 'id' => refund.prefixed_id }, store_id: order.store_id)
     described_class.new.handle(created)
@@ -30,8 +36,8 @@ RSpec.describe Spree::OrderStatusSubscriber do
   # Credit issued as a refund is the other half of what an order gave back,
   # and nothing else announces it — a claim settled this way writes no refund.
   it 'recomputes the owning order statuses when a refund is issued as store credit' do
-    create(:payment, order: order, cart: nil, amount: order.total, status: 'completed')
-    credit = create(:store_credit, refunded_order: order, store: order.store, customer: order.customer, amount: order.total)
+    create_payment(response_code: 'BGS-2', order: order, cart: nil, amount: order.total, status: 'completed')
+    credit = refund_as_store_credit
     order.update_columns(payment_status: 'paid')
 
     event = Spree::Event.new(name: 'store_credit.created', payload: { 'id' => credit.prefixed_id }, store_id: order.store_id)
@@ -41,9 +47,9 @@ RSpec.describe Spree::OrderStatusSubscriber do
   end
 
   it 'ignores store credit that settles no order' do
-    create(:payment, order: order, cart: nil, amount: order.total, status: 'completed')
+    create_payment(response_code: 'BGS-3', order: order, cart: nil, amount: order.total, status: 'completed')
     order.update_statuses!
-    credit = create(:store_credit, store: @default_store, customer: order.customer, amount: order.total)
+    credit = create_store_credit(store: @default_store, customer: order.customer, amount: order.total)
 
     event = Spree::Event.new(name: 'store_credit.created', payload: { 'id' => credit.prefixed_id }, store_id: credit.store_id)
 
@@ -53,8 +59,8 @@ RSpec.describe Spree::OrderStatusSubscriber do
   # Amending or withdrawing a credit changes what the order gave back just as
   # issuing it did, and neither writes a refund row to announce it.
   it 'recomputes when a refund credit is amended' do
-    create(:payment, order: order, cart: nil, amount: order.total, status: 'completed')
-    credit = create(:store_credit, refunded_order: order, store: order.store, customer: order.customer, amount: order.total)
+    create_payment(response_code: 'BGS-4', order: order, cart: nil, amount: order.total, status: 'completed')
+    credit = refund_as_store_credit
     credit.update!(amount: 1)
     order.update_columns(payment_status: 'refunded')
 
@@ -65,8 +71,8 @@ RSpec.describe Spree::OrderStatusSubscriber do
   end
 
   it 'recomputes when a refund credit is withdrawn' do
-    create(:payment, order: order, cart: nil, amount: order.total, status: 'completed')
-    credit = create(:store_credit, refunded_order: order, store: order.store, customer: order.customer, amount: order.total)
+    create_payment(response_code: 'BGS-5', order: order, cart: nil, amount: order.total, status: 'completed')
+    credit = refund_as_store_credit
     credit.destroy
     order.update_columns(payment_status: 'refunded')
 
@@ -77,7 +83,15 @@ RSpec.describe Spree::OrderStatusSubscriber do
   end
 
   it 'recomputes the owning order statuses when a return is received' do
-    return_record = create(:approved_return, order: order, store: order.store)
+    item = order.fulfillment_items.first
+    return_record = Spree::Return.create!(
+      order: order,
+      store: order.store,
+      stock_location: spree_stock_locations(:warehouse),
+      status: 'approved',
+      approved_at: Time.current,
+      return_line_items: [Spree::ReturnLineItem.new(fulfillment_item: item, line_item: item.line_item, variant: item.variant, quantity: 1)]
+    )
     Spree::Returns::Receive.call(return_record: return_record)
     order.update_columns(fulfillment_status: nil)
 
@@ -88,7 +102,7 @@ RSpec.describe Spree::OrderStatusSubscriber do
   end
 
   it 'recomputes the owning order statuses through the single writer' do
-    payment = create(:payment, order: order, cart: nil, amount: order.total, status: 'completed')
+    payment = create_payment(response_code: 'BGS-6', order: order, cart: nil, amount: order.total, status: 'completed')
     order.update_columns(payment_status: nil)
 
     event = Spree::Event.new(name: 'payment.completed', payload: { 'id' => payment.prefixed_id }, store_id: order.store_id)
@@ -98,8 +112,8 @@ RSpec.describe Spree::OrderStatusSubscriber do
   end
 
   it 'skips cart-owned records' do
-    cart = create(:cart_with_line_items, store: @default_store)
-    payment = create(:payment, order: nil, cart: cart, amount: 10)
+    cart = spree_carts(:filled)
+    payment = create_payment(response_code: 'BGS-7', order: nil, cart: cart, amount: 10)
 
     event = Spree::Event.new(name: 'payment.created', payload: { 'id' => payment.prefixed_id }, store_id: cart.store_id)
 
@@ -112,9 +126,9 @@ RSpec.describe Spree::OrderStatusSubscriber do
   # fresh — this is the wire that broke when a draft's payment settled but
   # the order kept saying none.
   it 'rolls the order up when a payment is captured through the machine', events: true do
-    order = create(:order_with_line_items, store: @default_store)
+    order = spree_orders(:draft)
     order.update_columns(status: 'draft', completed_at: nil)
-    payment = create(:payment, order: order, cart: nil, amount: order.total, status: 'pending')
+    payment = create_payment(response_code: 'BGS-8', order: order, cart: nil, amount: order.total, status: 'pending')
     order.update_columns(payment_status: 'none')
 
     Spree.payment_capture_workflow.call(payment: payment)
@@ -127,7 +141,7 @@ RSpec.describe Spree::OrderStatusSubscriber do
   # times. The whole duplication was invisible because events are disabled in
   # the test environment by default; these run with them on.
   describe 'recomputation count', events: true do
-    let(:order) { create(:order_ready_to_ship, store: @default_store) }
+    let(:order) { spree_orders(:ready_to_ship) }
 
     def count_recomputes
       count = 0
@@ -153,11 +167,23 @@ RSpec.describe Spree::OrderStatusSubscriber do
     end
 
     it 'counts each settlement when two payments settle in one request' do
-      cart_order = create(:order_with_line_items, store: @default_store, line_items_count: 1)
+      cart_order = spree_orders(:draft)
       cart_order.update_columns(total: 100, item_total: 100)
-      method = create(:check_payment_method, store: @default_store)
-      first = create(:payment, order: cart_order, payment_method: method, amount: 60, status: 'pending')
-      second = create(:payment, order: cart_order, payment_method: method, amount: 40, status: 'pending')
+      method = Spree::PaymentMethod::Check.create!(name: 'Check 1', store: @default_store)
+      first = create_payment(
+        response_code: 'BGS-9',
+        order: cart_order,
+        payment_method: method,
+        amount: 60,
+        status: 'pending'
+      )
+      second = create_payment(
+        response_code: 'BGS-10',
+        order: cart_order,
+        payment_method: method,
+        amount: 40,
+        status: 'pending'
+      )
 
       first.complete!
       second.complete!

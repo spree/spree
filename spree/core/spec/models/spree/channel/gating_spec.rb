@@ -1,8 +1,10 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Channel::Gating, type: :model do
-  let(:store) { create(:store) }
-  let(:channel) { create(:channel, store: store) }
+  use_record_fixtures
+
+  let(:store) { spree_stores(:other) }
+  let(:channel) { Spree::Channel.create!(name: 'Channel 1', code: 'channel-1', store: store) }
 
   describe '#resolved_storefront_access' do
     it 'defaults to public when neither channel nor store override it' do
@@ -92,6 +94,13 @@ RSpec.describe Spree::Channel::Gating, type: :model do
       channel.update!(preferred_storefront_access: 'login_required')
       expect(channel.storefront_login_required?).to be true
       expect(channel.storefront_prices_hidden?).to be false
+    end
+
+    it '#storefront_company_required? is true only for company_required' do
+      channel.update!(preferred_storefront_access: 'company_required')
+      expect(channel.storefront_company_required?).to be true
+      expect(channel.storefront_prices_hidden?).to be false
+      expect(channel.storefront_login_required?).to be false
     end
   end
 end

@@ -24,6 +24,10 @@ import {
   FieldGroup,
   FieldLabel,
   Input,
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  InputGroupText,
   RowActions,
   Select,
   SelectContent,
@@ -271,6 +275,8 @@ function EditMarketSheet({
         country_codes: market.country_codes,
         tax_provider: market.tax_provider ?? '',
         business_entity_id: market.business_entity_id ?? '',
+        return_window_days: market.return_window_days,
+        withdrawal_period_days: market.withdrawal_period_days,
         ...extensionFormValues('market', market),
       })
     }
@@ -330,6 +336,48 @@ function EditMarketSheet({
         )}
       </SheetContent>
     </Sheet>
+  )
+}
+
+function MarketDaysField({
+  form,
+  name,
+}: {
+  form: UseFormReturn<MarketFormValues>
+  name: 'return_window_days' | 'withdrawal_period_days'
+}) {
+  const { t } = useTranslation()
+  const id = `market-${name.replaceAll('_', '-')}`
+  const error = form.formState.errors[name]
+
+  return (
+    <Field>
+      <FieldLabel htmlFor={id}>{t(`admin.fields.market.${name}.label`)}</FieldLabel>
+      <Controller
+        name={name}
+        control={form.control}
+        render={({ field }) => (
+          <InputGroup>
+            <InputGroupInput
+              id={id}
+              type="number"
+              min={1}
+              step={1}
+              placeholder={t(`admin.fields.market.${name}.placeholder`)}
+              aria-invalid={!!error || undefined}
+              value={field.value ?? ''}
+              onChange={(event) => field.onChange(event.target.value || null)}
+              onBlur={field.onBlur}
+            />
+            <InputGroupAddon align="inline-end">
+              <InputGroupText>{t(`admin.fields.market.${name}.suffix`)}</InputGroupText>
+            </InputGroupAddon>
+          </InputGroup>
+        )}
+      />
+      <span className="text-xs text-muted-foreground">{t(`admin.fields.market.${name}.help`)}</span>
+      <FieldError errors={[error]} />
+    </Field>
   )
 }
 
@@ -493,6 +541,9 @@ function MarketFormFields({ form }: { form: UseFormReturn<MarketFormValues> }) {
         </span>
         <FieldError errors={[errors.business_entity_id]} />
       </Field>
+
+      <MarketDaysField form={form} name="return_window_days" />
+      <MarketDaysField form={form} name="withdrawal_period_days" />
 
       <Field>
         <div className="flex items-start justify-between gap-4">

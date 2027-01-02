@@ -17,7 +17,18 @@
         "noExplicitAny": "off"
       },
       "style": {
-        "noNonNullAssertion": "off"
+        "noNonNullAssertion": "off",
+        "noRestrictedImports": {
+          "level": "error",
+          "options": {
+            "patterns": [
+              {
+                "group": ["@spree/server", "@spree/server/**"],
+                "message": "@spree/server connects to the database and runs on a server only."
+              }
+            ]
+          }
+        }
       }
     }
   },

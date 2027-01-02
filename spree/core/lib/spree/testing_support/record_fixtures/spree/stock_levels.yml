@@ -1,0 +1,19 @@
+<% (Spree::TestingSupport::RecordFixtures::PRODUCTS - %w[lamp chair] + Spree::TestingSupport::RecordFixtures::SIZED_PRODUCTS + Spree::TestingSupport::RecordFixtures::SIZED_PRODUCTS.map { |product| "large_#{product}" } + Spree::TestingSupport::RecordFixtures::GOODS).each do |variant| %>
+<%= variant %>:
+  stock_location: warehouse
+  variant: <%= variant %>
+  count_on_hand: 0
+  backorderable: true
+<% end %>
+
+lamp:
+  stock_location: shop
+  variant: lamp
+  count_on_hand: 10
+  backorderable: true
+
+chair:
+  stock_location: shop
+  variant: chair
+  count_on_hand: 20
+  backorderable: true

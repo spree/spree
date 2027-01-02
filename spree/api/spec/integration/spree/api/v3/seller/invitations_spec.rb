@@ -3,16 +3,21 @@
 require 'swagger_helper'
 
 RSpec.describe 'Seller Invitations API', type: :request, swagger_doc: 'api-reference/seller.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Seller'
 
   # The seeded role rather than the shared context's products-only one — this
   # is what a member of a seller's team actually holds on their own seller.
-  let(:seller_user) do
-    create(:admin_user, :without_admin_role).tap { |user| seller.add_user(user) }
-  end
+  let(:seller_role) { seller.default_user_role }
 
   let(:pending_invitation) do
-    create(:invitation, resource: seller, inviter: seller_user, email: 'colleague@acme.test')
+    Spree::Invitation.create!(
+      role: seller.default_user_role,
+      resource: seller,
+      inviter: seller_user,
+      email: 'colleague@acme.test'
+    )
   end
 
   path '/api/v3/seller/invitations' do
@@ -65,6 +70,11 @@ RSpec.describe 'Seller Invitations API', type: :request, swagger_doc: 'api-refer
         The link a colleague opens to join the team. It carries the invitation's
         token, so the listing never includes it; fetch it when someone asks to
         copy the link.
+
+        Reading it is granting the invitation's role, so it is refused with
+        `403` unless the caller may grant that role: only an owner for the
+        owner role, and only a role holding nothing beyond the caller's own
+        permissions. Needs `write_seller_team`.
       DESC
 
       seller_sdk_example 'invitations/acceptance-link'
@@ -80,6 +90,24 @@ RSpec.describe 'Seller Invitations API', type: :request, swagger_doc: 'api-refer
 
         run_test! do |response|
           expect(JSON.parse(response.body)['acceptance_url']).to include(pending_invitation.token)
+        end
+      end
+
+      response '403', "the caller may not grant the invitation's role" do
+        let(:manager_role) { Spree::Role.create!(name: 'Manager', resource: seller, permissions: %w[write_seller_team]) }
+        let(:manager) do
+          Spree.admin_user_class.create!(email: 'manager@acme.test', password: 'secret123').tap { |user| seller.add_user(user, manager_role) }
+        end
+        let(:Authorization) do
+          "Bearer #{Spree::Api::V3::TestingSupport.generate_jwt(manager, audience: Spree::Api::V3::JwtAuthentication::JWT_AUDIENCE_SELLER)}"
+        end
+        let(:'X-Spree-Seller-Id') { seller.prefixed_id }
+        let(:invitation_id) { pending_invitation.prefixed_id }
+
+        schema '$ref' => '#/components/schemas/ErrorResponse'
+
+        run_test! do |response|
+          expect(response.body).not_to include(pending_invitation.token)
         end
       end
     end
@@ -98,7 +126,8 @@ RSpec.describe 'Seller Invitations API', type: :request, swagger_doc: 'api-refer
         but never past 30 days after the invitation was created. An
         invitation whose window has closed, or that was already accepted, is
         refused with 422 rather than re-sent; a revoked invitation is not
-        found (404).
+        found (404). Resending is bounded like inviting: `403` unless the
+        caller may grant the invitation's role.
       DESC
 
       seller_sdk_example 'invitations/resend'
@@ -130,9 +159,14 @@ RSpec.describe 'Seller Invitations API', type: :request, swagger_doc: 'api-refer
       response '404', "another seller's invitation, or a revoked one" do
         let(:Authorization) { "Bearer #{seller_jwt_token}" }
         let(:'X-Spree-Seller-Id') { seller.prefixed_id }
-        let(:other_seller) { create(:seller, :approved, store: store) }
+        let(:other_seller) { spree_sellers(:northwind) }
         let(:id) do
-          create(:invitation, resource: other_seller, inviter: seller_user, email: 'elsewhere@acme.test').prefixed_id
+          Spree::Invitation.create!(
+            role: other_seller.default_user_role,
+            resource: other_seller,
+            inviter: seller_user,
+            email: 'elsewhere@acme.test'
+          ).prefixed_id
         end
 
         schema '$ref' => '#/components/schemas/ErrorResponse'
@@ -149,7 +183,11 @@ RSpec.describe 'Seller Invitations API', type: :request, swagger_doc: 'api-refer
       tags 'Team'
       produces 'application/json'
       security [bearer_auth: []]
-      description 'Withdraws an offer that has not been accepted.'
+      description <<~DESC
+        Withdraws an offer that has not been accepted. An owner may withdraw any
+        invitation. Anyone else may withdraw only one whose role is not the owner
+        role and holds nothing beyond their own permissions; otherwise `403`.
+      DESC
 
       seller_sdk_example 'invitations/delete'
 
@@ -166,9 +204,14 @@ RSpec.describe 'Seller Invitations API', type: :request, swagger_doc: 'api-refer
       response '404', "another seller's invitation" do
         let(:Authorization) { "Bearer #{seller_jwt_token}" }
         let(:'X-Spree-Seller-Id') { seller.prefixed_id }
-        let(:other_seller) { create(:seller, :approved, store: store) }
+        let(:other_seller) { spree_sellers(:northwind) }
         let(:id) do
-          create(:invitation, resource: other_seller, inviter: seller_user, email: 'elsewhere@acme.test').prefixed_id
+          Spree::Invitation.create!(
+            role: other_seller.default_user_role,
+            resource: other_seller,
+            inviter: seller_user,
+            email: 'elsewhere@acme.test'
+          ).prefixed_id
         end
 
         schema '$ref' => '#/components/schemas/ErrorResponse'

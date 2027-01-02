@@ -1,0 +1,408 @@
+---
+title: Upgrading to Spree 6.2
+description: Guide to upgrading a Spree 6.1 application to Spree 6.2
+---
+
+<Warning>
+  Spree 6.2 is not released yet. This guide describes changes on the `main` branch and may still change before the release.
+</Warning>
+
+<Info>
+  Before proceeding to upgrade, please ensure you're at [Spree 6.1](/developer/upgrades/6.0-to-6.1).
+</Info>
+
+## How to upgrade
+
+An upgrade happens in two places. On your machine you update the code and commit it. After you deploy, you run the data steps once more on production, against the production database.
+
+### 1. On your machine
+
+```bash
+spree upgrade
+```
+
+It updates the Spree gems (or pulls the new image), the `@spree/*` packages and the agent skills, then runs the migrations and data steps against your development database.
+
+If your app does not run in Docker, follow [Apps that don't run in Docker](/developer/upgrades/quickstart#apps-that-dont-run-in-docker) instead.
+
+Review the changes and commit them: `Gemfile.lock`, the new migrations in `db/migrate`, and the `package.json` and lockfile changes.
+
+### 2. Deploy
+
+Build and deploy as you always do. An image built on the Spree base image runs pending migrations when it starts.
+
+### 3. On production, after the deploy
+
+Run the data steps against the production database, once, in the app container or a one-off container started from the new image:
+
+```bash
+spree upgrade
+```
+
+Run them straight after deploying. An image built on the Spree base image carries the CLI; any other image needs it installed. See [Running commands in production](/developer/deployment/docker#running-commands-in-production).
+
+## Data steps
+
+| Step | What it does |
+|---|---|
+| `assign_customer_stores` | Gives every customer a store: the store of their latest order, or the default store. Run it straight after deploying: until it has run, existing customers cannot sign in. See [Customers belong to a store](#customers-belong-to-a-store). |
+| `generate_data_feeds` | Queues a generation of every active product feed. Run it straight after deploying, so feeds have files before Google fetches them. See [Product feeds are generated in the background](#product-feeds-are-generated-in-the-background). |
+| `schedule_data_feeds` | Adds the jobs new in 6.2 to `config/recurring.yml`: `Spree::DataFeeds::RegenerateAllJob`, every four hours, and `Spree::Oauth::PurgeUnusedClientsJob`, daily. See [Product feeds are generated in the background](#product-feeds-are-generated-in-the-background) and [Assistants can connect without being registered](#assistants-can-connect-without-being-registered). |
+| `revoke_oauth_tokens_for_unknown_addresses` | Disconnects AI assistants that were connected at an address your store does not list. Set `SPREE_HOST` and `SPREE_OAUTH_ADDITIONAL_ORIGINS` first. See [Assistants sign in only at your store's own addresses](#assistants-sign-in-only-at-your-stores-own-addresses). |
+| `add_stripe_refund_webhook_events` | Only with `spree_stripe`. Subscribes your Stripe webhook endpoints to refund events and settles refunds Stripe has finished meanwhile. Run it straight after deploying. See [Stripe refunds wait for Stripe's answer](#stripe-refunds-wait-for-stripes-answer). |
+| `report_unsettled_stripe_refunds` | Only with `spree_stripe`. Lists refunds completed in Spree that Stripe reports as failed, canceled, still pending or waiting for action. Changes nothing. See [Stripe refunds wait for Stripe's answer](#stripe-refunds-wait-for-stripes-answer). |
+| `record_adyen_psp_references` | Only with `spree_adyen`. Copies each Adyen payment's PSP reference from its metadata to its external references. See [Adyen payments keep their PSP reference as an external reference](#adyen-payments-keep-their-psp-reference-as-an-external-reference). |
+
+## Behavior changes
+
+### Assistants sign in only at your store's own addresses
+
+An AI assistant connected to the [MCP server](/developer/mcp/quick-start) is now accepted only at an address your store answers on: `SPREE_HOST`, and any address in the new `SPREE_OAUTH_ADDITIONAL_ORIGINS` setting. Before, only the path was checked, so a client could be given access that was meant for another address.
+
+If assistants reach your store at an address other than `SPREE_HOST`, such as a custom domain or a proxy, list it in [`SPREE_OAUTH_ADDITIONAL_ORIGINS`](/developer/deployment/environment_variables#urls-and-hosts) before you upgrade, for example `https://admin.example.com`. Assistants still sign in at `SPREE_HOST`, so it has to stay reachable for them. An assistant connected at an address that is not on the list stops working and has to connect again. The `revoke_oauth_tokens_for_unknown_addresses` step ends its access, so it asks to sign in again.
+
+Changing or resetting a password now also ends the OAuth access a person approved, for staff and customers alike, as deactivating a staff account already did. The time of the change is kept in a new `password_changed_at` column, and a dashboard session signed in before it can no longer connect an assistant: sign in again first.
+
+### Assistants can connect without being registered
+
+An assistant can now use the address of its own [client ID metadata document](/developer/mcp/permissions#registering-an-assistant) as its client ID, so a merchant no longer has to register it first. Assistants already registered keep working. A person on your staff still approves every connection, and the approval screen now shows the address the assistant comes from.
+
+`GET /api/v3/admin/oauth/applications` also lists such an assistant while a staff member is connected through it. Add `q[registered]=true` to list only registered clients.
+
+If your application replaces Spree's OAuth settings with its own `config/initializers/doorkeeper.rb`, this stays off until you add `use_client_id_metadata_documents` there. Add `custom_access_token_attributes [:store_id]` with it: such an assistant belongs to no store, so its token has to record which store it was approved for. Without that setting, it cannot connect.
+
+`Spree::OauthApplication#store` is empty for an assistant that was not registered. Read the store from the grant or the token instead (`Spree::OauthAccessToken#store`).
+
+### Customers belong to a store
+
+A customer account now belongs to one store, like the orders, store credits and groups it owns. The customers table gains a `store_id` column, and the unique index on `email` becomes one on `store_id` and `email`, so the same email can hold a separate account in each store of an installation. OAuth identities gain a `store_id` too, so one social account can sign in to each store as that store's customer.
+
+Customers created before 6.2 have no store, and a customer with no store belongs to no store: they cannot sign in, reset a password, or be found in the Admin API or the dashboard. Run the `assign_customer_stores` step straight after deploying (`spree upgrade`). It gives each customer the store of their latest order, or the default store when they have none, and gives their OAuth identities and tags the same store. A customer whose email or social account that store already holds is left without a store and counted as skipped in the step's run, so you can decide which account to keep. Spree 6.5 makes the column required.
+
+Until the step has run, nobody can register an email that a customer without a store holds, in any store, so the step rarely skips anyone. A skip means two accounts would share an address in that store: either code that bypassed validations wrote one, or two older accounts hold the same email in different casings (`Ada@example.com` and `ada@example.com`), which the step leaves both without a store. Find the customers still without a store (`Spree.customer_class.where(store_id: nil)`) and decide with the person which account to keep. Bring over everything the other one holds (orders, store credit, gift cards, addresses, saved cards) before you erase it.
+
+If your installation had more than one store before 6.2, a customer keeps the orders, gift cards, data requests, customer groups and company memberships they hold in other stores, and now sees them in the store they were given. Store credit and saved cards are the exception: only the store's own are shown and used at checkout. A customer's data export and erasure cover guest checkouts and newsletter sign-ups at their email in their own store only. Guest checkouts made at the same email in other stores are left to those stores.
+
+Klaviyo follows the customer's store too. A customer's profile is synced to their own store's Klaviyo account, and erasing a customer unsubscribes and deletes them only there; before, an erasure reached every store's Klaviyo account. When two stores send to the same Klaviyo account, which keeps one profile per email, erasing a customer in one store deletes the profile the other store's customer at that email shares.
+
+What changes for code:
+
+- Look customers up through `store.customers`. `Spree.customer_class.for_store(store)` now returns only that store's customers too; before 6.2 it returned every customer.
+- Create customers through `store.customers` too. A customer created with no store takes `Spree::Current.store`.
+- `Spree::Store#customers` now means the store's own customers. It used to mean customers with an order in the store; for that, use `Spree.customer_class.where(id: store.orders.select(:customer_id))`.
+- A record that belongs to a store (an order, a cart, a store credit, a gift card, a wishlist, a company membership) can no longer point at another store's customer.
+- An application with its own customer model gets the column on that model's table; the model includes `Spree::SingleStoreResource` through `Spree::CustomerMethods`.
+- An application whose `ApplicationRecord.spree_base_uniqueness_scope` already includes `store_id` keeps one store scope on the email uniqueness check, not two.
+
+### Shoppers' assistants reach your store through the storefront
+
+Spree 6.2 adds a [store MCP server](/developer/mcp/store) for shoppers' AI assistants. Your storefront runs it at `/mcp` with the [`@spree/mcp`](https://www.npmjs.com/package/@spree/mcp) package, which reads the Store API with the storefront's own publishable key, and serves the store's profile at `/.well-known/ucp`. Update the Spree storefront to get both routes; a custom storefront [mounts the package](/developer/mcp/store#a-custom-storefront). The package needs a server-side key.
+
+Assistants find your store through its storefront URL, so fill in **Settings → Storefront** if it is empty: an allowed origin does not count. Until it is set, the profile answers `404`, products carry no `storefront_url`, and an assistant that fills a cart has no checkout link to give the shopper.
+
+A publishable key created before Spree 6.1 is not server-side. If your storefront still uses one, create a new publishable key for the storefront's server under **Settings → API keys**, with **Server-side key** ticked, and switch the storefront to it before assistants can reach your store. Do not turn **Server-side key** on for the old key: it may already be in a browser or an app, and anyone holding a server-side key can name any shopper's address to the Store API. See [New publishable keys are server-side](/developer/upgrades/6.0-to-6.1#new-publishable-keys-are-server-side).
+
+### Sellers on the storefront are a store setting
+
+This applies to marketplaces that use the Next.js storefront. Whether it shows a seller directory, seller profiles and "Sold by" links was decided by `SPREE_MARKETPLACE_ENABLED` in the storefront's environment. It is now the store setting `seller_pages`, off by default, and the current storefront no longer reads the variable.
+
+If your storefront has `SPREE_MARKETPLACE_ENABLED=true`, turn on **Settings → Storefront & checkout → Seller pages** (or send `seller_pages: true` to `PATCH /api/v3/admin/store`) before you deploy the current storefront, then remove the variable. The upgrade does not turn it on for you, because Spree can't know what your storefront showed. A storefront you deployed earlier keeps reading the variable and ignores the setting.
+
+Sellers, their orders and payouts, and the Store API's seller endpoints don't depend on it.
+
+### The storefront has no payment variables
+
+The current Next.js storefront gets each payment provider's public key from Spree. It no longer reads `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_PAYPAL_CLIENT_ID`, `NEXT_PUBLIC_ADYEN_CLIENT_KEY` or `NEXT_PUBLIC_ADYEN_ENVIRONMENT`. Once the current storefront is deployed, remove them from its environment. See [Environment Variables](/developer/storefront/nextjs/environment-variables) for the variables it reads.
+
+### Product feeds are generated in the background
+
+Product feeds are no longer built on every request. A background job writes each Google feed as one file per market and language, and keeps the files in private storage. It runs when a feed is created or activated, ten minutes after a product, price or stock change, and every four hours. The `schedule_data_feeds` data step schedules the four-hourly run.
+
+Feed jobs run on the `default` queue. A large catalog can keep a worker busy for a while, so you can give them a queue of their own: set `Spree.queues.data_feeds = :spree_data_feeds` in `config/initializers/spree.rb`, and add `spree_data_feeds` near the end of the queues in `config/queue.yml`, or in `config/sidekiq.yml` if you use Sidekiq. A queue missing from that file never runs.
+
+Every product link in a feed starts with **Settings → Storefront**, followed by the file's `/{country}/{locale}`. A store with that setting empty gets no feed file: an allowed origin does not count. Fill it in before you upgrade.
+
+The storefront now serves each file at `/{country}/{locale}/feeds/{slug}.xml` on its own domain, read through `GET /api/v3/store/data_feeds/{slug}` with its server-side key. Copy each one from **Settings → Product feeds** in the dashboard and register it with Google Merchant Center. See [Product Feeds](/user/settings/product-feeds), and [Product feeds](/developer/storefront/product-feeds) for adding the route to a custom storefront.
+
+A custom feed type registered in `Spree.data_feed_types` keeps working until 6.5, with a deprecation warning: it gets one file, for the default market in its default language, and its presenter may still take the feed alone. Override `file_targets` on the feed class and accept `channel:`, `market:`, `locale:` and `origin:` in the presenter to generate one file per market and language.
+
+There is also a new feed type for ChatGPT. Enable it under **Settings → Product feeds**. A custom storefront that already serves feeds must accept addresses that end in `.jsonl` as well: see [the route](/developer/storefront/product-feeds#the-route).
+
+The old address, `/api/v3/store/feeds/{slug}.xml`, keeps working until 6.5 and answers with a `Deprecation` header. It serves the default store's default market in that market's default language, from storage, and answers `404` until a file is generated, so until **Settings → Storefront** is filled in. Run the `generate_data_feeds` step straight after deploying and let your job workers finish it, then open the old address once to check it answers before Google fetches it again.
+
+A feed lists the default channel's catalog and the prices a guest pays. When that channel hides prices from guests or requires a login, both addresses answer `401` and serve no file.
+
+A variant with no stock that accepts backorders is listed as `out of stock`. Google requires a ship date for a backordered item, and Spree has no restock date to send. A pre-order with neither a ship date nor a launch date ahead of it is listed as `out of stock` for the same reason.
+
+A feed leaves out a `sale_price` or `shipping` custom field whose amount is in another currency than the file's market.
+
+### Product workflows take the seller who is writing
+
+`Spree::Products::Create` and `Spree::Products::Update` take an optional `seller:` argument. The Seller API passes the signed-in seller, and the workflows use it to check the store's `seller_option_additions` setting before they add option types or values. Staff saves pass nothing and are not restricted.
+
+If you replaced either workflow, accept `seller:` and pass it on to the base class. Until you do, the Seller API logs a deprecation warning and refuses every option the marketplace lacks, as in 6.1, whatever the setting allows. If you call a workflow from your own code on a seller's behalf, pass `seller:` too: without it the save runs with staff rules.
+
+### Saving an option type keeps the values variants use
+
+The admin option type update replaces the whole value list, and it now refuses, with a 422, to remove a value that a variant uses. Rename a misspelled value instead of removing it.
+
+To add one value without sending the list, use `POST /api/v3/admin/option_types/{option_type_id}/option_values` (`adminClient.optionTypes.optionValues.create` in the Admin SDK). It keeps values added since you read the list, such as the ones sellers add when the store allows it. A name already taken answers that value, unchanged, with 200.
+
+`name` is no longer required when creating an option type: it is made from the label when left out.
+
+### Meilisearch filters products by seller
+
+Stores that use the Meilisearch provider: the product listing and its filters now honor `seller_id_eq` and `seller_id_in`, as the Database provider does. Before, the provider ignored them, so a seller's page listed every product in the store and counted every product in its facets. Each search document now names the product's seller.
+
+Documents indexed by 6.1 name no seller, so a seller's page lists no products until the index is rebuilt. Run `spree task search:reindex` once after upgrading. Stores on the default Database provider need do nothing.
+
+If your application sets its own `search_product_presenter` and does not inherit `SpreeMeilisearch::ProductPresenter`'s document, add `seller_id` to the document first: the seller's prefixed id, or `nil` for the store's own products. Then reindex.
+
+### Sorting by several fields applies every field
+
+A list request with several sort fields, such as `sort=-total_spent,email`, used only the first field and always sorted it ascending. Every field now applies, each in its own direction, on the Store, Admin and Seller APIs. A request with one sort field returns the same order as before.
+
+Sorting a list by a field of a record each row belongs to, such as `sort=customer_email` on orders, returned a server error on PostgreSQL. It now sorts the list.
+
+### Newest and Oldest sort by publication date
+
+The `-available_on` (Newest) and `available_on` (Oldest) product sorts read the legacy `available_on` column, which is empty for products published on a channel. Both sorts gave the same order. They now sort by the product's publication date on the current channel, then its `available_on`, then when it was created, so the two directions are always opposite.
+
+Stores that use the Meilisearch provider: each search document now carries that date in a new `listing_date` field. A document holds one date for every channel, so Meilisearch reads the publication date on the store's default channel, whichever channel is searching. Run `spree task search:reindex` once after upgrading. Until then, products indexed by 6.1 have no `listing_date` and sort by when they were created, after any reindexed products, in both directions.
+
+### Stock on a discontinued variant no longer counts as in stock
+
+A product whose only stocked variant is discontinued was listed by the in-stock filter, and the Store API returned it with `in_stock: true`, though no one could buy it. The in-stock and out-of-stock filters and the product's `in_stock` field now leave out discontinued variants. In the dashboard, the out-of-stock filter now lists such a product. Automatic collections with an in-stock rule read stock as before.
+
+Stores that use the Meilisearch provider: each search document records whether the product is in stock when it is indexed. Run `spree task search:reindex` once after upgrading, the same reindex the steps above ask for. Until then, a product indexed by 6.1 whose only stocked variant is discontinued still matches an in-stock search. Later, when a variant's discontinue date passes, its product counts as in stock in Meilisearch until it is next reindexed.
+
+### Product stock scopes return each product once
+
+`Spree::Product.in_stock`, `in_stock_or_backorderable` and `backorderable` returned a product once for every variant and stock location that matched. They now return it once, so `count` matches the products you get and you no longer need `distinct`. The same applies to the `in_stock` filter on the products of a category, collection or catalog in the Admin API.
+
+These scopes no longer join the variants and stock levels tables, so code that adds a condition on either table after one of them now fails. Do not add the join back: the condition could then match one stock level while another one makes the product count as in stock. Put the condition on the variants instead. For products in stock at one location:
+
+```ruby
+variants = Spree::Variant.in_stock_or_backorderable.
+           where(discontinue_on: [nil, Time.current..]).
+           where(spree_stock_levels: { stock_location_id: location.id })
+
+Spree::Product.where(id: variants.select(:product_id))
+```
+
+### Meilisearch facets skip option types that are not filterable
+
+The Meilisearch provider listed a facet for every option type. It now leaves out the ones with `filterable` off, as the database search does. It reads them at query time, so no reindex is needed. Once sellers may add option types, do not roll the provider back to 6.1: the older one would list a facet for a type staff have not made filterable.
+
+### SVG files are served as downloads
+
+Spree no longer overrides the Rails default that serves SVG files as `application/octet-stream`. An SVG can carry script, and serving it with its real type from your application's domain left only one setting between that script and your admins' sessions. No Spree upload accepts SVG as an image, so new images are unaffected.
+
+An SVG uploaded before 6.0, such as an old store or seller logo, now shows as a broken image. Replace it with a PNG or WebP. If your application must serve SVG images, serve them from a separate domain, such as a CDN, rather than restoring the old setting.
+
+### Stripe refunds wait for Stripe's answer
+
+Stripe can accept a refund and settle it later, for example while your Stripe balance is too low. Spree used to record such a refund as completed. It now stays `requested` until Stripe reports that it went through or failed, and a refund that fails after it completed is recorded as `failed`.
+
+Webhook endpoints registered before 6.2 do not receive those reports. Run the `add_stripe_refund_webhook_events` step straight after deploying: it adds the refund events to each endpoint, keeping its signing secret, and settles the refunds Stripe has finished meanwhile. An endpoint at another address than your store's gets no refund events and is counted as `endpoint_url_differs`: correct its address in the Stripe dashboard and run the step again. An endpoint disabled in Stripe is counted as `endpoint_disabled`: Spree receives nothing from it until you enable it there. If you go back to 6.1 for a while, run the step again after returning to 6.2. It checks only refunds that are still `requested`.
+
+A refund that an earlier version saved as completed stays completed, even if Stripe later failed or canceled it. The `report_unsettled_stripe_refunds` step finds them. It changes nothing in Spree or in Stripe, and you can run it on its own at any time. It lists each completed refund that Stripe reports as failed, canceled, still pending or waiting for action, with its id, order number, Stripe refund id and amount, and counts them as `stripe_failed`, `stripe_canceled`, `stripe_pending` and `stripe_requires_action`. A completed refund that Stripe does not list, for example one made with another Stripe account, is counted as `not_found_at_stripe`: check it in the Stripe dashboard of that account. Run from the dashboard, it shows only the counts and writes the list to the application log.
+
+```bash
+spree upgrade --step report_unsettled_stripe_refunds
+```
+
+Then decide what to do with each refund it lists.
+
+### Adyen payments keep their PSP reference as an external reference
+
+The PSP reference is the ID Adyen knows a payment by. Spree now keeps it as the payment's `adyen` [external reference](/developer/core-concepts/external-references) instead of in its metadata. In the Admin API, read `external_references.adyen` where you read `metadata.adyen_psp_reference`: payments taken on 6.2 no longer have that metadata key.
+
+The `record_adyen_psp_references` step copies the references of earlier payments and leaves their metadata as it is. Until it has run, Spree reads them from the metadata and prints a deprecation warning. Spree 6.5 stops reading them there.
+
+### Store credit refunds take back a seller's earning
+
+This applies to marketplaces. A return, claim or exchange can give the customer's money back as store credit instead of refunding their payment. Such a refund now takes back the seller's share of it, as a refund to the payment does: Spree writes a `refund_reversal` seller transfer when the store credit is created. With [Stripe Connect](/integrations/payments/stripe-connect) the seller's share of the Stripe transfer is reversed as well.
+
+A custom `seller_transfer_reverse_workflow` has to accept the new `store_credit:` keyword.
+
+Money given back for goods before the seller's earning exists is taken back when the earning is written, for store credit and for a refund of a return, claim or exchange alike. Before 6.2 such a refund took nothing from the seller. `Spree::SellerTransfers::Create` runs the reverse workflow for it, so a custom `seller_transfer_create_workflow` has to do the same. It writes the earning with `earlier_refunds_pending` set and clears it when that is done. An earning with the column still set is not sent to the payout provider.
+
+A store credit that a seller's earning was reduced for keeps its amount and cannot be deleted. The Admin API answers such a request with `422` and the code `store_credit_taken_from_seller`; the memo can still be changed.
+
+Before 6.2 only a refund to the payment wrote a reversal. Store credit given before the upgrade for an order whose earning is already written is not reversed afterwards, and a replayed fulfillment event does not reverse it either. Right after the upgrade, list that credit in the console and settle each case with the seller yourself:
+
+```ruby
+Spree::StoreCredit.
+  where(refunded_order_id: Spree::SellerTransfer.earnings.select(:order_id)).
+  where.not(id: Spree::SellerTransfer.where.not(store_credit_id: nil).select(:store_credit_id))
+```
+
+An order whose goods had not all gone out at the upgrade has no earning yet. Its earning is written by 6.2 and takes back the credit given for it, so leave those orders out of what you settle by hand.
+
+### Fees on a placed order are order changes
+
+Adding, changing or removing a fee on a placed order through the Admin API (`/api/v3/admin/orders/{id}/fees`) now makes an [order change](/developer/core-concepts/orders), as a discount does, so the order's timeline shows it. The responses are the same. Four things differ for an integration that writes fees:
+
+- The request is refused with `422` while another change to the order is waiting to be confirmed, and on a canceled order.
+- A new fee can name a line item or a fulfillment, not both.
+- It sends the `order_change.requested` and `order_change.confirmed` events. On a store that issues invoices automatically, a fee that moves an invoiced order's total credits the invoice and issues a new one.
+- Handlers on the `order_changes` hooks run for fees too, with the kinds `add_fee`, `update_fee` and `remove_fee`.
+
+Manual discounts were order changes already. Two things are new for them: a `remove_discount` action keeps the `amount` of the discount it removed, and updating a discount without changing its label or amount no longer makes an order change.
+
+Fees on draft orders are written as before. Fees added to placed orders before the upgrade are not on the timeline.
+
+### Delivery prices are never below zero
+
+A delivery method's calculator no longer accepts an amount or a percentage below zero. The Admin and Seller APIs answer such a request with `422` and the `invalid_preferences` code, naming the setting. To take money off an order, use a promotion.
+
+A method saved earlier with a negative amount keeps working and is offered as free. Its other settings can still be edited, and its next price has to be zero or more. A custom calculator that inherits from `Spree::ShippingCalculator` gets the same check on its `:money` and `:decimal` preferences, and a custom calculator or rate provider that returns a negative price is offered as free.
+
+### A market's return window and withdrawal period are saved
+
+Before 6.2, setting `preferred_return_window_days` or `preferred_withdrawal_period_days` on a market reported success but stored nothing, so every market used 30 and 14 days. Both are now saved, and `nil` is kept too: no return limit, or no withdrawal period.
+
+Existing markets keep using 30 and 14 days until you set a value. If you set one before the upgrade, set it again, in **Settings → Markets** or with `return_window_days` and `withdrawal_period_days` in the Admin API.
+
+### Admin API filters need the scope of the records they reach
+
+On the Admin API, a filter or a sort that reaches another kind of record now needs the permission that `expand` needs for it. Filtering gift cards by `q[orders_email_eq]` needs `read_orders`, filtering store credits by `q[customer_email_cont]` needs `read_customers`, and filtering products by a seller's attributes needs `read_sellers`. This covers orders, payments, customers, gift cards, store credits, sellers and payment methods, for API keys and for staff roles alike. A filter by role needs `read_staff`. See [Scopes](/api-reference/admin-api/authentication).
+
+Without the permission the condition or sort is ignored, so the list is no longer narrowed by it. An export with such a filter is refused with `403`. The `create_export` tool of the MCP server makes the same check. Before 6.2 these filters ran for any caller who could list the resource. If an integration uses a key with few scopes and filters through another resource, add that resource's read scope to the key.
+
+Custom code that calls `ransack` with its own `auth_object` is not affected.
+
+### Admin API permissions cover related records
+
+A few Admin API endpoints let a key or a staff role reach records another permission guards. In 6.2 each one asks for that permission:
+
+- Shipping labels and deliveries, return labels included, take the fulfillments permission (`read_fulfillments` to read, `write_fulfillments` to change), like the fulfillments they belong to, instead of the orders permission. A return leaves out its `labels`, `documents` and `deliveries` for a caller without `read_fulfillments`.
+- Applying a gift card or store credit to an order (`/orders/:id/gift_cards`, `/orders/:id/store_credits`) needs `write_gift_cards` or `write_store_credits` as well as `write_orders`.
+- Assigning a catalog to a company or customer group, or withdrawing it from one, needs `read_customers`. Without it, a catalog's audience is left out of responses.
+- `expand=fulfillments` and `expand=payment_methods` on an order, and an order group's payments, need the fulfillments or payments permission.
+- Filters and sorts through a line item, fulfillment, refund or promotion follow the rule in [Admin API filters need the scope of the records they reach](#admin-api-filters-need-the-scope-of-the-records-they-reach), with the orders, fulfillments, refunds or promotions permission.
+- A variant's `cost_price` reached through another record (`expand=variant` on stock levels, for example) is `null` without `read_products`, and filters and sorts on it are ignored.
+- Deleting an export needs the write permission of what it exports.
+
+Check the scopes of any API key that does these things, and the staff roles of anyone who does them in the dashboard. The **Support** role template now includes **View fulfillments**; roles made from it before the upgrade do not, and their order page no longer shows fulfillments.
+
+### A seller's returns address needs `write_settings` on every write
+
+A returns address is a stock location, so setting `returns_address` on a seller needs `write_settings` as well as `write_sellers`. A `POST /api/v3/admin/sellers` that names an [external reference](/developer/core-concepts/external-references) the seller already has updates that seller, and it now makes the same check as `PATCH`. Before 6.2 that request wrote the address with `write_sellers` alone.
+
+### Company members have roles
+
+Every company now has two member roles, Admin and Buyer, and every member and invitation holds one. The migration makes every existing member and pending invitation a Buyer. Buyers can still buy for their company, but no longer edit it, manage its members or see colleagues' orders.
+
+If you use companies, stop every 6.1 process before the migration runs, rather than replacing them one by one. A 6.1 process can't add or invite company members once the migration has run, and it still shows Buyers their colleagues' orders.
+
+For the same reasons, don't go back to 6.1 by redeploying the old code alone. Reversing the migration deletes every role, and running it again makes everyone a Buyer, so back up `spree_company_roles`, `spree_company_memberships` and `spree_company_invitations` first if you have already chosen Admins.
+
+After upgrading, choose each company's Admins in the dashboard: **Companies →** a company **→ Members**, then **Change role** on a member. A storefront that offered company management should show those pages from the company's `permissions` (see [Roles and permissions](/developer/core-concepts/companies#roles-and-permissions)).
+
+`Spree::Companies::AddMember` and `Spree::CompanyInvitations::Accept` are now workflows with new rules: adding a member takes `role:`, and accepting an invitation checks that the member who sent it still holds every permission of its role. An Admin who becomes a Buyer can therefore no longer bring in an Admin, but their pending Buyer invitations still work: withdraw those if you don't want them accepted. An override set under the old `company_add_member_service` or `company_invitation_accept_service` key is no longer used, and a deprecation warning says so. Port your class and set it under `company_add_member_workflow` or `company_invitation_accept_workflow`. The old keys are removed in 6.5.
+
+### A cart answers 404 for a company the buyer doesn't belong to
+
+Naming a company on a cart (`company_id` on `POST` and `PATCH /api/v3/store/carts`) that the buyer has no standing over now answers `404`, the same as a company that doesn't exist. It used to answer `422`, which told anyone that the company exists. A company the buyer belongs to but may not buy for still answers `422`. If your storefront shows a message for the `422`, show it for the `404` too.
+
+### Adding a company member by email needs a confirmed email
+
+Customers now have an `email_confirmed_at` time, empty for everyone when you upgrade. `POST /api/v3/admin/companies/:id/memberships` with a `customer_email` adds a customer directly only when they have confirmed that address. Anyone else gets an invitation, even with an account, because whoever created that account may not own the address. The response is then an invitation (`cinv_`) and not a membership (`cmem_`).
+
+To add an account you trust without an invitation, send its `customer_id`, or pick the customer in the dashboard. Companies and members you already have keep working.
+
+A customer confirms their address by accepting an invitation, by resetting their password, or with the link Spree emails when they [register a company](/developer/core-concepts/companies#confirming-the-email-address) or when the store [requires a confirmed address to sign in](/developer/core-concepts/customers#confirming-the-email-address). Password reset links sent before the upgrade stop working, so those customers have to ask for a new one.
+
+### Accepting a company invitation registers a customer in full
+
+`POST /api/v3/store/company_invitations/:token/accept` now takes everything `POST /api/v3/store/customers` does, apart from the email, and signs the new customer in: `token`, `refresh_token` and `user` come with the membership. Requests written for 6.1 keep working, with these differences:
+
+- A store with a [required customer field](/developer/core-concepts/custom-fields#fields-shoppers-fill-in) now refuses a new customer who leaves it out, with `422` and an error on the field. In 6.1 the account was created without it. If your store has such a field and your storefront registers people this way, ask for the field on the invitation page.
+- A link that was accepted, withdrawn or has expired still answers `404`, but its code says which: `company_invitation_accepted`, `company_invitation_revoked` or `company_invitation_expired`, instead of `record_not_found`. An unknown token keeps `record_not_found`.
+- Registering this way counts against the `rate_limit_register` limit.
+- The account and the membership are created in one transaction, so `customers.create` hooks run inside it. Move anything slow, or anything that can't be undone, to a [subscriber](/developer/customization/subscribers).
+
+### A company's cart is taxed again when payment starts
+
+Creating or updating a payment session, or creating a payment that needs none, for a company's cart now recalculates the cart first, because a colleague or your staff may have changed the company's tax number since. If the total moved, the request fails with `422` and the code `cart_changed`, and the cart holds the new total. Show it and ask for payment again. Carts that are not for a company are unaffected.
+
+A payment session also records the tax number its amount was worked out with. Once it is paid, the cart and its order keep that number, even if the company's changes in the meantime.
+
+### Exemption certificate events carry the certificate
+
+The `tax_exemption_certificate.verified` event used to carry only the certificate's `id`. It now carries the whole certificate, as the Store API returns it. Two new events, `tax_exemption_certificate.submitted` and `tax_exemption_certificate.revoked`, do the same. Revoking a certificate now runs the `tax_exemption_certificate_revoke_workflow`, which you can replace or hook into like the one for verifying.
+
+### Checkout requirement messages are translations
+
+`Spree::Checkout::Registry.add_requirement` no longer needs `message:`, and passing one logs a deprecation warning. A message given there was the same text in every language. It keeps working until 6.5.
+
+For a missing [custom field](/developer/core-concepts/custom-fields), replace `message:` with `code: 'custom_field_required'`. Spree writes the message from the field's label, in the shopper's language, and your storefront can treat the field like one Spree requires itself. The Next.js storefront shows the message beside the input and hides wallet buttons until the field is filled in. The `code` in the API changes with it, from `checkout.vat_number_required` for example, so update a storefront that looks for the old one, or leave `code:` out to keep it.
+
+For anything else, remove `message:` and put the text in your locale files, under the requirement's code:
+
+```yaml server/config/locales/en.yml
+en:
+  spree:
+    checkout_requirements:
+      loyalty_number_required: Enter your loyalty number
+```
+
+The code is the field's name followed by `_required`, unless you name your own with the new `code:` option, such as `code: 'loyalty_number_expired'`. A field can have several rules, each with its own code. Don't reuse a code Spree reports for something else, such as `payment_required`: checkout treats some of them differently. The text can use `%{label}`, the custom field's label.
+
+Without a translation, the message says that the field is invalid, or that it is required if you gave no code.
+
+### Custom ability classes are deprecated
+
+Setting `Spree::Dependencies.ability_class` (or `Spree.ability_class =`) now logs a deprecation warning. Replacing the ability class was how Spree 5 applications added permission rules in code. In Spree 6, roles are data and grant keys from the permission catalog, so a custom class is no longer needed. It keeps working until 6.5.
+
+Move each rule your class added to where Spree 6 expects it:
+
+- **Access to your own resources.** Register them with `Spree.permissions.register_scope` and grant them through roles. See [Custom Permissions](/developer/customization/permissions).
+- **Row-level restrictions**, such as a support agent who sees only one market's orders. Scope the records in the controller that reads them.
+- **Record-state rules**, such as "a completed order cannot be deleted". Put them on the model, so they also bind secret API keys.
+
+### Spree's email previews at `/rails/mailers` are gone
+
+Spree no longer ships Action Mailer previews. Preview customer emails in the dashboard, under **Settings → Emails → Templates**. In development, read staff, store-owner and seller emails in Mailpit. Previews you wrote for your own mailers keep working, unless they use `Spree::PreviewData`, which is removed too.
+
+The `spree:emails:install` generator, which did nothing, is removed. Delete it from any setup script that still runs it.
+
+### Spree's test factories are deprecated
+
+Spree's own specs no longer use Factory Bot. They read shared records from fixtures, which are inserted once per spec file instead of once per test, and create the rest with `create!`. Spree's factories still ship and work until 7.0, and loading them now logs a deprecation warning. Factories you wrote for your own models are not affected.
+
+To use the same records in your specs, load them in `spec/spec_helper.rb`, after Spree's `store` helper:
+
+```ruby spec/spec_helper.rb
+require 'spree/testing_support/store'
+require 'spree/testing_support/record_fixtures'
+```
+
+```ruby spec/models/my_app/gift_wrapping_spec.rb
+RSpec.describe MyApp::GiftWrapping do
+  use_record_fixtures
+
+  it 'wraps every item of an order' do
+    expect(described_class.new(spree_orders(:placed)).items_count).to eq(1)
+  end
+end
+```
+
+## Deprecated in 6.2
+
+Everything below keeps working until the release named. Ruby methods print a deprecation warning.
+
+| Deprecated | Use instead | Removed in |
+|---|---|---|
+| `message:` in `Spree::Checkout::Registry.add_requirement` | A `spree.checkout_requirements.<code>` translation. See [Checkout requirement messages are translations](#checkout-requirement-messages-are-translations). | 6.5 |
+| `Spree::Dependencies.ability_class=` | Permission scopes and roles. See [Custom ability classes are deprecated](#custom-ability-classes-are-deprecated). | 6.5 |
+| `Spree::Product.in_stock_or_backorderable_condition` | `Spree::Product.in_stock_or_backorderable` | 6.5 |
+| `GET /api/v3/store/feeds/{slug}.xml` | The storefront's `/{country}/{locale}/feeds/{slug}.xml`, read through `GET /api/v3/store/data_feeds/{slug}`. See [Product feeds are generated in the background](#product-feeds-are-generated-in-the-background). | 6.5 |
+| A feed presenter that takes the feed alone | A presenter that also takes `channel:`, `market:`, `locale:` and `origin:` | 6.5 |
+| `Spree::DataFeed#formatted_url` | The storefront's `/{country}/{locale}/feeds/{slug}.xml` | 6.5 |
+| `Spree::Dependencies.company_add_member_service=` | `company_add_member_workflow=`. An override set under the old key is no longer used. See [Company members have roles](#company-members-have-roles). | 6.5 |
+| `Spree::Dependencies.company_invitation_accept_service=` | `company_invitation_accept_workflow=`. An override set under the old key is no longer used. See [Company members have roles](#company-members-have-roles). | 6.5 |
+| An Adyen PSP reference kept only in payment metadata (`adyen_psp_reference`) | The payment's `adyen` external reference. See [Adyen payments keep their PSP reference as an external reference](#adyen-payments-keep-their-psp-reference-as-an-external-reference). | 6.5 |
+| Spree's factories (`spree/testing_support/factories`) and those of the provider gems | `spree/testing_support/record_fixtures`, or factories of your own. See [Spree's test factories are deprecated](#sprees-test-factories-are-deprecated). | 7.0 |

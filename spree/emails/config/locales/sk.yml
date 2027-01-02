@@ -1,7 +1,39 @@
 ---
 sk:
   spree:
+    company_mailer:
+      approved_email:
+        action: Začať nakupovať
+        heading: Vaša firma bola schválená
+        instructions: Firma %{company} teraz môže objednávať v obchode %{store}. Prihláste sa, uvidíte svoje ceny a môžete objednať.
+        subject: Firma %{company} bola schválená v obchode %{store}
+      certificate_revoked_email:
+        heading: Vaše osvedčenie o oslobodení neplatí
+        instructions: "%{store} neprijíma osvedčenie o oslobodení %{number} spoločnosti %{company}, takže neoslobodzuje žiadne nové objednávky. S otázkami sa obráťte na obchod."
+        subject: 'Vaše osvedčenie o oslobodení neplatí: %{company}'
+      certificate_submitted_email:
+        action: Skontrolovať osvedčenie
+        heading: Nové osvedčenie o oslobodení na kontrolu
+        instructions: "%{company} odoslala osvedčenie o oslobodení %{number} v obchode %{store}. Kým ho neprijmete, od ničoho neoslobodzuje."
+        subject: 'Nové osvedčenie o oslobodení na kontrolu: %{company}'
+      certificate_verified_email:
+        heading: Vaše osvedčenie o oslobodení bolo prijaté
+        instructions: "%{store} prijal osvedčenie o oslobodení %{number} spoločnosti %{company}. Objednávky, na ktoré sa vzťahuje, už nie sú zdaňované."
+        subject: 'Osvedčenie o oslobodení prijaté: %{company}'
+      store_owner_notification_email:
+        action: Posúdiť firmu
+        answers: Odpovede z registrácie
+        heading: Nová firma na schválenie
+        instructions: Firma %{company} sa zaregistrovala v obchode %{store} a čaká na vaše schválenie.
+        registered_by: Zaregistroval(a)
+        subject: 'Nová firma na schválenie: %{company}'
     customer_mailer:
+      email_confirmation_email:
+        action: Potvrdiť e-mailovú adresu
+        expiry_notice: Platnosť tohto odkazu vyprší %{date}.
+        ignore_notice: Ak ste sa neregistrovali, tento e-mail ignorujte a na tlačidlo neklikajte.
+        instructions: Ďakujeme za registráciu v našom obchode. Potvrďte, že je to vaša e-mailová adresa, a dokončite tak registráciu.
+        subject: Potvrďte svoju e-mailovú adresu
       password_reset_email:
         action: Obnoviť heslo
         expiry_notice: Tento odkaz na obnovenie hesla čoskoro vyprší. Ak ste o to nežiadali, nemusíte nič robiť.

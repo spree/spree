@@ -1,4 +1,4 @@
-import type { ListParams } from '@spree/sdk-core'
+import type { ListParams, PaginationMeta } from '@spree/sdk-core'
 import type {
   CategoryFilters,
   CategorySort,
@@ -12,6 +12,9 @@ import type {
 import type {
   AppliedPromotion,
   Cart as CartType,
+  Company,
+  CompanyMembership,
+  Product,
   ProductFilterAvailability,
   ProductFilterAvailabilityOption,
   ProductFilterCategory,
@@ -40,6 +43,7 @@ export type {
   Company,
   CompanyInvitation,
   CompanyMembership,
+  CompanyRole,
   Country,
   CreditCard,
   Currency,
@@ -70,6 +74,9 @@ export type {
   Market,
   Media,
   NewsletterSubscriber,
+  OauthConsentRequest,
+  OauthGrant,
+  OauthRedirect,
   OptionType,
   OptionValue,
   Order,
@@ -82,6 +89,7 @@ export type {
   PaymentSource,
   Policy,
   Price,
+  PriceBreak,
   Product,
   Promotion,
   Refund,
@@ -92,6 +100,10 @@ export type {
   StockLocation,
   Store,
   StoreCredit,
+  TaxExemptionCertificate,
+  TaxExemptionReason,
+  TaxIdentifier,
+  TaxIdentifierKind,
   TaxLine,
   Variant,
   Wishlist,
@@ -131,9 +143,48 @@ export interface AuthTokens {
   }
 }
 
+/**
+ * A customer who has just registered. They are signed in, unless the store
+ * requires a confirmed email address: then both tokens are `null`, and Spree
+ * emailed them a link. Check `token` before starting a session. `company` is
+ * there when one was registered with the account.
+ */
+export type CustomerRegistration = (
+  | AuthTokens
+  | (Omit<AuthTokens, 'token' | 'refresh_token'> & { token: null; refresh_token: null })
+) & { company?: Company }
+
+/**
+ * The membership an accepted company invitation became. A person who registered
+ * by accepting is signed in, so `token`, `refresh_token` and `user` are there
+ * too; a customer who was already signed in keeps the session they have.
+ */
+export type AcceptedCompanyInvitation = CompanyMembership & Partial<AuthTokens>
+
 export type { EmailPasswordLogin, LoginCredentials, ProviderLogin } from '@spree/sdk-core'
 
 export type ProductListParams = ListParams<ProductFilters, ProductSort>
+
+export type ProductLookupParams = {
+  /**
+   * Up to 100 products at once, each by product ID, variant ID or slug, as
+   * `products.get` takes them. Products come back in the order asked, each
+   * once; an ID that matches nothing is left out. Search, filters, sort and
+   * paging do not apply.
+   */
+  ids?: string[]
+}
+
+/** A product list's meta. A lookup by `ids` says which product each ID found. */
+export interface ProductListMeta extends PaginationMeta {
+  /** Each ID that matched, mapped to its product's ID. Only on a lookup by `ids`. */
+  ids?: Record<string, string>
+}
+
+export interface ProductListResponse {
+  data: Product[]
+  meta: ProductListMeta
+}
 
 export type CategoryListParams = ListParams<CategoryFilters, CategorySort>
 

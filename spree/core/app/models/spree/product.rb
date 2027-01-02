@@ -448,6 +448,24 @@ module Spree
       @picked_collection_ids = picked_ids
     end
 
+    # The product's page on a storefront. Uses the slug in the store's default
+    # locale: the path names no locale, and a storefront finds a product by
+    # that slug in any locale but by a translated one only in its own.
+    #
+    # @param origin [String, nil] the storefront's origin, the store's
+    #   storefront URL setting
+    # @param market [Spree::Market, nil] with +locale+, prefixes the path with
+    #   the market's `/{country}/{locale}`, as a product feed's links need
+    # @param locale [String, nil]
+    # @return [String, nil] nil when there is no storefront to link to
+    def storefront_url(origin = store&.preferred_storefront_url.presence, market: nil, locale: nil)
+      return if origin.blank?
+
+      country = market&.default_country&.iso
+      prefix = "/#{country.downcase}/#{locale}" if country && locale.present?
+      "#{origin}#{prefix}/products/#{self[:slug]}"
+    end
+
     self.whitelisted_ransackable_attributes = %w[
       description name slug discontinue_on status available_on created_at updated_at seller_id price gift_card
     ]
@@ -624,9 +642,11 @@ module Spree
     end
 
     def in_stock?
-      return @in_stock unless @in_stock.nil?
-
-      @in_stock = sellable_variants.any?(&:in_stock?)
+      # Not memoized here: a discontinue date, a seller's holiday and stock can
+      # each change while the product is held. Each variant memoizes its own
+      # stock. A discontinued variant's stock cannot be bought, as
+      # Product.in_stock reads it.
+      sellable_variants.any? { |variant| !variant.discontinued? && variant.in_stock? }
     end
 
     def backorderable?
@@ -676,7 +696,7 @@ module Spree
     # Uses product-level media if present, otherwise falls back to variant images.
     # @return [ActiveRecord::Relation]
     def gallery_media
-      return media if association(:media).loaded? ? media.any? : media.exists?
+      return media if read_association_in_memory?(:media) ? media.load.any? : media.exists?
 
       variant_images
     end

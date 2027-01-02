@@ -53,17 +53,9 @@ A stock level carries four counts, and a fifth is derived from them. Keeping the
 
 Reserved and incoming are kept as counters rather than worked out on every read, because the Inventory page in the dashboard reads them for every row, many times a day, and only a handful of things change them: entering or leaving checkout moves reserved; marking a purchase order ordered or a transfer in transit adds to incoming, and receiving, closing, cancelling or reopening the document takes the remainder back off. Nothing else writes them. If a figure ever looks wrong, one task recomputes both from their sources and reports every row it corrected — the same task the 6.0 upgrade runs to fill them in for existing stock.
 
-<CodeGroup>
-
-```bash Spree CLI (Docker)
+```bash
 spree task stock:recount_levels
 ```
-
-```bash Without Spree CLI
-bundle exec rake spree:stock:recount_levels
-```
-
-</CodeGroup>
 
 A transfer counts as incoming from the moment it is marked in transit, not when it is drafted: until the van leaves, nothing is moving. Units a delivery rejects at the dock leave incoming too — they are recorded on the receipt, but they are not coming.
 

@@ -100,7 +100,7 @@ module Spree
       def custom_field_numeric_cast_type
         case connection.adapter_name
         when /PostgreSQL/i then 'numeric'
-        when /Mysql|Trilogy/i then 'DECIMAL(30, 10)'
+        when /Mysql|Trilogy/i then 'DECIMAL(65, 30)'
         else 'REAL'
         end
       end
@@ -143,7 +143,7 @@ module Spree
         operator = NUMERIC_OPERATORS[predicate]
         return nil unless operator
 
-        numeric = BigDecimal(value.to_s, exception: false)
+        numeric = Spree::RansackDecimalLimit.cap(BigDecimal(value.to_s, exception: false))
         return nil unless numeric
 
         custom_field_value_expression(column, 'number').public_send(operator, numeric)

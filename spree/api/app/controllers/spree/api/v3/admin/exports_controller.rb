@@ -28,8 +28,10 @@ module Spree
               example: 'filtered',
               description: '`filtered` (the default) keeps `search_params`; `all` ignores them and exports every record in scope.'
             body.attribute :results_url, :string,
-              example: 'https://admin.example.com/store_abc/exports',
-              description: "Absolute URL of your admin exports view; the export-done email uses it as the download button target. Only honored when it matches one of the store's allowed origins."
+                           example: 'https://admin.example.com/store_abc/exports',
+                           description: 'Absolute URL of the page the export-done email links to, with `?export=<id>` appended. Only ' \
+                                        "honored when it matches one of the store's allowed origins; otherwise the email links to the " \
+                                        'dashboard, which downloads the file.'
             # Read from the raw params: a Ransack hash nests groupings, which
             # `permit(search_params: {})` rejects.
             body.attribute :search_params, :hash,
@@ -47,6 +49,7 @@ module Spree
             @resource = build_resource
             authorize_resource!(@resource, :create)
             return if render_missing_member_scopes(@resource)
+            return if render_filter_beyond_permissions(@resource)
 
             save_and_render(@resource, status: :created)
           end
@@ -115,9 +118,11 @@ module Spree
           end
 
           # Exports never mutate commerce data; creating or downloading one
-          # is a bulk read, so every action maps to the read-level scope.
+          # is a bulk read, so those map to the read-level scope. Deleting the
+          # file takes it away from everyone else who may read it, so that
+          # is a write.
           def action_kind
-            'read'
+            action_name == 'destroy' ? 'write' : 'read'
           end
 
           # Unresolvable types (blank/unknown `type` on create) fall back to
@@ -201,6 +206,24 @@ module Spree
               message: "Missing permission: #{missing.join(', ')}",
               status: :forbidden,
               details: { required_scopes: missing }
+            )
+            true
+          end
+
+          # An export runs later, without its caller. A condition the caller's
+          # own list would ignore (see Admin::EmbedPermissions) would decide
+          # which rows land in the file, so the export is refused instead. An
+          # export of every record drops its filter, so it has none to check.
+          #
+          # @return [Boolean] whether the request was refused
+          def render_filter_beyond_permissions(export)
+            return false if export.record_selection == 'all' || export.seller_id.present? || !export.valid?
+            return false unless export.filter_beyond?(filter_audience(export.model_class))
+
+            render_error(
+              code: Spree::Api::V3::ErrorHandler::ERROR_CODES[:access_denied],
+              message: 'The filter reaches records your permissions do not cover',
+              status: :forbidden
             )
             true
           end

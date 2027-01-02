@@ -1,14 +1,16 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::Orders::StoreCreditsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let(:customer) { create(:user) }
-  let!(:order) { create(:order_with_line_items, store: store, customer: customer) }
-  let!(:store_credit) { create(:store_credit, store: store, customer: customer, amount: 50.00) }
-  let!(:store_credit_payment_method) { create(:store_credit_payment_method) }
+  let(:customer) { spree_customers(:jane) }
+  let!(:order) { spree_orders(:draft).tap { |order| order.update!(customer: customer) } }
+  let!(:store_credit) { create_store_credit(store: store, customer: customer, amount: 50.00) }
+  let!(:store_credit_payment_method) { Spree::PaymentMethod::StoreCredit.create!(name: 'Store Credit 1', auto_capture: true) }
 
   before { request.headers.merge!(headers) }
 
@@ -51,7 +53,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::StoreCreditsController, type: :con
     end
 
     context 'when the customer has no store credit balance' do
-      let(:customer) { create(:user) }
+      let(:customer) { spree_customers(:sam) }
       let!(:store_credit) { nil }
 
       it 'returns 422' do
@@ -70,9 +72,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::StoreCreditsController, type: :con
     end
 
     context 'when the customer has a store credit that is fully used' do
-      let!(:store_credit) do
-        create(:store_credit, store: store, customer: customer, amount: 50.00, amount_used: 50.00)
-      end
+      let!(:store_credit) { create_store_credit(store: store, customer: customer, amount: 50.00, amount_used: 50.00) }
 
       it 'returns 422 with a message rather than an empty one' do
         post :create, params: { order_id: order.prefixed_id }, as: :json
@@ -83,7 +83,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::StoreCreditsController, type: :con
     end
 
     context 'when the order has no customer' do
-      let!(:order) { create(:order_with_line_items, store: store, customer: nil) }
+      let!(:order) { spree_orders(:other_draft).tap { |order| order.update!(customer: nil) } }
 
       it 'returns 422 (no customer means no store credit)' do
         post :create, params: { order_id: order.prefixed_id }, as: :json
@@ -93,8 +93,11 @@ RSpec.describe Spree::Api::V3::Admin::Orders::StoreCreditsController, type: :con
     end
 
     context 'when order belongs to a different store' do
-      let!(:other_store) { create(:store) }
-      let!(:order) { create(:order_with_line_items, store: other_store, customer: customer) }
+      let!(:other_store) { spree_stores(:other) }
+      let!(:order) do
+        Spree::Order.create!(email: 'buyer@example.com', store: other_store).
+          tap { |legacy| legacy.update_column(:customer_id, customer.id) }
+      end
 
       it 'returns 404' do
         post :create, params: { order_id: order.prefixed_id }, as: :json
@@ -131,7 +134,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::StoreCreditsController, type: :con
     let(:headers) { { 'x-spree-api-key' => api_key.plaintext_token } }
 
     context 'with a key holding only write_store_credits' do
-      let(:api_key) { create(:api_key, :secret, store: store, scopes: ['write_store_credits']) }
+      let(:api_key) { create_api_key(name: 'API key 1', store: store, scopes: ['write_store_credits']) }
 
       it 'forbids applying store credit to the order' do
         post :create, params: { order_id: order.prefixed_id }, as: :json
@@ -141,14 +144,43 @@ RSpec.describe Spree::Api::V3::Admin::Orders::StoreCreditsController, type: :con
       end
     end
 
-    context 'with a key holding write_orders' do
-      let(:api_key) { create(:api_key, :secret, store: store, scopes: ['write_orders']) }
+    context 'with a key holding only write_orders' do
+      let(:api_key) { create_api_key(name: 'API key 2', store: store, scopes: ['write_orders']) }
+
+      it 'forbids spending the customer\'s store credit' do
+        post :create, params: { order_id: order.prefixed_id }, as: :json
+
+        expect(response).to have_http_status(:forbidden)
+        expect(json_response['error']['details']['required_scope']).to eq('write_store_credits')
+      end
+    end
+
+    context 'with a key holding write_orders and write_store_credits' do
+      let(:api_key) { create_api_key(name: 'API key 2', store: store, scopes: %w[write_orders write_store_credits]) }
 
       it 'allows applying store credit to the order' do
         post :create, params: { order_id: order.prefixed_id }, as: :json
 
         expect(response).to have_http_status(:created)
       end
+    end
+  end
+
+  describe 'staff permission enforcement' do
+    let(:staff) do
+      Spree.admin_user_class.create!(email: 'order-desk@example.com', password: 'secret123').tap do |user|
+        Spree::RoleUser.create!(user: user, role: Spree::Role.create!(name: 'order_desk', permissions: %w[write_orders], resource: store))
+      end
+    end
+    let(:headers) do
+      { 'Authorization' => "Bearer #{Spree::Api::V3::TestingSupport.generate_jwt(staff, audience: Spree::Api::V3::JwtAuthentication::JWT_AUDIENCE_ADMIN)}" }
+    end
+
+    it 'forbids a staff member who may edit orders but not store credits' do
+      post :create, params: { order_id: order.prefixed_id }, as: :json
+
+      expect(response).to have_http_status(:forbidden)
+      expect(json_response['error']['details']['required_permission']).to eq('write_store_credits')
     end
   end
 end

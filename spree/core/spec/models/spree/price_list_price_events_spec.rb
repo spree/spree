@@ -1,9 +1,11 @@
 require 'spec_helper'
 
 RSpec.describe Spree::PriceList, 'price events', events: true do
+  use_record_fixtures :catalog
+
   let(:store) { @default_store }
-  let(:price_list) { create(:price_list, store: store) }
-  let!(:product) { create(:product, store: store) }
+  let(:price_list) { Spree::PriceList.create!(name: 'Price List 1', store: store) }
+  let!(:product) { spree_products(:shirt) }
   let(:variant) { product.default_variant }
 
   before { Spree::Events.reset! }
@@ -94,7 +96,7 @@ RSpec.describe Spree::PriceList, 'price events', events: true do
   end
 
   it 'announces as the list even when a catalog owns it' do
-    create(:catalog, store: store, price_list: price_list)
+    Spree::Catalog.create!(name: 'Wholesale Catalog 1', active: true, store: store, price_list: price_list)
 
     events = published('price_list_price.created') { write(5) }
 

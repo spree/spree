@@ -7,6 +7,8 @@ module Spree
           include Spree::Api::V3::Store::PermalinkLookup
           include Spree::Api::V3::Store::StorefrontVisibility
 
+          resolves_buying_company!
+
           protected
 
           def model_class

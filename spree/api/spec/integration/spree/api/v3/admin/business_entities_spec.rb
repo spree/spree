@@ -8,8 +8,22 @@ RSpec.describe 'Admin Business Entities API', type: :request, swagger_doc: 'api-
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
   let(:'x-spree-api-key') { secret_api_key.plaintext_token }
   # A store's first entity is its default.
-  let!(:default_entity) { create(:business_entity, store: store) }
-  let!(:entity) { create(:business_entity, store: store, name: 'Northwind Trading GmbH') }
+  let!(:default_entity) do
+    Spree::BusinessEntity.create!(
+      name: 'Acme Trading 1 GmbH',
+      registration_number: 'HRB 123456',
+      address: Spree::Address.new(address1: '1 Lovely Street', city: 'New York', country_code: 'US', state_code: 'NY', postal_code: '10118'),
+      store: store
+    )
+  end
+  let!(:entity) do
+    Spree::BusinessEntity.create!(
+      registration_number: 'HRB 123456',
+      address: Spree::Address.new(address1: '2 Lovely Street', city: 'New York', country_code: 'US', state_code: 'NY', postal_code: '10118'),
+      store: store,
+      name: 'Northwind Trading GmbH'
+    )
+  end
 
   path '/api/v3/admin/business_entities' do
     get 'List business entities' do

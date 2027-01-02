@@ -1,5 +1,6 @@
 import {
   type KeyboardEvent,
+  type PointerEvent,
   type ReactNode,
   type RefObject,
   useEffect,
@@ -28,15 +29,29 @@ function typedCharacter(event: KeyboardEvent<HTMLInputElement>): string | null {
   return event.key
 }
 
+/** Whether a touch that went down at `at` is still the one being handled. */
+function isRecent(at: number): boolean {
+  return at > 0 && performance.now() - at < 1000
+}
+
 /**
- * Focuses a cell's input when it enters edit mode, and returns the keydown
- * handler that lets typing start that edit.
+ * Focuses a cell's input when it enters edit mode, and returns the handlers
+ * that let typing or a tap start that edit.
  *
  * A selected cell's input is read-only so the arrow keys move around the grid,
  * and double-click or Enter turns editing on. Nothing on screen says so: a
  * merchant clicked a price, typed, and nothing happened. A typed character now
  * opens the edit seeded with it, the way a spreadsheet does, with the caret
  * after it rather than selecting it, so the next keystroke appends.
+ *
+ * A touch screen has neither a keyboard to type with nor a double-click (iOS
+ * spends the double tap on zooming), and iOS raises no on-screen keyboard for
+ * an input that is read-only when it takes focus. A touch therefore unlocks
+ * the input on pointer down, and the edit opens on the focus or click the tap
+ * then causes, so the keyboard comes up. The edit opens at the cell's
+ * position then rather than at pointer down: blurring the cell being edited
+ * can add a row above this one. A touch the browser takes over for scrolling
+ * is cancelled and locks the input again.
  */
 function useTypeToEdit(
   coords: CellCoords,
@@ -46,11 +61,18 @@ function useTypeToEdit(
 ) {
   const ctx = useDataGridContext()
   const seededRef = useRef(false)
+  // When the touch that may open an edit went down, or 0. A finger slid off
+  // before lifting causes neither a click nor a cancel, so the touch counts
+  // only briefly rather than until the next focus, which could be the keyboard.
+  const tappedAtRef = useRef(0)
 
   useEffect(() => {
     if (!isEditing) return
     const el = inputRef.current
-    if (el) {
+    // A tap leaves focusing to the browser: iOS raises its keyboard only for
+    // the focus the tap itself causes, and one moved here first would leave
+    // that focus nothing to do. The tap places the caret too.
+    if (el && !isRecent(tappedAtRef.current)) {
       el.focus()
       if (seededRef.current) {
         const end = el.value.length
@@ -60,15 +82,42 @@ function useTypeToEdit(
       }
     }
     seededRef.current = false
+    tappedAtRef.current = 0
   }, [isEditing, inputRef])
 
-  return (event: KeyboardEvent<HTMLInputElement>) => {
-    const typed = typedCharacter(event)
-    if (typed == null) return
-    event.preventDefault()
-    seededRef.current = true
-    setDraft(typed)
-    ctx.setEditing(coords)
+  return {
+    onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => {
+      const typed = typedCharacter(event)
+      if (typed == null) return
+      event.preventDefault()
+      seededRef.current = true
+      setDraft(typed)
+      ctx.setEditing(coords)
+    },
+    onPointerDown: (event: PointerEvent<HTMLInputElement>) => {
+      const el = inputRef.current
+      if (isEditing || event.pointerType === 'mouse' || !el) return
+      // Set on the element rather than through state: the edit has not
+      // started, so the `readOnly` prop stays as it was and React leaves the
+      // attribute alone until the edit does start.
+      el.readOnly = false
+      tappedAtRef.current = performance.now()
+    },
+    onPointerCancel: () => {
+      if (!tappedAtRef.current || isEditing) return
+      tappedAtRef.current = 0
+      if (inputRef.current) inputRef.current.readOnly = true
+    },
+    /** The focus a tap causes. */
+    onFocus: () => {
+      if (isEditing) return
+      if (isRecent(tappedAtRef.current)) ctx.setEditing(coords)
+      else if (inputRef.current) inputRef.current.readOnly = true
+    },
+    /** A tap on an input that already had focus causes no focus event. */
+    onClick: () => {
+      if (isRecent(tappedAtRef.current) && !isEditing) ctx.setEditing(coords)
+    },
   }
 }
 
@@ -102,7 +151,7 @@ export function NumberCell({
     if (!isEditing) setDraft(value.toString())
   }, [value, isEditing])
 
-  const startEditingFromKey = useTypeToEdit(coords, isEditing, inputRef, setDraft)
+  const startEditing = useTypeToEdit(coords, isEditing, inputRef, setDraft)
 
   useStableCellRegistration(coords, {
     focus: () => inputRef.current?.focus(),
@@ -125,7 +174,7 @@ export function NumberCell({
     if (!isEditing) {
       // Selection mode: a typed character starts an edit; every other key is
       // forwarded to the grid's navigation by NOT preventing default.
-      startEditingFromKey(event)
+      startEditing.onKeyDown(event)
       return
     }
     // Enter, Tab and Escape inside an input method's composition pick or drop
@@ -175,8 +224,12 @@ export function NumberCell({
       onFocus={() => {
         ctx.setAnchor(coords)
         ctx.setExtent(coords)
+        startEditing.onFocus()
       }}
+      onClick={startEditing.onClick}
       onDoubleClick={() => ctx.setEditing(coords)}
+      onPointerDown={startEditing.onPointerDown}
+      onPointerCancel={startEditing.onPointerCancel}
       onKeyDown={onKeyDown}
       onBlur={() => {
         if (isEditing) {
@@ -247,7 +300,7 @@ export function MoneyCell({
     if (!isEditing) setDraft(formatDisplay(value))
   }, [value, isEditing, decimal])
 
-  const startEditingFromKey = useTypeToEdit(coords, isEditing, inputRef, setDraft)
+  const startEditing = useTypeToEdit(coords, isEditing, inputRef, setDraft)
 
   // The wrapping div is what the FillHandle measures and what
   // elementFromPoint hits during a fill drag — register it as the
@@ -268,7 +321,7 @@ export function MoneyCell({
 
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (!isEditing) {
-      startEditingFromKey(event)
+      startEditing.onKeyDown(event)
       return
     }
     // Enter, Tab and Escape inside an input method's composition pick or drop
@@ -334,8 +387,12 @@ export function MoneyCell({
         onFocus={() => {
           ctx.setAnchor(coords)
           ctx.setExtent(coords)
+          startEditing.onFocus()
         }}
+        onClick={startEditing.onClick}
         onDoubleClick={() => ctx.setEditing(coords)}
+        onPointerDown={startEditing.onPointerDown}
+        onPointerCancel={startEditing.onPointerCancel}
         onKeyDown={onKeyDown}
         onBlur={() => {
           if (isEditing) {
@@ -383,7 +440,7 @@ export function TextCell({ coords, value, onChange, ariaLabel }: TextCellProps) 
     if (!isEditing) setDraft(value ?? '')
   }, [value, isEditing])
 
-  const startEditingFromKey = useTypeToEdit(coords, isEditing, inputRef, setDraft)
+  const startEditing = useTypeToEdit(coords, isEditing, inputRef, setDraft)
 
   const wrapRef = useRef<HTMLDivElement | null>(null)
   useStableCellRegistration(coords, {
@@ -400,7 +457,7 @@ export function TextCell({ coords, value, onChange, ariaLabel }: TextCellProps) 
 
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (!isEditing) {
-      startEditingFromKey(event)
+      startEditing.onKeyDown(event)
       return
     }
     // Enter, Tab and Escape inside an input method's composition pick or drop
@@ -457,8 +514,12 @@ export function TextCell({ coords, value, onChange, ariaLabel }: TextCellProps) 
         onFocus={() => {
           ctx.setAnchor(coords)
           ctx.setExtent(coords)
+          startEditing.onFocus()
         }}
+        onClick={startEditing.onClick}
         onDoubleClick={() => ctx.setEditing(coords)}
+        onPointerDown={startEditing.onPointerDown}
+        onPointerCancel={startEditing.onPointerCancel}
         onKeyDown={onKeyDown}
         onBlur={() => {
           if (isEditing) {

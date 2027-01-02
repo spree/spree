@@ -13,6 +13,11 @@ export const StoreSchema = z.object({
   instagram: z.string().nullable(),
   customer_support_email: z.string().nullable(),
   logo_url: z.string().nullable(),
+  storefront_url: z.string().nullable(),
+  company_registration: z.boolean(),
+  seller_pages: z.boolean(),
+  signing_jwk: z.object({ kty: z.string(), crv: z.string(), x: z.string(), y: z.string(), kid: z.string(), use: z.string(), alg: z.string() }).nullable().optional(),
+  server_side_key: z.boolean().optional(),
   custom_fields: z.array(CustomFieldSchema).optional(),
 });
 

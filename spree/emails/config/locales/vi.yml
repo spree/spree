@@ -1,7 +1,39 @@
 ---
 vi:
   spree:
+    company_mailer:
+      approved_email:
+        action: Bắt đầu mua sắm
+        heading: Công ty của bạn đã được phê duyệt
+        instructions: "%{company} hiện có thể đặt hàng tại %{store}. Hãy đăng nhập để xem giá của bạn và đặt hàng."
+        subject: "%{company} đã được phê duyệt tại %{store}"
+      certificate_revoked_email:
+        heading: Chứng nhận miễn thuế của bạn không được áp dụng
+        instructions: "%{store} không chấp nhận chứng nhận miễn thuế %{number} của %{company}, vì vậy chứng nhận này không miễn thuế cho đơn hàng mới. Hãy liên hệ với cửa hàng nếu bạn có thắc mắc."
+        subject: 'Chứng nhận miễn thuế của bạn không được áp dụng: %{company}'
+      certificate_submitted_email:
+        action: Xem xét chứng nhận
+        heading: Chứng nhận miễn thuế mới cần xem xét
+        instructions: "%{company} đã gửi chứng nhận miễn thuế %{number} tại %{store}. Chứng nhận chưa miễn thuế cho đến khi bạn chấp nhận."
+        subject: 'Chứng nhận miễn thuế mới cần xem xét: %{company}'
+      certificate_verified_email:
+        heading: Chứng nhận miễn thuế của bạn đã được chấp nhận
+        instructions: "%{store} đã chấp nhận chứng nhận miễn thuế %{number} của %{company}. Các đơn hàng thuộc phạm vi chứng nhận không còn bị tính thuế."
+        subject: 'Đã chấp nhận chứng nhận miễn thuế: %{company}'
+      store_owner_notification_email:
+        action: Xem xét công ty
+        answers: Câu trả lời khi đăng ký
+        heading: Công ty mới cần xem xét
+        instructions: "%{company} đã đăng ký tại %{store} và đang chờ bạn phê duyệt."
+        registered_by: Người đăng ký
+        subject: 'Công ty mới cần xem xét: %{company}'
     customer_mailer:
+      email_confirmation_email:
+        action: Xác nhận địa chỉ email
+        expiry_notice: Liên kết này hết hạn vào %{date}.
+        ignore_notice: Nếu bạn không đăng ký, hãy bỏ qua email này và đừng nhấn nút.
+        instructions: Cảm ơn bạn đã đăng ký tại cửa hàng của chúng tôi. Hãy xác nhận đây là địa chỉ email của bạn để hoàn tất đăng ký.
+        subject: Xác nhận địa chỉ email của bạn
       password_reset_email:
         action: Đặt lại mật khẩu
         expiry_notice: Liên kết đặt lại mật khẩu này sẽ sớm hết hạn. Nếu bạn không yêu cầu điều này, bạn không cần làm gì.

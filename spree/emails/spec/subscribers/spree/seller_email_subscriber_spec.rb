@@ -3,8 +3,10 @@
 require 'spec_helper'
 
 RSpec.describe Spree::SellerEmailSubscriber do
-  let(:store) { create(:store) }
-  let(:seller) { create(:seller, store: store, contact_email: 'seller@example.com') }
+  use_record_fixtures
+
+  let(:store) { spree_stores(:other) }
+  let(:seller) { Spree::Seller.create!(name: 'Seller 1', store: store, contact_email: 'seller@example.com') }
   let(:subscriber) { described_class.new }
 
   # The `on` DSL routes through `call` by event name.

@@ -2,8 +2,8 @@ require 'spec_helper'
 
 RSpec.shared_examples 'a taxation host' do
   let(:store) { @default_store }
-  let(:bill_address) { create(:address) }
-  let(:ship_address) { create(:address) }
+  let(:bill_address) { spree_addresses(:home) }
+  let(:ship_address) { spree_addresses(:office) }
 
   describe '#tax_address' do
     it 'uses the ship address when the store prefers it' do
@@ -27,7 +27,7 @@ RSpec.shared_examples 'a taxation host' do
   end
 
   describe '#resolved_tax_identifier' do
-    let(:customer) { create(:user) }
+    let(:customer) { spree_customers(:jane) }
 
     before { record.update!(customer: customer) }
 
@@ -36,66 +36,80 @@ RSpec.shared_examples 'a taxation host' do
     end
 
     it 'falls back to the customer registration' do
-      identifier = create(:tax_identifier, owner: customer)
+      identifier = Spree::TaxIdentifier.create!(kind: 'eu_vat', value: 'DE100000016', owner: customer)
 
       expect(record.resolved_tax_identifier).to eq(identifier)
     end
 
     it 'prefers a verified registration over a newer unverified one' do
-      verified = create(:tax_identifier, :verified, owner: customer, kind: 'eu_vat')
-      create(:tax_identifier, owner: customer, kind: 'gb_vat')
+      verified = Spree::TaxIdentifier.create!(
+        kind: 'eu_vat',
+        value: 'DE100000016',
+        owner: customer,
+        validation_status: 'verified',
+        validated_at: Time.current,
+        validation_evidence: { 'registry' => 'vies', 'name' => 'Musterfirma GmbH' }
+      )
+      Spree::TaxIdentifier.create!(value: 'DE100000024', owner: customer, kind: 'gb_vat')
 
       expect(record.resolved_tax_identifier).to eq(verified)
     end
 
     context 'when the sale is for a business' do
-      let(:company) { create(:company, store: store) }
+      let(:company) { Spree::Company.create!(name: 'Acme Corp 1', store: store) }
       # The purchase points at a division; the registration resolves through
       # its legal entity — the parent company node.
-      let(:division) { create(:company, store: store, kind: 'division', parent: company) }
+      let(:division) { Spree::Company.create!(name: 'Acme Corp 2', store: store, kind: 'division', parent: company) }
 
       before do
-        create(:company_membership, company: division, customer: customer)
+        Spree::CompanyMembership.create!(company: division, customer: customer)
         record.update!(company: division)
       end
 
       # The invoice is addressed to the entity, so its registration wins.
       it 'prefers the company registration over the buyer own' do
-        create(:tax_identifier, owner: customer, kind: 'eu_vat')
-        company_identifier = create(:tax_identifier, owner: company, kind: 'eu_vat')
+        Spree::TaxIdentifier.create!(value: 'DE100000032', owner: customer, kind: 'eu_vat')
+        company_identifier = Spree::TaxIdentifier.create!(value: 'DE100000049', owner: company, kind: 'eu_vat')
 
         expect(record.resolved_tax_identifier).to eq(company_identifier)
       end
 
       it 'still falls back to the buyer when the company has none' do
-        identifier = create(:tax_identifier, owner: customer)
+        identifier = Spree::TaxIdentifier.create!(kind: 'eu_vat', value: 'DE100000057', owner: customer)
 
         expect(record.resolved_tax_identifier).to eq(identifier)
       end
 
       it 'prefers a verified company registration' do
-        verified = create(:tax_identifier, :verified, owner: company, kind: 'eu_vat')
-        create(:tax_identifier, owner: company, kind: 'gb_vat')
+        verified = Spree::TaxIdentifier.create!(
+          kind: 'eu_vat',
+          value: 'DE100000016',
+          owner: company,
+          validation_status: 'verified',
+          validated_at: Time.current,
+          validation_evidence: { 'registry' => 'vies', 'name' => 'Musterfirma GmbH' }
+        )
+        Spree::TaxIdentifier.create!(value: 'DE100000065', owner: company, kind: 'gb_vat')
 
         expect(record.resolved_tax_identifier).to eq(verified)
       end
     end
 
     it 'prefers the record own override over the customer registration' do
-      create(:tax_identifier, owner: customer)
-      override = create(:tax_identifier, kind: 'eu_vat', owner: record)
+      Spree::TaxIdentifier.create!(kind: 'eu_vat', value: 'DE100000073', owner: customer)
+      override = Spree::TaxIdentifier.create!(value: 'DE100000081', kind: 'eu_vat', owner: record)
 
       expect(record.resolved_tax_identifier).to eq(override)
     end
   end
 
   describe '#tax_estimate_inputs' do
-    let(:customer) { create(:user) }
+    let(:customer) { spree_customers(:jane) }
 
     before { record.update!(customer: customer) }
 
     it 'carries the effective date, the buyer registration and the exemptions' do
-      identifier = create(:tax_identifier, owner: customer)
+      identifier = Spree::TaxIdentifier.create!(kind: 'eu_vat', value: 'DE100000090', owner: customer)
       exemption = Spree::TaxExemption.new(reason_code: 'resale')
       allow(Spree.tax_resolve_exemptions_service).to receive(:new).
         and_return(instance_double(Spree::Tax::ResolveExemptions,
@@ -146,9 +160,16 @@ RSpec.shared_examples 'a taxation host' do
     end
   end
 
+  # Both hosts own lines and fees through the exactly-one owner FK, so a row
+  # needs the matching key.
+  def owner_attributes
+    record.is_a?(Spree::Cart) ? { cart: record } : { order: record }
+  end
+
   describe '#pre_tax_item_amount / #pre_tax_total' do
     it 'sums line item and fulfillment pre-tax amounts' do
-      create(:line_item, record.is_a?(Spree::Cart) ? { cart: record, order: nil } : { order: record }).update_column(:pre_tax_amount, 7)
+      Spree::LineItem.create!(variant: spree_variants(:shirt), quantity: 1, price: 10, **owner_attributes).
+        update_column(:pre_tax_amount, 7)
 
       expect(record.pre_tax_item_amount).to eq(7)
       expect(record.pre_tax_total).to eq(7)
@@ -156,15 +177,9 @@ RSpec.shared_examples 'a taxation host' do
   end
 
   describe '#taxable_items' do
-    # Both hosts own fees through the exactly-one owner FK, so the factory
-    # needs the matching key.
-    def owner_attributes
-      record.is_a?(Spree::Cart) ? { cart: record, order: nil } : { order: record }
-    end
-
     it 'withholds customs duties while keeping every other fee' do
-      create(:fee, owner_attributes.merge(amount: 20, kind: 'duty', label: 'Import duty'))
-      surcharge = create(:fee, owner_attributes.merge(amount: 5, kind: 'surcharge', label: 'Handling'))
+      Spree::Fee.create!(amount: 20, kind: 'duty', label: 'Import duty', **owner_attributes)
+      surcharge = Spree::Fee.create!(amount: 5, kind: 'surcharge', label: 'Handling', **owner_attributes)
 
       expect(record.taxable_items.grep(Spree::Fee)).to contain_exactly(surcharge)
     end
@@ -175,7 +190,7 @@ RSpec.shared_examples 'a taxation host' do
     it 'sees fees written after the association was first loaded' do
       record.fees.load
 
-      late = create(:fee, owner_attributes.merge(amount: 5, kind: 'handling', label: 'Late fee'))
+      late = Spree::Fee.create!(amount: 5, kind: 'handling', label: 'Late fee', **owner_attributes)
 
       expect(record.taxable_items).to include(late)
     end
@@ -183,27 +198,29 @@ RSpec.shared_examples 'a taxation host' do
 end
 
 RSpec.describe Spree::Purchase::Taxation do
+  use_record_fixtures
+
   context 'included in Spree::Cart' do
-    let(:record) { create(:cart, store: store, ship_address: ship_address, bill_address: bill_address) }
+    let(:record) { spree_carts(:empty).tap { |cart| cart.update!(ship_address: ship_address, bill_address: bill_address) } }
 
     it_behaves_like 'a taxation host'
   end
 
   context 'included in Spree::Order' do
-    let(:record) { create(:order, store: store, ship_address: ship_address, bill_address: bill_address) }
+    let(:record) { spree_orders(:empty).tap { |order| order.update!(ship_address: ship_address, bill_address: bill_address) } }
 
     it_behaves_like 'a taxation host'
 
     describe '#resolved_tax_identifier on a placed order' do
-      let(:customer) { create(:user) }
-      let(:record) { create(:completed_order_with_totals, customer: customer) }
+      let(:customer) { spree_customers(:jane) }
+      let(:record) { spree_orders(:placed).tap { |order| order.update!(customer: customer) } }
 
       it 'reads its own snapshot and never re-resolves' do
-        create(:tax_identifier, owner: customer)
+        Spree::TaxIdentifier.create!(kind: 'eu_vat', value: 'DE100000104', owner: customer)
 
         expect(record.resolved_tax_identifier).to be_nil
 
-        snapshot = create(:tax_identifier, :on_order, owner: record)
+        snapshot = Spree::TaxIdentifier.create!(kind: 'eu_vat', value: 'DE100000016', owner: record, source: 'customer')
         expect(record.reload.resolved_tax_identifier).to eq(snapshot)
       end
     end
@@ -212,7 +229,7 @@ RSpec.describe Spree::Purchase::Taxation do
     # credit filed months later must read what the sale was priced with rather
     # than what resolves on the day.
     describe '#usable_exemptions on a placed order' do
-      let(:record) { create(:completed_order_with_totals) }
+      let(:record) { spree_orders(:placed) }
 
       # A resolver answering something the snapshot never contains, so which
       # source was read is visible in the result rather than in a call count —
@@ -268,17 +285,30 @@ RSpec.describe Spree::Purchase::Taxation do
   end
 
   describe '#tax_address_for' do
-    let(:order) { create(:order_with_line_items, line_items_count: 1, store: @default_store) }
+    let(:order) { spree_orders(:draft) }
     let(:line_item) { order.line_items.first }
     let(:fulfillment) { order.fulfillments.first }
     let(:counter) do
-      create(:stock_location, pickup_enabled: true, address1: '400 Broad St', city: 'Seattle',
-                              state_code: 'WA', zipcode: '98109', country_code: 'US')
+      create_stock_location(
+        name: 'Location 1',
+        pickup_enabled: true,
+        address1: '400 Broad St',
+        city: 'Seattle',
+        state_code: 'WA',
+        zipcode: '98109'
+      )
     end
 
     def collect_at_counter
       fulfillment.delivery_rates.destroy_all
-      fulfillment.add_delivery_method(create(:pickup_delivery_method), true)
+      fulfillment.add_delivery_method(
+        create_delivery_method(
+          name: 'Store pickup 1',
+          fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+          calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
+        ),
+        true
+      )
       order.update_columns(preferred_stock_location_id: counter.id)
       order.reload
     end
@@ -303,7 +333,7 @@ RSpec.describe Spree::Purchase::Taxation do
     end
 
     context 'with an order-level charge' do
-      let!(:fee) { create(:fee, order: order, amount: 5, kind: 'surcharge', label: 'Handling') }
+      let!(:fee) { Spree::Fee.create!(order: order, amount: 5, kind: 'surcharge', label: 'Handling') }
 
       it "follows the order's tax address" do
         collect_at_counter
@@ -334,7 +364,7 @@ RSpec.describe Spree::Purchase::Taxation do
     end
 
     it 'keeps two suites on one street apart' do
-      fee = create(:fee, order: order, amount: 5, kind: 'surcharge', label: 'Handling')
+      fee = Spree::Fee.create!(order: order, amount: 5, kind: 'surcharge', label: 'Handling')
       collect_at_counter
       counter.update_columns(address2: 'Suite A')
       [order.ship_address, order.bill_address].each do |address|

@@ -1,10 +1,24 @@
 require 'spec_helper'
 
 RSpec.describe SpreeStripe::PaymentSources::BankTransfer, type: :model do
+  use_record_fixtures
+
   let(:store) { Spree::Store.default }
-  let(:gateway) { create(:stripe_gateway, store: store) }
-  let(:order) { create(:completed_order_with_totals, store: store) }
-  let(:digital_link) { create(:digital_link, line_item: order.line_items.first) }
+  let(:gateway) do
+    SpreeStripe::Gateway.create!(
+      name: 'Stripe 1',
+      preferences: { publishable_key: ENV.fetch('STRIPE_PUBLISHABLE_KEY', 'pk_test_1234567890'),
+                     secret_key: ENV.fetch('STRIPE_SECRET_KEY', 'sk_test_1234567890') },
+      store: store
+    )
+  end
+  let(:order) { spree_orders(:placed) }
+  let(:digital_link) do
+    Spree::DigitalLink.create!(
+      digital_asset: Spree::DigitalAsset.create!(variant: spree_variants(:shirt), attachment: attachable_fixture('thinking-cat.jpg')),
+      line_item: order.line_items.first
+    )
+  end
   let(:transfer) { described_class.create!(payment_method: gateway) }
 
   before do
@@ -13,7 +27,14 @@ RSpec.describe SpreeStripe::PaymentSources::BankTransfer, type: :model do
   end
 
   it 'holds back a download until the transfer arrives' do
-    payment = create(:payment, order: order, payment_method: gateway, source: transfer, amount: order.total, status: 'pending')
+    payment = create_payment(
+      response_code: 'BGS-1',
+      order: order,
+      payment_method: gateway,
+      source: transfer,
+      amount: order.total,
+      status: 'pending'
+    )
     expect(digital_link.reload.authorizable?).to be false
 
     payment.update_columns(status: 'completed')

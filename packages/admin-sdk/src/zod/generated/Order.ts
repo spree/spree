@@ -69,6 +69,11 @@ export const OrderSchema = z.object({
   get market() { return MarketSchema.nullable(); },
   custom_fields: z.array(CustomFieldSchema).optional(),
   external_references: z.record(z.string(), z.string()),
+  agent_name: z.string().nullable(),
+  agent_user_agent: z.string().nullable(),
+  agent_profile_url: z.string().nullable(),
+  agent_verified: z.boolean(),
+  agent_handed_off_at: z.string().nullable(),
   status: z.enum(ORDER_STATUSES),
   last_ip_address: z.string().nullable(),
   considered_risky: z.boolean(),
@@ -162,6 +167,11 @@ export const OrderSchema = z.object({
   market: z.ZodType<Order['market']>;
   custom_fields: z.ZodOptional<z.ZodType<Exclude<Order['custom_fields'], undefined>>>;
   external_references: z.ZodType<Order['external_references']>;
+  agent_name: z.ZodType<Order['agent_name']>;
+  agent_user_agent: z.ZodType<Order['agent_user_agent']>;
+  agent_profile_url: z.ZodType<Order['agent_profile_url']>;
+  agent_verified: z.ZodType<Order['agent_verified']>;
+  agent_handed_off_at: z.ZodType<Order['agent_handed_off_at']>;
   status: z.ZodType<Order['status']>;
   last_ip_address: z.ZodType<Order['last_ip_address']>;
   considered_risky: z.ZodType<Order['considered_risky']>;

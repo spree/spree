@@ -2,8 +2,10 @@ require 'spec_helper'
 
 module Spree
   describe StockLocations::StockItems::CreateJob, :job do
-    let!(:stock_location) { create :stock_location }
-    let!(:variant) { create :variant }
+    use_record_fixtures :catalog
+
+    let!(:stock_location) { create_stock_location(name: 'Location 1') }
+    let!(:variant) { spree_variants(:large_mug) }
 
     # Subclassing rather than aliasing is what lets a job enqueued under the old
     # class name before the deploy still deserialize and run.

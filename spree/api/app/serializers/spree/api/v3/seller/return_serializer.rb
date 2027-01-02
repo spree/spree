@@ -20,7 +20,13 @@ module Spree
                    refund_total: [:string, nullable: false],
                    refund_tax_total: [:string, nullable: false]
 
-          attributes :memo
+          attributes :memo, created_at: :iso8601
+
+          # What the list across orders shows, without expanding all of one.
+          typelize order_number: :string,
+                   currency: [:string, enum: Spree::Money::Rounding::CURRENCY_CODES, enum_type_name: 'CurrencyCode']
+          attribute(:order_number) { |return_record| return_record.order.number }
+          attribute(:currency) { |return_record| return_record.order.currency }
 
           prefixed_id_attributes :stock_location
 

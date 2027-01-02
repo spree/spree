@@ -270,13 +270,56 @@ module Spree
 
           @search = scope.includes(collection_includes).
                     preload_associations_lazily.
-                    ransack(ransack_params, auth_object: ransack_auth_object)
+                    ransack(ransack_params, auth_object: filter_audience)
           result = @search.result(distinct: collection_distinct?)
           result = result.with_translation_fallback_order if model_class.include?(Spree::TranslatableResource)
           pagy_options = { limit: limit, page: page }
           result = apply_collection_sort(result)
+          result = select_distinct_order_columns(result)
           @pagy, @collection = pagy(result, **pagy_options)
           @collection
+        end
+
+        # A filter scope can make the list DISTINCT on its own (`in_collection`
+        # and `in_categories` join and dedupe), even where the controller
+        # turned DISTINCT off because its own scope orders by a joined row,
+        # such as a membership list by its position. PostgreSQL refuses an
+        # ORDER BY that the DISTINCT select list does not carry, so those
+        # columns are selected too.
+        #
+        # The columns the controller's own scope orders by are carried only
+        # where it turned DISTINCT off: that is the controller's word that its
+        # join gives one row per record, so carrying the column adds no
+        # duplicates. A sort the request adds is carried when it reaches one
+        # record through each association (an order's customer). One on a
+        # has-many column (a product's variants) is left alone.
+        #
+        # @param relation [ActiveRecord::Relation]
+        # @return [ActiveRecord::Relation]
+        def select_distinct_order_columns(relation)
+          return relation unless relation.distinct_value
+
+          joined = collection_distinct? ? [] : scope_order_columns
+          joined |= @search.sorts.select { |sort| sort.valid? && model_class.ransack_path_to_one?(sort.name) }.map(&:attr)
+          return relation if joined.empty?
+
+          relation = relation.select(model_class.arel_table[Arel.star]) if relation.select_values.empty?
+          relation.select(*joined.each_with_index.map { |attribute, index| attribute.as("distinct_order_#{index}") })
+        end
+
+        # @return [Array<Arel::Attributes::Attribute>] the joined columns the scope orders by
+        def scope_order_columns
+          scope.order_values.filter_map do |node|
+            next unless node.is_a?(Arel::Nodes::Ordering)
+
+            attribute = node.expr
+            # A translated attribute is a subclass, handled by
+            # TranslatableResource#with_translation_fallback_order.
+            next unless attribute.instance_of?(Arel::Attributes::Attribute)
+            next if attribute.relation.respond_to?(:name) && attribute.relation.name == model_class.table_name
+
+            attribute
+          end
         end
 
         # Who is filtering, as Ransack's auth object. Nil is the back office,
@@ -287,6 +330,15 @@ module Spree
         # @return [Symbol, nil]
         def ransack_auth_object
           nil
+        end
+
+        # Who is filtering this request. The Admin API narrows it to what the
+        # caller's permissions cover (see Admin::EmbedPermissions).
+        #
+        # @param _root [Class] the model the filter starts from
+        # @return [Object, nil]
+        def filter_audience(_root = model_class)
+          ransack_auth_object
         end
 
         # Whether this endpoint's list filters through Ransack on
@@ -334,11 +386,13 @@ module Spree
 
         # Ransack query parameters with sort translation.
         # Translates `-field` notation (JSON:API standard) to Ransack `s` format.
-        # e.g., sort=-price,name → s=price desc,name asc
+        # e.g., sort=-price,name → s=['price desc', 'name asc']
         # Also decodes Stripe-style prefixed IDs found in keys like `*_id_eq`,
         # `*_id_in`, `*_id_not_eq`, etc. so SPA filters can pass prefixed IDs.
         def ransack_params
-          rp = params[:q]&.to_unsafe_h || params[:q] || {}
+          # A `q` sent as anything but a hash (`q=foo`) filters nothing.
+          q = params[:q]
+          rp = q.respond_to?(:to_unsafe_h) ? q.to_unsafe_h : {}
           rp = decode_prefixed_id_predicates(rp)
           rp = decode_api_type_predicates(rp)
           sort_value = sort_param
@@ -351,7 +405,7 @@ module Spree
               else
                 "#{field} asc"
               end
-            }.join(',')
+            }
           end
 
           rp
@@ -444,18 +498,18 @@ module Spree
 
         # Sort parameter from the request
         def sort_param
-          params[:sort]
+          string_param(:sort)
         end
 
         # Pagination parameters
         # @return [Integer] the current page number
         def page
-          params[:page]&.to_i || 1
+          string_param(:page)&.to_i || 1
         end
 
         # @return [Integer] the number of items per page
         def limit
-          limit_param = params[:limit]&.to_i || 25
+          limit_param = string_param(:limit)&.to_i || 25
           [limit_param, 100].min # Max 100 per page
         end
 

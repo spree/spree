@@ -94,13 +94,15 @@ module Spree
           true
         end
 
+        # A token whose store is gone, or was never recorded, opens nothing.
+        #
         # @return [Spree::OauthAccessToken, nil]
         def admin_oauth_token
           return @admin_oauth_token if defined?(@admin_oauth_token)
 
           @admin_oauth_token = begin
             token = Spree::OauthAccessToken.by_token(oauth_bearer_value)
-            token if token&.accessible? && admin_audience_matches?(token)
+            token if token&.accessible? && token.store && admin_audience_matches?(token)
           end
         end
 
@@ -116,19 +118,11 @@ module Spree
           value.to_s.strip.presence
         end
 
-        # Compared by path, because the origin a client was given varies with
-        # how the installation is reached — a tunnel, a proxy, a custom
-        # domain — while the path it names does not. An unbound token is
-        # refused rather than trusted.
+        # Compared by the whole address against the origins this
+        # installation answers on (Spree::Api::Oauth.resource_matches?). An
+        # unbound token is refused rather than trusted.
         def admin_audience_matches?(token)
-          expected = Spree::Api::Oauth.resources[:admin]
-          return false if expected.blank?
-
-          token.resource.to_s.split.any? do |indicator|
-            URI.parse(indicator).path == expected
-          rescue URI::InvalidURIError
-            false
-          end
+          Spree::Api::Oauth.audience_matches?(token, :admin)
         end
 
         # Rejects an authenticated JWT admin who has no role on +current_store+.

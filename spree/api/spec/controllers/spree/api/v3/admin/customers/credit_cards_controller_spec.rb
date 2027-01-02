@@ -1,13 +1,15 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::Customers::CreditCardsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let(:customer) { create(:user) }
-  let(:payment_method) { create(:credit_card_payment_method) }
-  let!(:credit_card) { create(:credit_card, customer: customer, payment_method: payment_method) }
+  let(:customer) { spree_customers(:jane) }
+  let(:payment_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 1') }
+  let!(:credit_card) { create_credit_card(customer: customer, payment_method: payment_method) }
 
   before { request.headers.merge!(headers) }
 
@@ -21,7 +23,7 @@ RSpec.describe Spree::Api::V3::Admin::Customers::CreditCardsController, type: :c
     # The payment method is settings; a key for customers alone reads the card
     # and its payment_method_id, not the method's record.
     context 'with a key that reads customers only' do
-      let(:customers_key) { create(:api_key, :secret, store: store, scopes: ['read_customers']) }
+      let(:customers_key) { create_api_key(name: 'API key 1', store: store, scopes: ['read_customers']) }
       let(:headers) { { 'x-spree-api-key' => customers_key.plaintext_token } }
 
       it 'drops the payment method expansion' do
@@ -35,7 +37,7 @@ RSpec.describe Spree::Api::V3::Admin::Customers::CreditCardsController, type: :c
     end
 
     context 'with a key that reads customers and payments' do
-      let(:payments_key) { create(:api_key, :secret, store: store, scopes: %w[read_customers read_payments]) }
+      let(:payments_key) { create_api_key(name: 'API key 2', store: store, scopes: %w[read_customers read_payments]) }
       let(:headers) { { 'x-spree-api-key' => payments_key.plaintext_token } }
 
       it 'expands the payment method' do
@@ -54,8 +56,8 @@ RSpec.describe Spree::Api::V3::Admin::Customers::CreditCardsController, type: :c
     end
 
     it 'lists only cards saved through the given payment method' do
-      other_method = create(:credit_card_payment_method)
-      other_card = create(:credit_card, customer: customer, payment_method: other_method)
+      other_method = Spree::Gateway::Bogus.create!(name: 'Credit Card 2')
+      other_card = create_credit_card(customer: customer, payment_method: other_method)
 
       get :index, params: {
         customer_id: customer.prefixed_id,
@@ -68,7 +70,7 @@ RSpec.describe Spree::Api::V3::Admin::Customers::CreditCardsController, type: :c
     end
 
     context 'when customer has no cards' do
-      let(:customer) { create(:user) }
+      let(:customer) { spree_customers(:sam) }
       let!(:credit_card) { nil }
 
       it 'returns an empty array' do
@@ -113,8 +115,8 @@ RSpec.describe Spree::Api::V3::Admin::Customers::CreditCardsController, type: :c
     end
 
     context 'when card belongs to a different customer (security check)' do
-      let(:other_customer) { create(:user) }
-      let!(:other_card) { create(:credit_card, customer: other_customer, payment_method: payment_method) }
+      let(:other_customer) { spree_customers(:sam) }
+      let!(:other_card) { create_credit_card(customer: other_customer, payment_method: payment_method) }
 
       it 'returns 404 — cannot read another customer\'s cards' do
         get :show, params: { customer_id: customer.prefixed_id, id: other_card.prefixed_id }, as: :json
@@ -125,9 +127,9 @@ RSpec.describe Spree::Api::V3::Admin::Customers::CreditCardsController, type: :c
   end
 
   describe 'cross-store isolation' do
-    let(:other_store) { create(:store) }
-    let(:other_payment_method) { create(:credit_card_payment_method, store: other_store) }
-    let!(:foreign_card) { create(:credit_card, customer: customer, payment_method: other_payment_method) }
+    let(:other_store) { spree_stores(:other) }
+    let(:other_payment_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 3', store: other_store) }
+    let!(:foreign_card) { create_credit_card(customer: customer, payment_method: other_payment_method) }
 
     it 'excludes cards from other stores in the index' do
       get :index, params: { customer_id: customer.prefixed_id }, as: :json

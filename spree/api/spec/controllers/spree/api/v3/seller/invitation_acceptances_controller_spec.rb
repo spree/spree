@@ -1,13 +1,20 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Seller::InvitationAcceptancesController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   let(:store) { @default_store }
-  let(:seller) { create(:seller, :approved, store: store) }
-  let(:inviter) { create(:admin_user) }
+  let(:seller) { spree_sellers(:northwind) }
+  let(:inviter) { spree_admin_users(:admin) }
   let(:invitation) do
-    create(:invitation, resource: seller, inviter: inviter, email: 'newcomer@example.com')
+    Spree::Invitation.create!(
+      role: seller.default_user_role,
+      resource: seller,
+      inviter: inviter,
+      email: 'newcomer@example.com'
+    )
   end
 
   describe 'GET #lookup' do
@@ -35,7 +42,12 @@ RSpec.describe Spree::Api::V3::Seller::InvitationAcceptancesController, type: :c
     # that carries no seller membership, so it would mint a seller token for
     # someone who runs no seller.
     it 'refuses an invitation onto the store' do
-      staff = create(:invitation, resource: store, inviter: inviter)
+      staff = Spree::Invitation.create!(
+        role: Spree::Role.create!(name: 'Role 2', resource: @default_store),
+        email: 'invitee2@example.com',
+        resource: store,
+        inviter: inviter
+      )
 
       get :lookup, params: { id: staff.prefixed_id, token: staff.token }, as: :json
 
@@ -98,7 +110,14 @@ RSpec.describe Spree::Api::V3::Seller::InvitationAcceptancesController, type: :c
     end
 
     context 'when the invitee already has an account' do
-      let!(:existing) { create(:admin_user, email: 'newcomer@example.com', password: 'sekrit123') }
+      let!(:existing) do
+        Spree.admin_user_class.create!(
+          first_name: 'Ada',
+          last_name: 'Admin',
+          email: 'newcomer@example.com',
+          password: 'sekrit123'
+        ).tap { |admin| Spree::RoleUser.create!(user: admin, role: Spree::Role.default_admin_role) }
+      end
 
       it 'signs them in with their existing password' do
         post :accept,
@@ -141,7 +160,12 @@ RSpec.describe Spree::Api::V3::Seller::InvitationAcceptancesController, type: :c
     end
 
     it 'refuses an invitation onto the store' do
-      staff = create(:invitation, resource: store, inviter: inviter)
+      staff = Spree::Invitation.create!(
+        role: Spree::Role.create!(name: 'Role 3', resource: @default_store),
+        email: 'invitee3@example.com',
+        resource: store,
+        inviter: inviter
+      )
 
       post :accept,
            params: { id: staff.prefixed_id, token: staff.token, password: 'sekrit123' },

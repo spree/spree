@@ -11,12 +11,14 @@ Other paperwork, such as the customer's purchase order, a specification or a shi
 
 ## Invoices and Documents on an Order
 
-Every order has two sections for its paperwork, below its fees and taxes:
+Every placed order has one section for its paperwork, **Invoices and documents**, below its fees and taxes. It lists:
 
-- **Invoices** - The order's invoices, receipts and credit notes, with their number, type, issue date and total, and any open invoice request from the customer.
-- **Documents** - Everything else. Each document is private to your team unless you choose to show it to the customer.
+- The order's invoices, receipts and credit notes, with their number, type, issue date and total, and any open invoice request from the customer.
+- Everything else. Each document is private to your team unless you choose to show it to the customer.
 
-Click a file's name to download it.
+![The Invoices and documents section of an order, with an invoice](/docs/images/user/orders/invoices/1-invoices-and-documents.png)
+
+Click a file's name to download it. **Add** holds everything you can create or upload.
 
 ## Before You Start: Your Company Details
 
@@ -32,10 +34,10 @@ If you sell from more than one company, for example one in the EU and one in the
 
 ## How to Generate an Invoice
 
-1. Open the order and find its **Invoices** section.
-2. Under **Invoices**, click **Generate** and choose **Invoice** or **Receipt**.
+1. Open the order and find its **Invoices and documents** section.
+2. Click **Add** and, under **Generate**, choose **Invoice** or **Receipt**.
 
-Spree numbers the document, creates the PDF from the order, and adds it to the card. The PDF shows your company's and the customer's details, each item with its net price, tax rate and tax, and a summary per tax rate.
+Spree numbers the document, creates the PDF from the order, and adds it to the list. The PDF shows your company's and the customer's details, each item with its net price, tax rate and tax, and a summary per tax rate.
 
 An order has one invoice. If the order already has a receipt and the customer needs an invoice, generate an invoice: it replaces the receipt.
 
@@ -50,6 +52,8 @@ Turn on **Issue invoices automatically** in **Settings → Store → Invoices**,
 - When you refund an order, it issues a credit note for the refunded amount.
 - When you edit an order and its total changes, it issues a credit note for the whole invoice or receipt and then a new one for the order as it is now. Refunding the difference afterwards adds no second credit note. A free order's receipt or invoice has nothing to give back, so it gets no credit note, only the new document.
 
+<Note>An order on account isn't paid when it is placed, so no invoice is issued by itself. Generate it from the order, so the customer has something to pay. See [How to Take an Order on Account](/user/orders/draft-orders#how-to-take-an-order-on-account).</Note>
+
 ### Invoice Numbers
 
 Each business entity has its own numbering, with a separate series for invoices, receipts and credit notes. Numbers follow each other with no gaps, as tax law requires.
@@ -58,14 +62,14 @@ A number format is text with placeholders: `{number}` for the counter, `{year}` 
 
 ### Correcting an Invoice
 
-An invoice can't be edited once it exists, because it's a legal record. To correct one, click **Generate** and choose **Credit note**, then enter the amount to give back. The credit note points at the original invoice.
+An invoice can't be edited once it exists, because it's a legal record. To correct one, click **Add** and, under **Generate**, choose **Credit note**, then enter the amount to give back. The credit note points at the original invoice.
 
 ## How to Upload an Invoice
 
 Use this when your own invoicing software issued the invoice.
 
-1. Open the order and find its **Invoices** section.
-2. Under **Invoices**, click **Upload invoice**.
+1. Open the order and find its **Invoices and documents** section.
+2. Click **Add** and choose **Upload invoice**.
 3. Choose the PDF and fill in:
    - **Type** - Invoice, Receipt, or Credit note.
    - **Number** - The number your invoicing software gave it. Each number can be used once per type.
@@ -83,7 +87,7 @@ Click the **⋯** menu next to an invoice and choose **Send again**. The custome
 
 A customer who bought as a private person can ask for an invoice from their order page, adding their company name and tax number. In some countries, such as Poland, customers have a right to ask for one.
 
-An open request shows in the order's **Invoices** section with the details the customer gave. It's fulfilled as soon as the order gets an invoice, generated or uploaded. A receipt or a credit note leaves the request open.
+An open request shows in the order's **Invoices and documents** section with the details the customer gave. It's fulfilled as soon as the order gets an invoice, generated or uploaded. A receipt or a credit note leaves the request open.
 
 Customers can ask while the order has no invoice, for as many days after paying as you allow in **Settings → Store → Invoices**. Set it to 0 to turn requests off.
 
@@ -95,9 +99,11 @@ In **Orders**, add the **Missing invoice** filter to see every placed and paid o
 
 **Orders → Invoices** lists every invoice, receipt and credit note in the store, across all orders and seller payouts. Filter it by type or date and click **Export** for your accountant.
 
+![The list of all invoices, with their number, order, total and issue date](/docs/images/user/orders/invoices/2-all-invoices.png)
+
 ## How to Add Another Document
 
-1. In the order's **Documents** section, click **Upload document**.
+1. In the order's **Invoices and documents** section, click **Add** and choose **Upload document**.
 2. Give it a name, choose the file, and switch on **Visible to customer** if the customer should see it.
 3. Click **Upload**.
 

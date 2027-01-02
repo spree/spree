@@ -3,12 +3,14 @@
 require 'swagger_helper'
 
 RSpec.describe 'Admin Order Invoice Requests API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Admin'
 
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
   let(:'x-spree-api-key') { secret_api_key.plaintext_token }
-  let(:order) { create(:completed_order_with_totals, store: store) }
-  let!(:invoice_request) { create(:invoice_request, order: order) }
+  let(:order) { spree_orders(:placed) }
+  let!(:invoice_request) { Spree::InvoiceRequest.create!(order: order, store: store, company_name: 'Acme GmbH', tax_id: 'DE123456789') }
 
   path '/api/v3/admin/orders/{order_id}/invoice_requests' do
     parameter name: :order_id, in: :path, type: :string, required: true

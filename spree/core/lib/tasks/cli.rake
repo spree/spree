@@ -3,9 +3,7 @@ namespace :spree do
     desc 'Ensure a default publishable API key exists and print its token'
     task ensure_api_key: :environment do
       store = Spree::Store.default
-      key = store.api_keys.active.publishable.first ||
-            store.api_keys.create!(name: 'Default', key_type: 'publishable', skip_admin_notification: true)
-      print key.plaintext_token
+      print store.ensure_publishable_api_key.plaintext_token
     end
 
     desc 'Create an API key (REPLACE=true revokes active keys of the same name first, ' \

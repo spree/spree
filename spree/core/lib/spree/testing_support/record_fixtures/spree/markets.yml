@@ -1,0 +1,8 @@
+other_united_states:
+  store: other
+  name: United States
+  currency: USD
+  default_locale: en
+  tax_inclusive: false
+  default: true
+  position: 1

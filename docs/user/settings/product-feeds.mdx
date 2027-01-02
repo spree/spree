@@ -1,0 +1,94 @@
+---
+title: "Product Feeds"
+description: "Learn how to publish your Spree Commerce catalog to Google Merchant Center and ChatGPT with product feeds."
+---
+
+A product feed lists your catalog in a file that a shopping service reads: each product's name, price, image, stock and link to your storefront. The service uses it to show your products in its search results and ads.
+
+To manage product feeds, navigate to **Settings → Product feeds**, under the **Selling** group.
+
+The page lists the shopping services Spree can make a feed for. Your store has one feed for each service.
+
+## Feed Types
+
+- **Google Merchant Center** - For Google Shopping ads and free listings. Google takes one language and one currency per file, so the feed has a file for each language of each of your [markets](/user/settings/markets). A store with one market in English and French gets two files.
+- **ChatGPT** - For ChatGPT's shopping results. OpenAI takes one currency per feed, so the feed has one file, for one market in its default language. ChatGPT sends the buyer to your storefront to check out.
+
+## Before You Start
+
+- **Enter your storefront URL.** Every address and every product link in a feed starts with it. Set it in [**Settings → Storefront & checkout**](/user/settings/storefront). Until you do, Spree generates no files.
+- **Check who can browse your store.** A feed shows what a guest sees on your default sales channel. When that channel hides prices or requires a login, its feeds cannot be read.
+
+## How to Enable a Feed
+
+Click **Enable** next to the shopping service. The feed's own page opens, where you find the address of each file.
+
+Spree starts generating the files straight away and the page updates as each one is ready. A large catalog can take a few minutes.
+
+## Reading the Files List
+
+Click **View files** next to a feed to open its page. Each row shows:
+
+- **Market and language** - Who the file is for. Below it is the file's address, where the shopping service fetches it. Click the copy icon to copy it.
+- **Status** - Whether the file is ready:
+  - **Ready** - The file is generated. The shopping service can fetch it as long as guests can browse your default sales channel.
+  - **Generating** - A new version is on its way. The previous one is still available meanwhile.
+  - **Not generated yet** - Spree has not made this file. If it stays like this, ask your developer to check that background jobs are running.
+  - **Failed** - The last run did not finish. The previous file, if there is one, is still available. Click **Regenerate now** to try again.
+  - **No storefront URL** - Enter your storefront URL, then click **Regenerate now**.
+- **Items** - How many items the file lists. Each variant of a product is an item of its own.
+- **Last generated** - When the file was last updated.
+
+## How to Add a Feed to Google Merchant Center
+
+Do this once for every file of the feed:
+
+1. Copy the file's address.
+2. In Google Merchant Center, add a product source and choose to add products from a file.
+3. Choose to enter a link to your file, and paste the address.
+4. Choose the countries of the market and the language of the file.
+5. Set how often Google fetches the file. It fetches once a day unless you change it.
+
+Google's own guide to [adding products from a file](https://support.google.com/merchants/answer/12158380) shows the current screens.
+
+<Tip>Google asks for details such as a brand or a GTIN for many products. See [Custom Fields in the Google Merchant Center Feed](/user/products/custom-product-fields#custom-fields-in-the-google-merchant-center-feed) for how to send them.</Tip>
+
+## How to Add a Feed to ChatGPT
+
+OpenAI lists products in the United States. It must first agree to any other country and currency with you.
+
+1. Open the feed and check its market. Spree picks the one that sells to the United States, or your default market if none does. To use another, click **Edit** and choose it.
+2. Copy the file's address.
+3. In OpenAI's merchant portal, claim your business and verify your identity. OpenAI's guide to [submitting product feeds](https://developers.openai.com/commerce/guides/submit-product-feeds) shows where to start.
+4. Choose a hosted URL as the way to deliver your products, and paste the address.
+5. Review the upload in the portal and correct any errors it lists.
+
+OpenAI needs a brand and an image for every product:
+
+- Spree reads the brand from a custom field with the key `brand`, as it does for Google. A product without one is sent without a brand, and OpenAI may refuse it.
+- A variant that has no image and whose product has none is left out of the file. So is one that is free.
+
+Spree also sends the custom fields `mpn`, `condition`, `color`, `size`, `material`, `gender` and `age_group` when a product has them.
+
+## When Feeds Are Updated
+
+Spree generates a feed again:
+
+- About ten minutes after you change a product, a price or stock. Several changes in that time are covered by one update.
+- Every four hours, whether or not anything changed.
+- When you click **Regenerate now**.
+
+The shopping service sees the update the next time it fetches the file.
+
+## Changing or Turning Off a Feed
+
+- **Turning a feed off** deletes its files, so its addresses stop working. Use the switch in the list and confirm. Turn it on again to generate new files at the same addresses.
+- **Changing the market** of a ChatGPT feed changes the products and prices it lists, and the address of its file. Give OpenAI the new address.
+- **Changing the default language of that market**, under **Settings → Markets**, also changes the address of a ChatGPT feed's file. Give OpenAI the new address, because the old one stops working.
+- **Deleting the market** of a ChatGPT feed removes its file. Open the feed, click **Edit** and choose another market.
+- **Changing the slug** changes the address of every file. Open the feed and click **Edit**. Give the shopping service the new addresses, because the old ones stop working.
+
+## Related
+
+- [Serving product feeds from your storefront](/developer/storefront/product-feeds) - For developers of a custom storefront
+- [Markets](/user/settings/markets) - The regions, currencies and languages your files are made for

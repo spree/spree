@@ -356,8 +356,10 @@
           "tab": "Tabulator"
         },
         "description": "Laden Sie eine CSV-Datei hoch. Im nächsten Schritt ordnen Sie ihre Spalten den Feldern zu.",
+        "download_example": "CSV-Beispieldatei herunterladen",
         "download_template": "CSV-Vorlage herunterladen",
         "drop_label": "CSV-Datei hier ablegen oder klicken zum Auswählen",
+        "example_failed": "Download der Beispieldatei fehlgeschlagen: {{message}}",
         "failed": "Import fehlgeschlagen: {{message}}",
         "submit": "Weiter",
         "template_failed": "Vorlagen-Download fehlgeschlagen: {{message}}",
@@ -566,6 +568,17 @@
         "title": "Auf dem Server ist ein Fehler aufgetreten",
         "request_id": "Anfrage {{id}}",
         "report": "Melden"
+      },
+      "order_totals": {
+        "adjustments": "Anpassungen",
+        "promotions": "Aktionen",
+        "tax_included": "Steuer (inklusive)",
+        "tax_additional": "Steuer (zusätzlich)",
+        "payment_total": "Zahlungssumme",
+        "outstanding_balance": "Offener Saldo",
+        "commission_fee": "Marktplatzgebühr",
+        "commission_tax": "Steuer auf Marktplatzgebühr",
+        "commission_total": "Marktplatzgebühr gesamt"
       }
     },
     "currency_amounts": {
@@ -1097,6 +1110,29 @@
           "label": "Rechnungs-E-Mail",
           "help": "Hierhin gehen Provisionsrechnungen und Auszahlungsmitteilungen, falls abweichend."
         }
+      },
+      "option_type": {
+        "label": {
+          "label": "Bezeichnung",
+          "placeholder": "z. B. Hemdgröße"
+        },
+        "name": {
+          "label": "Interner Name",
+          "placeholder": "z. B. shirt-size"
+        }
+      },
+      "option_value": {
+        "label": {
+          "label": "Bezeichnung",
+          "placeholder": "z. B. Klein"
+        },
+        "name": {
+          "label": "Interner Name",
+          "placeholder": "z. B. small"
+        }
+      },
+      "tax_category_id": {
+        "label": "Steuerkategorie"
       }
     },
     "image_upload": {
@@ -1553,6 +1589,71 @@
         "variants_empty": "Noch keine Varianten.",
         "variants_one": "{{count}} Variante",
         "variants_other": "{{count}} Varianten"
+      },
+      "home": {
+        "legend": {
+          "current": "Dieser Zeitraum",
+          "previous": "Vorheriger Zeitraum"
+        },
+        "growth": {
+          "vs_previous": "vs. vorheriger Zeitraum"
+        },
+        "operations": {
+          "title": "Aufgaben",
+          "subtitle": "Was gerade Ihre Aufmerksamkeit braucht.",
+          "failed": "Diese Zahlen konnten nicht geladen werden.",
+          "empty": "Für Ihre Rolle gibt es hier nichts zu sehen.",
+          "counters": {
+            "low_stock_items": {
+              "label": "Niedriger Bestand",
+              "description_zero": "Deaktiviert. Legen Sie in den Shop-Einstellungen eine Schwelle fest.",
+              "description_one": "Höchstens 1 Einheit an allen Standorten zusammen verkäuflich.",
+              "description_other": "Höchstens {{count}} Einheiten an allen Standorten zusammen verkäuflich.",
+              "hint_zero": "Aus",
+              "hint_one": "≤ {{count}}",
+              "hint_other": "≤ {{count}}"
+            },
+            "open_claims": {
+              "label": "Offene Reklamationen",
+              "description": "Reklamationen, die noch nicht abgeschlossen sind."
+            },
+            "open_exchanges": {
+              "label": "Offener Umtausch",
+              "description": "Umtausch, der noch nicht abgewickelt wurde."
+            },
+            "open_returns": {
+              "label": "Offene Retouren",
+              "description": "Retouren, die noch nicht erstattet wurden."
+            },
+            "orders_to_fulfill": {
+              "label": "Zu versendende Bestellungen",
+              "description": "Aufgegebene Bestellungen, von denen noch nichts versandt wurde."
+            },
+            "out_of_stock_items": {
+              "label": "Nicht vorrätig",
+              "description": "An keinem Standort ist noch etwas verkäuflich."
+            },
+            "payments_to_collect": {
+              "label": "Ausstehende Zahlungen",
+              "description": "Aufgegebene Bestellungen, die noch nicht bezahlt sind."
+            },
+            "orders_missing_invoice": {
+              "label": "Bestellungen ohne Rechnung",
+              "description": "Bezahlte Bestellungen, für die es noch keine Rechnung und keinen Beleg gibt."
+            }
+          },
+          "all_clear": "Alles erledigt.",
+          "groups": {
+            "orders": "Bestellungen",
+            "post_sale": "Rücksendungen und Reklamationen",
+            "inventory": "Lagerbestand",
+            "other": "Sonstiges"
+          }
+        },
+        "currency": {
+          "search": "Währungen suchen"
+        },
+        "chart_sparse": "Noch nicht genug Daten für einen Trend"
       }
     },
     "resource_picker": {
@@ -1877,7 +1978,10 @@
         },
         "thumbnail_badge": "Vorschaubild",
         "title": "Varianten",
-        "variant_label": "Variante"
+        "variant_label": "Variante",
+        "added_by_seller": "Von einem Verkäufer hinzugefügt",
+        "added_by_seller_help": "Ein Verkäufer hat diese Option hinzugefügt. Prüfen Sie sie, bevor Sie das Produkt freigeben: Ein Wert erscheint in den Shop-Filtern, sobald ein Produkt mit ihm verkauft wird. Ein von einem Verkäufer hinzugefügter Typ bleibt aus den Filtern, bis Sie sie einschalten.",
+        "name_help": "Wird aus der Bezeichnung gebildet, wenn leer. Nötig, wenn die Bezeichnung keine lateinischen Buchstaben enthält."
       }
     },
     "product_types": {
@@ -2185,16 +2289,16 @@
       },
       "promotion_action": {
         "create_adjustment": {
-          "name": "Anpassung für gesamte Bestellung erstellen",
-          "description": "Erstellt eine Aktionsgutschrift als Anpassung für die Bestellung"
+          "name": "Rabatt auf die gesamte Bestellung",
+          "description": "Zieht einen Prozentsatz, einen Betrag oder einen Staffelrabatt von der Bestellung ab"
         },
         "create_item_adjustments": {
-          "name": "Anpassung je Bestellposition erstellen",
-          "description": "Erstellt eine Aktionsgutschrift als Anpassung für eine Bestellposition"
+          "name": "Rabatt auf jeden Artikel",
+          "description": "Zieht einen Prozentsatz oder Betrag von jedem berechtigten Artikel ab"
         },
         "create_line_items": {
-          "name": "Bestellpositionen erstellen",
-          "description": "Fügt dem Warenkorb die angegebene Menge der Variante kostenlos hinzu"
+          "name": "Gratisartikel",
+          "description": "Legt ein Produkt kostenlos in den Warenkorb"
         },
         "free_shipping": {
           "name": "Kostenloser Versand",
@@ -2204,59 +2308,63 @@
       "promotion_rule": {
         "category": {
           "name": "Kategorien",
-          "description": "Bestellung enthält Produkte aus den angegebenen Kategorien"
+          "description": "Hängt von den Kategorien der bestellten Produkte ab."
         },
         "channel": {
           "name": "Vertriebskanäle",
-          "description": "Nur für Bestellungen über bestimmte Vertriebskanäle"
+          "description": "Nur Bestellungen über die ausgewählten Vertriebskanäle."
         },
         "country": {
-          "name": "Land",
-          "description": "Auf Bestellungen mit Lieferadresse in einem bestimmten Land beschränken"
+          "name": "Lieferländer",
+          "description": "Nur Bestellungen mit Lieferung in die ausgewählten Länder."
         },
         "currency": {
           "name": "Währung",
-          "description": "Auf Bestellungen in einer bestimmten Währung beschränken"
+          "description": "Nur Bestellungen in der ausgewählten Währung."
         },
         "customer": {
           "name": "Kunden",
-          "description": "Nur für die angegebenen Kunden verfügbar"
+          "description": "Nur die von Ihnen ausgewählten Kunden."
         },
         "customer_group": {
-          "name": "Kundengruppe(n)",
-          "description": "Nur für Kunden in den angegebenen Kundengruppen verfügbar"
+          "name": "Kundengruppen",
+          "description": "Nur Kunden in den ausgewählten Gruppen."
         },
         "customer_logged_in": {
-          "name": "Nur angemeldete Kunden",
-          "description": "Nur für angemeldete Kunden verfügbar"
+          "name": "Angemeldete Kunden",
+          "description": "Nur Kunden, die in ihrem Konto angemeldet sind."
         },
         "first_order": {
           "name": "Erste Bestellung",
-          "description": "Muss die erste Bestellung des Kunden sein"
+          "description": "Nur bei der ersten Bestellung eines Kunden."
         },
         "item_total": {
           "name": "Warenwert",
-          "description": "Bestellsumme erfüllt diese Kriterien"
+          "description": "Die Artikel müssen einen von Ihnen festgelegten Betrag erreichen."
         },
         "market": {
           "name": "Märkte",
-          "description": "Nur für Bestellungen aus bestimmten Märkten"
+          "description": "Nur Bestellungen aus den ausgewählten Märkten."
         },
         "one_use_per_user": {
-          "name": "Einmalige Nutzung pro Benutzer",
-          "description": "Nur einmalige Nutzung pro Benutzer"
+          "name": "Einmal pro Kunde",
+          "description": "Jeder Kunde kann sie einmal nutzen."
         },
         "option_value": {
-          "name": "Optionswert(e)",
-          "description": "Bestellung enthält Produkte mit übereinstimmenden Optionswerten"
+          "name": "Produktoptionen",
+          "description": "Hängt von den gekauften Optionen ab, etwa Größe oder Farbe."
         },
         "product": {
-          "name": "Produkt(e)",
-          "description": "Bestellung enthält die angegebenen Produkte"
+          "name": "Produkte",
+          "description": "Hängt von den Produkten in der Bestellung ab."
         },
         "collection": {
           "name": "Kollektionen",
-          "description": "Bestellung enthält Produkte aus bestimmten Kollektionen"
+          "description": "Hängt von den Kollektionen der bestellten Produkte ab."
+        },
+        "tag": {
+          "name": "Produkt-Tags",
+          "description": "Hängt von den Tags der bestellten Produkte ab."
         }
       },
       "seller_requirement": {
@@ -2356,8 +2464,6 @@
     "order_documents": {
       "download_file": "{{name}} herunterladen",
       "request_load_failed": "Die Rechnungsanforderung des Käufers konnte nicht geladen werden.",
-      "title": "Dokumente",
-      "invoices": "Rechnungen",
       "upload_invoice": "Rechnung hochladen",
       "upload_document": "Dokument hochladen",
       "upload": "Hochladen",
@@ -2368,8 +2474,6 @@
       "more_details": "Weitere Angaben",
       "more_details_help": "Das Rechnungsdatum ist das heutige Datum in der Zeitzone des Shops, das Lieferdatum der Tag der Bestellung. Die Beträge einer Rechnung oder Quittung stammen aus der Bestellung. Ändern Sie sie hier, zum Beispiel für eine früher ausgestellte Rechnung oder eine Rechnung über einen Teil der Bestellung. Wenn Sie den Gesamtbetrag ändern, geben Sie auch Nettobetrag und Steuer an.",
       "more_details_help_no_order": "Das Rechnungsdatum ist das heutige Datum in der Zeitzone des Shops. Ändern Sie es hier, zum Beispiel für eine früher ausgestellte Rechnung.",
-      "no_invoices": "Noch keine Rechnungen.",
-      "no_documents": "Keine weiteren Dokumente.",
       "request_open": "Der Kunde hat eine Rechnung angefordert",
       "request_no_details": "Keine Firmenangaben.",
       "generated": "Erstellt",
@@ -2430,7 +2534,8 @@
         "message": "Der Kunde erhält eine E-Mail mit der Rechnung als PDF im Anhang.",
         "title": "Rechnung {{number}} an {{email}} senden?",
         "title_to_customer": "Rechnung {{number}} an den Kunden senden?"
-      }
+      },
+      "heading": "Rechnungen und Dokumente"
     }
   }
 }

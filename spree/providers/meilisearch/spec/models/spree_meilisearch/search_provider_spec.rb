@@ -2,22 +2,24 @@ require 'spec_helper'
 require 'meilisearch'
 
 RSpec.describe SpreeMeilisearch::SearchProvider do
+  use_record_fixtures
+
   let(:store) { @default_store }
   let(:provider) { described_class.new(store) }
   let(:mock_client) { instance_double(::Meilisearch::Client) }
   let(:mock_index) { double('MeiliSearch::Index') }
 
-  let!(:product_1) { create(:product, name: 'Blue Shirt') }
-  let!(:product_2) { create(:product, name: 'Red Pants') }
+  let!(:product_1) { spree_products(:shirt).tap { |product| product.update!(name: 'Blue Shirt') } }
+  let!(:product_2) { spree_products(:cap).tap { |product| product.update!(name: 'Red Pants') } }
 
-  let(:company) { create(:company, store: store) }
-  let(:catalog) { create(:catalog, store: store) }
+  let(:company) { Spree::Company.create!(name: 'Acme Corp 1', store: store) }
+  let(:catalog) { Spree::Catalog.create!(name: 'Wholesale Catalog 1', active: true, store: store) }
 
   # A company buyer whose catalog holds product_1 alone, unless told otherwise.
   def catalog_buyer(products = [product_1])
-    create(:catalog_assignment, catalog: catalog, assignable: company)
+    Spree::CatalogAssignment.create!(catalog: catalog, assignable: company)
     catalog.add_products(products.map(&:id))
-    create(:user).tap { |buyer| create(:company_membership, company: company, customer: buyer) }
+    spree_customers(:jane).tap { |buyer| Spree::CompanyMembership.create!(company: company, customer: buyer) }
   end
 
   def provider_for(customer, **options)
@@ -78,7 +80,7 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
       before { allow(Spree::Current).to receive(:channel).and_return(channel) }
 
       it 'leaves category names out of the search, so a hidden one cannot find its products' do
-        create(:category, :unpublished, store: store)
+        Spree::Category.create!(name: 'Category 1', store: store)
 
         expect(mock_index).to receive(:search).with('clearance', satisfy { |p|
           p[:attributes_to_search_on].exclude?('category_names') && p[:attributes_to_search_on].include?('name')
@@ -88,7 +90,7 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
       end
 
       it 'adds nothing to a listing with no search term' do
-        create(:category, :unpublished, store: store)
+        Spree::Category.create!(name: 'Category 2', store: store)
 
         expect(mock_index).to receive(:search).with('', satisfy { |p| !p.key?(:attributes_to_search_on) }).and_return(ms_response)
 
@@ -96,7 +98,8 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
       end
 
       it 'searches every attribute while the channel shows all categories' do
-        create(:category, store: store)
+        category = Spree::Category.create!(name: 'Category 3', store: store)
+        channel.publish_records(Spree::Category, category.id)
 
         expect(mock_index).to receive(:search).with('shirt', satisfy { |p| !p.key?(:attributes_to_search_on) }).and_return(ms_response)
 
@@ -116,7 +119,7 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
       # The same rule as Product.available_in_market, so the index counts and
       # pages what the database would return.
       it 'keeps to what the current market may buy' do
-        market = create(:market, store: store)
+        market = create_market(countries: [Spree::Country.by_iso('FR')], name: 'Market 1', store: store)
         allow(Spree::Current).to receive(:market).and_return(market)
 
         expect(mock_index).to receive(:search).with('', satisfy { |p|
@@ -152,6 +155,23 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
         expect(result.pagy.pages).to eq(1)
       end
 
+      it 'follows the company the request names when the buyer has several' do
+        buyer = catalog_buyer
+        Spree::CompanyMembership.create!(company: Spree::Company.create!(name: 'Globex', store: store), customer: buyer)
+        Spree::Current.store = store
+        asked = []
+        allow(mock_index).to receive(:search) do |_query, params|
+          asked << catalog_conditions(params)
+          ms_response
+        end
+
+        provider_for(buyer).search_and_filter(scope: store.products)
+        Spree::Current.buy_for(company, customer: buyer)
+        provider_for(buyer).search_and_filter(scope: store.products)
+
+        expect(asked).to eq([[], ["catalog_ids IN ['#{catalog.prefixed_id}']"]])
+      end
+
       it 'sends the catalogs, never the products they hold' do
         buyer = catalog_buyer([product_1, product_2])
         expect(mock_index).to receive(:search).
@@ -163,8 +183,8 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
 
       it 'names every catalog when several narrow the buyer' do
         buyer = catalog_buyer
-        other = create(:catalog, store: store)
-        create(:catalog_assignment, catalog: other, assignable: company)
+        other = Spree::Catalog.create!(name: 'Wholesale Catalog 2', active: true, store: store)
+        Spree::CatalogAssignment.create!(catalog: other, assignable: company)
         other.add_products([product_2.id])
 
         expect(mock_index).to receive(:search).with('', satisfy { |params|
@@ -272,7 +292,11 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
       # A value only a sold-out variant carries must not match while the
       # shopper asks for stock.
       it 'matches option values against the in-stock variants' do
-        value = create(:option_value)
+        value = Spree::OptionValue.create!(
+          option_type: Spree::OptionType.create!(name: 'option-type-1', label: 'Option Type 1'),
+          name: 'option-value-1',
+          label: 'Option Value 1'
+        )
 
         expect(mock_index).to receive(:search).with(anything, hash_including(
           filter: include("in_stock_option_value_ids = '#{value.prefixed_id}'")
@@ -283,7 +307,7 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
     end
 
     context 'with in_collection filter' do
-      let(:collection) { create(:collection) }
+      let(:collection) { Spree::Collection.create!(name: 'Collection 1') }
 
       it 'passes the collection_ids filter to Meilisearch (non-manual sort)' do
         expect(mock_index).to receive(:search).with(anything, hash_including(
@@ -301,6 +325,68 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
         }).and_return(ms_response)
 
         provider.search_and_filter(scope: store.products, filters: { 'in_collection' => '123' })
+      end
+    end
+
+    context 'with a seller filter' do
+      let(:seller) { spree_sellers(:newcomer) }
+
+      def seller_conditions(params)
+        params[:filter].grep(/\Aseller_id/)
+      end
+
+      it 'narrows to the seller named by prefixed id' do
+        expect(mock_index).to receive(:search).with(anything, satisfy { |params|
+          seller_conditions(params) == ["seller_id = '#{seller.prefixed_id}'"]
+        }).and_return(ms_response)
+
+        provider.search_and_filter(scope: store.products, filters: { 'seller_id_eq' => seller.prefixed_id })
+      end
+
+      # The Store API decodes prefixed ids before calling the provider.
+      it 'narrows to the seller named by database id' do
+        expect(mock_index).to receive(:search).with(anything, satisfy { |params|
+          seller_conditions(params) == ["seller_id = '#{seller.prefixed_id}'"]
+        }).and_return(ms_response)
+
+        provider.search_and_filter(scope: store.products, filters: { 'seller_id_eq' => seller.id })
+      end
+
+      it 'narrows to any of the sellers named in seller_id_in' do
+        other_seller = spree_sellers(:other_newcomer)
+
+        expect(mock_index).to receive(:search).with(anything, satisfy { |params|
+          seller_conditions(params) == ["seller_id IN ['#{seller.prefixed_id}', '#{other_seller.prefixed_id}']"]
+        }).and_return(ms_response)
+
+        provider.search_and_filter(scope: store.products, filters: { 'seller_id_in' => [seller.id, other_seller.prefixed_id] })
+      end
+
+      it 'matches nothing for a value that names no seller, rather than everything' do
+        expect(mock_index).to receive(:search).with(anything, satisfy { |params|
+          seller_conditions(params) == ["seller_id = '#{Spree::Seller.prefixed_id_for(0)}'"]
+        }).and_return(ms_response)
+
+        provider.search_and_filter(scope: store.products, filters: { 'seller_id_eq' => "x' OR status = 'draft" })
+      end
+
+      it 'accepts any database id a prefixed id can encode, and nothing past that' do
+        largest = Sqids.max_value
+
+        expect(mock_index).to receive(:search).with(anything, satisfy { |params|
+          seller_conditions(params) == ["seller_id IN ['#{Spree::Seller.prefixed_id_for(largest)}', '#{Spree::Seller.prefixed_id_for(0)}']"]
+        }).and_return(ms_response)
+
+        provider.search_and_filter(scope: store.products, filters: { 'seller_id_in' => [largest.to_s, (largest + 1).to_s] })
+      end
+
+      # An empty multi-select sends `seller_id_in[]=`, which the database provider ignores.
+      it 'ignores blank entries in seller_id_in' do
+        expect(mock_index).to receive(:search).with(anything, satisfy { |params|
+          seller_conditions(params).empty?
+        }).and_return(ms_response)
+
+        provider.search_and_filter(scope: store.products, filters: { 'seller_id_in' => [''] })
       end
     end
 
@@ -524,6 +610,15 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
       expect(price_filter[:max]).to eq(29.99)
     end
 
+    it "counts only the seller's products on a seller page" do
+      seller = spree_sellers(:newcomer)
+
+      expect(mock_index).to receive(:search).
+        with(anything, hash_including(filter: include("seller_id = '#{seller.prefixed_id}'"))).and_return(ms_response)
+
+      provider.filters(scope: store.products, filters: { 'seller_id_eq' => seller.id })
+    end
+
     context 'when Meilisearch reports facet stats' do
       # facetDistribution is capped at maxValuesPerFacet, so on a large result
       # set its keys are a truncated sample. facetStats covers every match.
@@ -569,10 +664,10 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
       end
 
       it 'narrows every query of a disjunctive option facet' do
-        color = create(:option_type, :color_swatch, filterable: true)
-        size = create(:option_type, filterable: true)
-        red = create(:option_value, option_type: color)
-        small = create(:option_value, option_type: size)
+        color = Spree::OptionType.create!(name: 'color', label: 'Color', kind: 'color_swatch', filterable: true)
+        size = Spree::OptionType.create!(name: 'option-type-2', label: 'Option Type 2', filterable: true)
+        red = Spree::OptionValue.create!(name: 'option-value-2', label: 'Option Value 2', option_type: color)
+        small = Spree::OptionValue.create!(name: 'option-value-3', label: 'Option Value 3', option_type: size)
         allow(mock_client).to receive(:multi_search).and_return(
           'results' => Array.new(3) { { 'hits' => [], 'totalHits' => 0, 'facetDistribution' => {} } }
         )
@@ -601,7 +696,7 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
     # The filters endpoint names its page with a record, and the index has to
     # count that page rather than the whole store.
     it 'counts a category page' do
-      category = create(:category)
+      category = Spree::Category.create!(name: 'Category 4')
 
       expect(mock_index).to receive(:search).
         with('', satisfy { |params| params[:filter].include?("category_ids = '#{category.prefixed_id}'") }).and_return(ms_response)
@@ -610,7 +705,7 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
     end
 
     it 'counts a collection page' do
-      collection = create(:collection, store: store)
+      collection = Spree::Collection.create!(name: 'Collection 2', store: store)
 
       expect(mock_index).to receive(:search).
         with('', satisfy { |params| params[:filter].include?("collection_ids = '#{collection.prefixed_id}'") }).and_return(ms_response)
@@ -626,9 +721,9 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
     end
 
     context 'with option type facets' do
-      let(:color_type) { create(:option_type, :color_swatch, filterable: true) }
-      let(:red_value) { create(:option_value, option_type: color_type, name: 'red', label: 'Red', color_code: '#FF0000') }
-      let(:blue_value) { create(:option_value, option_type: color_type, name: 'blue', label: 'Blue', color_code: '#0000FF') }
+      let(:color_type) { Spree::OptionType.create!(name: 'color', label: 'Color', kind: 'color_swatch', filterable: true) }
+      let(:red_value) { Spree::OptionValue.create!(option_type: color_type, name: 'red', label: 'Red', color_code: '#FF0000') }
+      let(:blue_value) { Spree::OptionValue.create!(option_type: color_type, name: 'blue', label: 'Blue', color_code: '#0000FF') }
 
       let(:ms_response) do
         {
@@ -650,6 +745,15 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
 
         expect(color_filter).to be_present
         expect(color_filter[:kind]).to eq('color_swatch')
+      end
+
+      # A type a seller added stays out of the filters until staff turn it on.
+      it 'leaves out an option type that is not filterable' do
+        color_type.update!(filterable: false)
+
+        result = provider.filters(scope: store.products, query: '')
+
+        expect(result.filters.find { |f| f[:name] == 'color' }).to be_nil
       end
 
       it 'includes color_code on option values' do
@@ -717,7 +821,13 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
           { 'code' => 'index_not_found', 'message' => "Inside `.queries[0]`: Index `#{store.code}_products` not found." }
         )
       end
-      let(:option_value) { create(:option_value) }
+      let(:option_value) do
+        Spree::OptionValue.create!(
+          option_type: Spree::OptionType.create!(name: 'option-type-3', label: 'Option Type 3'),
+          name: 'option-value-6',
+          label: 'Option Value 6'
+        )
+      end
 
       before do
         allow(mock_index).to receive(:search).and_raise(index_not_found)
@@ -751,14 +861,14 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
       end
 
       it "reflects the collection's sort_order (space format rendered as API format)" do
-        collection = create(:collection, sort_order: 'price asc')
+        collection = Spree::Collection.create!(name: 'Collection 3', sort_order: 'price asc')
 
         result = provider.filters(scope: store.products, filters: { '_collection' => collection })
         expect(result.default_sort).to eq('price')
       end
 
       it 'stays manual for a manual-sorted collection' do
-        collection = create(:collection, sort_order: 'manual')
+        collection = Spree::Collection.create!(name: 'Collection 4', sort_order: 'manual')
 
         result = provider.filters(scope: store.products, filters: { '_collection' => collection })
         expect(result.default_sort).to eq('manual')
@@ -820,7 +930,7 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
 
     it 'pushes again when the settings change' do
       described_class.new(store).index(product_1)
-      create(:custom_field_definition, :short_text_field, :searchable, :sortable, namespace: 'custom', key: 'label')
+      create_custom_field_definition(label: 'Title', searchable: true, sortable: true, key: 'label')
       described_class.new(store).index(product_2)
 
       expect(mock_index).to have_received(:update_filterable_attributes).twice
@@ -828,7 +938,7 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
 
     it 'pushes again when the settings change back to an earlier state' do
       described_class.new(store).index(product_1)
-      definition = create(:custom_field_definition, :short_text_field, :searchable, :sortable, namespace: 'custom', key: 'label')
+      definition = create_custom_field_definition(label: 'Title', searchable: true, sortable: true, key: 'label')
       described_class.new(store).index(product_2)
       definition.destroy
       described_class.new(store).index(product_1)
@@ -884,7 +994,7 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
     end
 
     it 'keeps each store index separate' do
-      other_store = create(:store)
+      other_store = spree_stores(:other)
       described_class.new(store).index(product_1)
       described_class.new(other_store).index(product_1)
 
@@ -938,8 +1048,8 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
   end
 
   describe '#ensure_index_settings!' do
-    it 'declares grouping_id filterable, position sortable, and product_id distinct' do
-      expect(mock_index).to receive(:update_filterable_attributes).with(include('grouping_id'))
+    it 'declares grouping_id and seller_id filterable, position sortable, and product_id distinct' do
+      expect(mock_index).to receive(:update_filterable_attributes).with(include('grouping_id', 'seller_id'))
       expect(mock_index).to receive(:update_sortable_attributes).with(include('position'))
       expect(mock_index).to receive(:update_distinct_attribute).with('product_id')
       allow(mock_index).to receive(:update_searchable_attributes)
@@ -949,10 +1059,7 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
   end
 
   describe 'custom_field searchable / sortable settings' do
-    let!(:definition) do
-      create(:custom_field_definition, :short_text_field, :searchable, :sortable,
-             namespace: 'custom', key: 'label')
-    end
+    let!(:definition) { create_custom_field_definition(label: 'Title', searchable: true, sortable: true, key: 'label') }
 
     it 'includes cf_* in searchable and sortable attributes' do
       expect(provider.send(:searchable_attributes)).to include('cf_custom_label')
@@ -965,13 +1072,26 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
     end
 
     it 'keeps admin-only definitions out of the index settings, whatever audience built the provider' do
-      create(:custom_field_definition, :number_field, :admin_only, :searchable, :sortable,
-             namespace: 'internal', key: 'margin')
+      create_custom_field_definition(
+        field_type: 'Spree::CustomFields::Number',
+        label: 'Priority',
+        storefront_visible: false,
+        searchable: true,
+        sortable: true,
+        namespace: 'internal',
+        key: 'margin'
+      )
       back_office = described_class.new(store, audience: nil)
 
       expect(back_office.send(:searchable_attributes)).not_to include('cf_internal_margin')
       expect(back_office.send(:sortable_attributes)).not_to include('cf_internal_margin')
       expect(back_office.send(:filterable_attributes)).not_to include('cf_internal_margin')
+    end
+
+    it 'maps the available_on sorts to the listing date in opposite orders, tie-broken by creation date' do
+      expect(provider.send(:sort_mapping, 'available_on')).to eq(['listing_date:asc', 'created_at:asc'])
+      expect(provider.send(:sort_mapping, '-available_on')).to eq(['listing_date:desc', 'created_at:desc'])
+      expect(provider.send(:sortable_attributes)).to include('listing_date')
     end
 
     it 'maps cf_* sort params without namespace resolution' do
@@ -981,13 +1101,14 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
   end
 
   describe 'custom_field filter conditions' do
-    let!(:label) do
-      create(:custom_field_definition, :short_text_field, :searchable,
-             namespace: 'custom', key: 'label')
-    end
+    let!(:label) { create_custom_field_definition(label: 'Title', searchable: true, key: 'label') }
     let!(:weight) do
-      create(:custom_field_definition, :number_field, :sortable,
-             namespace: 'custom', key: 'weight')
+      create_custom_field_definition(
+        field_type: 'Spree::CustomFields::Number',
+        label: 'Priority',
+        sortable: true,
+        key: 'weight'
+      )
     end
 
     it 'builds equality conditions for text custom_fields' do
@@ -1010,7 +1131,12 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
     end
 
     it 'compares dates as normalized ISO 8601 strings' do
-      create(:custom_field_definition, :date_time_field, :sortable, namespace: 'custom', key: 'launch')
+      create_custom_field_definition(
+        field_type: 'Spree::CustomFields::DateTime',
+        label: 'Pickup at',
+        sortable: true,
+        key: 'launch'
+      )
 
       expect(provider.send(:build_filter_condition, 'cf_custom_launch_gteq', '2026-10-12T10:00:00+02:00')).
         to eq("cf_custom_launch >= '2026-10-12T08:00:00Z'")
@@ -1021,7 +1147,13 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
     end
 
     it 'builds IN conditions for choices' do
-      create(:custom_field_definition, :multiple_choice_field, :searchable, namespace: 'custom', key: 'zones')
+      create_custom_field_definition(
+        field_type: 'Spree::CustomFields::Choice',
+        label: 'Zone',
+        validations: { choices: [{ value: 'a', label: 'Zone A' }, { value: 'b', label: 'Zone B' }, { value: 'c', label: 'Zone C' }], multiple: true },
+        searchable: true,
+        key: 'zones'
+      )
 
       expect(provider.send(:build_filter_condition, 'cf_custom_zones_in', %w[a b])).to eq("cf_custom_zones IN ['a', 'b']")
       expect(provider.send(:build_filter_condition, 'cf_custom_zones_eq', 'a')).to eq("cf_custom_zones = 'a'")

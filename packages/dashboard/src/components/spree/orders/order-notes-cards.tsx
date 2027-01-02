@@ -1,74 +1,58 @@
 import type { Order } from '@spree/admin-sdk'
 import { adminClient, TagCombobox } from '@spree/dashboard-core'
 import {
-  Badge,
   Button,
   Card,
   CardAction,
   CardContent,
   CardHeader,
   CardTitle,
-  EditableNoteCard,
-  NoteHtml,
-  NoteText,
-  RichTextEditor,
-  Textarea,
+  NoteCard,
+  type OnDemandCardProps,
+  TagList,
 } from '@spree/dashboard-ui'
 import { PencilIcon } from '@spree/dashboard-ui/icons'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useOrderMutation } from '../../../hooks/use-order'
 
 /** The buyer's note on a purchase; `readOnly` on the cart page. */
 export function SpecialInstructionsCard({
   order,
-  readOnly = false,
+  ...props
 }: {
   order: Pick<Order, 'id' | 'customer_note'>
   readOnly?: boolean
-}) {
+} & OnDemandCardProps) {
   const { t } = useTranslation()
-  const orderId = order.id
-
-  const [editing, setEditing] = useState(false)
-  const [note, setNote] = useState(order.customer_note ?? '')
-  const serverNote = order.customer_note ?? ''
-
-  // Track the server value only while the editor is closed: any order
-  // mutation refetches this record, and adopting the incoming value mid-edit
-  // would throw away whatever the user is part-way through typing.
-  useEffect(() => {
-    if (!editing) setNote(serverNote)
-  }, [editing, serverNote])
-
-  const mutation = useOrderMutation(orderId, (params: { customer_note: string }) =>
-    adminClient.orders.update(orderId, params),
+  const mutation = useOrderMutation(order.id, (params: { customer_note: string }) =>
+    adminClient.orders.update(order.id, params),
   )
 
   return (
-    <EditableNoteCard
+    <NoteCard
+      {...props}
       title={t('admin.orders.detail.section_customer_note')}
-      editing={editing}
-      onEditingChange={(next) => {
-        if (!next) setNote(serverNote)
-        setEditing(next)
-      }}
-      editor={<Textarea value={note} onChange={(event) => setNote(event.target.value)} />}
+      value={order.customer_note ?? ''}
       pending={mutation.isPending}
-      readOnly={readOnly}
-      onSave={() =>
-        mutation.mutate({ customer_note: note }, { onSuccess: () => setEditing(false) })
-      }
-    >
-      {serverNote ? <NoteText value={serverNote} /> : null}
-    </EditableNoteCard>
+      onSave={(note, saved) => mutation.mutate({ customer_note: note }, { onSuccess: saved })}
+    />
   )
 }
 
-export function TagsCard({ order }: { order: Order }) {
+export function TagsCard({
+  order,
+  initialEditing = false,
+  onOpen,
+  onClose,
+}: { order: Order } & OnDemandCardProps) {
   const { t } = useTranslation()
   const orderId = order.id
-  const [editing, setEditing] = useState(false)
+  const [editing, setEditing] = useState(initialEditing)
+  const close = () => {
+    setEditing(false)
+    onClose?.()
+  }
   const [tags, setTags] = useState<string[]>(order.tags ?? [])
 
   const mutation = useOrderMutation(orderId, (params: { tags: string[] }) =>
@@ -85,7 +69,12 @@ export function TagsCard({ order }: { order: Order }) {
             size="icon-sm"
             onClick={() => {
               setTags(order.tags ?? [])
-              setEditing(!editing)
+              if (editing) {
+                close()
+              } else {
+                setEditing(true)
+                onOpen?.()
+              }
             }}
             aria-label={t('admin.actions.edit')}
           >
@@ -98,25 +87,21 @@ export function TagsCard({ order }: { order: Order }) {
           <div className="flex flex-col gap-3">
             <TagCombobox taggableType="order" value={tags} onChange={setTags} />
             <div className="flex justify-end gap-2">
-              <Button type="button" variant="outline" size="sm" onClick={() => setEditing(false)}>
+              <Button type="button" variant="outline" size="sm" onClick={close}>
                 {t('admin.actions.cancel')}
               </Button>
               <Button
                 type="button"
                 size="sm"
                 disabled={mutation.isPending}
-                onClick={() => mutation.mutate({ tags }, { onSuccess: () => setEditing(false) })}
+                onClick={() => mutation.mutate({ tags }, { onSuccess: close })}
               >
                 {mutation.isPending ? t('admin.actions.saving') : t('admin.actions.save')}
               </Button>
             </div>
           </div>
         ) : order.tags?.length ? (
-          <div className="flex flex-wrap gap-1">
-            {order.tags.map((tag) => (
-              <Badge key={tag}>{tag}</Badge>
-            ))}
-          </div>
+          <TagList tags={order.tags} max={order.tags.length} />
         ) : (
           <p className="text-base text-muted-foreground">{t('admin.common.none')}</p>
         )}
@@ -125,42 +110,20 @@ export function TagsCard({ order }: { order: Order }) {
   )
 }
 
-export function InternalNoteCard({ order }: { order: Order }) {
+export function InternalNoteCard({ order, ...props }: { order: Order } & OnDemandCardProps) {
   const { t } = useTranslation()
-  const orderId = order.id
-
-  const [editing, setEditing] = useState(false)
-  // Edit the HTML, not the plain-text projection: `internal_note` has its
-  // markup stripped, so round-tripping it through the `internal_note_html`
-  // write would flatten an existing note on a save that changed nothing.
-  const [note, setNote] = useState(order.internal_note_html ?? '')
-  const serverNote = order.internal_note_html ?? ''
-
-  useEffect(() => {
-    if (!editing) setNote(serverNote)
-  }, [editing, serverNote])
-
-  const mutation = useOrderMutation(orderId, (params: { internal_note: string }) =>
-    adminClient.orders.update(orderId, params),
+  const mutation = useOrderMutation(order.id, (params: { internal_note: string }) =>
+    adminClient.orders.update(order.id, params),
   )
 
-  const title = t('admin.orders.detail.section_internal_note')
-
   return (
-    <EditableNoteCard
-      title={title}
-      editing={editing}
-      onEditingChange={(next) => {
-        if (!next) setNote(serverNote)
-        setEditing(next)
-      }}
-      editor={<RichTextEditor ariaLabel={title} value={note} onChange={setNote} />}
+    <NoteCard
+      {...props}
+      richText
+      title={t('admin.orders.detail.section_internal_note')}
+      value={order.internal_note_html ?? ''}
       pending={mutation.isPending}
-      onSave={() =>
-        mutation.mutate({ internal_note: note }, { onSuccess: () => setEditing(false) })
-      }
-    >
-      {serverNote ? <NoteHtml html={serverNote} /> : null}
-    </EditableNoteCard>
+      onSave={(note, saved) => mutation.mutate({ internal_note: note }, { onSuccess: saved })}
+    />
   )
 }

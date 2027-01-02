@@ -1,7 +1,39 @@
 ---
 lt:
   spree:
+    company_mailer:
+      approved_email:
+        action: Pradėti apsipirkti
+        heading: Jūsų įmonė patvirtinta
+        instructions: "%{company} jau gali užsakyti parduotuvėje %{store}. Prisijunkite, kad matytumėte savo kainas ir pateiktumėte užsakymą."
+        subject: "%{company} patvirtinta parduotuvėje %{store}"
+      certificate_revoked_email:
+        heading: Jūsų atleidimo nuo mokesčio pažymėjimas netaikomas
+        instructions: "%{store} nepriima įmonės %{company} atleidimo nuo mokesčio pažymėjimo %{number}, todėl naujų užsakymų jis neatleidžia. Jei turite klausimų, susisiekite su parduotuve."
+        subject: 'Jūsų atleidimo nuo mokesčio pažymėjimas netaikomas: %{company}'
+      certificate_submitted_email:
+        action: Peržiūrėti pažymėjimą
+        heading: Naujas atleidimo nuo mokesčio pažymėjimas peržiūrai
+        instructions: "%{company} parduotuvėje %{store} pateikė atleidimo nuo mokesčio pažymėjimą %{number}. Kol jo nepriimsite, jis nuo nieko neatleidžia."
+        subject: 'Naujas atleidimo nuo mokesčio pažymėjimas peržiūrai: %{company}'
+      certificate_verified_email:
+        heading: Jūsų atleidimo nuo mokesčio pažymėjimas priimtas
+        instructions: "%{store} priėmė įmonės %{company} atleidimo nuo mokesčio pažymėjimą %{number}. Užsakymai, kuriems jis galioja, nebeapmokestinami."
+        subject: 'Atleidimo nuo mokesčio pažymėjimas priimtas: %{company}'
+      store_owner_notification_email:
+        action: Peržiūrėti įmonę
+        answers: Registracijos atsakymai
+        heading: Nauja įmonė peržiūrai
+        instructions: "%{company} užsiregistravo parduotuvėje %{store} ir laukia jūsų patvirtinimo."
+        registered_by: Užregistravo
+        subject: 'Nauja įmonė peržiūrai: %{company}'
     customer_mailer:
+      email_confirmation_email:
+        action: Patvirtinti el. pašto adresą
+        expiry_notice: Ši nuoroda nustos galioti %{date}.
+        ignore_notice: Jei nesiregistravote, nepaisykite šio el. laiško ir nespauskite mygtuko.
+        instructions: Dėkojame, kad užsiregistravote mūsų parduotuvėje. Patvirtinkite, kad tai jūsų el. pašto adresas, kad užbaigtumėte registraciją.
+        subject: Patvirtinkite savo el. pašto adresą
       password_reset_email:
         action: Atstatyti slaptažodį
         expiry_notice: Ši slaptažodžio atstatymo nuoroda netrukus nustos galioti. Jei to neprašėte, jokių veiksmų atlikti nereikia.

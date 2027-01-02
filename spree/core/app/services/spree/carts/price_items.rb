@@ -31,8 +31,8 @@ module Spree
         items = items.reject(&:manual_price?)
         return success([]) if items.empty?
 
-        # One read of every line's prices rather than one per variant.
-        ActiveRecord::Associations::Preloader.new(records: items.filter_map(&:variant).uniq, associations: %i[prices product]).call
+        # One read of every line's variant and prices rather than one per line.
+        ActiveRecord::Associations::Preloader.new(records: items, associations: { variant: %i[prices product] }).call
 
         resolutions = items.filter_map do |line_item|
           price = resolve_price(line_item, cart)

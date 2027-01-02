@@ -140,6 +140,7 @@ const statusToneMap: Record<string, StatusTone> = {
   credit_owed: 'warning',
   canceled: 'destructive',
   suspended: 'destructive',
+  closed: 'neutral',
   invited: 'info',
   onboarding: 'warning',
   incomplete: 'neutral',

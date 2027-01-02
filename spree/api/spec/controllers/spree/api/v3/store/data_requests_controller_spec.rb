@@ -1,11 +1,13 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Store::DataRequestsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Store'
 
-  let(:data_request) { create(:data_request, store: store, customer: user) }
+  let(:data_request) { Spree::DataRequest.create!(kind: 'access', store: store, customer: user) }
   let(:token) { data_request.generate_token_for(:confirmation) }
 
   before { request.headers['X-Spree-Api-Key'] = api_key.token }
@@ -36,7 +38,13 @@ RSpec.describe Spree::Api::V3::Store::DataRequestsController, type: :controller 
     end
 
     it 'finds nothing for a request in another store' do
-      other_request = create(:data_request, store: create(:store), customer: user)
+      other_store = spree_stores(:other)
+      other_request = Spree::DataRequest.create!(
+        kind: 'access',
+        store: other_store,
+        customer: create_customer(email: 'customer1@example.com', store: other_store)
+      )
+      other_request.update_column(:customer_id, user.id)
 
       get :show, params: { token: other_request.generate_token_for(:confirmation) }, as: :json
 

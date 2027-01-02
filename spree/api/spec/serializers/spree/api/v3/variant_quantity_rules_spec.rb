@@ -1,8 +1,10 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::VariantSerializer, 'quantity rules' do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:product) { create(:product, store: store) }
+  let(:product) { spree_products(:shirt) }
   let(:variant) { product.default_variant }
 
   def render(user: nil)
@@ -27,7 +29,7 @@ RSpec.describe Spree::Api::V3::VariantSerializer, 'quantity rules' do
   it "falls back to the variant's own rules for a buyer with no agreement" do
     variant.update!(minimum_order_quantity: 6, order_multiple: 3)
 
-    json = render(user: create(:user))
+    json = render(user: spree_customers(:jane))
 
     expect(json['minimum_order_quantity']).to eq(6)
     expect(json['order_multiple']).to eq(3)
@@ -37,11 +39,17 @@ RSpec.describe Spree::Api::V3::VariantSerializer, 'quantity rules' do
   # accept. Resolving without the buyer's company would answer from a
   # different agreement than the one pricing the same page.
   it "renders the terms of the buyer's company agreement" do
-    customer = create(:user)
-    company = create(:company, store: store)
-    catalog = create(:catalog, store: store, minimum_order_quantity: 48, order_multiple: 24)
-    create(:company_membership, company: company, customer: customer)
-    create(:catalog_assignment, catalog: catalog, assignable: company)
+    customer = spree_customers(:jane)
+    company = Spree::Company.create!(name: 'Acme Corp 1', store: store)
+    catalog = Spree::Catalog.create!(
+      name: 'Wholesale Catalog 1',
+      active: true,
+      store: store,
+      minimum_order_quantity: 48,
+      order_multiple: 24
+    )
+    Spree::CompanyMembership.create!(company: company, customer: customer)
+    Spree::CatalogAssignment.create!(catalog: catalog, assignable: company)
     Spree::Current.reset_catalog_memos
 
     json = render(user: customer)

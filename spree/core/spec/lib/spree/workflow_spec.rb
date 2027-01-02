@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Workflow do
+  use_record_fixtures
+
   before { Spree.hooks.clear! }
   after { Spree.hooks.clear! }
 
@@ -139,7 +141,7 @@ RSpec.describe Spree::Workflow do
         def explode = failure(:exploded, 'boom')
       end
 
-      product = create(:product, name: 'Original')
+      product = spree_products(:shirt).tap { |product| product.update!(name: 'Original') }
       result = workflow.call(product: product)
 
       expect(result).to be_failure
@@ -167,7 +169,7 @@ RSpec.describe Spree::Workflow do
         def explode = failure(:exploded, 'boom')
       end
 
-      expect(workflow.call(product: create(:product))).to be_failure
+      expect(workflow.call(product: spree_products(:shirt))).to be_failure
       expect(undo_log).to be_empty
     end
 
@@ -194,7 +196,7 @@ RSpec.describe Spree::Workflow do
         def explode = raise('io blew up')
       end
 
-      expect { workflow.call(product: create(:product)) }.to raise_error('io blew up')
+      expect { workflow.call(product: spree_products(:shirt)) }.to raise_error('io blew up')
       expect(undo_log).to eq([:second, :first])
     end
 

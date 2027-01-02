@@ -2,8 +2,10 @@ require 'spec_helper'
 
 # Through collection publications; product and category publications share the code.
 RSpec.describe Spree::ChannelPublication, type: :model do
+  use_record_fixtures :catalog
+
   let(:store) { @default_store }
-  let(:collection) { create(:collection, :unpublished, store: store) }
+  let(:collection) { Spree::Collection.create!(name: 'Collection 1', store: store) }
   let(:channel) { store.default_channel }
 
   def events_sent
@@ -16,7 +18,13 @@ RSpec.describe Spree::ChannelPublication, type: :model do
   describe 'events follow whether the publication is live' do
     it 'says nothing for a publication scheduled for later, and published once its window is moved to now' do
       publication = nil
-      expect(events_sent { publication = create(:collection_publication, collection: collection, channel: channel, published_at: 1.day.from_now) }).
+      expect(events_sent do
+        publication = Spree::CollectionPublication.create!(
+          collection: collection,
+          channel: channel,
+          published_at: 1.day.from_now
+        )
+      end).
         to be_empty
       expect(publication.reload.announced).to be(false)
 
@@ -25,16 +33,19 @@ RSpec.describe Spree::ChannelPublication, type: :model do
     end
 
     it 'sends unpublished when an edit closes the window, and nothing for an edit that keeps it open' do
-      publication = create(:collection_publication, collection: collection, channel: channel)
+      publication = Spree::CollectionPublication.create!(collection: collection, channel: channel)
 
       expect(events_sent { publication.update!(unpublished_at: 1.week.from_now) }).to be_empty
       expect(events_sent { publication.update!(unpublished_at: 1.minute.ago) }).to eq(['collection.unpublished'])
     end
 
     it 'sends unpublished when a live publication is removed, and nothing when a scheduled one is' do
-      live = create(:collection_publication, collection: collection, channel: channel)
-      scheduled = create(:collection_publication, collection: create(:collection, :unpublished, store: store), channel: channel,
-                                                  published_at: 1.day.from_now)
+      live = Spree::CollectionPublication.create!(collection: collection, channel: channel)
+      scheduled = Spree::CollectionPublication.create!(
+        collection: Spree::Collection.create!(name: 'Collection 2', store: store),
+        channel: channel,
+        published_at: 1.day.from_now
+      )
 
       expect(events_sent { live.destroy! }).to eq(['collection.unpublished'])
       expect(events_sent { scheduled.destroy! }).to be_empty
@@ -43,7 +54,7 @@ RSpec.describe Spree::ChannelPublication, type: :model do
 
   # Only product publications existed before 6.1, so only theirs can be unread.
   describe 'a product publication from before 6.1' do
-    let(:product) { create(:product, store: store) }
+    let(:product) { spree_products(:shirt) }
     let(:publication) { product.product_publications.first.tap { |row| row.update_columns(announced: nil) } }
 
     def product_events_sent
@@ -69,8 +80,12 @@ RSpec.describe Spree::ChannelPublication, type: :model do
 
   describe '.announce_changes' do
     it 'sends the event of a window the clock opened or closed, once' do
-      publication = create(:collection_publication, collection: collection, channel: channel, published_at: 1.hour.from_now,
-                                                    unpublished_at: 2.hours.from_now)
+      publication = Spree::CollectionPublication.create!(
+        collection: collection,
+        channel: channel,
+        published_at: 1.hour.from_now,
+        unpublished_at: 2.hours.from_now
+      )
 
       travel_to(90.minutes.from_now) do
         expect(events_sent { 2.times { Spree::CollectionPublication.announce_changes(expired_only: true) } }).to eq(['collection.published'])
@@ -83,8 +98,8 @@ RSpec.describe Spree::ChannelPublication, type: :model do
   end
 
   it 'sends product.published and product.unpublished for a product' do
-    product = create(:product, store: store)
-    pos = create(:channel, store: store, name: 'POS', code: 'pos')
+    product = spree_products(:shirt)
+    pos = Spree::Channel.create!(store: store, name: 'POS', code: 'pos')
     allow(product).to receive(:publish_event)
 
     publication = product.product_publications.create!(channel: pos)

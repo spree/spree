@@ -76,6 +76,11 @@ module Spree
     scope :storefront_visible, -> { where(storefront_visible: true) }
     scope :admin_only, -> { where(storefront_visible: false) }
     scope :storefront_writable, -> { where(storefront_writable: true) }
+    # The customer's own fields, and the company's where the store lets a
+    # business register.
+    scope :asked_at_sign_up, lambda { |store|
+      for_resource_type([Spree.customer_class.to_s, ('Spree::Company' if store.preferred_company_registration)].compact)
+    }
 
     #
     # Callbacks
@@ -211,12 +216,13 @@ module Spree
     end
 
     # What shoppers may write: an order's fields at checkout, a customer's at
-    # registration and from their account, and a line item's when they buy a
-    # product whose type lists the field.
+    # registration and from their account, a line item's when they buy a
+    # product whose type lists the field, and a company's when they
+    # register it and from its profile.
     #
     # @return [Array<String>] class names
     def self.storefront_writable_resource_types
-      ['Spree::Order', Spree.customer_class.to_s, 'Spree::LineItem']
+      ['Spree::Order', Spree.customer_class.to_s, 'Spree::LineItem', 'Spree::Company']
     end
 
     # Returns the full key with namespace

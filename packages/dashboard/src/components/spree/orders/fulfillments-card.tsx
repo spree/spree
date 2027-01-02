@@ -10,6 +10,7 @@ import {
   useMetadataSheet,
   useMoneyLocale,
   useStockLocations,
+  useStore,
   ViewMetadataMenuItem,
 } from '@spree/dashboard-core'
 import {
@@ -71,6 +72,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useFulfillmentActions } from '../../../hooks/use-fulfillments'
 import { printPackingSlip } from '../../../lib/packing-slip'
+import { translatedLabel } from '../../../lib/translated-label'
 import {
   CustomFieldsMenuItem,
   type CustomFieldsSheet,
@@ -85,6 +87,7 @@ import { FulfillmentLabelUploadDialog } from './fulfillment-label-upload-dialog'
 import { FulfillmentMarkDeliveredDialog } from './fulfillment-mark-delivered-dialog'
 import { OrderLineItemCustomFields } from './line-item-custom-fields'
 import { LineItemPriceSource } from './line-item-price-source'
+import { headerHasPrimaryAction } from './order-header'
 import { ShippingDocuments } from './shipping-documents'
 import { ShippingLabelRow } from './shipping-label-row'
 
@@ -449,6 +452,7 @@ function FulfillmentRow({
 }) {
   const productLink = useProductLink()
   const { t } = useTranslation()
+  const { timezone } = useStore()
   const moneyLocale = useMoneyLocale()
   const confirm = useConfirm()
   const orderId = order.id
@@ -476,6 +480,10 @@ function FulfillmentRow({
     (rate) => rate.id === fulfillment.selected_delivery_rate_id,
   )
   const deliverable = CAN_MARK_DELIVERED.includes(fulfillment.status)
+  // One primary action per page: the header's when it has one, and none of
+  // several fulfillments stands out over the others.
+  const primaryVariant =
+    headerHasPrimaryAction(order) || (order.fulfillments ?? []).length > 1 ? 'outline' : 'default'
   const deliveries = fulfillment.deliveries ?? []
   // At most one label binds a parcel: the workflows refuse a second while one
   // is active, and a refunded one stays as history.
@@ -498,6 +506,7 @@ function FulfillmentRow({
               iso={fulfillment.fulfilled_at}
               prefix={t('admin.orders.detail.tracking.fulfilled_prefix')}
               fallback=""
+              timezone={timezone}
             />
           </span>
         )
@@ -525,7 +534,7 @@ function FulfillmentRow({
               </DropdownMenuItem>
             )}
 
-            <DropdownMenuItem onClick={() => printPackingSlip(order, fulfillment, t)}>
+            <DropdownMenuItem onClick={() => printPackingSlip(order, fulfillment, t, timezone)}>
               <PrinterIcon className="size-4" />
               {t('admin.orders.detail.fulfillments.print_packing_slip')}
             </DropdownMenuItem>
@@ -710,7 +719,12 @@ function FulfillmentRow({
                 </Button>
               )}
 
-              <Button type="button" size="sm" onClick={() => setFulfilling(true)}>
+              <Button
+                type="button"
+                size="sm"
+                variant={primaryVariant}
+                onClick={() => setFulfilling(true)}
+              >
                 <TruckIcon data-icon="inline-start" />
                 {t('admin.orders.fulfill.action')}
               </Button>
@@ -722,7 +736,7 @@ function FulfillmentRow({
               <Button
                 type="button"
                 size="sm"
-                variant={deliveries.length === 0 ? 'outline' : 'default'}
+                variant={deliveries.length === 0 ? 'outline' : primaryVariant}
                 disabled={markDelivered.isPending}
                 onClick={() =>
                   NO_DELIVERED_EMAIL.includes(fulfillment.fulfillment_type)
@@ -737,7 +751,7 @@ function FulfillmentRow({
               <Button
                 type="button"
                 size="sm"
-                variant={deliveries.length === 0 ? 'default' : 'outline'}
+                variant={deliveries.length === 0 ? primaryVariant : 'outline'}
                 onClick={() => {
                   setEditingDelivery(undefined)
                   setDeliveryOpen(true)
@@ -861,6 +875,30 @@ function UnfulfilledItems({
 }
 
 /**
+ * The order's items for a caller who may not read fulfillments. The order
+ * arrives without them, so grouping by fulfillment would show every unit as
+ * unshipped; this lists what was bought and nothing about shipping it.
+ */
+export function OrderItemsCard({ order }: { order: Order }) {
+  const { t } = useTranslation()
+  const productLink = useProductLink()
+  const rows = unfulfilledItemRows(order.items ?? [], [])
+
+  return (
+    <Section>
+      <SectionHeader>
+        <SectionTitle>{t('admin.pages.orders.detail.section_items')}</SectionTitle>
+      </SectionHeader>
+      <Card>
+        <CardContent>
+          <FulfillmentItemList productLink={productLink} rows={withPriceSource(rows, order)} />
+        </CardContent>
+      </Card>
+    </Section>
+  )
+}
+
+/**
  * Fulfillments on an order, editable while they are still open: which priced
  * service carries them, where they ship from, and how the units are grouped.
  * Once shipped or canceled they read back flat, since the backend refuses the
@@ -900,7 +938,17 @@ export function FulfillmentsCard({ order }: { order: Order }) {
             {groupCount > 0 && <Badge variant="outline">{groupCount}</Badge>}
           </SectionTitle>
           <SectionActions className="flex items-center gap-2">
-            {order.fulfillment_status && <StatusBadge status={order.fulfillment_status} />}
+            {/* A single fulfillment in the same state already says it on its card. */}
+            {order.fulfillment_status &&
+              !(groupCount === 1 && fulfillments[0]?.status === order.fulfillment_status) && (
+                <StatusBadge
+                  status={order.fulfillment_status}
+                  label={translatedLabel(
+                    'admin.orders.fulfillment_statuses',
+                    order.fulfillment_status,
+                  )}
+                />
+              )}
             {canCreate && (
               <Button size="sm" variant="outline" onClick={() => setCreateOpen(true)}>
                 <PlusIcon data-icon="inline-start" />
@@ -912,7 +960,7 @@ export function FulfillmentsCard({ order }: { order: Order }) {
         {groupCount === 0 ? (
           <Card>
             <CardContent>
-              <p className="text-center text-muted-foreground py-8">
+              <p className="text-base text-muted-foreground">
                 {t('admin.orders.detail.fulfillments.empty')}
               </p>
             </CardContent>

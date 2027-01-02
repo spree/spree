@@ -3,7 +3,9 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Fulfillment::CustomEvents do
-  let(:order) { create(:order_ready_to_ship, line_items_count: 1) }
+  use_record_fixtures
+
+  let(:order) { spree_orders(:ready_to_ship) }
   let(:fulfillment) { order.fulfillments.first }
 
   before do
@@ -33,7 +35,7 @@ RSpec.describe Spree::Fulfillment::CustomEvents do
 
   describe 'order.fulfilled event' do
     it 'publishes order.fulfilled when the last fulfillment fulfills (plus legacy order.shipped)' do
-      # The order_ready_to_ship factory creates an order with a single
+      # The ready_to_ship fixture is an order with a single
       # fulfillment, so fulfilling it makes order.fully_fulfilled? true
       Spree.fulfillment_fulfill_workflow.call(fulfillment: fulfillment)
 
@@ -44,7 +46,7 @@ RSpec.describe Spree::Fulfillment::CustomEvents do
     end
 
     it 'does not publish order.fulfilled when other fulfillments are open' do
-      create(:fulfillment, order: order, state: 'unfulfilled')
+      Spree::Fulfillment.create!(order: order, stock_location: spree_stock_locations(:warehouse))
       order.reload
 
       Spree.fulfillment_fulfill_workflow.call(fulfillment: fulfillment)

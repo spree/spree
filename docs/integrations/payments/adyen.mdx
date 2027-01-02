@@ -10,20 +10,11 @@ Adyen is a global payment platform. Spree's Adyen integration takes payments thr
 
 The integration ships with Spree as the `spree_adyen` gem and needs Ruby 3.3 or newer.
 
-<CodeGroup>
-
-```bash Spree CLI (Docker)
+```bash
 spree add adyen
 ```
 
-```ruby Without Spree CLI
-# server/Gemfile — use the same version requirement as your `spree` gem, then run `bundle install`
-gem 'spree_adyen', '>= 6.0.0'
-```
-
-</CodeGroup>
-
-The Spree CLI restarts the server for you. Without it, restart the server yourself. The gateway registers itself, so there is nothing to generate and no migrations to run.
+The command restarts the server for you. The gateway registers itself, so there is nothing to generate and no migrations to run.
 
 ## Set up Adyen
 
@@ -63,7 +54,7 @@ When you save, Spree checks that the API key reaches the merchant account and ha
 - adds your store's allowed origins to the credential, so Drop-in loads on your storefront;
 - creates a webhook for this payment method on your Spree store's URL, or turns its existing one back on, with an HMAC key Spree keeps, and verifies every delivery with it.
 
-It does this again whenever you change the API key, merchant account, test mode or live URL prefix. Allowed origins you add to the store later do not reach Adyen on their own: run `bin/rails spree:upgrade:configure_adyen_gateways`, which configures every Adyen payment method again and is safe to repeat.
+It does this again whenever you change the API key, merchant account, test mode or live URL prefix. Allowed origins you add to the store later do not reach Adyen on their own: run `spree task upgrade:configure_adyen_gateways`, which configures every Adyen payment method again and is safe to repeat.
 
 <Warning>Your Spree store must be reachable from the internet for Adyen to deliver webhooks. Use a tunnel (for example ngrok) when testing locally.</Warning>
 
@@ -84,7 +75,7 @@ Some methods cannot be captured later, iDEAL and BLIK among them: Adyen takes th
 
 ## The storefront
 
-The Next.js storefront renders Adyen's Drop-in and needs no Adyen keys of its own: each payment session carries the client key and environment. `NEXT_PUBLIC_ADYEN_CLIENT_KEY` and `NEXT_PUBLIC_ADYEN_ENVIRONMENT` are read only as fallbacks for older backends.
+The Next.js storefront renders Adyen's Drop-in and needs no Adyen keys of its own: each payment session carries the client key and environment.
 
 - **Return URLs.** A payment method that redirects the shopper (a bank, a 3D Secure check) returns them to the URL the storefront sends, which must be on one of your store's allowed origins. A native app returns through a universal or app link on an allowed origin, never a custom URL scheme.
 - **Apple Pay.** Apple Pay needs Adyen's domain association file at `/.well-known/apple-developer-merchantid-domain-association` on every storefront domain. Download it from Adyen and host it in your storefront, then register the domains with Adyen as its Apple Pay guide describes.
@@ -130,6 +121,6 @@ Turn on **Test mode**, use test credentials from Adyen's test Customer Area, and
 
 ### Common issues
 
-- **Drop-in does not load**: the storefront's origin is not among the credential's allowed origins. Add it to the store's allowed origins in Spree, then run `bin/rails spree:upgrade:configure_adyen_gateways`.
+- **Drop-in does not load**: the storefront's origin is not among the credential's allowed origins. Add it to the store's allowed origins in Spree, then run `spree task upgrade:configure_adyen_gateways`.
 - **Saving the payment method fails**: the message names the problem: an invalid key, a merchant account the credential cannot reach, or a missing role.
 - **Webhooks are refused**: Spree checks every delivery's HMAC signature, merchant account and environment. A webhook you created by hand is not signed with the key Spree holds; let Spree manage its own.

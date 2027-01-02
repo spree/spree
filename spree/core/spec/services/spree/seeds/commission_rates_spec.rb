@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Seeds::CommissionRates do
+  use_record_fixtures
+
   let(:store) { @default_store }
 
   it 'gives the store a catch-all rate' do
@@ -28,7 +30,7 @@ RSpec.describe Spree::Seeds::CommissionRates do
   it 'sits below the rates an operator adds later' do
     described_class.call
     seeded = store.commission_rates.find_by(code: described_class::DEFAULT_CODE)
-    added = create(:commission_rate, store: store)
+    added = Spree::CommissionRate.create!(name: 'Commission rate 1', kind: 'percentage', value: 10, store: store)
 
     expect(store.commission_rates.ordered.to_a).to eq([added, seeded])
   end
@@ -37,7 +39,7 @@ RSpec.describe Spree::Seeds::CommissionRates do
   # rates below it unreachable — including on a store that already had some
   # when this ran.
   it 'lands below rates the store already had' do
-    existing = create(:commission_rate, store: store)
+    existing = Spree::CommissionRate.create!(name: 'Commission rate 2', kind: 'percentage', value: 10, store: store)
 
     described_class.call
 
@@ -46,7 +48,7 @@ RSpec.describe Spree::Seeds::CommissionRates do
   end
 
   it 'seeds every store' do
-    other_store = create(:store)
+    other_store = spree_stores(:other)
 
     described_class.call
 

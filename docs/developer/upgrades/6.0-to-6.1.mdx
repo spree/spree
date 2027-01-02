@@ -13,37 +13,19 @@ An upgrade happens in two places. On your machine you update the code and commit
 
 ### 1. On your machine
 
-<Tabs>
-  <Tab title="Spree CLI">
-    Run the upgrade with the newest CLI:
+Run the upgrade with the newest CLI:
 
-    ```bash
-    npx @spree/cli@latest upgrade
-    ```
+```bash
+npx @spree/cli@latest upgrade
+```
 
-    It updates the Spree gems (or pulls the new image), the `@spree/*` packages and the agent skills, moves your Docker build onto the [base image](#move-the-docker-build-onto-the-base-image), runs the migrations and the [data steps](#data-steps) against your development database, and adds the new [scheduled jobs](#scheduled-jobs) to `config/recurring.yml`.
+It updates the Spree gems (or pulls the new image), the `@spree/*` packages and the agent skills, moves your Docker build onto the [base image](#move-the-docker-build-onto-the-base-image), runs the migrations and the [data steps](#data-steps) against your development database, and adds the new [scheduled jobs](#scheduled-jobs) to `config/recurring.yml`.
 
-    `spree upgrade` runs the `@spree/cli` installed in your project, and two steps of this upgrade exist only in newer versions: [moving the Docker build onto the base image](#move-the-docker-build-onto-the-base-image) (3.9.0) and [moving to `image_processing` 2](#spree-needs-image_processing-2) (3.9.1). An older CLI leaves the Docker build as it is, and a project whose Gemfile holds `image_processing` at 1.x stays on Spree 6.0 with no error. The command above runs the newest CLI without changing your project first.
+`spree upgrade` runs the `@spree/cli` installed in your project, and two steps of this upgrade exist only in newer versions: [moving the Docker build onto the base image](#move-the-docker-build-onto-the-base-image) (3.9.0) and [moving to `image_processing` 2](#spree-needs-image_processing-2) (3.9.1). An older CLI leaves the Docker build as it is, and a project whose Gemfile holds `image_processing` at 1.x stays on Spree 6.0 with no error. The command above runs the newest CLI without changing your project first.
 
-    To update the CLI in the project instead, run `pnpm update @spree/cli` in the project root (`npm update @spree/cli` with npm, `yarn upgrade @spree/cli` with Yarn 1, `yarn up @spree/cli` with Yarn 2 or later), then `spree upgrade`.
-  </Tab>
-  <Tab title="Without CLI">
-    Projects created before Spree 6.1 have `gem 'image_processing', '~> 1.2'` in their Gemfile. Remove the version from that line first, or Bundler keeps Spree on 6.0 and reports no error. See [Spree needs `image_processing` 2](#spree-needs-image_processing-2).
+To update the CLI in the project instead, run `pnpm update @spree/cli` in the project root (`npm update @spree/cli` with npm, `yarn upgrade @spree/cli` with Yarn 1, `yarn up @spree/cli` with Yarn 2 or later), then `spree upgrade`.
 
-    ```ruby server/Gemfile
-    gem 'image_processing'
-    ```
-
-    ```bash
-    cd server
-    bundle update $(bundle list --name-only | grep ^spree)
-    bin/rails spree:install:migrations db:migrate
-    bin/rails spree:upgrade
-    ```
-
-    Update the `@spree/*` packages of your dashboard apps as the [upgrade quickstart](/developer/upgrades/quickstart#how-to-upgrade) shows.
-  </Tab>
-</Tabs>
+If your app does not run in Docker, remove the version from the `image_processing` line in its Gemfile first (see [Spree needs `image_processing` 2](#spree-needs-image_processing-2)), then follow [Apps that don't run in Docker](/developer/upgrades/quickstart#apps-that-dont-run-in-docker).
 
 Review the changes and commit them: `Gemfile.lock`, the new migrations in `db/migrate`, `config/recurring.yml`, and the `package.json` and lockfile changes. If you moved onto the base image, commit the new `Dockerfile`, compose files and `Gemfile` too: production runs `spree upgrade` only from an image built on the base.
 
@@ -55,20 +37,11 @@ Build and deploy as you always do. An image built on the Spree base image runs p
 
 Run the data steps against the production database, once, in the app container or a one-off container started from the new image. Each step is safe to run again.
 
-<Tabs>
-  <Tab title="Spree CLI">
-    ```bash
-    spree upgrade
-    ```
+```bash
+spree upgrade
+```
 
-    Inside the image, `spree upgrade` runs only the data steps: the gems, packages and files are already in the image you deployed. An image built on the Spree base image carries the CLI; any other image needs it installed. See [Running commands in production](/developer/deployment/docker#running-commands-in-production).
-  </Tab>
-  <Tab title="Without CLI">
-    ```bash
-    bin/rails spree:upgrade
-    ```
-  </Tab>
-</Tabs>
+Inside the image, `spree upgrade` runs only the data steps: the gems, packages and files are already in the image you deployed. An image built on the Spree base image carries the CLI; any other image needs it installed. See [Running commands in production](/developer/deployment/docker#running-commands-in-production).
 
 You can also start each step from the dashboard, under Settings → Maintenance tasks.
 
@@ -105,7 +78,7 @@ A project that runs the prebuilt Spree image gets its schedule with the image an
 
 The step never runs the ERB in your file. If the file uses ERB, or its `production:` section is an alias of another, the step cannot add to it safely: it stops, changes nothing and names the jobs for you to add by hand.
 
-To keep a job out, leave its entry in the `production:` section as a comment: the step counts a job mentioned there as scheduled. A job that only another section runs, such as `staging:`, is still missing from production. You can run the step on its own with `spree task install:recurring_jobs` (`bin/rails spree:install:recurring_jobs` without the CLI), and `DRY_RUN=1` lists what is missing without changing anything.
+To keep a job out, leave its entry in the `production:` section as a comment: the step counts a job mentioned there as scheduled. A job that only another section runs, such as `staging:`, is still missing from production. You can run the step on its own with `spree task install:recurring_jobs`. Add `DRY_RUN=1` to the end to list what is missing without changing anything.
 
 ## Spree needs `image_processing` 2
 
@@ -113,8 +86,7 @@ Spree 6.1 requires `image_processing` 2.2.2 or newer. Version 1 can run code on 
 
 Projects created before Spree 6.1 have `gem 'image_processing', '~> 1.2'` in `server/Gemfile`. With that line Bundler cannot install Spree 6.1. It keeps Spree on 6.0 and reports no error, so the upgrade looks done while nothing has moved.
 
-- **With the CLI:** `spree upgrade` removes the version from that line and updates the gem with Spree. This needs `@spree/cli` 3.9.1 or newer: see [How to upgrade](#how-to-upgrade).
-- **Without the CLI:** change the line to `gem 'image_processing'` before you run `bundle update`.
+`spree upgrade` removes the version from that line and updates the gem with Spree. This needs `@spree/cli` 3.9.1 or newer: see [How to upgrade](#how-to-upgrade). In an app that does not run in Docker, change the line to `gem 'image_processing'` yourself before you update the gems.
 
 A project that runs the prebuilt Spree image has no Gemfile and nothing to change.
 
@@ -152,7 +124,7 @@ The move onto the base image does not need pnpm 12. The base image builds your a
 
 Projects created before Spree 6.1 pin pnpm 10 in the project root and pnpm 11 in `apps/dashboard` and `apps/seller-dashboard`. From CLI 3.9.2, `spree upgrade` moves each of those to `pnpm@12.26.0`, the pin new projects get, reinstalls it, and adds a `pnpm-workspace.yaml` to the project root that exempts `@spree/*` from pnpm's one-day wait for new versions. It does this before it updates the `@spree/*` packages; without it, an app installed with a different pnpm than it pins stops the update with `ERR_PNPM_UNEXPECTED_STORE`. Commit the changed `package.json`, `pnpm-lock.yaml` and `pnpm-workspace.yaml` files with the rest of the upgrade, and update any pnpm version a CI job or a Dockerfile of your own names, such as `version:` for `pnpm/action-setup`.
 
-The upgrade leaves a `package.json` that still has a `pnpm` field on its old pin, and never changes the storefront. To move those, or to move without the CLI, follow these steps:
+The upgrade leaves a `package.json` that still has a `pnpm` field on its old pin, and never changes the storefront. To move those, follow these steps:
 
 1. **Install pnpm 12**, if you have no pnpm. Run `npx get-pnpm` (needs Node.js 22.13+) or `curl -fsSL https://get.pnpm.io/install.sh | sh -`. Without installing it, type `npx pnpm@12.26.0` wherever these steps say `pnpm`.
 2. **Change the pin.** In each `package.json` that has a `packageManager` field — the project root, `apps/dashboard`, `apps/seller-dashboard` and `apps/storefront`, where present — set it to `"pnpm@12.26.0"`.
@@ -246,6 +218,8 @@ A channel created after the upgrade starts with none. Publish them from the chan
 
 `category.published`, `category.unpublished`, `collection.published` and `collection.unpublished` are new events. They are sent when a record becomes visible on a channel or stops being visible there, so a publication scheduled for next week sends `published` next week. Publishing in bulk (`add_products`, `bulk_add_to_channels`, the create workflows) sends them from a background job. Products gain `product.published` and `product.unpublished` on the same terms.
 
+Categories and collections now also announce their own lifecycle: `category.created`, `category.updated`, `category.deleted`, `collection.created`, `collection.updated` and `collection.deleted`. Adding a product to a collection doesn't send `collection.updated`; it sends `product_collection.created`.
+
 The Store API also stops filtering products by a hidden category: `q[in_category]` and `q[in_categories]` skip categories that are not published on the channel, a product's `categories` leave them out, and conditions on the `categories` association (`q[categories_name_cont]` and similar) match only the categories the channel shows.
 
 ### Publications are saved with the record
@@ -279,7 +253,7 @@ Rule types now state what they read about a product (`reads :prices`), and a wri
 
 ### Meilisearch documents list a product's catalogs
 
-Stores that use the Meilisearch provider: every search document now lists the catalogs its product is in, and a buyer narrowed to curated catalogs is searched through that list, so totals, facet counts and price ranges leave out what their catalogs hide. Documents indexed by 6.0 list no catalogs, and such a buyer finds no products until the index is rebuilt. Run `spree task search:reindex` once after upgrading (`bin/rails spree:search:reindex` without the CLI). Stores on the default Database provider, and stores without catalogs, need do nothing.
+Stores that use the Meilisearch provider: every search document now lists the catalogs its product is in, and a buyer narrowed to curated catalogs is searched through that list, so totals, facet counts and price ranges leave out what their catalogs hide. Documents indexed by 6.0 list no catalogs, and such a buyer finds no products until the index is rebuilt. Run `spree task search:reindex` once after upgrading. Stores on the default Database provider, and stores without catalogs, need do nothing.
 
 A custom search provider that counts in its own index should filter on the buyer's catalogs too. The Store API assigns the buyer to `provider.customer`, and `narrowing_catalogs` returns the catalogs to filter on. See [Custom search provider](/developer/how-to/custom-search-provider).
 
@@ -344,19 +318,10 @@ Spree::Payment.find_each.select { |payment| payment.metadata&.key?('gateway_proc
 
 The `move_core_data_out_of_custom_fields` upgrade step moves every stored value and deletes the two definitions. It runs with the other data steps. To run it alone, or to see what it would do first:
 
-<Tabs>
-  <Tab title="Spree CLI">
-    ```bash
-    spree upgrade --step move_core_data_out_of_custom_fields
-    ```
-  </Tab>
-  <Tab title="Without CLI">
-    ```bash
-    DRY_RUN=1 bin/rake "spree:maintenance_tasks:perform[move_core_data_out_of_custom_fields]"
-    STEP=move_core_data_out_of_custom_fields bundle exec rake spree:upgrade
-    ```
-  </Tab>
-</Tabs>
+```bash
+spree task "maintenance_tasks:perform[move_core_data_out_of_custom_fields]" DRY_RUN=1   # preview, changes nothing
+spree upgrade --step move_core_data_out_of_custom_fields
+```
 
 Run it from the command line like every upgrade step, not from a deploy script.
 
@@ -446,6 +411,12 @@ Saving a shipping address in a country the cart's market does not sell to now fa
 - **An integration that creates orders through the Admin API** must create each order in the market that sells to its shipping country (`market_id`). Completing a draft order with a shipping address outside its market is refused.
 
 See [Shipping addresses stay inside the market](/developer/core-concepts/markets#shipping-addresses-stay-inside-the-market).
+
+### A cart asks the tax provider once per change
+
+Adding, changing or removing items now asks the tax provider once, after delivery and promotions are settled. In 6.0 a new line was quoted on its own, and a cart change asked again before delivery was rebuilt. Adding 80 items in one request used to send Stripe Tax or Avalara more than 80 tax requests. It now sends one quote: a single request to Avalara, and one per warehouse to Stripe Tax. The tax and totals are the same.
+
+If your application replaces `Spree.cart_recalculate_totals_workflow`, it now runs once per cart change, after delivery and promotions, instead of before and after them. A custom delivery rate calculator or promotion rule that read the cart's `total` or tax to decide sees the previous change's figures. Read the package or the cart's `item_total` instead.
 
 ### An order's market, channel and currency are set when it is created
 

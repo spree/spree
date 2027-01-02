@@ -6,9 +6,11 @@ const client = createClient({
 })
 
 // region:example
-const cart = await client.carts.get('cart_abc123', {
-  spreeToken: '<cart-token>',
-})
+const cart = await client.carts.get(
+  'cart_abc123',
+  { expand: ['custom_fields'] },
+  { spreeToken: '<cart-token>' },
+)
 
 // endregion:example
 

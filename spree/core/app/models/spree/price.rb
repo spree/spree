@@ -7,6 +7,10 @@ module Spree
     # row whoever asked for it.
     attr_accessor :price_source
 
+    # True on a catalog price given because the store's pricing provider could
+    # not answer, so an empty amount does not mean the item is not sold.
+    attr_accessor :provider_unavailable
+
     has_prefix_id :price
 
     include Spree::StorePreferences
@@ -255,6 +259,10 @@ module Spree
     end
 
     private
+
+    def event_store
+      preference_store
+    end
 
     # A sale flip counts on any row; an amount or currency only on a base
     # price, which is what price rules read. A row moved onto or off a price

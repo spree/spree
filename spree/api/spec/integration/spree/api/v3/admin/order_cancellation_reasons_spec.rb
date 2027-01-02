@@ -6,7 +6,7 @@ RSpec.describe 'Admin Order Cancellation Reasons API', type: :request, swagger_d
   include_context 'API v3 Admin'
 
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
-  let!(:reason) { create(:order_cancellation_reason, store: store, name: 'Out of stock') }
+  let!(:reason) { Spree::OrderCancellationReason.create!(store: store, name: 'Out of stock') }
 
   path '/api/v3/admin/order_cancellation_reasons' do
     get 'List order cancellation reasons' do

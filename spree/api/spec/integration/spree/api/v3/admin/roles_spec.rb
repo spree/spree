@@ -89,7 +89,7 @@ RSpec.describe 'Admin Roles API', type: :request, swagger_doc: 'api-reference/ad
 
       response '200', 'role updated' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
-        let(:existing_role) { create(:role, name: 'support', permissions: %w[read_orders]) }
+        let(:existing_role) { Spree::Role.create!(resource: @default_store, name: 'support', permissions: %w[read_orders]) }
         let(:id) { existing_role.prefixed_id }
         let(:body) { { permissions: %w[read_orders read_customers] } }
 
@@ -115,7 +115,7 @@ RSpec.describe 'Admin Roles API', type: :request, swagger_doc: 'api-reference/ad
 
       response '204', 'role deleted' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
-        let(:id) { create(:role, name: 'obsolete').prefixed_id }
+        let(:id) { Spree::Role.create!(resource: @default_store, name: 'obsolete').prefixed_id }
 
         run_test!
       end

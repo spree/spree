@@ -10,6 +10,7 @@ import { FulfillmentSchema } from './Fulfillment';
 import { GiftCardSchema } from './GiftCard';
 import { LineItemSchema } from './LineItem';
 import { MarketSchema } from './Market';
+import { OrderBuyerSchema } from './OrderBuyer';
 import { PaymentSchema } from './Payment';
 
 export const OrderSchema = z.object({
@@ -22,8 +23,10 @@ export const OrderSchema = z.object({
   channel_id: z.string().nullable(),
   company_id: z.string().nullable(),
   company_name: z.string().nullable(),
+  buyer: OrderBuyerSchema.nullable().optional(),
   po_document_filename: z.string().nullable(),
   po_document_byte_size: z.number().nullable(),
+  pricing_access: z.string().nullable().optional(),
   number: z.string(),
   email: z.string(),
   customer_note: z.string().nullable(),

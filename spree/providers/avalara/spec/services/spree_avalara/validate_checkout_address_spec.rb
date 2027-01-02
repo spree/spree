@@ -1,13 +1,33 @@
 require 'spec_helper'
 
 RSpec.describe SpreeAvalara::ValidateCheckoutAddress do
+  use_record_fixtures
+
   subject(:handler) { described_class.new }
 
   let!(:integration) do
-    create(:avalara_integration, :active, store: @default_store, preferred_address_validation_enabled: true)
+    SpreeAvalara::Integration.create!(
+      store: @default_store,
+      preferred_account_number: '2000000000',
+      preferred_license_key: 'test_license_key',
+      preferred_company_code: 'DEFAULT',
+      preferred_address_validation_enabled: true
+    ).tap { |integration| integration.update_column(:active, true) }
   end
-  let(:address) { create(:address, city: 'Seattle', state_code: 'WA', country_code: 'US', zipcode: '98109') }
-  let(:cart) { create(:cart, store: @default_store, ship_address: address, bill_address: address) }
+  let(:address) do
+    Spree::Address.create!(
+      first_name: 'John',
+      last_name: 'Doe',
+      address1: '1 Lovely Street',
+      company: 'Company',
+      phone: '555-555-0199',
+      city: 'Seattle',
+      state_code: 'WA',
+      country_code: 'US',
+      zipcode: '98109'
+    )
+  end
+  let(:cart) { spree_carts(:empty).tap { |cart| cart.update!(ship_address: address, bill_address: address) } }
   # A plain double on purpose: Spree::Workflow generates its argument readers at
   # run time, so a verifying double cannot see `cart`.
   let(:workflow) { double('Spree::Carts::Complete', cart: cart, errors: errors) }
@@ -84,7 +104,15 @@ RSpec.describe SpreeAvalara::ValidateCheckoutAddress do
     end
 
     it 'does nothing once a payment session has settled the cart' do
-      create(:bogus_payment_session, cart: cart, amount: 10).update_column(:status, 'completed')
+      Spree::PaymentSessions::Bogus.create!(
+        payment_method: spree_payment_methods(:credit_card),
+        external_id: 'bogus_1',
+        external_data: { 'client_secret' => 'bogus_secret_1' },
+        status: 'pending',
+        currency: 'USD',
+        cart: cart,
+        amount: 10
+      ).update_column(:status, 'completed')
 
       handler.call(workflow)
 
@@ -92,7 +120,16 @@ RSpec.describe SpreeAvalara::ValidateCheckoutAddress do
     end
 
     it 'does nothing outside the countries Avalara covers' do
-      cart.update!(ship_address: create(:address, country_code: 'DE'), bill_address: nil)
+      german = Spree::Address.create!(
+        first_name: 'John',
+        last_name: 'Doe',
+        address1: '1 Lovely Street',
+        phone: '555-555-0199',
+        city: 'Berlin',
+        country_code: 'DE',
+        zipcode: '10115'
+      )
+      cart.update!(ship_address: german, bill_address: nil)
 
       handler.call(workflow)
 

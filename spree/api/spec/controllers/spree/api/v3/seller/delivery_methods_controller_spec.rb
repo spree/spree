@@ -1,12 +1,14 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Seller::DeliveryMethodsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Seller'
 
   let(:seller_role) do
-    create(:role, name: 'Seller', resource: seller, permissions: %w[read_products write_delivery_methods])
+    Spree::Role.create!(name: 'Seller', resource: seller, permissions: %w[read_products write_delivery_methods])
   end
 
   let(:token) do
@@ -15,7 +17,12 @@ RSpec.describe Spree::Api::V3::Seller::DeliveryMethodsController, type: :control
     )
   end
 
-  let(:profile) { store.default_delivery_profile || create(:delivery_profile, store: store) }
+  let(:profile) do
+    store.default_delivery_profile || Spree::DeliveryProfiles::Shipping.create!(
+      name: 'Delivery Profile 1',
+      store: store
+    )
+  end
 
   before do
     request.headers['Authorization'] = "Bearer #{token}"
@@ -23,11 +30,11 @@ RSpec.describe Spree::Api::V3::Seller::DeliveryMethodsController, type: :control
   end
 
   describe 'GET #index' do
-    let!(:own_method) { create(:delivery_method, store: store, seller: seller, name: 'My courier') }
-    let!(:shared_method) { create(:delivery_method, store: store, available_to_sellers: true, name: 'Marketplace post') }
-    let!(:unshared_method) { create(:delivery_method, store: store, name: 'Operator only') }
+    let!(:own_method) { create_delivery_method(store: store, seller: seller, name: 'My courier') }
+    let!(:shared_method) { create_delivery_method(store: store, available_to_sellers: true, name: 'Marketplace post') }
+    let!(:unshared_method) { create_delivery_method(store: store, name: 'Operator only') }
     let!(:rivals_method) do
-      create(:delivery_method, store: store, seller: create(:seller, store: store), name: 'A rival courier')
+      create_delivery_method(store: store, seller: spree_sellers(:newcomer), name: 'A rival courier')
     end
 
     it "lists the seller's own methods and the marketplace ones shared with them" do
@@ -52,7 +59,7 @@ RSpec.describe Spree::Api::V3::Seller::DeliveryMethodsController, type: :control
     end
 
     it "leaves out another store's methods" do
-      elsewhere = create(:delivery_method, store: create(:store), available_to_sellers: true)
+      elsewhere = create_delivery_method(name: 'UPS Ground 5', store: spree_stores(:other), available_to_sellers: true)
 
       get :index, as: :json
 
@@ -60,7 +67,7 @@ RSpec.describe Spree::Api::V3::Seller::DeliveryMethodsController, type: :control
     end
 
     context 'without read_delivery_methods' do
-      let(:seller_role) { create(:role, name: 'Seller', resource: seller, permissions: %w[read_orders]) }
+      let(:seller_role) { Spree::Role.create!(name: 'Seller', resource: seller, permissions: %w[read_orders]) }
 
       it 'is forbidden' do
         get :index, as: :json
@@ -123,6 +130,17 @@ RSpec.describe Spree::Api::V3::Seller::DeliveryMethodsController, type: :control
       expect(json_response['error']).to include('code' => 'invalid_preferences', 'details' => have_key('/calculator/type'))
     end
 
+    it 'refuses a price below zero' do
+      post :create, params: valid_params.merge(
+        calculator: { type: 'flat_rate', preferences: { amount: '-9.99', currency: 'USD' } }
+      ), as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response['error']).to include('code' => 'invalid_preferences',
+                                                'details' => have_key('/calculator/preferences/amount'))
+      expect(Spree::DeliveryMethod.find_by(name: 'Next day')).to be_nil
+    end
+
     it 'refuses to share the seller’s own method with the marketplace' do
       post :create, params: valid_params.merge(available_to_sellers: true), as: :json
 
@@ -131,7 +149,7 @@ RSpec.describe Spree::Api::V3::Seller::DeliveryMethodsController, type: :control
     end
 
     it "404s on another store's delivery profile" do
-      elsewhere = create(:delivery_profile, store: create(:store))
+      elsewhere = Spree::DeliveryProfiles::Shipping.create!(name: 'Delivery Profile 2', store: spree_stores(:other))
 
       post :create, params: valid_params.merge(delivery_profile_id: elsewhere.prefixed_id), as: :json
 
@@ -158,7 +176,7 @@ RSpec.describe Spree::Api::V3::Seller::DeliveryMethodsController, type: :control
     end
 
     context 'without write_delivery_methods' do
-      let(:seller_role) { create(:role, name: 'Seller', resource: seller, permissions: %w[read_delivery_methods]) }
+      let(:seller_role) { Spree::Role.create!(name: 'Seller', resource: seller, permissions: %w[read_delivery_methods]) }
 
       it 'is forbidden' do
         post :create, params: valid_params, as: :json
@@ -169,7 +187,7 @@ RSpec.describe Spree::Api::V3::Seller::DeliveryMethodsController, type: :control
   end
 
   describe 'PATCH #update' do
-    let!(:own_method) { create(:delivery_method, store: store, seller: seller, name: 'My courier') }
+    let!(:own_method) { create_delivery_method(store: store, seller: seller, name: 'My courier') }
 
     it "renames the seller's own method" do
       patch :update, params: { id: own_method.prefixed_id, name: 'Renamed' }, as: :json
@@ -178,8 +196,21 @@ RSpec.describe Spree::Api::V3::Seller::DeliveryMethodsController, type: :control
       expect(own_method.reload.name).to eq('Renamed')
     end
 
+    # Naming another calculator replaces the stored one, so the price is
+    # refused before that happens and the method keeps what it had.
+    it 'refuses a price below zero and keeps the calculator the method had' do
+      patch :update, params: {
+        id: own_method.prefixed_id, calculator: { type: 'per_item', preferences: { amount: '-1', currency: 'USD' } }
+      }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response['error']['details']).to have_key('/calculator/preferences/amount')
+      expect(own_method.reload.calculator).to be_a(Spree::Calculator::Shipping::FlatRate)
+      expect(own_method.calculator.preferred_amount).to eq(10)
+    end
+
     it "404s on a marketplace method the operator merely shares" do
-      shared = create(:delivery_method, store: store, available_to_sellers: true)
+      shared = create_delivery_method(name: 'UPS Ground 7', store: store, available_to_sellers: true)
 
       patch :update, params: { id: shared.prefixed_id, name: 'Mine now' }, as: :json
 
@@ -187,7 +218,7 @@ RSpec.describe Spree::Api::V3::Seller::DeliveryMethodsController, type: :control
     end
 
     it "404s on another seller's method" do
-      rivals = create(:delivery_method, store: store, seller: create(:seller, store: store))
+      rivals = create_delivery_method(name: 'UPS Ground 8', store: store, seller: spree_sellers(:newcomer))
 
       patch :update, params: { id: rivals.prefixed_id, name: 'Mine now' }, as: :json
 
@@ -198,7 +229,7 @@ RSpec.describe Spree::Api::V3::Seller::DeliveryMethodsController, type: :control
     # derives it on create only — so narrowing an existing method to a zone
     # has to re-derive it, or the row keeps a group the new zone contradicts.
     it 'narrows the method to a zone' do
-      zone = create(:delivery_zone, store: store, delivery_profile: own_method.delivery_profile)
+      zone = Spree::DeliveryZone.create!(name: 'Delivery Zone 1', store: store, delivery_profile: own_method.delivery_profile)
 
       patch :update, params: { id: own_method.prefixed_id, delivery_zone_id: zone.prefixed_id }, as: :json
 
@@ -208,7 +239,7 @@ RSpec.describe Spree::Api::V3::Seller::DeliveryMethodsController, type: :control
     end
 
     it 'clears the zone so the method serves everywhere its profile reaches' do
-      zone = create(:delivery_zone, store: store, delivery_profile: own_method.delivery_profile)
+      zone = Spree::DeliveryZone.create!(name: 'Delivery Zone 2', store: store, delivery_profile: own_method.delivery_profile)
       own_method.update!(delivery_zone: zone, delivery_origin_group: zone.delivery_origin_group)
 
       patch :update, params: { id: own_method.prefixed_id, delivery_zone_id: nil }, as: :json
@@ -219,7 +250,7 @@ RSpec.describe Spree::Api::V3::Seller::DeliveryMethodsController, type: :control
     end
 
     it "404s on another store's zone" do
-      elsewhere = create(:delivery_zone, store: create(:store))
+      elsewhere = Spree::DeliveryZone.create!(name: 'Delivery Zone 3', store: spree_stores(:other))
 
       patch :update, params: { id: own_method.prefixed_id, delivery_zone_id: elsewhere.prefixed_id }, as: :json
 
@@ -229,7 +260,7 @@ RSpec.describe Spree::Api::V3::Seller::DeliveryMethodsController, type: :control
 
   describe 'DELETE #destroy' do
     it "retires the seller's own method" do
-      own_method = create(:delivery_method, store: store, seller: seller)
+      own_method = create_delivery_method(name: 'UPS Ground 9', store: store, seller: seller)
 
       delete :destroy, params: { id: own_method.prefixed_id }, as: :json
 
@@ -238,7 +269,7 @@ RSpec.describe Spree::Api::V3::Seller::DeliveryMethodsController, type: :control
     end
 
     it "404s on a marketplace method" do
-      shared = create(:delivery_method, store: store, available_to_sellers: true)
+      shared = create_delivery_method(name: 'UPS Ground 10', store: store, available_to_sellers: true)
 
       delete :destroy, params: { id: shared.prefixed_id }, as: :json
 

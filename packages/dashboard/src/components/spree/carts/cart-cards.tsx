@@ -1,9 +1,18 @@
 import type { Cart } from '@spree/admin-sdk'
-import { adminClient, PageHeader, unfulfilledItemRows } from '@spree/dashboard-core'
+import {
+  adminClient,
+  formatStoreDateTime,
+  PageHeader,
+  PurchaseTotalsRows,
+  SummaryRow,
+  unfulfilledItemRows,
+  useStore,
+} from '@spree/dashboard-core'
 import {
   Badge,
   Card,
   CardContent,
+  CardSection,
   FulfillmentItemList,
   RelativeTime,
   Section,
@@ -15,12 +24,7 @@ import {
 import { ReceiptTextIcon, ShoppingCartIcon } from '@spree/dashboard-ui/icons'
 import { useTranslation } from 'react-i18next'
 import { LineItemPriceSource } from '../orders/line-item-price-source'
-import {
-  formatDate,
-  PurchaseContextRows,
-  PurchaseTotalsRows,
-  SummaryRow,
-} from '../orders/order-summary-card'
+import { PurchaseContextRows } from '../orders/order-summary-card'
 import { useProductLink } from '../variant-link'
 
 /**
@@ -38,6 +42,7 @@ export function cartReference(id: string): string {
  */
 export function CartHeader({ cart }: { cart: Cart }) {
   const { t } = useTranslation()
+  const { timezone } = useStore()
 
   return (
     <PageHeader
@@ -45,10 +50,15 @@ export function CartHeader({ cart }: { cart: Cart }) {
       subtitle={
         <span className="flex flex-wrap gap-x-3">
           <span className="font-mono">{cartReference(cart.id)}</span>
-          <RelativeTime iso={cart.created_at} prefix={t('admin.carts.detail.started_prefix')} />
+          <RelativeTime
+            iso={cart.created_at}
+            prefix={t('admin.carts.detail.started_prefix')}
+            timezone={timezone}
+          />
           <RelativeTime
             iso={cart.updated_at}
             prefix={t('admin.carts.detail.last_activity_prefix')}
+            timezone={timezone}
           />
         </span>
       }
@@ -116,6 +126,7 @@ export function CartItemsSection({ cart }: { cart: Cart }) {
  */
 export function CartSummaryCard({ cart }: { cart: Cart }) {
   const { t } = useTranslation()
+  const { timezone } = useStore()
 
   return (
     <Section>
@@ -129,8 +140,14 @@ export function CartSummaryCard({ cart }: { cart: Cart }) {
         <CardContent className="flex flex-col">
           <PurchaseTotalsRows purchase={cart} />
           <Separator />
-          <SummaryRow label={t('admin.carts.started')} value={formatDate(cart.created_at)} />
-          <SummaryRow label={t('admin.carts.last_activity')} value={formatDate(cart.updated_at)} />
+          <SummaryRow
+            label={t('admin.carts.started')}
+            value={formatStoreDateTime(cart.created_at, timezone)}
+          />
+          <SummaryRow
+            label={t('admin.carts.last_activity')}
+            value={formatStoreDateTime(cart.updated_at, timezone)}
+          />
           <Separator />
           <PurchaseContextRows
             channel={cart.channel}
@@ -153,13 +170,12 @@ export function CartMarketingSection({ cart }: { cart: Cart }) {
   const { t } = useTranslation()
 
   return (
-    <section className="flex flex-col gap-1">
-      <h3 className="text-base font-medium">{t('admin.carts.detail.marketing')}</h3>
+    <CardSection title={t('admin.carts.detail.marketing')}>
       <span className="text-muted-foreground">
         {cart.accept_marketing
           ? t('admin.carts.detail.marketing_yes')
           : t('admin.carts.detail.marketing_no')}
       </span>
-    </section>
+    </CardSection>
   )
 }

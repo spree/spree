@@ -55,18 +55,9 @@ For local development, Meilisearch runs without authentication by default — no
 
 New Spree projects include `spree_meilisearch` already, so you can skip this step. To add it to an older project:
 
-<CodeGroup>
-
-```bash Spree CLI (Docker)
+```bash
 spree add meilisearch
 ```
-
-```ruby Without Spree CLI
-# server/Gemfile — use the same version requirement as your `spree` gem, then run `bundle install`
-gem 'spree_meilisearch', '>= 6.0.0'
-```
-
-</CodeGroup>
 
 ### 3. Configure environment variables
 
@@ -89,17 +80,9 @@ Spree.search_provider = 'SpreeMeilisearch::SearchProvider'
 
 ### 5. Index your products
 
-<CodeGroup>
-
-```bash Spree CLI (Docker)
+```bash
 spree task search:reindex
 ```
-
-```bash Without Spree CLI
-bundle exec rake spree:search:reindex
-```
-
-</CodeGroup>
 
 That's it. Your Store API now uses Meilisearch for all product search, filtering, and faceted navigation.
 
@@ -127,11 +110,12 @@ Each document includes:
 - Category IDs, option type/value IDs (all prefixed)
 - Stock status, tags, timestamps
 - Store IDs, locale, currency (for filtering)
+- Seller ID (prefixed), or `null` for the store's own products
 
 Preview what gets indexed:
 
 ```ruby
-# Rails console
+# In `spree console`
 product = Spree::Product.first
 product.search_presentation
 # Returns an array of documents — one per market × locale
@@ -171,17 +155,9 @@ Each store gets its own Meilisearch index: `{store_code}_products`. For a store 
 
 ### Reindex all products
 
-<CodeGroup>
-
-```bash Spree CLI (Docker)
+```bash
 spree task search:reindex
 ```
-
-```bash Without Spree CLI
-bundle exec rake spree:search:reindex
-```
-
-</CodeGroup>
 
 ### Index a single product
 
@@ -208,7 +184,7 @@ product.search_presentation
 | `MEILISEARCH_URL` | `http://localhost:7700` | Meilisearch server URL |
 | `MEILISEARCH_API_KEY` | `nil` | Meilisearch master key. Not needed for local development — only required when Meilisearch is started with `MEILI_MASTER_KEY`. |
 
-The index is automatically configured with the correct filterable, sortable, and searchable attributes when you run `rake spree:search:reindex`.
+The index is automatically configured with the correct filterable, sortable, and searchable attributes when you run `spree task search:reindex`.
 
 ## Filterable Attributes
 
@@ -216,8 +192,9 @@ The Meilisearch provider automatically configures these filterable attributes:
 
 - `product_id` — prefixed product ID (for bulk deletion of locale/currency variants)
 - `status` — product status (always filtered to `active` for Store API)
-- `in_stock` — whether any variant is in stock or backorderable
+- `in_stock` — whether any variant that is not discontinued is in stock or backorderable, as of indexing
 - `store_ids` — which stores the product belongs to
+- `seller_id` — prefixed ID of the product's seller, `null` for the store's own products (filtered by the Store API's `seller_id_eq` and `seller_id_in`)
 - `catalog_ids` — prefixed IDs of the catalogs the product is in (filtered per request for a buyer narrowed to catalogs)
 - `locale` — document locale (filtered per request)
 - `currency` — document currency (filtered per request)
@@ -236,7 +213,8 @@ See [what an option count means](/developer/core-concepts/search-filtering#what-
 - `name` — sort alphabetically (locale-aware via per-locale documents)
 - `price` — sort by price (currency-aware via per-currency documents)
 - `created_at` — sort by creation date
-- `available_on` — sort by availability date
+- `available_on` — availability date
+- `listing_date` — publication date on the store's default channel, falling back to `available_on`, then the creation date. The Newest (`-available_on`) and Oldest (`available_on`) sorts read it, with `created_at` breaking ties. Documents indexed before Spree 6.2 have no `listing_date` until you [reindex](#reindex-all-products).
 - `units_sold_count` — sort by best selling
 
 ## Searchable Attributes

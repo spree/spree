@@ -27,10 +27,11 @@ export type StoreUpdateParams = {
   weight_unit?: WeightUnit
   unit_system?: 'metric' | 'imperial'
   /**
-   * The store-wide default for what anonymous visitors can see. Channels fall back to it when they
+   * The store-wide default for what visitors can see. Under company_required, signed-in buyers
+   * without an active company also get no prices or checkout. Channels fall back to it when they
    * don't set their own.
    */
-  storefront_access?: 'public' | 'prices_hidden' | 'login_required'
+  storefront_access?: 'public' | 'prices_hidden' | 'login_required' | 'company_required'
   /**
    * The storefront's public URL, the base for links in customer emails. Saving it also completes
    * the storefront setup task.
@@ -38,6 +39,28 @@ export type StoreUpdateParams = {
   storefront_url?: string | null
   /** The store-wide default for guest checkout. Channels fall back to it. */
   guest_checkout?: boolean
+  /**
+   * Whether customers can register a company on the storefront. Off by default. Companies staff
+   * create and company invitations work either way.
+   */
+  company_registration?: boolean
+  /**
+   * Whether a company a customer registers is active right away. When false, the default, it stays
+   * `pending`, with no prices or orders of its own, until staff approve it.
+   */
+  auto_approve_companies?: boolean
+  /**
+   * Whether customers have to confirm their email address before they can sign in with a password.
+   * Off by default. Accounts created before it was turned on are not asked. A company a customer
+   * registers has no prices or orders until they confirm their address, whatever this says.
+   */
+  require_customer_email_confirmation?: boolean
+  /**
+   * Whether the storefront shows sellers: a directory, seller profiles and "Sold by" links. Off by
+   * default. It only decides what the storefront displays: sellers, their orders and payouts, and
+   * the Store API seller endpoints work either way.
+   */
+  seller_pages?: boolean
   /** Always show a confirmation step in checkout, even when no payment method requires one. */
   always_include_confirm_step?: boolean
   /** Shows a company field on address forms. */
@@ -105,6 +128,12 @@ export type StoreUpdateParams = {
    * on it.
    */
   review_seller_digital_asset_changes?: boolean
+  /**
+   * What approved sellers may add to the marketplace's option types: `none` (the default), `values`
+   * of existing types, or `types_and_values`. Sellers only add, never change. A type a seller adds
+   * stays out of the storefront filters until staff turn them on.
+   */
+  seller_option_additions?: 'none' | 'values' | 'types_and_values'
   /** When false, transactional seller emails (approval, payouts and so on) are not sent. */
   send_seller_transactional_emails?: boolean
   /**

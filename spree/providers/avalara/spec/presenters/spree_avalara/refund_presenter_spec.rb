@@ -1,9 +1,18 @@
 require 'spec_helper'
 
 RSpec.describe SpreeAvalara::RefundPresenter do
-  let(:integration) { build(:avalara_integration, store: @default_store, preferred_company_code: 'SPARK') }
-  let(:order) { create(:order, store: @default_store, completed_at: Time.utc(2026, 5, 1, 12, 0, 0)) }
-  let(:line_item) { create(:line_item, order: order, cart: nil, price: 100, quantity: 4) }
+  use_record_fixtures
+
+  let(:integration) do
+    SpreeAvalara::Integration.new(
+      store: @default_store,
+      preferred_account_number: '2000000000',
+      preferred_license_key: 'test_license_key',
+      preferred_company_code: 'SPARK'
+    )
+  end
+  let(:order) { spree_orders(:empty).tap { |order| order.update!(completed_at: Time.utc(2026, 5, 1, 12, 0, 0)) } }
+  let(:line_item) { Spree::LineItem.create!(variant: spree_variants(:shirt), order: order, cart: nil, price: 100, quantity: 4) }
 
   # Two units of a 100 line, with 8.00 of tax added on top given back.
   def credited_line(line: line_item, quantity: 2, worth: 216, tax: 16)
@@ -35,7 +44,12 @@ RSpec.describe SpreeAvalara::RefundPresenter do
   # The entity's code may have changed since the sale, or the market may sell
   # as another company by now. The credit reverses the document that was filed.
   it 'files the credit under the company the sale was filed under' do
-    create(:business_entity, store: @default_store).set_external_id('avalara', 'SPARK-NEW')
+    Spree::BusinessEntity.create!(
+      name: 'Acme Trading 1 GmbH',
+      registration_number: 'HRB 123456',
+      address: Spree::Address.new(address1: '1 Lovely Street', city: 'New York', country_code: 'US', state_code: 'NY', postal_code: '10118'),
+      store: @default_store
+    ).set_external_id('avalara', 'SPARK-NEW')
     order.update_column(:metadata, { 'avalara_company_code' => 'SPARK-OLD' })
 
     expect(present.call[:companyCode]).to eq('SPARK-OLD')
@@ -44,7 +58,12 @@ RSpec.describe SpreeAvalara::RefundPresenter do
   # Filed before orders recorded their company, when every sale went to the
   # integration's.
   it "files the credit of a sale that records no company under the integration's" do
-    create(:business_entity, store: @default_store).set_external_id('avalara', 'SPARK-NEW')
+    Spree::BusinessEntity.create!(
+      name: 'Acme Trading 2 GmbH',
+      registration_number: 'HRB 123456',
+      address: Spree::Address.new(address1: '2 Lovely Street', city: 'New York', country_code: 'US', state_code: 'NY', postal_code: '10118'),
+      store: @default_store
+    ).set_external_id('avalara', 'SPARK-NEW')
 
     expect(present.call[:companyCode]).to eq('SPARK')
   end
@@ -81,7 +100,7 @@ RSpec.describe SpreeAvalara::RefundPresenter do
   # as generic goods for a non-exempt buyer.
   describe 'mirroring the sale' do
     it 'carries the tax code the line was sold under' do
-      category = create(:tax_category, store: @default_store, tax_code: 'PC040100')
+      category = Spree::TaxCategory.create!(name: 'Tax Category 1', store: @default_store, tax_code: 'PC040100')
       line_item.variant.update!(tax_category: category)
       line_item.save!
 
@@ -121,7 +140,7 @@ RSpec.describe SpreeAvalara::RefundPresenter do
   # A restocking fee or a part refund: the money is divided across the lines
   # as core divided it before writing their credit rows.
   describe 'a refund short of the lines' do
-    let(:second_line) { create(:line_item, order: order, cart: nil, price: 50, quantity: 2) }
+    let(:second_line) { Spree::LineItem.create!(variant: spree_variants(:cap), order: order, cart: nil, price: 50, quantity: 2) }
     let(:both_lines) do
       [credited_line(worth: 216, tax: 8), credited_line(line: second_line, quantity: 2, worth: 108, tax: 4)]
     end
@@ -154,7 +173,7 @@ RSpec.describe SpreeAvalara::RefundPresenter do
 
     # Rounding each line on its own would credit a cent nobody refunded.
     it 'lands the division on the cent' do
-      pennies = create_list(:line_item, 2, order: order, cart: nil, price: 1, quantity: 1).map do |line|
+      pennies = Array.new(2) { Spree::LineItem.create!(variant: spree_variants(:belt), order: order, cart: nil, price: 1, quantity: 1) }.map do |line|
         credited_line(line: line, quantity: 1, worth: 1, tax: 0)
       end
 
@@ -166,12 +185,25 @@ RSpec.describe SpreeAvalara::RefundPresenter do
 
   # A return of an order collected at a counter is a credit there, as the sale was.
   it 'ships the credit to the counter its lines were collected from' do
-    counter = create(:stock_location, pickup_enabled: true, address1: '200 N Spring St', city: 'Los Angeles',
-                                      state_code: 'CA', zipcode: '90012', country_code: 'US')
-    collected = create(:order_with_line_items, line_items_count: 1, store: @default_store)
+    counter = create_stock_location(
+      name: 'Location 1',
+      pickup_enabled: true,
+      address1: '200 N Spring St',
+      city: 'Los Angeles',
+      state_code: 'CA',
+      zipcode: '90012'
+    )
+    collected = spree_orders(:draft)
     fulfillment = collected.fulfillments.first
     fulfillment.delivery_rates.destroy_all
-    fulfillment.add_delivery_method(create(:pickup_delivery_method), true)
+    fulfillment.add_delivery_method(
+      create_delivery_method(
+        name: 'Store pickup 1',
+        fulfillment_provider: 'Spree::FulfillmentProvider::Pickup',
+        calculator: Spree::Calculator::Shipping::FlatRate.new(preferred_amount: 0)
+      ),
+      true
+    )
     collected.update_columns(preferred_stock_location_id: counter.id, ship_address_id: nil, bill_address_id: nil)
     collected.reload
 
@@ -181,15 +213,24 @@ RSpec.describe SpreeAvalara::RefundPresenter do
   end
 
   it 'bills the credit to the sale bill address' do
-    order.update!(bill_address: create(:address, city: 'Albany', state_code: 'NY', country_code: 'US', zipcode: '12207'))
+    order.update!(bill_address: Spree::Address.create!(
+      first_name: 'John',
+      last_name: 'Doe',
+      address1: '1 Lovely Street',
+      company: 'Company',
+      phone: '555-555-0199',
+      city: 'Albany',
+      state_code: 'NY',
+      country_code: 'US',
+      zipcode: '12207'
+    ))
 
     expect(present.call[:addresses][:billTo]).to include(city: 'Albany', postalCode: '12207')
   end
 
   describe 'the reporting location code' do
     it 'is the one the credited lines were sold from' do
-      create(:stock_location, store: @default_store, default: true, country_code: 'US', state_code: 'CA',
-                              admin_name: 'WH-IRVINE')
+      spree_stock_locations(:warehouse).update!(default: true, admin_name: 'WH-IRVINE')
 
       expect(present.call[:reportingLocationCode]).to eq('WH-IRVINE')
     end

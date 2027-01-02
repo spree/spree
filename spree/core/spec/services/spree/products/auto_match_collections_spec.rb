@@ -2,9 +2,18 @@ require 'spec_helper'
 
 module Spree
   RSpec.describe Products::AutoMatchCollections do
+    use_record_fixtures :catalog
+
     let(:store) { @default_store }
-    let!(:collection) { create(:automatic_collection, store: store) }
-    let!(:rule) { create(:tag_collection_rule, :is_equal_to, collection: collection, value: 'sale') }
+    let!(:collection) do
+      Spree::Collection.create!(
+        name: 'Automatic Collection 1',
+        automatic: true,
+        rules_match_policy: 'all',
+        store: store
+      )
+    end
+    let!(:rule) { Spree::CollectionRules::Tag.create!(match_policy: 'is_equal_to', collection: collection, value: 'sale') }
 
     def events_named(*names)
       published = []
@@ -15,7 +24,7 @@ module Spree
     end
 
     it 'adds a product that newly matches an automatic collection' do
-      product = create(:product)
+      product = spree_products(:shirt)
       expect(collection.reload.products).not_to include(product)
 
       product.tag_list.add('sale')
@@ -26,8 +35,8 @@ module Spree
     end
 
     it 'leaves a hand-picked membership alone when the rules stop matching' do
-      product = create(:product)
-      create(:product_collection, collection: collection, product: product)
+      product = spree_products(:shirt)
+      Spree::ProductCollection.create!(source: 'manual', collection: collection, product: product)
 
       described_class.call(product: product)
 
@@ -35,8 +44,8 @@ module Spree
     end
 
     it 'does not add an excluded product' do
-      product = create(:product, tags: [ActsAsTaggableOn::Tag.create(name: 'sale')])
-      create(:collection_exclusion, collection: collection, product: product)
+      product = spree_products(:shirt).tap { |product| product.update!(tags: [ActsAsTaggableOn::Tag.create(name: 'sale')]) }
+      Spree::CollectionExclusion.create!(collection: collection, product: product)
 
       described_class.call(product: product)
 
@@ -44,8 +53,8 @@ module Spree
     end
 
     it 'removes a rule row left behind by an exclusion made meanwhile' do
-      product = create(:product, tags: [ActsAsTaggableOn::Tag.create(name: 'sale')])
-      create(:product_collection, :rule, collection: collection, product: product)
+      product = spree_products(:shirt).tap { |product| product.update!(tags: [ActsAsTaggableOn::Tag.create(name: 'sale')]) }
+      Spree::ProductCollection.create!(source: 'rule', collection: collection, product: product)
       Spree::CollectionExclusion.insert_all([{ collection_id: collection.id, product_id: product.id,
                                                created_at: Time.current, updated_at: Time.current }])
 
@@ -55,9 +64,9 @@ module Spree
     end
 
     it 'adds a matched product as a rule row at the end' do
-      first = create(:product)
-      create(:product_collection, collection: collection, product: first, position: 1)
-      product = create(:product, tags: [ActsAsTaggableOn::Tag.create(name: 'sale')])
+      first = spree_products(:shirt)
+      Spree::ProductCollection.create!(source: 'manual', collection: collection, product: first, position: 1)
+      product = spree_products(:cap).tap { |product| product.update!(tags: [ActsAsTaggableOn::Tag.create(name: 'sale')]) }
 
       described_class.call(product: product)
 
@@ -65,7 +74,7 @@ module Spree
     end
 
     it 'removes a product that no longer matches' do
-      product = create(:product, tags: [ActsAsTaggableOn::Tag.create(name: 'sale')])
+      product = spree_products(:shirt).tap { |product| product.update!(tags: [ActsAsTaggableOn::Tag.create(name: 'sale')]) }
       described_class.call(product: product)
       expect(collection.reload.products).to include(product)
 
@@ -77,7 +86,7 @@ module Spree
     end
 
     it 'checks only the collections with a rule that reads what changed' do
-      product = create(:product, tags: [ActsAsTaggableOn::Tag.create(name: 'sale')])
+      product = spree_products(:shirt).tap { |product| product.update!(tags: [ActsAsTaggableOn::Tag.create(name: 'sale')]) }
 
       described_class.call(product: product, changed: [:stock])
       expect(collection.reload.products).not_to include(product)
@@ -87,7 +96,7 @@ module Spree
     end
 
     it 'takes an archived product out of the collections its rules matched' do
-      product = create(:product, tags: [ActsAsTaggableOn::Tag.create(name: 'sale')])
+      product = spree_products(:shirt).tap { |product| product.update!(tags: [ActsAsTaggableOn::Tag.create(name: 'sale')]) }
       described_class.call(product: product)
 
       product.update_columns(status: 'archived')
@@ -101,7 +110,7 @@ module Spree
       after { Spree::Events.reset! }
 
       it 'announces a membership it adds and one it removes' do
-        product = create(:product)
+        product = spree_products(:shirt)
         product.tag_list.add('sale')
         product.save!
 
@@ -116,7 +125,7 @@ module Spree
       end
 
       it 'says nothing when nothing matched differently' do
-        product = create(:product)
+        product = spree_products(:shirt)
 
         expect(events_named('product_collection.created', 'product_collection.deleted') do
           described_class.call(product: product)

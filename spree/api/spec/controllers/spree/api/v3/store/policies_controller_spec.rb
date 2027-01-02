@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Store::PoliciesController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Store'
@@ -9,8 +11,22 @@ RSpec.describe Spree::Api::V3::Store::PoliciesController, type: :controller do
     request.headers['X-Spree-Api-Key'] = api_key.token
   end
 
-  let!(:return_policy) { create(:policy, owner: store, name: 'Return Policy', slug: 'return-policy', body: 'You can return within 30 days.') }
-  let!(:privacy_policy) { create(:policy, owner: store, name: 'Privacy Policy', slug: 'privacy-policy', body: 'We respect your privacy.') }
+  let!(:return_policy) do
+    Spree::Policy.create!(
+      owner: store,
+      name: 'Return Policy',
+      slug: 'return-policy',
+      body: 'You can return within 30 days.'
+    )
+  end
+  let!(:privacy_policy) do
+    Spree::Policy.create!(
+      owner: store,
+      name: 'Privacy Policy',
+      slug: 'privacy-policy',
+      body: 'We respect your privacy.'
+    )
+  end
 
   describe 'GET #index' do
     it 'returns policies for the store' do
@@ -38,8 +54,8 @@ RSpec.describe Spree::Api::V3::Store::PoliciesController, type: :controller do
     end
 
     it 'does not return policies from other stores' do
-      other_store = create(:store)
-      create(:policy, owner: other_store, name: 'Other Policy', slug: 'other-policy')
+      other_store = spree_stores(:other)
+      Spree::Policy.create!(owner: other_store, name: 'Other Policy', slug: 'other-policy')
 
       get :index
 
@@ -50,8 +66,8 @@ RSpec.describe Spree::Api::V3::Store::PoliciesController, type: :controller do
     # A seller's policies belong to the seller, and are read through the
     # seller — never mixed into the store's own list.
     it 'does not return a seller’s policies' do
-      seller = create(:seller, store: store)
-      create(:policy, owner: seller, name: 'Seller Returns', slug: 'seller-returns')
+      seller = spree_sellers(:newcomer)
+      Spree::Policy.create!(owner: seller, name: 'Seller Returns', slug: 'seller-returns')
 
       get :index
 
@@ -120,7 +136,7 @@ RSpec.describe Spree::Api::V3::Store::PoliciesController, type: :controller do
       end
 
       it 'returns 404 for an old slug of a seller policy' do
-        seller_policy = create(:policy, owner: create(:seller, store: store), name: 'Seller Returns')
+        seller_policy = Spree::Policy.create!(owner: spree_sellers(:newcomer), name: 'Seller Returns')
         seller_policy.update!(slug: 'seller-refunds')
 
         get :show, params: { id: 'seller-returns' }
@@ -129,7 +145,7 @@ RSpec.describe Spree::Api::V3::Store::PoliciesController, type: :controller do
       end
 
       it "returns 404 for an old slug of another store's policy" do
-        foreign = create(:policy, owner: create(:store), name: 'Shipping Terms')
+        foreign = Spree::Policy.create!(owner: spree_stores(:other), name: 'Shipping Terms')
         foreign.update!(slug: 'delivery-terms')
 
         get :show, params: { id: 'shipping-terms' }

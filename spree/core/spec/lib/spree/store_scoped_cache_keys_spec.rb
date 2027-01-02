@@ -42,13 +42,20 @@ RSpec.describe 'Store-scoped cache keys' do
     'core/app/services/spree/diagnostics/error_log.rb' => [4,
       'Recent Spree errors for the diagnostics report: an installation-wide ' \
       'log holding only error classes and code locations, never store data.'],
-    'api/app/controllers/concerns/spree/api/v3/idempotent.rb' => [5,
+    'api/app/controllers/concerns/spree/api/v3/idempotent.rb' => [
+      7,
       'idempotency_cache_key partitions by credential AND the resolved ' \
       'store, so replays cannot cross stores; the in-progress claim ' \
-      '(idempotency_lock_key) is that same key with a :lock suffix.'],
-    'core/lib/spree/agent_tools/call_log.rb' => [3, 'Stuck-agent failure counters: run_key embeds the ' \
-                                                    'store\'s prefixed id and a digest of the caller and ' \
-                                                    'conversation — scoped, just built outside the call line.']
+      '(idempotency_lock_key) is that same key with a :lock suffix, and the ' \
+      'link from a user\'s account (account_key) has the same partition.'
+    ],
+    'core/app/services/spree/guarded_fetch.rb' => [2, 'A public document fetched from an address, such as an AI ' \
+                                                      'agent\'s profile, keyed by a digest of that address: the ' \
+                                                      'same answer for every store, holding no store data.'],
+    'core/lib/spree/agent_tools/call_log.rb' => [7, 'Stuck-agent counters, last failure and client name: ' \
+                                                    'run_key, failure_key and client_key embed the store\'s ' \
+                                                    'prefixed id and a digest of the caller and conversation ' \
+                                                    'or registration — scoped, just built outside the call line.']
     }
   end
 

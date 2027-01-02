@@ -5,7 +5,7 @@ require 'swagger_helper'
 RSpec.describe 'Customers API', type: :request, swagger_doc: 'api-reference/store.yaml' do
   include_context 'API v3 Store'
 
-  let(:existing_user) { create(:user, email: 'existing@example.com', password: 'password123') }
+  let(:existing_user) { create_customer(email: 'existing@example.com', password: 'password123') }
 
   path '/api/v3/store/customers' do
     post 'Register a new customer' do
@@ -13,7 +13,22 @@ RSpec.describe 'Customers API', type: :request, swagger_doc: 'api-reference/stor
       consumes 'application/json'
       produces 'application/json'
       security [api_key: []]
-      description 'Creates a new customer account and returns a JWT token'
+      description <<~DESC
+        Creates a new customer account and signs the customer in.
+
+        When the store turned `require_customer_email_confirmation` on, nobody is signed in:
+        `token` and `refresh_token` are `null`, and Spree emails the customer a link to confirm
+        their address. Until they use it, signing in is refused with `email_confirmation_required`.
+
+        Send `company` to register the customer's company with the account. Both are created or
+        neither is, also when nobody is signed in yet. The customer becomes the company's first
+        member, with the Admin role, and the response carries the company. What is wrong with it is
+        reported under `company.`, such as `company.name`. As with `POST /store/companies`, the company
+        has no prices or orders until the customer has confirmed their email address and staff have
+        approved it, unless the store turned `auto_approve_companies` on. Refused with
+        `company_registration_disabled` unless the store turned on its `company_registration`
+        setting, which `GET /store` returns.
+      DESC
 
       sdk_example 'customers/create'
 
@@ -21,6 +36,8 @@ RSpec.describe 'Customers API', type: :request, swagger_doc: 'api-reference/stor
       request_body_for
 
       response '201', 'registration successful' do
+        before { stub_store_preferences(store, company_registration: true) }
+
         let(:'x-spree-api-key') { api_key.token }
         let(:body) do
           {
@@ -30,16 +47,18 @@ RSpec.describe 'Customers API', type: :request, swagger_doc: 'api-reference/stor
             last_name: 'Doe',
             phone: '+1234567890',
             accepts_email_marketing: true,
-            metadata: { source: 'storefront' }
+            metadata: { source: 'storefront' },
+            company: { name: 'Nowak Tools sp. z o.o.', registration: { vat_number: 'PL1234567890' } }
           }
         end
 
-        schema '$ref' => '#/components/schemas/AuthResponse'
+        schema '$ref' => '#/components/schemas/CustomerRegistration'
 
         run_test! do |response|
           data = JSON.parse(response.body)
           expect(data['token']).to be_present
           expect(data['user']).to be_present
+          expect(data['company']['name']).to eq('Nowak Tools sp. z o.o.')
 
           # Verify user was created with all fields
           new_user = Spree.customer_class.find_by(email: 'newuser@example.com')
@@ -48,6 +67,19 @@ RSpec.describe 'Customers API', type: :request, swagger_doc: 'api-reference/stor
           expect(new_user.phone).to eq('+1234567890')
           expect(new_user.accepts_email_marketing).to eq(true)
           expect(new_user.metadata).to eq({ 'source' => 'storefront' })
+        end
+      end
+
+      response '403', 'the store does not take company registrations' do
+        let(:'x-spree-api-key') { api_key.token }
+        let(:body) { { email: 'anna@example.com', password: 'password123', company: { name: 'Nowak Tools sp. z o.o.' } } }
+
+        before { stub_store_preferences(store, company_registration: false) }
+
+        schema '$ref' => '#/components/schemas/ErrorResponse'
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)['error']['code']).to eq('company_registration_disabled')
         end
       end
 

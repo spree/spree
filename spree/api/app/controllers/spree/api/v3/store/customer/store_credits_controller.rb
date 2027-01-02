@@ -6,6 +6,8 @@ module Spree
           class StoreCreditsController < ResourceController
             prepend_before_action :require_authentication!
 
+            renders_receipts!
+
             protected
 
             def set_parent

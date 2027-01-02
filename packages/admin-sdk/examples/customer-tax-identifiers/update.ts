@@ -9,7 +9,7 @@ const client = createAdminClient({
 const registration = await client.customers.taxIdentifiers.update(
   'cus_UkLWZg9DAJ',
   'txi_UkLWZg9DAJ',
-  { value: 'DE123456789' },
+  { value: 'DE123456788' },
 )
 
 // endregion:example

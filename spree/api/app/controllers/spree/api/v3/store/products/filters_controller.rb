@@ -7,6 +7,8 @@ module Spree
             include Spree::Api::V3::Store::SearchProviderSupport
             include Spree::Api::V3::Store::StorefrontProducts
 
+            resolves_buying_company!
+
             def index
               json = Rails.cache.fetch(filters_cache_key, expires_in: 15.minutes) do
                 result = search_provider.filters(
@@ -33,7 +35,8 @@ module Spree
               products_table = Spree::Product.table_name
               stats = storefront_products.
                         pick(Arel.sql("MAX(#{products_table}.updated_at)"), Arel.sql("COUNT(DISTINCT #{products_table}.id)"))
-              max_updated = stats&.first&.to_i
+              # To the microsecond: two writes within a second must not share an entry.
+              max_updated = stats&.first.then { |time| time.try(:iso8601, 6) || time.to_s }
               product_count = stats&.last || 0
 
               parts = [

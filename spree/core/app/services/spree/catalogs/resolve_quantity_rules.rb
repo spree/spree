@@ -34,7 +34,14 @@ module Spree
       # @param purchase [Spree::Cart, Spree::Order]
       # @return [Spree::Catalogs::ResolveQuantityRules]
       def self.for_purchase(purchase)
-        new(catalogs_for(purchase))
+        store = purchase.store
+        return new(catalogs_for(purchase)) if store.nil? || store != Spree::Current.store
+
+        customer = purchase.try(:customer)
+        Spree::Current.quantity_rules_resolver_for(
+          company: purchase.try(:resolved_company) || Spree::Current.standing_company_for(customer),
+          user: customer, channel: purchase.try(:channel)
+        )
       end
 
       # @param variant [Spree::Variant]
@@ -58,6 +65,24 @@ module Spree
           minimum_order_quantity: minimum || variant.minimum_order_quantity,
           order_multiple: multiple || variant.order_multiple
         )
+      end
+
+      # Reads the terms of many variants at once, so checking a whole cart, or
+      # a list of them, does not cost a query per line. Variants already read
+      # are not read again.
+      #
+      # @param variant_ids [Array<Integer>]
+      # @return [void]
+      def preload(variant_ids)
+        return if catalogs.empty?
+
+        @overrides ||= {}
+        keys = catalogs.map(&:id).product(variant_ids.compact.uniq).reject { |key| @overrides.key?(key) }
+        return if keys.empty?
+
+        rules = Spree::CatalogQuantityRule.where(catalog_id: keys.map(&:first).uniq, variant_id: keys.map(&:last).uniq).
+                index_by { |rule| [rule.catalog_id, rule.variant_id] }
+        @overrides.merge!(keys.index_with { |key| rules[key] })
       end
 
       # The order minimum in effect for a currency: the first catalog with a
@@ -94,16 +119,19 @@ module Spree
 
       attr_reader :catalogs
 
-      # One indexed row read per (catalog, variant), memoized: an agreement
-      # may state terms for thousands of SKUs, so loading the whole table to
-      # answer about one variant would put that on the add-to-cart path. The
-      # composite unique index makes the keyed read cheap.
+      # Rows are read by (catalog, variant) and kept: an agreement may state
+      # terms for thousands of SKUs, so loading the whole table to answer
+      # about one variant would put that on the add-to-cart path. The variants
+      # listed with this one are read along with it.
       def override_for(catalog, variant)
         @overrides ||= {}
         key = [catalog.id, variant.id]
-        return @overrides[key] if @overrides.key?(key)
+        unless @overrides.key?(key)
+          listed = variant.lazy_preload_context&.records&.grep(Spree::Variant) || []
+          preload([variant.id, *listed.map(&:id)])
+        end
 
-        @overrides[key] = catalog.quantity_rules.find_by(variant_id: variant.id)
+        @overrides[key]
       end
 
       def minimums_for(catalog)

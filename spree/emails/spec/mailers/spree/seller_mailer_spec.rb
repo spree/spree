@@ -3,8 +3,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::SellerMailer do
-  let(:store) { create(:store, name: 'Sparks Marketplace') }
-  let(:seller) { create(:seller, store: store, name: 'Sparks Audio', contact_email: 'seller@example.com') }
+  let(:store) { create_store(code: 'other-1', url: 'other1.example.com', name: 'Sparks Marketplace') }
+  let(:seller) { Spree::Seller.create!(store: store, name: 'Sparks Audio', contact_email: 'seller@example.com') }
 
   describe '#approved_email' do
     subject(:message) { described_class.approved_email(seller.id) }
@@ -86,7 +86,12 @@ RSpec.describe Spree::SellerMailer do
 
   describe 'recipients' do
     it 'reaches the whole team plus the contact address' do
-      member = create(:admin_user, email: 'owner@example.com')
+      member = Spree.admin_user_class.create!(
+        password: 'secret123',
+        first_name: 'Ada',
+        last_name: 'Admin',
+        email: 'owner@example.com'
+      ).tap { |admin| Spree::RoleUser.create!(user: admin, role: Spree::Role.default_admin_role) }
       seller.add_user(member)
 
       expect(described_class.approved_email(seller.id).to).

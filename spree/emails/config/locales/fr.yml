@@ -1,7 +1,39 @@
 ---
 fr:
   spree:
+    company_mailer:
+      approved_email:
+        action: Commencer mes achats
+        heading: Votre entreprise est approuvée
+        instructions: "%{company} peut maintenant commander sur %{store}. Connectez-vous pour voir vos prix et passer commande."
+        subject: "%{company} est approuvée sur %{store}"
+      certificate_revoked_email:
+        heading: Votre certificat d'exonération ne s'applique pas
+        instructions: "%{store} n'accepte pas le certificat d'exonération %{number} de %{company}. Il n'exonère donc aucune nouvelle commande. Contactez la boutique si vous avez des questions."
+        subject: 'Votre certificat d''exonération ne s''applique pas : %{company}'
+      certificate_submitted_email:
+        action: Vérifier le certificat
+        heading: Nouveau certificat d'exonération à vérifier
+        instructions: "%{company} a envoyé le certificat d'exonération %{number} sur %{store}. Il n'exonère de rien tant que vous ne l'avez pas accepté."
+        subject: 'Nouveau certificat d''exonération à vérifier : %{company}'
+      certificate_verified_email:
+        heading: Votre certificat d'exonération est accepté
+        instructions: "%{store} a accepté le certificat d'exonération %{number} de %{company}. Les commandes qu'il couvre ne sont plus taxées."
+        subject: 'Certificat d''exonération accepté : %{company}'
+      store_owner_notification_email:
+        action: Examiner l'entreprise
+        answers: Réponses à l'inscription
+        heading: Nouvelle entreprise à examiner
+        instructions: "%{company} s'est inscrite sur %{store} et attend votre approbation."
+        registered_by: Inscrite par
+        subject: 'Nouvelle entreprise à examiner : %{company}'
     customer_mailer:
+      email_confirmation_email:
+        action: Confirmer l'adresse e-mail
+        expiry_notice: Ce lien expire le %{date}.
+        ignore_notice: Si vous ne vous êtes pas inscrit, ignorez cet e-mail et ne cliquez pas sur le bouton.
+        instructions: Merci de votre inscription dans notre boutique. Confirmez qu'il s'agit bien de votre adresse e-mail pour terminer votre inscription.
+        subject: Confirmez votre adresse e-mail
       password_reset_email:
         action: Réinitialiser le mot de passe
         expiry_notice: Ce lien de réinitialisation du mot de passe expirera bientôt. Si vous n'en êtes pas à l'origine, aucune action n'est requise.

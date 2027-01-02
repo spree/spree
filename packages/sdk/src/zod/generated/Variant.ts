@@ -5,12 +5,14 @@ import { CustomFieldSchema } from './CustomField';
 import { MediaSchema } from './Media';
 import { OptionValueSchema } from './OptionValue';
 import { PriceSchema } from './Price';
+import { PriceBreakSchema } from './PriceBreak';
 import { PriceHistorySchema } from './PriceHistory';
 import { SellerSchema } from './Seller';
 
 export const VariantSchema = z.object({
   id: z.string(),
   product_id: z.string(),
+  pricing_access: z.string().nullable().optional(),
   gift_card: z.boolean(),
   sku: z.string().nullable(),
   barcode: z.string().nullable(),
@@ -42,6 +44,7 @@ export const VariantSchema = z.object({
   option_values: z.array(OptionValueSchema),
   custom_fields: z.array(CustomFieldSchema).optional(),
   prior_price: PriceHistorySchema.nullable().optional(),
+  price_breaks: z.array(PriceBreakSchema).nullable().optional(),
 });
 
 export type Variant = z.infer<typeof VariantSchema>;

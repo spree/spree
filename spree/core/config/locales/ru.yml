@@ -200,6 +200,10 @@ ru:
           attributes:
             origin:
               must_be_origin_only: должен быть источником (схема и хост) без пути, запроса или фрагмента
+        spree/cart:
+          attributes:
+            company:
+              not_active: ещё не активирована для покупок
         spree/credit_card:
           attributes:
             base:
@@ -452,6 +456,9 @@ ru:
         ignore_notice: Если вы не запрашивали сброс пароля, можете спокойно проигнорировать это письмо. Ваш пароль не будет изменён.
         instructions: Мы получили запрос на сброс пароля для вашей учётной записи администратора %{store_name}. Нажмите кнопку ниже, чтобы задать новый пароль.
         subject: Инструкции по сбросу пароля
+    agent_payments:
+      amount_exceeds_owed: Сумма платежа больше суммы, которую осталось оплатить за эту корзину.
+      purchase_not_payable: ИИ-агенты не могут оплатить эту корзину. Покупатель может оплатить её на странице оформления заказа в магазине.
     all: все
     amount: Сумма
     api_key_mailer:
@@ -489,12 +496,18 @@ ru:
       delivery_unavailable: "%{li_name} не может быть доставлен по выбранному адресу"
       discontinued: "%{li_name} удалён, так как снят с продажи"
       out_of_stock: "%{li_name} удалён, так как распродан"
+    cart_total_changed: Сумма вашей корзины изменилась. Проверьте её перед оплатой.
     categories: Категории
     category: Категория
     channel: Канал продаж
     channels: Каналы продаж
     checkout: Оформление заказа
     checkout_requirements:
+      company_activation_required: Для оформления заказов в этом магазине нужна активная учётная запись компании
+      company_selection_required: Выберите, для какой компании этот заказ
+      custom_field_invalid: Поле «%{label}» заполнено неверно
+      custom_field_required: Поле «%{label}» обязательно для заполнения
+      email_confirmation_required: Подтвердите свой адрес электронной почты, чтобы продолжить
       email_required: Требуется адрес электронной почты
       line_items_required: Добавьте хотя бы один товар в корзину
       payment_required: Добавьте способ оплаты
@@ -502,6 +515,26 @@ ru:
     city: Город
     color_code: Код цвета
     company: Компания
+    company_closed: Эта компания больше не может менять свои налоговые данные в этом магазине.
+    company_invitation_accepted: Это приглашение уже принято. Чтобы продолжить, войдите в свою учётную запись.
+    company_invitation_account_exists: уже привязан к учётной записи. Чтобы принять приглашение, войдите в неё или сбросьте пароль
+    company_invitation_expired: Срок действия этого приглашения истёк. Попросите новое.
+    company_invitation_revoked: Это приглашение отозвано.
+    company_member_already_member: уже является участником этой компании
+    company_member_last_manager: Этот участник — последний, кто может управлять участниками компании. Сначала назначьте эту роль кому-то другому.
+    company_member_not_permitted: Вы больше не можете изменять этого участника.
+    company_member_tree_changed: Компания была перемещена во время сохранения этого изменения. Попробуйте ещё раз.
+    company_not_legal_entity: У подразделения нет собственных налоговых данных. Действуют данные компании, к которой оно относится.
+    company_registration:
+      already_registered: Вы уже зарегистрировали компанию в этом магазине
+      disabled: Этот магазин не принимает регистрацию компаний
+      invalid_registration: 'Ответы при регистрации могут содержать не более %{count} полей: текст до %{length} символов, числа или значения да/нет'
+    company_role_cannot_be_deleted: Эта роль всё ещё назначена участникам или приглашениям, её нельзя удалить
+    company_role_name_cannot_be_changed: нельзя изменить у ролей «Администратор» и «Покупатель», которые есть в каждой компании
+    company_role_not_grantable: Нельзя назначить роль с правами, которых у вас нет
+    company_role_not_in_company: должна быть одной из ролей этой компании
+    company_role_permissions_invalid: 'не являются правами компании: %{keys}'
+    company_tree_changed: Другое изменение переместило эти компании во время сохранения этого. Попробуйте ещё раз.
     compare_at_amount: Сравнительная сумма
     compare_at_price: Сравнительная цена
     complete: Завершено
@@ -528,6 +561,8 @@ ru:
     default_stock_location_name: Местоположение магазина
     default_wishlist_name: Список желаний
     delivery: Доставка
+    delivery_option_changed: Способ доставки, его цена или общая сумма изменились. Проверьте новую сумму перед оплатой
+    delivery_rate_unavailable: Этот вариант доставки больше не предлагается. Прочитайте корзину ещё раз и выберите один из её тарифов доставки
     depth: Глубина
     description: Описание
     destination: Назначение
@@ -559,6 +594,7 @@ ru:
         only_excluded_products: Этот код купона не распространяется на товары в вашей корзине.
         wrong_country: Этот промокод недействителен в вашей стране
     email: Электронная почта
+    email_confirmation_required: Подтвердите свой адрес электронной почты, чтобы продолжить
     error: ошибка
     error_user_destroy_with_orders: Пользователя, связанного с заказами, нельзя удалить
     error_user_does_not_have_any_store_credits: У пользователя нет доступных кредитов магазина
@@ -570,6 +606,8 @@ ru:
         invalid_order_routing_strategy: не является зарегистрированной стратегией маршрутизации заказов
         store_association_can_not_be_changed: Связь с магазином нельзя изменить
         store_is_already_set: Магазин уже назначен
+        text_filter_on_non_text: "%{filter}: %{predicate} ищет по тексту, а %{attribute} не текст. Используйте eq, not_eq, gt, gteq, lt, lteq или in."
+        unknown_row_attribute: не принимается типом %{type}
     expired: Истёк
     export_mailer:
       export_done:
@@ -606,6 +644,7 @@ ru:
     insufficient_stock_lines_present: Недостаточно товара на складе
     internal_note: Внутренняя заметка
     inventory: Товарная номенклатура
+    invitation_email_mismatch: Это приглашение отправлено на другой адрес электронной почты.
     invitation_mailer:
       greeting: Здравствуйте, %{user_name},
       invitation_accepted:
@@ -615,6 +654,9 @@ ru:
         body: "%{inviter_name} пригласил вас присоединиться к %{resource_name}"
         link_description: 'Чтобы принять это приглашение, нажмите на ссылку ниже:'
         subject: Приглашение присоединиться к %{resource_name}
+    invitation_not_pending: Это приглашение больше не ожидает ответа.
+    invitation_role_not_grantable: Отправитель этого приглашения больше не может назначить указанную в нём роль.
+    invitation_tree_changed: Компания была перемещена во время принятия этого приглашения. Попробуйте ещё раз.
     iso: ISO Alpha-2
     item: Наименование
     items_cannot_be_shipped: К сожалению мы не можем доставить ваш товар на указанный адрес. Пожалуйста введите другой адрес.
@@ -653,6 +695,8 @@ ru:
     or: или
     order: Заказ
     order_canceled: Заказ отменён
+    order_change_fee_gone: Сбора, товара или отправления, указанных в этом изменении, больше нет в заказе. Отмените изменение и создайте его заново.
+    order_change_update_fee_empty: Укажите новое название, сумму или вид сбора.
     order_routing:
       strategies:
         legacy: Устаревшая
@@ -813,6 +857,15 @@ ru:
     tags: Тэги
     tax: Налог
     tax_category: Категория налогов
+    tax_exemption_certificate_document_locked: отправлен компанией, изменить его нельзя. Добавьте новый сертификат
+    tax_exemption_certificate_limit_reached: У этой компании уже есть сертификаты, ожидающие проверки (%{limit}). Отзовите один или дождитесь решения магазина.
+    tax_exemption_certificate_not_withdrawable: Этот сертификат больше нельзя отозвать.
+    tax_identifier_kinds:
+      au_abn: Австралийский номер предприятия (ABN)
+      ch_vat: НДС Швейцарии
+      eu_vat: НДС ЕС
+      gb_vat: НДС Великобритании
+      us_ein: EIN США
     terms_of_service: Условия использования
     there_are_no_items_for_this_order: В этом заказе нет товаров. Добавьте товары, чтобы продолжить, пожалуйста.
     total: Итого

@@ -3,15 +3,15 @@
 require 'swagger_helper'
 
 RSpec.describe 'Seller Exchanges API', type: :request, swagger_doc: 'api-reference/seller.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Seller'
 
-  let(:seller_user) do
-    create(:admin_user, :without_admin_role).tap { |user| seller.add_user(user) }
-  end
+  let(:seller_role) { seller.default_user_role }
 
-  let!(:order) { create(:shipped_order, store: store, seller: seller, line_items_count: 1) }
+  let!(:order) { spree_orders(:shipped).tap { |order| order.update!(seller: seller) } }
   let(:fulfillment_item) { order.fulfillment_items.first }
-  let(:replacement) { create(:variant, seller: seller) }
+  let(:replacement) { create_variant(product: spree_products(:shirt), sku: 'SHIRT-L', seller: seller) }
 
   let(:exchange) do
     Spree::Exchanges::Create.call(
@@ -20,10 +20,39 @@ RSpec.describe 'Seller Exchanges API', type: :request, swagger_doc: 'api-referen
     ).value
   end
 
+  path '/api/v3/seller/exchanges' do
+    get 'List exchanges' do
+      tags 'Exchanges'
+      produces 'application/json'
+      security [bearer_auth: []]
+      description 'Goods swapped for different ones across all of this seller\'s orders. Each one is acted on from the order it belongs to.'
+
+      seller_sdk_example 'exchanges/list'
+
+      parameter name: 'X-Spree-Seller-Id', in: :header, type: :string, required: true
+      pagination_parameters
+      filter_parameters_for
+
+      response '200', 'exchanges listed' do
+        let(:Authorization) { "Bearer #{seller_jwt_token}" }
+        let(:'X-Spree-Seller-Id') { seller.prefixed_id }
+
+        before { exchange }
+
+        schema SwaggerSchemaHelpers.paginated('Exchange')
+
+        run_test! do |response|
+          row = JSON.parse(response.body)['data'].sole
+          expect(row).to include('id' => exchange.prefixed_id, 'order_number' => order.number, 'currency' => 'USD')
+        end
+      end
+    end
+  end
+
   path '/api/v3/seller/orders/{order_id}/exchanges' do
     parameter name: :order_id, in: :path, type: :string, description: 'Prefixed order ID'
 
-    get 'List exchanges' do
+    get 'List order exchanges' do
       tags 'Exchanges'
       produces 'application/json'
       security [bearer_auth: []]

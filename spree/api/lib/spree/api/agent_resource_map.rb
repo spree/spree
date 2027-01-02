@@ -30,6 +30,7 @@ module Spree
         'promotions' => '/promotions/%<id>s',
         'channels' => '/settings/channels',
         'markets' => '/settings/markets',
+        'data_feeds' => '/settings/product-feeds/%{id}',
         'payment_methods' => '/settings/payment-methods',
         'delivery_profiles' => '/settings/delivery-profiles',
         'stock_locations' => '/settings/stock-locations',
@@ -391,9 +392,9 @@ module Spree
         # Asked of the controller rather than listed, so a surface that adopts
         # the guard later is covered without anyone remembering this file.
         def hands_out_authority?(controller)
-          return false unless defined?(Spree::Api::V3::Admin::RoleGrantGuard)
+          return false unless defined?(Spree::Api::V3::RoleGrantGuard)
 
-          controller.include?(Spree::Api::V3::Admin::RoleGrantGuard)
+          controller.include?(Spree::Api::V3::RoleGrantGuard)
         rescue StandardError
           false
         end
@@ -401,8 +402,7 @@ module Spree
         # `Spree::Base.for_store` falls back to the bare class for a model with
         # no Store association, which would hand this store's agent every
         # store's rows. A model that defines its own `for_store` has made a
-        # deliberate choice (customers are global by design and say so);
-        # inheriting the fallback is an accident, and a missing resource is
+        # deliberate choice; inheriting the fallback is an accident, and a missing resource is
         # better than a leaking one.
         def store_scoped?(model)
           return false unless model.respond_to?(:for_store)

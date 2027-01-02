@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe SpreeStripe::CreateSource do
+  use_record_fixtures
+
   subject do
     described_class.new(
       customer: customer,
@@ -13,9 +15,16 @@ RSpec.describe SpreeStripe::CreateSource do
   end
 
   let(:store) { @default_store }
-  let(:customer) { create(:customer) }
-  let(:order) { create(:order, store: store, customer: customer) }
-  let!(:gateway) { create(:stripe_gateway, store: store) }
+  let(:customer) { spree_customers(:jane) }
+  let(:order) { spree_orders(:empty).tap { |order| order.update!(customer: customer) } }
+  let!(:gateway) do
+    SpreeStripe::Gateway.create!(
+      name: 'Stripe 1',
+      preferences: { publishable_key: ENV.fetch('STRIPE_PUBLISHABLE_KEY', 'pk_test_1234567890'),
+                     secret_key: ENV.fetch('STRIPE_SECRET_KEY', 'sk_test_1234567890') },
+      store: store
+    )
+  end
   let(:source_id) { 'source_id' }
 
   let(:billing_details) { Stripe::StripeObject.construct_from(name: 'John Snow') }
@@ -52,7 +61,7 @@ RSpec.describe SpreeStripe::CreateSource do
   describe '#call' do
     context 'when there is no customer' do
       let(:customer) { nil }
-      let(:order) { create(:order, store: store, customer: nil) }
+      let(:order) { spree_orders(:other_empty).tap { |order| order.update!(customer: nil) } }
 
       it 'creates a source not assigned to any customer' do
         expect { subject }.to change { Spree::CreditCard.count }.by 1
@@ -62,7 +71,7 @@ RSpec.describe SpreeStripe::CreateSource do
 
     context 'when the customer already has a card with the same profile id' do
       let!(:credit_card) do
-        create(:credit_card, customer: customer, payment_method: gateway, gateway_payment_profile_id: source_id)
+        create_credit_card(customer: customer, payment_method: gateway, gateway_payment_profile_id: source_id)
       end
 
       it 'returns the already created card' do
@@ -72,8 +81,12 @@ RSpec.describe SpreeStripe::CreateSource do
       context 'when the card was saved with an earlier charge\'s checks' do
         let!(:credit_card) do
           earlier_checks = { 'address_postal_code_check' => 'pass', 'cvc_check' => 'pass' }
-          create(:credit_card, customer: customer, payment_method: gateway, gateway_payment_profile_id: source_id,
-                               metadata: { 'wallet' => { 'type' => 'apple_pay' }, 'checks' => earlier_checks })
+          create_credit_card(
+            customer: customer,
+            payment_method: gateway,
+            gateway_payment_profile_id: source_id,
+            metadata: { 'wallet' => { 'type' => 'apple_pay' }, 'checks' => earlier_checks }
+          )
         end
 
         it 'replaces them with this charge\'s checks' do
@@ -85,8 +98,14 @@ RSpec.describe SpreeStripe::CreateSource do
       end
 
       context 'when that card belongs to another payment method' do
-        let!(:credit_card) { create(:credit_card, customer: customer, gateway_payment_profile_id: source_id) }
-        let!(:gateway_customer) { create(:gateway_customer, customer: customer, payment_method: gateway) }
+        let!(:credit_card) { create_credit_card(customer: customer, gateway_payment_profile_id: source_id) }
+        let!(:gateway_customer) do
+          Spree::GatewayCustomer.create!(
+            profile_id: 'cus_1',
+            customer: customer,
+            payment_method: gateway
+          )
+        end
 
         it 'creates a new card for this payment method' do
           expect(subject).not_to eq(credit_card)
@@ -96,7 +115,7 @@ RSpec.describe SpreeStripe::CreateSource do
     end
 
     context 'when the customer has no card yet' do
-      let!(:gateway_customer) { create(:gateway_customer, customer: customer, payment_method: gateway) }
+      let!(:gateway_customer) { Spree::GatewayCustomer.create!(profile_id: 'cus_2', customer: customer, payment_method: gateway) }
 
       it 'creates a new source' do
         expect { subject }.to change { customer.credit_cards.count }.by 1
@@ -125,18 +144,19 @@ RSpec.describe SpreeStripe::CreateSource do
 
     context 'deduplicating the same physical card by fingerprint' do
       let(:source_id) { 'pm_new' }
-      let!(:gateway_customer) { create(:gateway_customer, customer: customer, payment_method: gateway) }
+      let!(:gateway_customer) { Spree::GatewayCustomer.create!(profile_id: 'cus_3', customer: customer, payment_method: gateway) }
 
       context 'when the same card is presented again with a new gateway_payment_profile_id' do
         let!(:existing_card) do
-          create(:credit_card,
-                 customer: customer,
-                 payment_method: gateway,
-                 gateway_payment_profile_id: 'pm_old',
-                 fingerprint: 'FZqjhq46SWprIY8i',
-                 month: 11,
-                 year: 2035,
-                 cc_type: 'master')
+          create_credit_card(
+            customer: customer,
+            payment_method: gateway,
+            gateway_payment_profile_id: 'pm_old',
+            fingerprint: 'FZqjhq46SWprIY8i',
+            month: 11,
+            year: 2035,
+            cc_type: 'master'
+          )
         end
 
         it 'reuses the existing card instead of creating a duplicate' do
@@ -152,14 +172,15 @@ RSpec.describe SpreeStripe::CreateSource do
 
       context 'when a genuinely different card is presented (different fingerprint, same last4)' do
         let!(:existing_card) do
-          create(:credit_card,
-                 customer: customer,
-                 payment_method: gateway,
-                 gateway_payment_profile_id: 'pm_old',
-                 fingerprint: 'someOtherFingerprint',
-                 month: 11,
-                 year: 2035,
-                 cc_type: 'master')
+          create_credit_card(
+            customer: customer,
+            payment_method: gateway,
+            gateway_payment_profile_id: 'pm_old',
+            fingerprint: 'someOtherFingerprint',
+            month: 11,
+            year: 2035,
+            cc_type: 'master'
+          )
         end
 
         it 'creates a new card' do
@@ -169,14 +190,14 @@ RSpec.describe SpreeStripe::CreateSource do
 
       context 'when the same card number is reissued with a new expiry' do
         let!(:existing_card) do
-          create(:credit_card,
-                 customer: customer,
-                 payment_method: gateway,
-                 gateway_payment_profile_id: 'pm_old',
-                 fingerprint: 'FZqjhq46SWprIY8i',
-                 month: 12,
-                 year: 2040,
-                 cc_type: 'master')
+          create_credit_card(
+            customer: customer,
+            payment_method: gateway,
+            gateway_payment_profile_id: 'pm_old',
+            fingerprint: 'FZqjhq46SWprIY8i',
+            year: 2040,
+            cc_type: 'master'
+          )
         end
 
         it 'creates a new card' do
@@ -201,14 +222,15 @@ RSpec.describe SpreeStripe::CreateSource do
         end
 
         let!(:existing_card) do
-          create(:credit_card,
-                 customer: customer,
-                 payment_method: gateway,
-                 gateway_payment_profile_id: 'pm_old',
-                 fingerprint: nil,
-                 month: 11,
-                 year: 2035,
-                 cc_type: 'master')
+          create_credit_card(
+            customer: customer,
+            payment_method: gateway,
+            gateway_payment_profile_id: 'pm_old',
+            fingerprint: nil,
+            month: 11,
+            year: 2035,
+            cc_type: 'master'
+          )
         end
 
         it 'creates a new card' do
@@ -336,6 +358,35 @@ RSpec.describe SpreeStripe::CreateSource do
       end
     end
 
+    context 'when the source is blik' do
+      let(:payment_method_details) do
+        Stripe::StripeObject.construct_from(blik: Stripe::StripeObject.construct_from(buyer_id: nil), type: 'blik')
+      end
+
+      it 'creates a Blik source' do
+        expect(subject).to be_a(SpreeStripe::PaymentSources::Blik)
+        expect(subject).to have_attributes(api_type: 'blik', display_name: 'BLIK', gateway_payment_profile_id: source_id)
+      end
+    end
+
+    {
+      'bancontact' => SpreeStripe::PaymentSources::Bancontact,
+      'eps' => SpreeStripe::PaymentSources::Eps,
+      'twint' => SpreeStripe::PaymentSources::Twint,
+      'mb_way' => SpreeStripe::PaymentSources::MbWay,
+      'revolut_pay' => SpreeStripe::PaymentSources::RevolutPay,
+      'mobilepay' => SpreeStripe::PaymentSources::Mobilepay
+    }.each do |stripe_type, source_class|
+      context "when the source is #{stripe_type}" do
+        let(:payment_method_details) { Stripe::StripeObject.construct_from(type: stripe_type) }
+
+        it "creates a #{source_class.name.demodulize} source, named as Stripe names it" do
+          expect(subject).to be_a(source_class)
+          expect(subject.api_type).to eq(stripe_type)
+        end
+      end
+    end
+
     context 'when the source is of an unknown type' do
       let(:payment_method_details) { Stripe::StripeObject.construct_from(type: 'some_future_method') }
 
@@ -343,6 +394,10 @@ RSpec.describe SpreeStripe::CreateSource do
         expect(subject).to be_a(Spree::PaymentSource)
         expect(subject.gateway_payment_profile_id).to eq source_id
         expect(subject.payment_method).to eq gateway
+      end
+
+      it "keeps Stripe's name for it" do
+        expect(subject.reload).to have_attributes(api_type: 'some_future_method', display_name: 'Some Future Method')
       end
     end
   end

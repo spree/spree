@@ -20,7 +20,6 @@ import {
 import {
   BanknoteIcon,
   CheckCircleIcon,
-  ExternalLinkIcon,
   MailIcon,
   PencilIcon,
   ShieldCheckIcon,
@@ -33,12 +32,24 @@ import { useTranslation } from 'react-i18next'
 import { orderQueryKey, useDeleteOrder } from '../../../hooks/use-order'
 import { useOrderGroup } from '../../../hooks/use-seller-ledger'
 import { orderGroupSearch } from '../../../lib/order-group-search'
+import { translatedLabel } from '../../../lib/translated-label'
 import { OrderCancelDialog } from './order-cancel-dialog'
+
+/** Payments this order can capture itself; a grouped payment belongs to the whole checkout. */
+function capturablePayments(order: Order) {
+  if (order.order_group_id) return []
+  return (order.payments ?? []).filter((payment) => payment.can_capture)
+}
+
+/** Whether the header already carries the page's one primary action. */
+export function headerHasPrimaryAction(order: Order): boolean {
+  return order.status === 'draft' || capturablePayments(order).length === 1
+}
 
 export function OrderHeader({ order }: { order: Order }) {
   const { t } = useTranslation()
   const orderId = order.id
-  const { storeId } = useStore()
+  const { storeId, timezone } = useStore()
   const confirm = useConfirm()
   const navigate = useNavigate()
   const [cancelOpen, setCancelOpen] = useState(false)
@@ -87,11 +98,7 @@ export function OrderHeader({ order }: { order: Order }) {
     errorMessage: t('admin.orders.detail.errors.approve_failed'),
   })
   // The next step on most placed orders: taking money already authorized.
-  // Grouped payments act on every order in the checkout, so they stay on the
-  // payments card's own link-out.
-  const capturable = order.order_group_id
-    ? []
-    : (order.payments ?? []).filter((payment) => payment.can_capture)
+  const capturable = capturablePayments(order)
   const captureMutation = useResourceMutation({
     mutationFn: (paymentId: string) => adminClient.orders.payments.capture(orderId, paymentId, {}),
     invalidate: [orderQueryKey(orderId)],
@@ -150,15 +157,39 @@ export function OrderHeader({ order }: { order: Order }) {
     errorMessage: t('admin.orders.detail.errors.confirmation_send_failed'),
   })
 
+  // A canceled order whose fulfillments are canceled too would say it twice.
+  const showsOrderStatus =
+    order.status === 'draft' ||
+    (order.status === 'canceled' && order.fulfillment_status !== 'canceled')
   const badges = (
     <>
-      {order.payment_status && <StatusBadge status={order.payment_status} />}
-      {order.fulfillment_status && <StatusBadge status={order.fulfillment_status} />}
+      {showsOrderStatus && (
+        <StatusBadge
+          status={order.status}
+          label={translatedLabel('admin.orders.statuses', order.status)}
+        />
+      )}
+      {order.payment_status && (
+        <StatusBadge
+          status={order.payment_status}
+          label={translatedLabel('admin.orders.payment_statuses', order.payment_status)}
+        />
+      )}
+      {order.fulfillment_status && (
+        <StatusBadge
+          status={order.fulfillment_status}
+          label={translatedLabel('admin.orders.fulfillment_statuses', order.fulfillment_status)}
+        />
+      )}
     </>
   )
 
   const subtitle = order.completed_at ? (
-    <RelativeTime iso={order.completed_at} prefix={t('admin.orders.detail.completed_prefix')} />
+    <RelativeTime
+      iso={order.completed_at}
+      prefix={t('admin.orders.detail.placed_prefix')}
+      timezone={timezone}
+    />
   ) : undefined
 
   const dropdownItems = (
@@ -183,19 +214,13 @@ export function OrderHeader({ order }: { order: Order }) {
         </DropdownMenuItem>
       )}
       {order.completed_at && (
-        <>
-          <DropdownMenuItem>
-            <ExternalLinkIcon className="size-4" />
-            {t('admin.orders.detail.dropdown.preview_order')}
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            onClick={resendConfirmation}
-            disabled={resendMutation.isPending || orderGroupLoading}
-          >
-            <MailIcon className="size-4" />
-            {t('admin.orders.detail.dropdown.resend_confirmation')}
-          </DropdownMenuItem>
-        </>
+        <DropdownMenuItem
+          onClick={resendConfirmation}
+          disabled={resendMutation.isPending || orderGroupLoading}
+        >
+          <MailIcon className="size-4" />
+          {t('admin.orders.detail.dropdown.resend_confirmation')}
+        </DropdownMenuItem>
       )}
     </>
   )
@@ -249,22 +274,24 @@ export function OrderHeader({ order }: { order: Order }) {
     <>
       {cancelOpen && <OrderCancelDialog orderId={orderId} onClose={() => setCancelOpen(false)} />}
       <PageHeader
-        title={order.number}
+        title={t('admin.orders.detail.title', { number: order.number })}
         subtitle={subtitle}
         backTo={backFallback}
         badges={badges}
         actions={
           <>
             {/* Fully fulfilled means every unit has shipped, so there is
-              nothing left an edit could lawfully change. */}
-            {!GONE_STATUSES.includes(order.fulfillment_status ?? '') && (
-              <Button variant="outline" asChild>
-                <Link to="/$storeId/orders/$orderId/edit" params={{ storeId, orderId }}>
-                  <PencilIcon className="size-4" />
-                  {t('admin.orders.edit.action_label')}
-                </Link>
-              </Button>
-            )}
+              nothing left an edit could lawfully change. A placed order
+              without its fulfillments cannot say which units shipped. */}
+            {!GONE_STATUSES.includes(order.fulfillment_status ?? '') &&
+              (!order.completed_at || order.fulfillments) && (
+                <Button variant="outline" asChild>
+                  <Link to="/$storeId/orders/$orderId/edit" params={{ storeId, orderId }}>
+                    <PencilIcon className="size-4" />
+                    {t('admin.orders.edit.action_label')}
+                  </Link>
+                </Button>
+              )}
 
             {capturable.length === 1 && (
               <Button

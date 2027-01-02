@@ -16,19 +16,11 @@ With minimal setup required, you can gain valuable insights into how visitors in
 
 Before you can enable Google Analytics 4, it must be installed. To do so, you need to run the following command:
 
-<CodeGroup>
-
-```bash Spree CLI (Docker)
+```bash
 spree add --gem spree_google_analytics
 ```
 
-```bash Without Spree CLI
-bundle add spree_google_analytics && bin/rails g spree_google_analytics:install
-```
-
-</CodeGroup>
-
-After that, make sure to restart your server if it was running.
+The command restarts the server for you.
 
 ## Connect Google Analytics
 

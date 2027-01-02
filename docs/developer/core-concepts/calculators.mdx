@@ -22,6 +22,8 @@ Tax does **not** use calculators. Tax is worked out by a [tax provider](/develop
 
 Each calculator takes a few settings — the amount, the percentage, the threshold. A merchant picks one and fills in the settings when setting up a delivery method or a promotion.
 
+A delivery price is never below zero: a delivery calculator refuses a negative amount or percentage, and a price that still works out negative is offered as free.
+
 ### For delivery charges
 
 | Calculator | What it charges | Settings |

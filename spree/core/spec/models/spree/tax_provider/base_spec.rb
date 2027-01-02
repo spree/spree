@@ -1,9 +1,11 @@
 require 'spec_helper'
 
 describe Spree::TaxProvider::Base, type: :model do
+  use_record_fixtures
+
   subject(:provider) { described_class.new }
 
-  let(:order) { create(:order_with_line_items, line_items_count: 1) }
+  let(:order) { spree_orders(:draft) }
 
   describe '#estimate' do
     it 'is the one method a provider must implement' do

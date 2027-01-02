@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::CredentialMailDeliveryJob do
+  use_record_fixtures
+
   let(:store) { @default_store }
   let(:token) { 'live-reset-token-value' }
   let(:log) { StringIO.new }
@@ -12,7 +14,7 @@ RSpec.describe Spree::CredentialMailDeliveryJob do
   [Spree::AdminUserMailer, Spree::SellerUserMailer].each do |mailer|
     it "delivers #{mailer.name} password resets without printing the token in the job log" do
       perform_enqueued_jobs do
-        mailer.password_reset_email(create(:admin_user), token, store).deliver_later
+        mailer.password_reset_email(spree_admin_users(:admin), token, store).deliver_later
       end
 
       expect(log.string).to include('Performed Spree::CredentialMailDeliveryJob')

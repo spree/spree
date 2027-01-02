@@ -300,19 +300,11 @@ The SDKs type each `list()` call with the filters Spree itself declares. A filte
 
 **Generate the declarations (recommended).** This reads your app's filters, the ones Spree declares and the ones you added, and writes a declaration file into each app in your project, for the SDK that app uses. Run it from the project root:
 
-<Tabs>
-  <Tab title="Spree CLI">
-    ```bash
-    spree filters types
-    ```
-  </Tab>
-  <Tab title="Without CLI">
-    ```bash
-    (cd server && bin/rails spree:api:filter_tables > ../filter-tables.json)
-    npx @spree/cli filters types --from filter-tables.json
-    ```
-  </Tab>
-</Tabs>
+```bash
+spree filters types
+```
+
+If your app does not run in Docker, see [the commands to use instead](/developer/cli/installation#apps-that-dont-run-in-docker).
 
 It writes `src/types/spree-filters.d.ts` into each app that exists:
 

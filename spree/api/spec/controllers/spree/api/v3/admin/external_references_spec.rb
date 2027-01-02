@@ -5,6 +5,8 @@ require 'spec_helper'
 # persistence very differently: products write through a workflow, stock locations
 # through the plain resource controller. A regression in either shape shows up here.
 RSpec.describe 'Admin API external references', type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
@@ -12,7 +14,7 @@ RSpec.describe 'Admin API external references', type: :controller do
   before { request.headers.merge!(headers) }
 
   describe Spree::Api::V3::Admin::ProductsController do
-    let!(:product) { create(:product, store: store, name: 'Widget') }
+    let!(:product) { spree_products(:shirt).tap { |product| product.update!(name: 'Widget') } }
 
     it 'records the identity a connector sends when creating' do
       post :create, params: { name: 'Synced Widget',
@@ -66,7 +68,7 @@ RSpec.describe 'Admin API external references', type: :controller do
     end
 
     it 'does not reach a product in another store through its external id' do
-      elsewhere = create(:product, store: create(:store))
+      elsewhere = spree_products(:elsewhere)
       elsewhere.set_external_id('erp', 'MAT-999')
 
       patch :update, params: { id: 'external:erp:MAT-999', name: 'Hijacked' }, as: :json
@@ -84,7 +86,7 @@ RSpec.describe 'Admin API external references', type: :controller do
   end
 
   describe Spree::Api::V3::Admin::StockLocationsController do
-    let!(:stock_location) { create(:stock_location, store: store, name: 'Main') }
+    let!(:stock_location) { create_stock_location(store: store, name: 'Main') }
 
     it 'upserts rather than duplicating when the feed re-sends a known id' do
       stock_location.set_external_id('erp', 'WH-1')
@@ -107,8 +109,8 @@ RSpec.describe 'Admin API external references', type: :controller do
     end
 
     it 'does not treat another store external id as a match, so the feed creates its own row' do
-      other_store = create(:store)
-      create(:stock_location, store: other_store).set_external_id('erp', 'WH-9')
+      other_store = spree_stores(:other)
+      create_stock_location(name: 'Location 2', store: other_store).set_external_id('erp', 'WH-9')
 
       expect do
         post :create, params: { name: 'Ours', external_references: [{ system: 'erp', external_id: 'WH-9' }] }, as: :json
@@ -120,6 +122,8 @@ RSpec.describe 'Admin API external references', type: :controller do
 end
 
 RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
@@ -130,7 +134,7 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
   # it; OrdersController resolves its resource itself, so this proves the
   # external addressing survives that override.
   it 'reaches an order by the number an external system pushed onto it' do
-    order = create(:completed_order_with_totals, store: store)
+    order = spree_orders(:placed)
     order.set_external_id('erp', 'SO-8812')
 
     get :show, params: { id: 'external:erp:SO-8812' }, as: :json
@@ -141,6 +145,8 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
 end
 
 RSpec.describe Spree::Api::V3::Admin::OrdersController, 'upsert by external id', type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
@@ -151,7 +157,7 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, 'upsert by external id',
   # dropped on the way through the update action. Create and update now name
   # addresses identically, so this guards against them diverging again.
   it 'keeps an address the create payload names when the feed replays a known key' do
-    order = create(:order, store: store)
+    order = spree_orders(:empty)
     order.set_external_id('erp', 'SO-1')
 
     expect do
@@ -170,16 +176,16 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, 'upsert by external id',
   end
 
   context 'with a key that writes orders but cannot read customers' do
-    let(:orders_key) { create(:api_key, :secret, store: store, scopes: ['write_orders']) }
+    let(:orders_key) { create_api_key(name: 'API key 1', store: store, scopes: ['write_orders']) }
     let(:headers) { { 'x-spree-api-key' => orders_key.plaintext_token } }
 
     it 'refuses to reassign the matched order to another customer' do
-      original_customer = create(:user)
-      order = create(:order, store: store, customer: original_customer)
+      original_customer = spree_customers(:jane)
+      order = spree_orders(:empty).tap { |order| order.update!(customer: original_customer) }
       order.set_external_id('erp', 'SO-2')
 
       post :create, params: {
-        customer_id: create(:user).prefixed_id,
+        customer_id: spree_customers(:sam).prefixed_id,
         external_references: [{ system: 'erp', external_id: 'SO-2' }]
       }, as: :json
 
@@ -190,11 +196,13 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, 'upsert by external id',
 end
 
 RSpec.describe Spree::Api::V3::Admin::MediaController, 'upsert by external id', type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:product) { create(:product) }
+  let!(:product) { spree_products(:shirt) }
 
   before { request.headers.merge!(headers) }
 
@@ -202,7 +210,7 @@ RSpec.describe Spree::Api::V3::Admin::MediaController, 'upsert by external id', 
   # on the row. A DAM re-posting an asset it already synced must not have them
   # reinterpreted as attributes by the update action.
   it 'accepts a replay carrying the create payload\'s fetch keys' do
-    media = create(:media, viewable: product)
+    media = Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: product)
     media.set_external_id('dam', 'ASSET-1')
 
     expect do
@@ -220,6 +228,8 @@ RSpec.describe Spree::Api::V3::Admin::MediaController, 'upsert by external id', 
 end
 
 RSpec.describe Spree::Api::V3::Admin::CategoriesController, 'conflicting external id', type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
@@ -227,11 +237,11 @@ RSpec.describe Spree::Api::V3::Admin::CategoriesController, 'conflicting externa
   before { request.headers.merge!(headers) }
 
   it 'reports a key that already names another record rather than raising' do
-    taken = create(:category)
+    taken = Spree::Category.create!(name: 'Category 1')
     taken.set_external_id('pim', 'CAT-1')
 
     patch :update, params: {
-      id: create(:category).prefixed_id,
+      id: Spree::Category.create!(name: 'Category 2').prefixed_id,
       external_references: { pim: 'CAT-1' }
     }, as: :json
 
@@ -241,6 +251,8 @@ RSpec.describe Spree::Api::V3::Admin::CategoriesController, 'conflicting externa
 end
 
 RSpec.describe Spree::Api::V3::Admin::CompaniesController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
@@ -250,8 +262,8 @@ RSpec.describe Spree::Api::V3::Admin::CompaniesController, type: :controller do
   # A division is a tree node like any other, so a connector can key it the
   # same way it keys the legal entity.
   it 'records the identity a connector sends for a division' do
-    company = create(:company, store: store)
-    division = create(:company, store: store, kind: 'division', parent: company)
+    company = Spree::Company.create!(name: 'Acme Corp 1', store: store)
+    division = Spree::Company.create!(name: 'Acme Corp 2', store: store, kind: 'division', parent: company)
 
     patch :update, params: { id: division.prefixed_id,
                              external_references: { crm: 'DIV-1' } }, as: :json
@@ -262,14 +274,23 @@ RSpec.describe Spree::Api::V3::Admin::CompaniesController, type: :controller do
 end
 
 RSpec.describe Spree::Api::V3::Admin::Orders::InvoicesController, 'external id already recorded', type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
   before { request.headers.merge!(headers) }
 
-  let!(:entity) { create(:business_entity, store: store) }
-  let(:order) { create(:completed_order_with_totals, store: store) }
+  let!(:entity) do
+    Spree::BusinessEntity.create!(
+      name: 'Acme Trading 1 GmbH',
+      registration_number: 'HRB 123456',
+      address: Spree::Address.new(address1: '1 Lovely Street', city: 'New York', country_code: 'US', state_code: 'NY', postal_code: '10118'),
+      store: store
+    )
+  end
+  let(:order) { spree_orders(:placed) }
   let(:pdf) do
     ActiveStorage::Blob.create_and_upload!(
       io: StringIO.new("%PDF-1.4\n%%EOF\n"), filename: 'FV-2.pdf', content_type: 'application/pdf',
@@ -282,11 +303,18 @@ RSpec.describe Spree::Api::V3::Admin::Orders::InvoicesController, 'external id a
                             external_references: external_references }, as: :json
   end
 
+  def invoice_for(order, number:)
+    Spree::Invoice.create!(
+      order: order, store: store, issuer: Spree::Invoice.issuer_for(order), kind: 'invoice', source: 'uploaded',
+      number: number, issued_on: Date.current, currency: 'USD', total: 100, net_total: 81.30, tax_total: 18.70, file: pdf
+    )
+  end
+
   # An invoice never changes, so the upsert other resources get would only
   # fail; and a key refused after saving would leave the invoice behind.
   it 'refuses the upload before writing anything, wherever the key is recorded' do
-    create(:invoice, order: order).set_external_id('ksef', 'KSEF-1')
-    create(:invoice, order: create(:completed_order_with_totals, store: store)).set_external_id('sdi', 'SDI-1')
+    invoice_for(order, number: 'FV/1').set_external_id('ksef', 'KSEF-1')
+    invoice_for(spree_orders(:other_placed), number: 'FV/3').set_external_id('sdi', 'SDI-1')
 
     [{ ksef: 'KSEF-1' }, { sdi: 'SDI-1' }, { 'not a key' => 'X-1' }].each do |references|
       expect { upload(references) }.not_to change(Spree::Invoice, :count)

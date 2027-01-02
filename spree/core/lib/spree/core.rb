@@ -37,6 +37,7 @@ require 'paranoia'
 require 'request_store'
 require 'ransack'
 require 'active_storage_validations'
+require 'validate_url'
 require 'wannabe_bool'
 require 'geocoder'
 require 'ar_lazy_preload'
@@ -140,6 +141,8 @@ module Spree
       stock_reservations: :default,
       tax_identifiers: :default,
       data_requests: :default,
+      data_feeds: :default,
+      oauth: :default,
       payouts: :default,
       maintenance_tasks: :default
     ).tap do |queues|
@@ -592,7 +595,6 @@ module Spree
   #
   # @return [Spree::AgentTools::Registry]
   singleton_class.delegate :admin_agent_tools, :admin_agent_tools=, to: :spree_config
-  singleton_class.delegate :store_agent_tools, :store_agent_tools=, to: :spree_config
 
   # The permission catalog — the grant vocabulary shared by staff roles and
   # secret API key scopes. Roles themselves are data (Spree::Role#permissions);
@@ -606,6 +608,17 @@ module Spree
   # @return [Spree::PermissionConfiguration] the permission catalog
   def self.permissions
     @permissions ||= PermissionConfiguration.new
+  end
+
+  # The registered company activation policy, ready to ask. The contract is
+  # an argless constructor (the policy is a stateless per-call strategy), so
+  # this is the one construction point every consumer shares — a replacement
+  # needing per-request state overrides the class, not the call sites. A
+  # policy that reads persisted state should cache per request itself.
+  #
+  # @return [Object] an instance of Spree.company_activation_policy_class
+  def self.company_activation_policy
+    company_activation_policy_class.new
   end
 
   # Ransack configuration accessor for managing custom ransackable attributes,
@@ -675,7 +688,8 @@ module Spree
       Spree::Dependencies.injection_point?(name) ||
         Spree::Dependencies.class::LEGACY_WORKFLOW_KEYS.key?(name) ||
         Spree::Dependencies.class::LEGACY_SERVICE_KEYS.key?(name) ||
-        Spree::Dependencies.class::RENAMED_SERVICE_KEYS.key?(name)
+        Spree::Dependencies.class::RENAMED_SERVICE_KEYS.key?(name) ||
+        Spree::Dependencies.class::LEGACY_COMPANY_SERVICE_KEYS.key?(name)
     end
   end
 
@@ -718,6 +732,12 @@ module Spree
     # The gateway could not be reached. A definite failure, retried like any
     # other, but not a refusal: the gateway never answered.
     class GatewayConnectionError < GatewayError; end
+
+    # A new payment refused because an earlier one for the same purchase was
+    # accepted, is still being taken, or could not be looked up and so may
+    # have been. Nothing was charged by the refused call, but the buyer must
+    # not be asked to pay another way.
+    class PaymentInProgressError < GatewayError; end
 
     class DestroyWithOrdersError < StandardError; end
   end

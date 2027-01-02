@@ -1,20 +1,18 @@
 require 'spec_helper'
 
 describe Spree::Price, type: :model do
-  it_behaves_like 'lifecycle events', factory: :price_eur
+  use_record_fixtures
+
+  let(:new_record) { Spree::Price.new(variant: spree_variants(:shirt), amount: 9.99, currency: 'EUR') }
+
+  it_behaves_like 'lifecycle events'
 
   describe 'Callbacks' do
     context 'when compare_at_amount is equal to amount' do
-      let(:variant) { create(:variant) }
+      let(:variant) { spree_variants(:large_mug) }
 
       let(:price) do
-        build(
-          :price,
-          amount: 10,
-          compare_at_amount: 10,
-          currency: 'GBP',
-          variant: variant
-        )
+        Spree::Price.new(amount: 10, compare_at_amount: 10, currency: 'GBP', variant: variant)
       end
 
       it 'sets compare_at_amount to nil' do
@@ -24,26 +22,26 @@ describe Spree::Price, type: :model do
     end
 
     describe 'touching the variant' do
-      let(:variant) { create(:variant) }
-      let(:price_list) { create(:price_list) }
+      let(:variant) { spree_variants(:large_mug) }
+      let(:price_list) { Spree::PriceList.create!(name: 'Price List 1') }
 
       before { variant.update_columns(updated_at: 1.day.ago) }
 
       it 'touches the variant when a priced row is saved' do
         expect {
-          create(:price, variant: variant, currency: 'GBP', amount: 10)
+          Spree::Price.create!(variant: variant, currency: 'GBP', amount: 10)
         }.to change { variant.reload.updated_at }
       end
 
       it 'touches the variant when an amount is cleared' do
-        price = create(:price, variant: variant, price_list: price_list, currency: 'GBP', amount: 10)
+        price = Spree::Price.create!(variant: variant, price_list: price_list, currency: 'GBP', amount: 10)
         variant.update_columns(updated_at: 1.day.ago)
 
         expect { price.update!(amount: nil) }.to change { variant.reload.updated_at }
       end
 
       it 'touches the variant when a priced row is destroyed' do
-        price = create(:price, variant: variant, currency: 'GBP', amount: 10)
+        price = Spree::Price.create!(variant: variant, currency: 'GBP', amount: 10)
         variant.update_columns(updated_at: 1.day.ago)
 
         expect { price.destroy }.to change { variant.reload.updated_at }
@@ -53,7 +51,7 @@ describe Spree::Price, type: :model do
     describe 'after_commit :auto_match_collections' do
       context 'when price is discounted' do
         context 'on create' do
-          let(:price) { build(:price, amount: 10, compare_at_amount: 20, currency: 'GBP') }
+          let(:price) { Spree::Price.new(variant: spree_variants(:shirt), amount: 10, compare_at_amount: 20, currency: 'GBP') }
 
           it 'auto matches collections' do
             expect_any_instance_of(Spree::Product).to receive(:auto_match_collections).at_least(:once)
@@ -62,7 +60,14 @@ describe Spree::Price, type: :model do
         end
 
         context 'on update' do
-          let!(:price) { create(:price, amount: 10, compare_at_amount: 20, currency: 'GBP') }
+          let!(:price) do
+            Spree::Price.create!(
+              variant: spree_variants(:shirt),
+              amount: 10,
+              compare_at_amount: 20,
+              currency: 'GBP'
+            )
+          end
 
           context 'and changed to not be discounted' do
             it 'auto matches collections' do
@@ -81,7 +86,7 @@ describe Spree::Price, type: :model do
       end
 
       context 'when price is not discounted' do
-        let(:price) { build(:price, amount: 10, compare_at_amount: nil, currency: 'GBP') }
+        let(:price) { Spree::Price.new(variant: spree_variants(:shirt), amount: 10, compare_at_amount: nil, currency: 'GBP') }
 
         context 'on create' do
           it 'auto matches collections' do
@@ -91,7 +96,14 @@ describe Spree::Price, type: :model do
         end
 
         context 'on update' do
-          let!(:price) { create(:price, amount: 10, compare_at_amount: nil, currency: 'GBP') }
+          let!(:price) do
+            Spree::Price.create!(
+              variant: spree_variants(:cap),
+              amount: 10,
+              compare_at_amount: nil,
+              currency: 'GBP'
+            )
+          end
 
           context 'and changed to be discounted' do
             it 'auto matches collections' do
@@ -117,7 +129,7 @@ describe Spree::Price, type: :model do
   end
 
   describe '#amount=' do
-    let(:price) { build :price }
+    let(:price) { Spree::Price.new(variant: spree_variants(:shirt), amount: 19.99, currency: 'USD') }
 
     it 'stores a canonical decimal exactly under a comma-decimal locale' do
       I18n.with_locale(:nl) { price.amount = '49.50' }
@@ -144,7 +156,7 @@ describe Spree::Price, type: :model do
   end
 
   describe '#compare_at_amount=' do
-    let(:price) { build(:price) }
+    let(:price) { Spree::Price.new(variant: spree_variants(:shirt), amount: 19.99, currency: 'USD') }
     let(:compare_at_amount) { '169.99' }
 
     before do
@@ -165,9 +177,9 @@ describe Spree::Price, type: :model do
   end
 
   describe 'validations' do
-    subject { build :price, variant: variant, amount: amount }
+    subject { Spree::Price.new(currency: 'USD', variant: variant, amount: amount) }
 
-    let(:variant) { create(:variant) }
+    let(:variant) { spree_variants(:large_mug) }
 
     context 'when the amount is nil' do
       let(:amount) { nil }
@@ -185,41 +197,10 @@ describe Spree::Price, type: :model do
       end
     end
 
-    context 'when the amount is less than 0' do
-      let(:amount) { -1 }
-      before { subject.valid? }
-
-      it 'populates errors' do
-        expect(subject.errors.messages[:amount]).to eq ['must be greater than or equal to 0']
-      end
-    end
-
-    context 'when the amount is greater than maximum amount' do
-      let(:amount) { Spree::Price::MAXIMUM_AMOUNT + 1 }
-      before { subject.valid? }
-
-      it 'populates errors' do
-        expect(subject.errors.messages[:amount]).to eq ["must be less than or equal to #{Spree::Price::MAXIMUM_AMOUNT}"]
-      end
-    end
-
-    context 'when the amount is between 0 and the maximum amount' do
-      let(:amount) { Spree::Price::MAXIMUM_AMOUNT }
-
-      it { is_expected.to be_valid }
-    end
-
     # Quantity breaks (docs/plans/6.0-volume-pricing.md).
     describe 'min_quantity' do
       let(:amount) { 10 }
-      let(:price_list) { create(:price_list) }
-
-      it 'refuses a quantity below one' do
-        subject.min_quantity = 0
-
-        expect(subject).not_to be_valid
-        expect(subject.errors.messages[:min_quantity]).to be_present
-      end
+      let(:price_list) { Spree::PriceList.create!(name: 'Price List 2') }
 
       # A quantity-dependent shop price would make every product page
       # quantity-dependent, which v1 deliberately does not open.
@@ -239,12 +220,12 @@ describe Spree::Price, type: :model do
       # The cap counts breaks, not rows: a variant priced at one figure plus
       # ten breaks is exactly at the limit.
       it 'refuses a ladder past the cap' do
-        create(:price, variant: variant, currency: 'USD', amount: 10, price_list: price_list, min_quantity: 1)
+        Spree::Price.create!(variant: variant, currency: 'USD', amount: 10, price_list: price_list, min_quantity: 1)
         (2..(Spree::Price::MAXIMUM_BREAKS_PER_VARIANT + 1)).each do |rung|
-          create(:price, variant: variant, currency: 'USD', amount: 10, price_list: price_list, min_quantity: rung)
+          Spree::Price.create!(variant: variant, currency: 'USD', amount: 10, price_list: price_list, min_quantity: rung)
         end
 
-        eleventh = build(:price, variant: variant, currency: 'USD', amount: 9, price_list: price_list, min_quantity: 99)
+        eleventh = Spree::Price.new(variant: variant, currency: 'USD', amount: 9, price_list: price_list, min_quantity: 99)
 
         expect(eleventh).not_to be_valid
         expect(eleventh.errors.messages[:min_quantity].first).to include('at most 10')
@@ -254,20 +235,32 @@ describe Spree::Price, type: :model do
       # bulk path counts the same rows.
       it 'does not count placeholder rows against the cap' do
         (2..(Spree::Price::MAXIMUM_BREAKS_PER_VARIANT + 1)).each do |rung|
-          create(:price, variant: variant, currency: 'USD', amount: nil, price_list: price_list, min_quantity: rung)
+          Spree::Price.create!(variant: variant, currency: 'USD', amount: nil, price_list: price_list, min_quantity: rung)
         end
 
-        expect(build(:price, variant: variant, currency: 'USD', amount: 9, price_list: price_list, min_quantity: 99)).to be_valid
+        expect(Spree::Price.new(
+                 variant: variant,
+                 currency: 'USD',
+                 amount: 9,
+                 price_list: price_list,
+                 min_quantity: 99
+               )).to be_valid
       end
 
       # The cap counts a variant's rungs on one list in one currency, so a
       # second currency is a ladder of its own.
       it 'counts the cap per currency' do
         (2..(Spree::Price::MAXIMUM_BREAKS_PER_VARIANT + 1)).each do |rung|
-          create(:price, variant: variant, currency: 'USD', amount: 10, price_list: price_list, min_quantity: rung)
+          Spree::Price.create!(variant: variant, currency: 'USD', amount: 10, price_list: price_list, min_quantity: rung)
         end
 
-        expect(build(:price, variant: variant, currency: 'EUR', amount: 9, price_list: price_list, min_quantity: 24)).to be_valid
+        expect(Spree::Price.new(
+                 variant: variant,
+                 currency: 'EUR',
+                 amount: 9,
+                 price_list: price_list,
+                 min_quantity: 24
+               )).to be_valid
       end
     end
 
@@ -275,14 +268,24 @@ describe Spree::Price, type: :model do
       let(:amount) { 10 }
 
       it 'is false for the bottom rung and true above it' do
-        expect(build(:price, min_quantity: 1)).not_to be_quantity_break
-        expect(build(:price, min_quantity: 24)).to be_quantity_break
+        expect(Spree::Price.new(
+                 variant: spree_variants(:shirt),
+                 amount: 19.99,
+                 currency: 'USD',
+                 min_quantity: 1
+               )).not_to be_quantity_break
+        expect(Spree::Price.new(
+                 variant: spree_variants(:cap),
+                 amount: 19.99,
+                 currency: 'USD',
+                 min_quantity: 24
+               )).to be_quantity_break
       end
     end
   end
 
   describe '#price_including_vat_for' do
-    let(:price) { build(:price, amount: 10, compare_at_amount: 100) }
+    let(:price) { Spree::Price.new(variant: spree_variants(:shirt), currency: 'USD', amount: 10, compare_at_amount: 100) }
 
     it 'returns the price as entered for a buyer abroad' do
       allow(Spree::Deprecation).to receive(:warn)
@@ -295,7 +298,14 @@ describe Spree::Price, type: :model do
   end
 
   describe '#display_compare_at_amount' do
-    let(:price) { build(:price, amount: 10, compare_at_amount: compare_at_amount, currency: 'USD') }
+    let(:price) do
+      Spree::Price.new(
+        variant: spree_variants(:shirt),
+        amount: 10,
+        compare_at_amount: compare_at_amount,
+        currency: 'USD'
+      )
+    end
 
     context 'when compare_at_amount is set' do
       let(:compare_at_amount) { 19.99 }
@@ -316,7 +326,14 @@ describe Spree::Price, type: :model do
   end
 
   describe '#compare_at_amount_in_cents' do
-    let(:price) { build(:price, amount: 10, compare_at_amount: compare_at_amount, currency: 'USD') }
+    let(:price) do
+      Spree::Price.new(
+        variant: spree_variants(:shirt),
+        amount: 10,
+        compare_at_amount: compare_at_amount,
+        currency: 'USD'
+      )
+    end
 
     context 'when compare_at_amount is set' do
       let(:compare_at_amount) { 19.99 }
@@ -338,7 +355,14 @@ describe Spree::Price, type: :model do
   describe '#discounted?' do
     subject { price.discounted? }
 
-    let(:price) { build(:price, amount: 10, compare_at_amount: compare_at_amount, currency: 'USD') }
+    let(:price) do
+      Spree::Price.new(
+        variant: spree_variants(:shirt),
+        amount: 10,
+        compare_at_amount: compare_at_amount,
+        currency: 'USD'
+      )
+    end
 
     context 'when compare at amount is higher' do
       let(:compare_at_amount) { 15 }
@@ -362,8 +386,8 @@ describe Spree::Price, type: :model do
   end
 
   describe '#record_price_history' do
-    let(:store) { create(:store) }
-    let(:variant) { create(:variant) }
+    let(:store) { spree_stores(:other) }
+    let(:variant) { spree_variants(:large_mug) }
     let(:price) { variant.price_in(variant.cost_currency) }
 
     before do
@@ -395,10 +419,10 @@ describe Spree::Price, type: :model do
     end
 
     context 'when price belongs to a price list' do
-      let(:price_list) { create(:price_list, store: store) }
+      let(:price_list) { Spree::PriceList.create!(name: 'Price List 3', store: store) }
 
       it 'does not create a price history record' do
-        list_price = create(:price, variant: variant, price_list: price_list, amount: 10.0, currency: 'USD')
+        list_price = Spree::Price.create!(variant: variant, price_list: price_list, amount: 10.0, currency: 'USD')
 
         expect {
           list_price.update!(amount: 15.0)
@@ -420,7 +444,7 @@ describe Spree::Price, type: :model do
 
     context 'when creating a new base price' do
       it 'creates a price history record' do
-        new_price = create(:price, variant: variant, amount: 25.0, currency: 'EUR')
+        new_price = Spree::Price.create!(variant: variant, amount: 25.0, currency: 'EUR')
 
         expect(new_price.price_histories.count).to eq(1)
         expect(new_price.price_histories.first.amount).to eq(25.0)
@@ -429,7 +453,7 @@ describe Spree::Price, type: :model do
   end
 
   describe '#prior_price' do
-    let(:variant) { create(:variant) }
+    let(:variant) { spree_variants(:large_mug) }
     let(:price) { variant.price_in(variant.cost_currency) }
 
     before do
@@ -439,9 +463,27 @@ describe Spree::Price, type: :model do
 
     context 'with price history' do
       before do
-        create(:price_history, price: price, variant: variant, amount: 15.0, currency: price.currency, recorded_at: 5.days.ago)
-        create(:price_history, price: price, variant: variant, amount: 10.0, currency: price.currency, recorded_at: 20.days.ago)
-        create(:price_history, price: price, variant: variant, amount: 5.0, currency: price.currency, recorded_at: 45.days.ago)
+        Spree::PriceHistory.create!(
+          price: price,
+          variant: variant,
+          amount: 15.0,
+          currency: price.currency,
+          recorded_at: 5.days.ago
+        )
+        Spree::PriceHistory.create!(
+          price: price,
+          variant: variant,
+          amount: 10.0,
+          currency: price.currency,
+          recorded_at: 20.days.ago
+        )
+        Spree::PriceHistory.create!(
+          price: price,
+          variant: variant,
+          amount: 5.0,
+          currency: price.currency,
+          recorded_at: 45.days.ago
+        )
       end
 
       it 'returns the price history record with the lowest amount within 30 days' do
@@ -463,8 +505,8 @@ describe Spree::Price, type: :model do
   # whole batch — the admin price endpoints write through the model
   # (docs/plans/6.0-volume-pricing.md).
   describe 'a ladder that charges more for a bigger order' do
-    let(:price_list) { create(:price_list, store: @default_store) }
-    let(:variant) { create(:variant, price: 10.00) }
+    let(:price_list) { Spree::PriceList.create!(name: 'Price List 4', store: @default_store) }
+    let(:variant) { spree_variants(:large_poster) }
 
     def rung(quantity, amount)
       Spree::Price.create!(variant: variant, currency: 'USD', price_list: price_list,

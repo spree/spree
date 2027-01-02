@@ -43,28 +43,26 @@ if [ "$storefront_head" != "$STOREFRONT_BRANCH" ]; then
   echo "    git -C storefront fetch origin && git -C storefront checkout $STOREFRONT_BRANCH" >&2
 fi
 
-step "Reading the seeded publishable API keys from the backend"
+step "Reading the seeded publishable API key from the backend"
 # Rewritten on every boot, not just at provisioning: the key changes whenever
 # the database is reseeded, and a stale key reads as a broken storefront
 # rather than a stale config.
-KEYS="$(SPREE_PATH="$ROOT" docker compose -f "$DEV_COMPOSE" -f "$EDGE_OVERLAY" exec -T web bin/rails runner - <<'RUBY' | tr -d '\r'
-rows = ActiveRecord::Base.connection.select_rows(<<~SQL)
-  SELECT COALESCE(c.code, 'default'), k.token
+key="$(SPREE_PATH="$ROOT" docker compose -f "$DEV_COMPOSE" -f "$EDGE_OVERLAY" exec -T web bin/rails runner - <<'RUBY' | tr -d '\r'
+token = ActiveRecord::Base.connection.select_value(<<~SQL)
+  SELECT k.token
   FROM spree_api_keys k
   JOIN spree_stores s ON s.id = k.store_id
-  LEFT JOIN spree_channels c ON c.id = k.channel_id
   WHERE k.key_type = 'publishable'
     AND k.revoked_at IS NULL
     AND k.token IS NOT NULL
     AND s."default"
-    AND (k.channel_id IS NULL OR c.code = 'wholesale')
+    AND k.channel_id IS NULL
   ORDER BY k.id
+  LIMIT 1
 SQL
-rows.each { |channel, token| puts "#{channel}=#{token}" }
+puts token
 RUBY
 )"
-key="$(printf '%s\n' "$KEYS" | sed -n 's/^default=//p' | head -1)"
-wholesale_key="$(printf '%s\n' "$KEYS" | sed -n 's/^wholesale=//p' | head -1)"
 
 if [ -z "$key" ]; then
   echo "  ! No publishable API key in the database — the storefront will not authenticate." >&2
@@ -75,9 +73,9 @@ step "Writing storefront/.env.local"
 env_file="storefront/.env.local"
 marker="# --- your own settings below; everything above is regenerated on boot ---"
 
-# Keep whatever the developer put below the marker (Stripe test keys, GTM, a
-# different wholesale channel). grep -F and awk index() both match literally,
-# so the marker needs no regex escaping.
+# Keep whatever the developer put below the marker (Stripe test keys, GTM).
+# grep -F and awk index() both match literally, so the marker needs no regex
+# escaping.
 custom=""
 if [ -f "$env_file" ] && grep -qF "$marker" "$env_file"; then
   custom=$(awk -v m="$marker" 'found { print } index($0, m) { found = 1 }' "$env_file")
@@ -87,12 +85,6 @@ fi
   printf 'SPREE_API_URL=%s\n' "$API_URL"
   printf 'SPREE_PUBLISHABLE_KEY=%s\n' "$key"
   printf 'NEXT_PUBLIC_SITE_URL=http://localhost:%s\n' "$STOREFRONT_PORT"
-  # The wholesale channel only exists in seeded databases; without the code the
-  # storefront runs DTC-only and its /wholesale routes 404 by design.
-  if [ -n "$wholesale_key" ]; then
-    printf 'SPREE_WHOLESALE_CHANNEL=wholesale\n'
-    printf 'SPREE_WHOLESALE_PUBLISHABLE_KEY=%s\n' "$wholesale_key"
-  fi
   printf '\n%s\n' "$marker"
   # printf '%s\n' rather than '%s': $(...) strips trailing newlines, so the
   # last custom line would otherwise lose its own and merge with whatever a

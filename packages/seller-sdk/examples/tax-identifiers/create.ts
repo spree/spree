@@ -9,7 +9,7 @@ const client = createSellerClient({
 // region:example
 const taxIdentifier = await client.taxIdentifiers.create({
   kind: 'eu_vat',
-  value: 'DE123456789',
+  value: 'DE123456788',
 })
 
 // endregion:example

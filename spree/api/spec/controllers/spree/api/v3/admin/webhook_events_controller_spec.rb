@@ -37,8 +37,11 @@ RSpec.describe Spree::Api::V3::Admin::WebhookEventsController, type: :controller
 
     context 'with a staff JWT lacking the webhooks permission' do
       let(:staffer) do
-        create(:admin_user, :without_admin_role).tap do |user|
-          create(:role_user, user: user, role: create(:role, name: 'viewer', permissions: %w[read_orders], resource: store))
+        Spree.admin_user_class.create!(email: 'staffer@example.com', password: 'secret123').tap do |user|
+          Spree::RoleUser.create!(
+            user: user,
+            role: Spree::Role.create!(name: 'viewer', permissions: %w[read_orders], resource: store)
+          )
         end
       end
       let(:headers) do

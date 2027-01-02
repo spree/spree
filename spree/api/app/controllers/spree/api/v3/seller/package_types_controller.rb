@@ -98,7 +98,7 @@ module Spree
           #
           # Skipped when the caller asked for its own order.
           def apply_collection_sort(collection)
-            return collection if params[:sort].present?
+            return collection if sort_param.present?
 
             collection.order(
               Arel.sql('CASE WHEN seller_id IS NULL THEN 1 ELSE 0 END'),

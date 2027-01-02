@@ -7,6 +7,10 @@ require 'spec_helper'
 RSpec.describe 'OAuth discovery', type: :request do
   let(:store) { @default_store }
 
+  # An OAuth resource is accepted only at the installation's own address, so
+  # requests reach the test app there rather than at www.example.com.
+  before { host! 'localhost:3000' }
+
   before { Spree::Api::Oauth.register_resource(:mcp, '/api/v3/admin/mcp') }
 
   describe 'GET /.well-known/oauth-authorization-server' do
@@ -86,7 +90,7 @@ RSpec.describe 'OAuth discovery', type: :request do
   # the wrong one.
   describe 'GET /oauth/authorize for another store\'s client' do
     it 'sends the browser to the store the client belongs to' do
-      other = create(:store, code: "other-#{SecureRandom.hex(4)}")
+      other = create_store(name: 'Other Store 1', url: 'other1.example.com', code: "other-#{SecureRandom.hex(4)}")
       application = other.oauth_applications.create!(
         name: 'Other store client', redirect_uri: 'https://example.test/cb', confidential: false
       )
@@ -103,7 +107,7 @@ RSpec.describe 'OAuth discovery', type: :request do
     # Resolving the hostname makes the default store current, and an app
     # that scopes queries by the current store would then miss the client.
     it 'finds the client before resolving the store from the hostname' do
-      other = create(:store, code: "other-#{SecureRandom.hex(4)}")
+      other = create_store(name: 'Other Store 2', url: 'other2.example.com', code: "other-#{SecureRandom.hex(4)}")
       application = other.oauth_applications.create!(
         name: 'Other store client', redirect_uri: 'https://example.test/cb', confidential: false
       )

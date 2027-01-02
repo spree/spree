@@ -27,7 +27,7 @@ require 'ffaker'
 
 Dir['./spec/support/**/*.rb'].sort.each { |f| require f }
 
-require 'spree/testing_support/factories'
+require 'spree/testing_support/record_fixtures'
 require 'spree/testing_support/jobs'
 require 'spree/testing_support/store'
 require 'spree/testing_support/preferences'
@@ -40,8 +40,6 @@ RSpec.configure do |config|
   config.mock_with :rspec
   config.raise_errors_for_deprecations!
   config.use_transactional_fixtures = true
-
-  config.include FactoryBot::Syntax::Methods
 
   # Same as core's spec_helper: Spree::Current (and its provider_cache,
   # which memoizes carrier calls) must not leak between examples — under

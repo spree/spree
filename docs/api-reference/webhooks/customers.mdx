@@ -10,7 +10,7 @@ Every event is delivered in the same envelope, with the record in `data`. See [W
 
 ## Customer Events
 
-Events: `user.created`, `user.updated`, `user.deleted`, `customer.anonymized`, `customer.email_changed`, `customer.password_reset_requested`, `customer.password_reset`
+Events: `user.created`, `user.updated`, `user.deleted`, `customer.anonymized`, `customer.email_changed`, `customer.password_reset_requested`, `customer.password_reset`, `customer.email_confirmation_requested`, `customer.email_confirmed`
 
 Customer lifecycle events use the `user` prefix. Customer payloads include nested `addresses`, `default_billing_address`, `default_shipping_address`, `newsletter_subscriber`, `customer_groups`, and the customer's storefront-visible `custom_fields` (empty on `user.deleted` and `customer.anonymized`, which erase them).
 
@@ -52,6 +52,18 @@ if (event.name === 'customer.password_reset_requested') {
 <Warning>
 A reset token lets whoever holds it take over the account. `customer.password_reset_requested` is therefore sent only to endpoints that name it — never to an endpoint subscribed to `*` or `customer.*` — and subscribing to it needs the permission to manage customers. The staff and seller equivalents are never sent to webhooks at all: Spree sends those emails itself.
 </Warning>
+
+`customer.email_confirmation_requested` is sent when a customer who registers a company, or signs up to a store that requires it, has to [confirm their email address](/developer/core-concepts/customers#confirming-the-email-address), and when they ask for the email again. Like the password reset request, it reaches only endpoints that name it:
+
+```json
+{
+  "email": "customer@example.com",
+  "confirmation_token": "eyJfcmFpbHMiOnsi...",
+  "store_id": "store_UkLWZg9DAJ"
+}
+```
+
+`customer.email_confirmed` carries the customer, once their address is confirmed.
 
 ```json
 {

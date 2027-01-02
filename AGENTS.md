@@ -6,6 +6,10 @@ Area rules live next to the code and load when you work there: `spree/AGENTS.md`
 
 Feature plans live in `docs/plans/`, written from `docs/plans/_template.md` — never anywhere else. Before a significant architectural change, check existing plans for conflicts, including their "Constraints on Current Work" sections, which apply even when you aren't implementing that plan. Use `/create-plan`, `/update-plan`, and `/implement-plan <plan>` to deliver one end to end.
 
+- **One plan, one Linear issue and one GitHub issue.** No sub-issues, and none per step, agent or subagent.
+- **Merging moves the Linear issue to QA; a person closes both issues after testing.** The last pull request says `Fixes V-1234`, any earlier one `Part of V-1234`, and all of them `Part of #1234` for the GitHub issue.
+- **The pull request that builds the work updates the plan**, including its status. Never open a follow-up pull request for that.
+
 ## Monorepo structure
 
 | Directory | Contents |
@@ -14,9 +18,9 @@ Feature plans live in `docs/plans/`, written from `docs/plans/_template.md` — 
 | `spree/api` | `spree_api` — Store, Admin and Seller REST APIs (v3) |
 | `spree/emails` | `spree_emails` (optional) — transactional emails; the default for installations without a storefront that sends its own |
 | `spree/dashboard` | `spree_dashboard` (optional) — serves a built dashboard at `/dashboard` and seller panel at `/sellers` from the Rails node |
-| `spree/mcp` | `spree_mcp` — MCP server for the back office, under the Admin API's tenancy and permission rules |
+| `spree/mcp` | `spree_mcp` — the back-office MCP server (Admin API rules) |
 | `spree/opentelemetry` | `spree_opentelemetry` — distributed tracing |
-| `spree/providers/*` | Provider gems with flat names: `spree_avalara` (tax), `spree_easypost` (rates, labels), `spree_meilisearch` (product search), `spree_stripe` (payments) |
+| `spree/providers/*` | Provider gems with flat names: `spree_avalara` (tax), `spree_stripe_tax` (tax quotes), `spree_easypost` (rates, labels), `spree_meilisearch` (product search), `spree_stripe` (payments) |
 | `packages/dashboard` | `@spree/dashboard` — React admin SPA: routes, schemas, resource hooks, locales |
 | `packages/dashboard-core` | `@spree/dashboard-core` — framework and plugin API: registries, providers, shared hooks and components, admin SDK client |
 | `packages/dashboard-ui` | `@spree/dashboard-ui` — design system (shadcn on Base UI); source-only, headless |
@@ -24,6 +28,8 @@ Feature plans live in `docs/plans/`, written from `docs/plans/_template.md` — 
 | `packages/dashboard-starter`, `packages/seller-dashboard-starter` | Thin host apps; canonical source of the public starter template repos and the in-repo test of the plugin pipeline |
 | `packages/dashboard-plugin-example` | Reference dashboard plugin used by the plugin docs |
 | `packages/sdk`, `admin-sdk`, `seller-sdk` | TypeScript clients for the Store, Admin and Seller APIs |
+| `packages/mcp` | `@spree/mcp` — the store MCP server for shoppers' agents (UCP, Store API, server-side publishable key), which the storefront mounts at `/mcp` |
+| `packages/server` | `@spree/server` — server-only TypeScript; `@spree/server/db` holds Drizzle models of Spree's tables and a read-only connection |
 | `packages/core` | `@spree/core` — universal TypeScript with no HTTP: code lists, enums, money helpers, filter vocabulary |
 | `packages/sdk-core` | Private shared HTTP, retry and error layer for the SDKs |
 | `packages/cli`, `packages/create-spree-app` | `@spree/cli` and project scaffolding |
@@ -43,14 +49,22 @@ pnpm wt:seller           # seller panel → https://sellers.feature-x.spree.loca
 pnpm wt:storefront       # Next.js storefront → https://store.feature-x.spree.localhost
 pnpm wt:e2e [spec...]    # Playwright against this worktree
 pnpm wt:template         # rebuild the template DB after schema-changing pulls
+pnpm wt:update-main      # after the merge: pull main in the main checkout, rebuild the template DB if needed
+pnpm wt:cleanup          # after the merge: stop servers, remove databases, worktree and branches
 ```
 
 - Logins: admin `spree@example.com` / `spree123`; seller `seller@example.com` / `spree123` after `cd server && bin/rails spree:sellers:sample_data`.
-- A new gem migration needs `cd server && bin/rails spree:install:migrations db:migrate`, then `pnpm wt:template`. Ruby under `app/` reloads per request; changes under a gem's `lib/` need a server restart.
+- A new gem migration needs `cd server && bin/rails spree:install:migrations db:migrate`. Never rebuild the template from a branch with unmerged migrations: it breaks every new worktree. Ruby under `app/` reloads per request; changes under a gem's `lib/` need a server restart.
 - Emails land in Mailpit at <http://localhost:8025>.
 - `storefront/` keeps its own `.git` — commit and push from inside it before `wt remove`. Never commit its `pnpm-lock.yaml` (it points at this worktree's SDK). Re-run `pnpm wt:storefront` to pick up SDK or serializer changes.
-- **Never stop dev servers that are already running** unless they are broken.
+- **Never stop dev servers that are already running** unless they are broken, or `/cleanup` is removing their worktree.
+- **When a pull request has merged, run `pnpm wt:update-main`** without being asked, even when work is left.
+- **When the pull request has merged and nothing is left to do, run `/cleanup`** without being asked. Its "When to run it unasked" section lists what counts as left to do.
 - **Cloud sessions** (`CLAUDE_CODE_REMOTE=true`) have no worktrees or portless: start servers with `scripts/cloud/start.sh [rails|dashboard|seller|all]` and check UI changes with `node scripts/cloud/screenshot.mjs <url> <out.png> --login`.
+
+## Scripts
+
+New repository tooling is written in TypeScript: `scripts/**/*.mts`, run by Node directly (22.18 or later) with no build step. Scripts that must work before `pnpm install` import only Node's own modules. Tests sit beside them as `*.test.mts`; run `pnpm check:scripts` after a change.
 
 ## General rules
 
@@ -59,6 +73,7 @@ pnpm wt:template         # rebuild the template DB after schema-changing pulls
 - Reuse before you add: search for an existing helper, component or concern first. Fewer lines is the goal.
 - Assume hostile input: validate, scope every lookup to the tenant, never trust client-supplied types or ids.
 - The admin dashboard is the reference implementation. Seller panel features reuse its code by moving shared pieces into `dashboard-core` / `dashboard-ui`.
+- **Every dashboard change is also made in the seller panel, in the same pull request**, so the two stay in sync. When the seller panel cannot have it (the page does not exist there, or the Seller API withholds the data on purpose), say so in the pull request.
 
 ## API contract (applies to Ruby, SDKs and dashboards alike)
 
@@ -89,9 +104,10 @@ pnpm test:changed                     # specs covering this branch's changes —
 pnpm test:changed -- --list           # what would run, and which changes have no spec
 pnpm test:rspec core spec/models/spree/state_spec.rb:7   # targeted run in one engine
 pnpm test:rspec api                   # a full engine suite (queued machine-wide)
+pnpm test:typescript-models           # the @spree/server/db models against records Rails builds
 ```
 
-The full suite is CI's job: push and watch `gh pr checks --watch`. Run a full suite locally only to reproduce a CI failure, or when a change touches everything (a factory, a migration, `Spree::Base`). Engines: `core`, `api`, `emails`, `dashboard`, `opentelemetry`, `avalara`, `easypost`, `meilisearch`, `stripe`.
+Run `pnpm test:changed` before every push, and for changes under `packages/` the `pnpm turbo` tasks it prints. Claude's commit gate refuses a push until `test:changed` has passed on the files in that commit (Markdown-only changes excepted). The full suite is CI's job: push and watch `gh pr checks --watch`. Run a full suite locally only to reproduce a CI failure, or when a change touches everything (a fixture, a migration, `Spree::Base`). Engines: `core`, `api`, `emails`, `dashboard`, `opentelemetry`, `avalara`, `stripe_tax`, `easypost`, `meilisearch`, `stripe`.
 
 CI runs the Ruby suites on PostgreSQL. MySQL runs nightly against `main`, and on a pull request only when it adds a migration or cuts a release. To check any other branch on MySQL: `gh workflow run backend-mysql.yml --ref <branch>`.
 

@@ -14,8 +14,10 @@ module Spree
         # reference store serializers.
         class CartSerializer < V3::CartSerializer
           without_formatted_money
+          include AgentAttributes
 
-          %i[fulfillments payments payment_methods gift_card discounts fees number token].each { |key| _attributes.delete(key) }
+          %i[fulfillments payments payment_methods gift_card discounts fees number token sign_in_required
+             payment_in_progress].each { |key| _attributes.delete(key) }
 
           typelize completed_at: [:string, nullable: true],
                    token: [:string, nullable: true, comment: "Null while the cart is open: it is the guest's credential for the cart"],

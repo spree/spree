@@ -99,6 +99,7 @@
       "add_cta": "登録番号を追加",
       "add_title": "税の登録番号を追加",
       "checked_prefix": "確認日",
+      "customer_changed_prefix": "顧客が入力",
       "delete_confirm": {
         "message": "{{value}} を削除します。すでに受けた注文は、請求したときの番号のままです。",
         "title": "この登録番号を削除しますか？"
@@ -326,15 +327,23 @@
   "home": {
     "products": "商品",
     "selling_no": "商品はまだ販売されていません。",
-    "selling_title": "販売",
     "selling_yes": "商品は販売中です。",
     "setup_cta": "設定を続ける",
     "setup_description": "{{total}} 件中 {{done}} 件完了 — 販売を始めるには、残りを完了してください。",
     "setup_title": "設定を完了する",
     "status": "状態",
-    "subtitle": "このマーケットプレイスでのあなたの状況です。",
+    "subtitle": "売上の状況と、対応が必要なことを確認できます。",
     "team": "チームメンバー",
-    "title": "こんにちは、{{name}} さん"
+    "title": "こんにちは、{{name}} さん",
+    "account_title": "アカウント",
+    "sales_failed": "売上データを読み込めませんでした。",
+    "metrics": {
+      "total_sales": "総売上",
+      "orders": "注文",
+      "average_order_value": "平均注文額",
+      "units_sold": "販売数",
+      "customers": "顧客"
+    }
   },
   "login": {
     "email": "メールアドレス",
@@ -345,7 +354,8 @@
     "submit": "ログイン",
     "submitting": "ログイン中…",
     "subtitle": "ストア、チーム、支払いを管理します。",
-    "title": "セラーパネルにログイン"
+    "title": "セラーパネルにログイン",
+    "email_placeholder": "you@example.com"
   },
   "nav": {
     "home": "ホーム",
@@ -365,7 +375,10 @@
     "general": "一般",
     "taxes": "税金",
     "store": "ストア",
-    "invoices": "請求書"
+    "invoices": "請求書",
+    "returns": "返品",
+    "exchanges": "交換",
+    "claims": "クレーム"
   },
   "onboarding": {
     "accept_terms": "規約に同意する",
@@ -407,6 +420,7 @@
       "shipping_title": "お届け先住所を編集"
     },
     "billing_address": "請求先住所",
+    "billing_same_as_shipping": "お届け先住所と同じ",
     "checkout_details": {
       "title": "チェックアウト時の入力内容"
     },
@@ -417,7 +431,8 @@
       "placed": "受注",
       "quantity": "数量",
       "total": "合計",
-      "missing_invoice": "請求書なし"
+      "missing_invoice": "請求書なし",
+      "items": "品目"
     },
     "customer": {
       "title": "顧客"
@@ -477,7 +492,8 @@
       "split_would_empty": "すべて移すと、この荷物が空になります。",
       "splitting": "分割中…",
       "title": "フルフィルメント",
-      "upload_label": "ラベルをアップロード"
+      "upload_label": "ラベルをアップロード",
+      "fulfilled_prefix": "処理済み"
     },
     "items": "品目",
     "not_found": "注文が見つかりませんでした。",
@@ -487,7 +503,8 @@
       "authorized": "オーソリ済み",
       "captured": "確定済み",
       "refunded": "返金済み",
-      "refundable": "返金可能"
+      "refundable": "返金可能",
+      "share": "支払いの取り分"
     },
     "payment_statuses": {
       "none": "未払い",
@@ -509,33 +526,37 @@
         "deny": "却下",
         "deny_message": "申し立てを却下として終了します。お客様にはメールが送信されないため、ご自身でお知らせください。",
         "deny_title": "申し立て{{number}}を却下しますか？",
-        "empty": "この注文で報告された問題はありません。",
         "resolve": "解決",
-        "title": "クレーム"
+        "title": "クレーム",
+        "subtitle": "問題のあった配送です — 破損・不足・誤った品目と、それぞれの解決方法。",
+        "empty": "クレームはまだありません。"
       },
       "exchanges": {
         "title": "交換",
         "receive": "受け取る",
         "fulfill": "交換品を発送",
         "balance_due_confirm": "交換品の価格が返品された商品を上回っています。発送すると、差額が未払い残高として注文に加わります。自動では請求されません。",
-        "price_difference": "差額: {{amount}}",
+        "price_difference": "価格の差額",
         "cancel_title": "交換{{number}}をキャンセルしますか？",
-        "cancel_message": "交換を終了します。お客様にはメールが送信されないため、ご自身でお知らせください。"
+        "cancel_message": "交換を終了します。お客様にはメールが送信されないため、ご自身でお知らせください。",
+        "subtitle": "別のサイズ・色・商品と取り替えた購入です。",
+        "empty": "交換はまだありません。"
       },
       "reason": "理由",
       "returns": {
         "cancel_message": "返品を終了します。お客様にはメールが送信されないため、ご自身でお知らせください。",
         "cancel_title": "返品{{number}}をキャンセルしますか？",
         "create": "新しい返品",
-        "empty": "この注文から返品された商品はありません。",
         "partially_received": "{{quantity}} 点中 {{received}} 点を受け取り済み",
         "not_resellable_count": "再販できない: {{count}}",
         "receive": "受け取る",
         "refund": "返金",
-        "refund_total": "返金合計: {{amount}}",
-        "refunded": "返金済み: {{amount}}",
-        "refunded_of": "返金済み: {{total}} 中 {{amount}}",
-        "title": "返品"
+        "refund_total": "返金の合計",
+        "refunded": "返金済み",
+        "refunded_of": "{{total}} 中 {{amount}}",
+        "title": "返品",
+        "subtitle": "戻ってくる品物です。依頼から返金まで。",
+        "empty": "返品はまだありません。"
       },
       "statuses": {
         "requested": "申請中",
@@ -547,40 +568,40 @@
         "resolved": "解決済み",
         "denied": "却下",
         "canceled": "キャンセル済み"
-      }
+      },
+      "search_placeholder": "番号で検索…"
     },
     "search_placeholder": "注文番号で検索…",
-    "shipping_address": "配送先",
+    "shipping_address": "お届け先住所",
     "ships_from": "{{name}} から発送",
     "summary": {
-      "adjustments": "調整",
       "cancel_note": "キャンセルのメモ",
       "cancel_reason": "キャンセルの理由",
-      "canceled_at": "キャンセル日時",
-      "commission_fee": "マーケットプレイス手数料",
-      "commission_tax": "マーケットプレイス手数料の税",
-      "commission_total": "マーケットプレイス手数料の合計",
-      "completed_at": "完了日時",
-      "created_at": "作成日時",
-      "currency": "通貨",
-      "item_total": "品目",
-      "outstanding_balance": "未払いの残高",
-      "payment_total": "支払い合計",
-      "promotions": "プロモーション",
-      "shipping": "配送",
-      "subtotal": "小計",
-      "tax_additional": "税（外税）",
-      "tax_included": "税（内税）",
-      "tax_total": "税",
-      "title": "概要",
-      "total": "合計"
+      "canceled_at": "キャンセル日時"
     },
     "title": "注文",
     "tracking_label": "追跡番号",
     "filters": {
       "missing_invoice": "請求書なし",
       "has_invoice": "請求書あり"
-    }
+    },
+    "order_title": "注文 {{number}}",
+    "placed_prefix": "注文日時:",
+    "statuses": {
+      "canceled": "キャンセル済み",
+      "placed": "注文済み"
+    },
+    "details": {
+      "title": "注文の詳細"
+    },
+    "extras": {
+      "title": "この注文に追加",
+      "customer_note": "特記事項",
+      "internal_note": "社内メモ"
+    },
+    "subtitle": "お客様からの注文と、それぞれの状況です。",
+    "item_count_one": "{{count}} 点",
+    "item_count_other": "{{count}} 点"
   },
   "payouts": {
     "columns": {
@@ -644,7 +665,8 @@
       "new_title": "新しいポリシー",
       "description": "お客様はストアページでこれを読みます。"
     },
-    "title": "ポリシー"
+    "title": "ポリシー",
+    "no_content": "まだ何も書かれていません"
   },
   "products": {
     "add": "商品を追加",
@@ -673,7 +695,6 @@
       "submitted": "{n} 件の商品の審査を申請しました"
     },
     "columns": {
-      "name": "商品",
       "price": "価格",
       "status": "状態",
       "inventory": "在庫"
@@ -748,7 +769,9 @@
     "variants": "バリアント",
     "variants_empty": "この商品は上記の価格で、1 つの商品として販売されます。サイズやカラーなどの選択肢で販売するには、バリアントを追加してください。",
     "digital_files_review_notice": "ファイルを追加または差し替えると、この商品は再審査になり、マーケットプレイスが再び承認するまで販売が停止されます。",
-    "save_first": "先に変更を保存してください。ステータスを変更しても商品は保存されません。"
+    "save_first": "先に変更を保存してください。ステータスを変更しても商品は保存されません。",
+    "deleted": "商品を削除しました",
+    "subtitle": "販売しているすべてのもの、そのバリアント・価格・在庫です。"
   },
   "profile": {
     "add_address": "住所を追加",
@@ -785,6 +808,15 @@
     "sections": {
       "details": "詳細",
       "images": "画像"
+    },
+    "about_help": "プロフィールページで購入者に表示されます。",
+    "images": {
+      "logo_help": "正方形がおすすめです。お名前が表示されるすべての場所で横に出ます。",
+      "cover_photo_help": "プロフィールの上部に表示する横長のバナーです。",
+      "logo_label": "ロゴ",
+      "square_logo_label": "正方形のロゴ",
+      "square_logo_help": "アバターなど、小さな正方形が必要な場所で使います。",
+      "cover_photo_label": "カバー写真"
     }
   },
   "reset_password": {
@@ -842,9 +874,15 @@
     "table": {
       "email": "メールアドレス",
       "expires": "有効期限",
-      "member": "メンバー"
+      "member": "メンバー",
+      "last_active": "最終アクティブ"
     },
-    "title": "チーム"
+    "title": "チーム",
+    "status": {
+      "active": "有効",
+      "locked": "ロック中",
+      "deactivated": "無効化"
+    }
   },
   "settings_general": {
     "title": "一般",
@@ -875,7 +913,8 @@
       "kind": "種類",
       "issuer": "発行者",
       "total": "合計",
-      "issued_on": "発行日"
+      "issued_on": "発行日",
+      "sent_at": "送信日"
     }
   }
 }

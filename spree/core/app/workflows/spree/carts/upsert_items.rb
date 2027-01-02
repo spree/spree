@@ -39,8 +39,10 @@ module Spree
       #   only (draft orders); refused once the order is placed.
       # @param orderable_variants [ActiveRecord::Relation<Spree::Variant>, nil]
       #   what an add may name; the store's variants when nil
+      # @param replace [Boolean] whether +items+ is the whole cart: every line
+      #   no entry lands on is removed
       # @return [Spree::ServiceModule::Result] value is the cart
-      def perform(cart:, items:, orderable_variants: nil)
+      def perform(cart:, items:, orderable_variants: nil, replace: false)
         super
         @warnings = []
 
@@ -169,12 +171,24 @@ module Spree
                                  end
         ActiveRecord::Associations::Preloader.new(records: cart.line_items.to_a, associations: line_item_associations).call
         @resolved_items.each { |item| item.line_item ||= matching_line_item(item) unless variant_only_removal?(item) }
+        remove_unlisted_lines if @replace
 
         # Price overrides are pre-placement only. reject! rather than
         # failure(cart, message), which would drop the message.
         if cart.completed? && @resolved_items.any?(&:price_provided)
           errors.add(:base, :price_override_not_allowed, message: I18n.t('spree.cart_line_item.price_override_not_allowed'))
           reject!(nil, cart)
+        end
+      end
+
+      # A whole-cart batch removes the lines it does not land on. A removal
+      # naming only a variant lands on none, so its lines go too.
+      def remove_unlisted_lines
+        unlisted = cart.line_items.to_a - @resolved_items.filter_map(&:line_item)
+        ActiveRecord::Associations::Preloader.new(records: unlisted, associations: :variant).call
+
+        unlisted.each do |line_item|
+          @resolved_items << Spree::Carts::ResolvedItem.new(variant: line_item.variant, line_item: line_item, quantity: 0)
         end
       end
 
@@ -299,6 +313,10 @@ module Spree
       end
 
       def apply_items
+        # What the cart holds of each variant before any entry applies, for
+        # the stock fallback to compare the applied cart against.
+        units_before_batch
+
         # Lines that shrink go first, so a batch moving units between two lines
         # of a variant is checked for stock against what it frees up. Each
         # entry keeps its own index for any warning it raises.
@@ -413,6 +431,9 @@ module Spree
         line_item.storefront_custom_field_values = item.custom_fields if item.custom_fields
 
         created = line_item.new_record?
+        # A cart quotes the batch once, and a draft when its pipeline finishes.
+        # A placed order never quotes again, so its new line quotes itself.
+        line_item.skip_tax_estimation = true if created && !cart.completed?
         # Before the save, so the resolved price rides the same write and the
         # quantity-change callback sees the line as already priced.
         apply_resolved_price(line_item)
@@ -422,28 +443,81 @@ module Spree
         # validator — is this item's problem, not the batch's. Failing here
         # would roll back every other line, which is exactly what a customer
         # restoring a saved cart must not lose.
-        unless line_item.save
-          refuse_custom_fields(line_item, index)
-          failure(line_item) unless partial_success?
+        return if line_item.save
 
-          warn(index, item, line_item.errors.details.values.flatten.first&.dig(:error) || :invalid,
-               line_item.errors.full_messages.to_sentence)
-          return
-        end
+        refuse_custom_fields(line_item, index)
+        failure(line_item) unless partial_success?
 
-        line_item.reload
-        return unless created
-
-        # Per-market provider rather than a global one, and carrying the same
-        # typed inputs as a full recalculation so a single new line is taxed
-        # with the buyer's registration and exemptions.
-        owner = line_item.owner
-        owner.tax_provider.estimate(owner, [line_item], **owner.tax_estimate_inputs)
+        warn(index, item, line_item.errors.details.values.flatten.first&.dig(:error) || :invalid,
+             line_item.errors.full_messages.to_sentence)
       end
 
+      # Re-holds the whole cart, so a line elsewhere in it that has since run
+      # out (or lost its stock to a discontinued variant) fails the check even
+      # when this batch only takes stock back. A batch that only shrinks or
+      # removes lines keeps its changes: refusing it would leave the shopper
+      # unable to empty a cart they cannot buy, and the line-removal job would
+      # leave a discontinued variant sitting in it. The short line is for the
+      # out-of-stock sweep and completion to catch. The failed Reserve's
+      # partial writes roll back to the savepoint, and the holds the batch no
+      # longer needs are trimmed instead.
       def handle_stock_reservations
-        result = Spree::StockReservations::Reserve.call(cart: cart)
-        failure(cart, result.error) if result.failure?
+        result = nil
+        ApplicationRecord.transaction(requires_new: true) do
+          result = Spree::StockReservations::Reserve.call(cart: cart)
+          raise ActiveRecord::Rollback if result.failure?
+        end
+        return if result.success?
+        return trim_stock_reservations if only_shrinks?
+
+        failure(cart, result.error)
+      end
+
+      # Whether the batch only gave stock back: no variant ends up with more
+      # units in the cart than it held before the batch. Read from the lines
+      # as they were saved, not from the entries as sent: a removal a
+      # :validate handler vetoed, or a line added back under another entry,
+      # counts as what it left in the cart. Counted per variant, as stock is.
+      def only_shrinks?
+        units_by_variant(cart.line_items.reset).all? do |variant_id, units|
+          units <= units_before_batch.fetch(variant_id, 0)
+        end
+      end
+
+      def units_before_batch
+        @units_before_batch ||= units_by_variant(cart.line_items)
+      end
+
+      def units_by_variant(line_items)
+        line_items.select(&:persisted?).group_by(&:variant_id).transform_values { |lines| lines.sum(&:quantity) }
+      end
+
+      # A removed line's holds went with it (LineItem destroys them); a
+      # shortened line gives back what it holds past its new quantity. The
+      # cart's levels are locked first, in id order, as Reserve and the expiry
+      # sweep lock them, and the holds read after: a sweep or another
+      # checkout cannot change a hold between it being read and trimmed.
+      def trim_stock_reservations
+        Spree::StockLevel.
+          where(id: Spree::StockReservation.for_order(cart).select(:stock_level_id)).
+          order(:id).lock.pluck(:id)
+
+        cart.line_items.reset.each do |line_item|
+          reservations = line_item.stock_reservations.reset.sort_by(&:quantity)
+          excess = reservations.sum(&:quantity) - line_item.quantity
+
+          reservations.each do |reservation|
+            break unless excess.positive?
+
+            if reservation.quantity <= excess
+              excess -= reservation.quantity
+              reservation.destroy!
+            else
+              reservation.update!(quantity: reservation.quantity - excess)
+              excess = 0
+            end
+          end
+        end
       end
 
       # A refused field is the request's mistake, not a line gone stale, so it

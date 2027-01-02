@@ -35,9 +35,11 @@ RSpec.describe Spree::Api::V3::Admin::StoreController, type: :controller do
     # settings permission — only writing is.
     context 'as a staffer without any settings permission' do
       let(:staffer) do
-        create(:admin_user, :without_admin_role).tap do |user|
-          create(:role_user, user: user,
-                             role: create(:role, name: 'orders_only', permissions: %w[write_orders]))
+        Spree.admin_user_class.create!(email: 'staffer@example.com', password: 'secret123').tap do |user|
+          Spree::RoleUser.create!(
+            user: user,
+            role: Spree::Role.create!(resource: @default_store, name: 'orders_only', permissions: %w[write_orders])
+          )
         end
       end
       let(:headers) do
@@ -63,7 +65,7 @@ RSpec.describe Spree::Api::V3::Admin::StoreController, type: :controller do
     # emails, routing) it was never granted, so secret keys still need
     # `read_settings`.
     context 'via a secret API key without a settings scope' do
-      let(:secret_api_key) { create(:api_key, :secret, store: store, scopes: %w[read_orders]) }
+      let(:secret_api_key) { create_api_key(name: 'API key 1', store: store, scopes: %w[read_orders]) }
       let(:headers) { { 'x-spree-api-key' => secret_api_key.plaintext_token } }
 
       it 'is denied' do
@@ -80,7 +82,7 @@ RSpec.describe Spree::Api::V3::Admin::StoreController, type: :controller do
     end
 
     context 'via a secret API key with the settings scope' do
-      let(:secret_api_key) { create(:api_key, :secret, store: store, scopes: %w[read_settings]) }
+      let(:secret_api_key) { create_api_key(name: 'API key 2', store: store, scopes: %w[read_settings]) }
       let(:headers) { { 'x-spree-api-key' => secret_api_key.plaintext_token } }
 
       it 'reads the store' do
@@ -428,7 +430,7 @@ RSpec.describe Spree::Api::V3::Admin::StoreController, type: :controller do
     end
 
     context 'with storefront-access gating params' do
-      let(:params) { { storefront_access: 'login_required', guest_checkout: false } }
+      let(:params) { { storefront_access: 'login_required', guest_checkout: false, company_registration: true, auto_approve_companies: true } }
 
       it 'updates the store-wide gating defaults' do
         subject
@@ -436,6 +438,18 @@ RSpec.describe Spree::Api::V3::Admin::StoreController, type: :controller do
         store.reload
         expect(store.preferred_storefront_access).to eq('login_required')
         expect(store.preferred_guest_checkout).to eq(false)
+        expect(store.preferred_company_registration).to eq(true)
+        expect(store.preferred_auto_approve_companies).to eq(true)
+      end
+    end
+
+    context 'with seller_pages' do
+      let(:params) { { seller_pages: true } }
+
+      it 'updates the setting and returns it' do
+        expect { subject }.to change { store.reload.preferred_seller_pages }.from(false).to(true)
+        expect(response).to have_http_status(:ok)
+        expect(json_response['seller_pages']).to eq(true)
       end
     end
 
@@ -588,7 +602,7 @@ RSpec.describe Spree::Api::V3::Admin::StoreController, type: :controller do
     context 'authenticated with a secret API key' do
       include_context 'API v3 Admin'
 
-      let(:secret_api_key) { create(:api_key, :secret, store: store, scopes: scopes) }
+      let(:secret_api_key) { create_api_key(name: 'API key 3', store: store, scopes: scopes) }
       let(:headers) { api_key_headers }
       let(:params) { { name: 'Renamed Store' } }
 

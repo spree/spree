@@ -37,6 +37,7 @@ If you need a new injection point in a built-in page, open a PR adding `<Slot na
 | Settings, options, customer groups | Create and edit sheets | `<resource>.form_fields` — see [Sheet slots](#sheet-slots) |
 | Settings | Payment method | `payment_method.*.<provider>` |
 | Settings | Webhook endpoint | `webhook_endpoint.form_sidebar` |
+| Settings | Product feed | `data_feed.form_sidebar` |
 | Onboarding | Getting started | `getting-started.task.<name>` |
 | Sign-in | Login page | `login.after` |
 | Sign-in | Store selection | `store_selection` |
@@ -323,7 +324,7 @@ The company's member list and its "Add member" sheet carry three smaller slots, 
 |---|---|---|
 | `company_membership.row_meta` | Under each member's email in the member list | `{ membership, companyId, canEdit }` |
 | `company_membership.row_actions` | Each member's actions menu, above "Remove member" — render `<DropdownMenuItem>`s | `{ membership, companyId }` |
-| `company_membership.form_fields` | The "Add member" sheet, below the email field. **Replaces** a built-in note about roles | `{ companyId, onChange }` — call `onChange(params)` and those params are merged into the request that adds the member |
+| `company_membership.form_fields` | The "Add member" sheet, below the role field | `{ companyId, onChange }` — call `onChange(params)` and those params are merged into the request that adds the member |
 
 ### Promotions
 
@@ -439,6 +440,14 @@ These slots are on the store owner's seller management pages in the admin dashbo
 | Context | `{ endpoint }` — the full `WebhookEndpoint` record |
 | Host form | No |
 
+#### `data_feed.form_sidebar`
+
+| Where | Product feed page (`settings/product-feeds/$dataFeedId`), end of the sidebar column |
+|---|---|
+| Use | A shopping service's account status, a link to its reports |
+| Context | `{ dataFeed }` — the full `DataFeed` record, with its `files` |
+| Host form | No |
+
 ## Sheet slots
 
 The create and edit sheets of the resources below render a slot after their built-in fields. Each sheet is a host form: a widget binds inputs with `useHostForm()`, registers them under the form key (the slot's prefix), and they save with the sheet's own Create or Save button. The matching Admin API endpoint accepts what the model's `additional_permitted_attributes` declares (see [Adding an Attribute to a Core Resource](/developer/customization/api#adding-an-attribute-to-a-core-resource)).
@@ -539,9 +548,9 @@ Promotions, price lists, and payment methods each pick their editor by type. The
 
 ### `promotion.action_form.<type>`
 
-| Where | The sheet that edits one promotion action (e.g. `promotion.action_form.free_shipping`) |
+| Where | The sheet that edits one discount of a promotion, a promotion action in the API (e.g. `promotion.action_form.my_action`) |
 |---|---|
-| Use | A custom editor for an action — calculators, line-item pickers |
+| Use | A custom editor for an action your extension adds, or in place of the built-in settings of an existing one. With it registered, the promotion form shows a **Set up** button that opens your editor instead of its own fields |
 | Context | `{ draft, onSave, onClose }` — same as rules |
 
 ### `price_list.rule_form.<type>`

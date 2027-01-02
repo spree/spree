@@ -6,6 +6,7 @@ module Spree
           class PaymentSessionsController < Store::BaseController
             include Spree::Api::V3::CartResolvable
             include Spree::Api::V3::OrderLock
+            include Spree::Api::V3::Store::CompanyTaxRefresh
 
             before_action :find_cart!
             before_action :set_payment_session, only: [:show, :update, :complete]
@@ -30,14 +31,17 @@ module Spree
 
             # POST /api/v3/store/carts/:cart_id/payment_sessions
             def create
-              with_order_lock do
+              with_payment_lock do
                 payment_method = current_store.payment_methods.active.storefront_visible.
                                  find_by_prefix_id!(permitted_params[:payment_method_id])
 
                 # Rules apply here too, so a method they exclude cannot be
                 # reached by naming its id.
                 return render_payment_method_unavailable unless payment_method.eligible_for_order?(@cart)
-                return render_company_unavailable if @cart.company_standing_lost?
+                refusal_code = company_refusal_code
+                return render_company_refused(refusal_code) if refusal_code
+
+                return unless company_tax_refreshed?
 
                 @payment_session = payment_method.create_payment_session(
                   order: @cart,
@@ -46,6 +50,7 @@ module Spree
                 )
 
                 if @payment_session.persisted?
+                  record_tax_identifier
                   render json: serialize_resource(@payment_session), status: :created
                 else
                   render_errors(@payment_session.errors)
@@ -60,15 +65,20 @@ module Spree
 
             # PATCH /api/v3/store/carts/:cart_id/payment_sessions/:id
             def update
-              with_order_lock do
+              with_payment_lock do
                 @payment_session.reload
                 # The cart may have changed since the session was created, and
                 # a new amount must still be one the rules allow.
                 return render_payment_method_unavailable unless @payment_session.payment_method.eligible_for_order?(@cart)
-                return render_company_unavailable if @cart.company_standing_lost?
+                refusal_code = company_refusal_code
+                return render_company_refused(refusal_code) if refusal_code
+
                 # Its provider-side payment is in the old currency, and the cart cancels it.
                 return render_currency_changed unless @payment_session.currency.to_s.casecmp?(@cart.currency.to_s)
 
+                return unless company_tax_refreshed?
+
+                amount_before = @payment_session.amount
                 @payment_session.payment_method.update_payment_session(
                   payment_session: @payment_session,
                   amount: permitted_params[:amount],
@@ -76,6 +86,8 @@ module Spree
                 )
 
                 if @payment_session.errors.empty?
+                  amount_kept = permitted_params[:amount].blank? && @payment_session.amount == amount_before
+                  record_tax_identifier(amount_kept: amount_kept)
                   render json: serialize_resource(@payment_session.reload)
                 else
                   render_errors(@payment_session.errors)
@@ -98,7 +110,8 @@ module Spree
               # already completed answers with its result, and one in flight
               # may already hold the buyer's money. Its status is read after
               # the standing, so a session completed meanwhile is not refused.
-              return render_company_unavailable if @cart.company_standing_lost? && @payment_session.reload.pending?
+              refusal_code = company_refusal_code
+              return render_company_refused(refusal_code) if refusal_code && @payment_session.reload.pending?
 
               result = Spree.payment_session_complete_workflow.call(
                 payment_session: @payment_session.reload,
@@ -109,6 +122,8 @@ module Spree
                 render json: serialize_resource(result.value)
               elsif result.success?
                 render_errors(@payment_session.errors)
+              elsif result.error.code.present?
+                render_service_error(result.error)
               else
                 render_result_error(result)
               end
@@ -135,16 +150,45 @@ module Spree
                                  @cart.payment_sessions.find_by!(external_id: params[:id])
             end
 
+            # The cart's lock, with one company and tax number for the whole request: the one
+            # the total is worked out with is the one recorded, whatever a
+            # colleague saves while the gateway answers.
+            def with_payment_lock(&block)
+              with_order_lock { @cart.holding_resolved_company { @cart.holding_tax_identifier(&block) } }
+            end
+
+            # The number the amount asked for was taxed with, which the sale
+            # keeps once it is paid. Only a company's can change behind the
+            # buyer's back, so a cart that is no longer for one drops it. A
+            # session that keeps its amount keeps the number behind it, unless
+            # the cart is for another company by now, or the number was the
+            # buyer's own, which the cart itself holds for as long as it applies.
+            def record_tax_identifier(amount_kept: false)
+              recorded = @payment_session.tax_identifier_snapshot
+              legal_entity = @cart.company_legal_entity
+              return if legal_entity.nil? && recorded.nil?
+              return if amount_kept && legal_entity && recorded &&
+                        recorded['company_id'] == legal_entity.id && recorded['source'] != 'override'
+
+              snapshot = { **@cart.resolved_tax_identifier&.to_snapshot.to_h, 'company_id' => legal_entity.id } if legal_entity
+              @payment_session.update_columns(tax_identifier_snapshot: snapshot)
+            end
+
             def serialize_resource(resource)
               serializer_class.new(resource, params: serializer_params).to_h
             end
 
             # Checkout refuses a cart naming a company its buyer has left, and
-            # money taken for one would be stranded on it.
-            def render_company_unavailable
+            # one without an active company on a channel that requires it.
+            # Money taken for either would be stranded on the cart.
+            def company_refusal_code
+              @cart.company_standing_lost? ? 'company_unavailable' : @cart.company_requirement_code
+            end
+
+            def render_company_refused(code)
               render_error(
-                code: 'company_unavailable',
-                message: I18n.t('spree.checkout_requirements.company_unavailable'),
+                code: code,
+                message: I18n.t("spree.checkout_requirements.#{code}"),
                 status: :unprocessable_content
               )
             end

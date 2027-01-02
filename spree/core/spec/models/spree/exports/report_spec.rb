@@ -1,11 +1,13 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Exports::Report, type: :model do
+  use_record_fixtures :catalog
+
   let(:store) { @default_store }
-  let(:admin) { create(:admin_user) }
+  let(:admin) { spree_admin_users(:admin) }
   let(:query) { { 'metrics' => %w[total_sales orders], 'dimensions' => %w[channel] } }
 
-  before { create(:completed_order_with_totals, store: store, completed_at: 3.days.ago) }
+  before { Spree::Order.create!(store: store, email: 'buyer@example.com', currency: 'USD', status: 'placed', completed_at: 3.days.ago, item_total: 10, total: 10) }
 
   it 'requires a user so members are authorized like the API' do
     export = described_class.new(store: store, search_params: { query: query })
@@ -37,8 +39,11 @@ RSpec.describe Spree::Exports::Report, type: :model do
   end
 
   it 'refuses at create a member the requesting user may not read' do
-    viewer = create(:admin_user, :without_admin_role)
-    create(:role_user, user: viewer, role: create(:role, permissions: %w[read_reports read_orders]))
+    viewer = Spree.admin_user_class.create!(email: 'viewer@example.com', password: 'secret123')
+    Spree::RoleUser.create!(
+      user: viewer,
+      role: Spree::Role.create!(name: 'Role 1', resource: @default_store, permissions: %w[read_reports read_orders])
+    )
     export = described_class.new(store: store, user: viewer,
                                  search_params: { query: { 'metrics' => %w[net_sales], 'dimensions' => %w[product] } })
 

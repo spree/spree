@@ -1,6 +1,8 @@
 import type {
   AuthProvidersResponse,
+  CodeInput,
   CountryCode,
+  CurrencyCode,
   ListParams,
   PaginatedResponse,
   PreferenceSchema,
@@ -16,6 +18,7 @@ import type {
   BulkProductResult,
   Claim,
   Country,
+  DashboardCounter,
   Delivery,
   DeliveryMethod,
   DeliveryProfile,
@@ -37,6 +40,7 @@ import type {
   InvoiceRequest,
   Market,
   OptionType,
+  OptionValue,
   Order,
   OrderDocument,
   PackageType,
@@ -47,6 +51,7 @@ import type {
   ProductType,
   Profile,
   Reason,
+  ReportingResult,
   RequirementStatus,
   RequirementSubmission,
   Return,
@@ -59,12 +64,16 @@ import type {
   Transfer,
 } from './types'
 import type {
+  ClaimFilters,
+  ClaimSort,
   DeliveryMethodFilters,
   DeliveryMethodSort,
   DeliveryProfileFilters,
   DeliveryProfileSort,
   DigitalAssetFilters,
   DigitalAssetSort,
+  ExchangeFilters,
+  ExchangeSort,
   InvoiceFilters,
   InvoiceSort,
   OptionTypeFilters,
@@ -81,6 +90,8 @@ import type {
   ProductSort,
   ProductTypeFilters,
   ProductTypeSort,
+  ReturnFilters,
+  ReturnSort,
   SellerPayoutFilters,
   SellerPayoutSort,
   SellerTransferFilters,
@@ -114,6 +125,8 @@ import type {
   InvoiceCreateParams,
   LoginParams,
   OnboardingPayoutAccountParams,
+  OptionTypeCreateParams,
+  OptionValueCreateParams,
   OrderAddressCorrectionParams,
   OrderCancelParams,
   OrderDocumentCreateParams,
@@ -396,7 +409,7 @@ export class SellerClient {
      * ```ts
      * const taxIdentifier = await client.taxIdentifiers.create({
      *   kind: 'eu_vat',
-     *   value: 'DE123456789',
+     *   value: 'DE123456788',
      * })
      * ```
      * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/tax-identifiers/add-a-tax-registration | API reference}
@@ -1528,7 +1541,7 @@ export class SellerClient {
        * ```ts
        * const { data: returns } = await client.orders.returns.list('or_UkLWZg9DAJ')
        * ```
-       * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/returns/list-returns | API reference}
+       * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/returns/list-order-returns | API reference}
        */
       list: (orderId: string, options?: RequestOptions): Promise<{ data: Return[] }> =>
         this.request<{ data: Return[] }>('GET', `/orders/${orderId}/returns`, {
@@ -1650,7 +1663,7 @@ export class SellerClient {
        * ```ts
        * const { data: exchanges } = await client.orders.exchanges.list('or_UkLWZg9DAJ')
        * ```
-       * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/exchanges/list-exchanges | API reference}
+       * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/exchanges/list-order-exchanges | API reference}
        */
       list: (orderId: string, options?: RequestOptions): Promise<{ data: Exchange[] }> =>
         this.request<{ data: Exchange[] }>('GET', `/orders/${orderId}/exchanges`, {
@@ -1782,7 +1795,7 @@ export class SellerClient {
        * ```ts
        * const { data: claims } = await client.orders.claims.list('or_UkLWZg9DAJ')
        * ```
-       * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/claims/list-claims | API reference}
+       * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/claims/list-order-claims | API reference}
        */
       list: (orderId: string, options?: RequestOptions): Promise<{ data: Claim[] }> =>
         this.request<{ data: Claim[] }>('GET', `/orders/${orderId}/claims`, {
@@ -2080,8 +2093,10 @@ export class SellerClient {
 
   /**
    * The marketplace's option types (Size, Colour), which a seller builds
-   * their variants from. Read only — the vocabulary is the operator's. Pass
-   * `expand: ['option_values']` for the values a variant may take.
+   * their variants from. Pass `expand: ['option_values']` for the values a
+   * variant may take. A seller adds a type or a value only when the
+   * marketplace allows it (`seller_option_additions` on `me.get()`), and
+   * never changes one.
    */
   readonly optionTypes = {
     /**
@@ -2121,6 +2136,45 @@ export class SellerClient {
         ...options,
         params: params?.expand?.length ? { expand: params.expand.join(',') } : undefined,
       }),
+
+    /**
+     * Answers the existing type, unchanged, when its name is taken.
+     *
+     * @example
+     * ```ts
+     * const optionType = await client.optionTypes.create({
+     *   label: 'Material',
+     *   kind: 'dropdown',
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/option-types/add-an-option-type | API reference}
+     */
+    create: (params: OptionTypeCreateParams, options?: RequestOptions): Promise<OptionType> =>
+      this.request<OptionType>('POST', '/option_types', { ...options, body: params }),
+
+    optionValues: {
+      /**
+       * Answers the existing value, unchanged, when its name is taken.
+       *
+       * @example
+       * ```ts
+       * const optionValue = await client.optionTypes.optionValues.create('opt_UkLWZg9DAJ', {
+       *   label: 'Navy blue',
+       *   color_code: '#000080',
+       * })
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/option-types/add-an-option-value | API reference}
+       */
+      create: (
+        optionTypeId: string,
+        params: OptionValueCreateParams,
+        options?: RequestOptions,
+      ): Promise<OptionValue> =>
+        this.request<OptionValue>('POST', `/option_types/${optionTypeId}/option_values`, {
+          ...options,
+          body: params,
+        }),
+    },
   }
 
   /**
@@ -2513,6 +2567,44 @@ export class SellerClient {
   }
 
   /**
+   * The figures for this seller's home page: how sales went in a period, and
+   * what is waiting on them now.
+   */
+  readonly dashboard = {
+    /**
+     * Sales, orders, average order value, units sold and customers, for the
+     * period and for each day in it, beside the period before.
+     *
+     * @example
+     * ```ts
+     * const sales = await client.dashboard.sales({
+     *   since: '2026-01-01',
+     *   until: '2026-01-31',
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/dashboard/get-sales-figures | API reference}
+     */
+    sales: (params?: SellerSalesParams, options?: RequestOptions): Promise<ReportingResult> =>
+      this.request<ReportingResult>('GET', '/dashboard/sales', {
+        ...options,
+        params: { ...params },
+      }),
+
+    /**
+     * Orders to ship, orders with no invoice, and open returns, exchanges and
+     * claims, each with the list filter that shows them.
+     *
+     * @example
+     * ```ts
+     * const { counters } = await client.dashboard.counters()
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/dashboard/list-what-needs-attention | API reference}
+     */
+    counters: (options?: RequestOptions): Promise<{ counters: DashboardCounter[] }> =>
+      this.request<{ counters: DashboardCounter[] }>('GET', '/dashboard/counters', options),
+  }
+
+  /**
    * What this seller has earned, order by order — the sale less the
    * marketplace's commission, credited when the goods went out.
    *
@@ -2584,6 +2676,81 @@ export class SellerClient {
      */
     get: (id: string, options?: RequestOptions): Promise<Payout> =>
       this.request<Payout>('GET', `/payouts/${id}`, options),
+  }
+
+  /**
+   * Returns across all of this seller's orders. Each is acted on from the order
+   * it belongs to, through `orders.returns`.
+   */
+  readonly returns = {
+    /**
+     * @example
+     * ```ts
+     * const { data: returns } = await client.returns.list({
+     *   status_eq: 'requested',
+     *   sort: '-created_at',
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/returns/list-returns | API reference}
+     */
+    list: (
+      params?: ListParams<ReturnFilters, ReturnSort>,
+      options?: RequestOptions,
+    ): Promise<PaginatedResponse<Return>> =>
+      this.request<PaginatedResponse<Return>>('GET', '/returns', {
+        ...options,
+        params: params ? transformListParams(params) : undefined,
+      }),
+  }
+
+  /**
+   * Exchanges across all of this seller's orders. Each is acted on from the
+   * order it belongs to, through `orders.exchanges`.
+   */
+  readonly exchanges = {
+    /**
+     * @example
+     * ```ts
+     * const { data: exchanges } = await client.exchanges.list({
+     *   status_eq: 'requested',
+     *   sort: '-created_at',
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/exchanges/list-exchanges | API reference}
+     */
+    list: (
+      params?: ListParams<ExchangeFilters, ExchangeSort>,
+      options?: RequestOptions,
+    ): Promise<PaginatedResponse<Exchange>> =>
+      this.request<PaginatedResponse<Exchange>>('GET', '/exchanges', {
+        ...options,
+        params: params ? transformListParams(params) : undefined,
+      }),
+  }
+
+  /**
+   * Claims across all of this seller's orders. Each is acted on from the order
+   * it belongs to, through `orders.claims`.
+   */
+  readonly claims = {
+    /**
+     * @example
+     * ```ts
+     * const { data: claims } = await client.claims.list({
+     *   status_eq: 'open',
+     *   sort: '-created_at',
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/claims/list-claims | API reference}
+     */
+    list: (
+      params?: ListParams<ClaimFilters, ClaimSort>,
+      options?: RequestOptions,
+    ): Promise<PaginatedResponse<Claim>> =>
+      this.request<PaginatedResponse<Claim>>('GET', '/claims', {
+        ...options,
+        params: params ? transformListParams(params) : undefined,
+      }),
   }
 
   /**
@@ -2873,6 +3040,16 @@ export interface DeliveryMethodRuleType {
   schema: PreferenceSchema
 }
 
+/** The period and currency the sales figures cover. */
+export interface SellerSalesParams {
+  /** First day, as an ISO 8601 date in the store's time zone. Defaults to 30 days ago. */
+  since?: string
+  /** Last day, as an ISO 8601 date in the store's time zone. Defaults to today. */
+  until?: string
+  /** A currency the store sells in. Defaults to the store's own. */
+  currency?: CodeInput<CurrencyCode>
+}
+
 /**
  * The datasets a seller may export.
  *
@@ -2880,7 +3057,7 @@ export interface DeliveryMethodRuleType {
  * narrowed to one seller are offered, since that narrowing is what keeps one
  * seller's file free of another's rows.
  */
-export type SellerExportType = 'orders' | 'products'
+export type SellerExportType = SellerExportCreateParams['type']
 
 /** A country as the address form needs it. Name it from `iso` with `Intl.DisplayNames`. */
 export type SellerCountry = Country

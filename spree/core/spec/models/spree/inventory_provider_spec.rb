@@ -1,16 +1,15 @@
 require 'spec_helper'
 
 RSpec.describe 'Inventory providers' do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:stock_location) { create(:stock_location, store: store) }
-  let(:variant) { create(:variant) }
+  let(:stock_location) { create_stock_location(name: 'Location 1', store: store) }
+  let(:variant) { spree_variants(:large_mug) }
 
   before do
     variant.stock_levels.destroy_all
-    # adjust_count_on_hand: false — the factory otherwise adds ten on top of
-    # whatever count_on_hand was asked for.
-    create(:stock_level, variant: variant, stock_location: stock_location,
-                        count_on_hand: 10, backorderable: false, adjust_count_on_hand: false)
+    Spree::StockLevel.create!(variant: variant, stock_location: stock_location, count_on_hand: 10, backorderable: false)
     variant.stock_levels.reload
   end
 
@@ -65,10 +64,12 @@ RSpec.describe 'Inventory providers' do
     # carry no id to match reservations on, which is exactly where this can go
     # quietly wrong and oversell.
     it 'still subtracts a local checkout hold' do
-      cart = create(:cart, store: store)
-      line_item = create(:line_item, order: cart, variant: variant, quantity: 4)
+      cart = spree_carts(:empty)
+      line_item = Spree::LineItem.create!(price: 10, order: cart, variant: variant, quantity: 4)
       local_item = variant.stock_levels.reload.first
-      create(:stock_reservation, stock_level: local_item, line_item: line_item, cart: cart, quantity: 4)
+      Spree::StockReservation.create!(
+        stock_level: local_item, line_item: line_item, cart: cart, quantity: 4, expires_at: 10.minutes.from_now
+      )
 
       quantifier = Spree::Stock::Quantifier.new(variant, stock_levels: external_rows(count_on_hand: 10))
 
@@ -76,10 +77,12 @@ RSpec.describe 'Inventory providers' do
     end
 
     it 'leaves a cart its own hold when checking its own items' do
-      cart = create(:cart, store: store)
-      line_item = create(:line_item, order: cart, variant: variant, quantity: 4)
+      cart = spree_carts(:empty)
+      line_item = Spree::LineItem.create!(price: 10, order: cart, variant: variant, quantity: 4)
       local_item = variant.stock_levels.reload.first
-      create(:stock_reservation, stock_level: local_item, line_item: line_item, cart: cart, quantity: 4)
+      Spree::StockReservation.create!(
+        stock_level: local_item, line_item: line_item, cart: cart, quantity: 4, expires_at: 10.minutes.from_now
+      )
 
       quantifier = Spree::Stock::Quantifier.new(
         variant, excluded_order: cart, stock_levels: external_rows(count_on_hand: 10)
@@ -97,8 +100,8 @@ RSpec.describe 'Inventory providers' do
     end
 
     it 'narrows to one location when asked' do
-      other = create(:stock_location, store: store)
-      create(:stock_level, variant: variant, stock_location: other, count_on_hand: 5, adjust_count_on_hand: false)
+      other = create_stock_location(name: 'Location 2', store: store)
+      Spree::StockLevel.create!(variant: variant, stock_location: other, count_on_hand: 5)
       variant.stock_levels.reload
 
       expect(provider.stock_levels_for(variant, stock_location: other).map(&:stock_location_id)).to eq([other.id])

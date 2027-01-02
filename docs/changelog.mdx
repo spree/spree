@@ -15,6 +15,28 @@ Keep up with the latest features and improvements in Spree Commerce!
 
 </div>
 
+<Update label="Companies send their own exemption certificates" description="December 31, 2026" tags={["B2B", "Tax", "Dashboard", "API"]}>
+  Tax-exempt business buyers can send you their certificate from the storefront instead of by email.
+
+  - Members who may edit the company's profile send the certificate number, reason, country or state, dates and the document. They can take it back until you decide.
+  - A new certificate exempts nothing until your staff accept it.
+  - Filter **Companies** by **Certificates to review** to find the ones waiting. They come first on the company's page.
+  - Your store gets an email about each new certificate, and whoever sent it hears whether you accepted it.
+
+  **Learn more:** [Companies developer guide](/developer/core-concepts/companies#exemption-certificates)
+</Update>
+
+<Update label="Companies manage their own tax numbers" description="December 31, 2026" tags={["B2B", "Tax", "API"]}>
+  Business buyers can give your store their VAT or other tax number themselves, instead of sending it to your staff.
+
+  - A business can enter its tax number when it registers. A number in the wrong format is refused before anything is created.
+  - Members who may edit the company's profile add, change and remove its numbers from their account.
+  - The dashboard shows when a number was last changed by the customer, and a changed number has to be verified again.
+  - Open carts are taxed with the new number before the buyer pays. A cart already paid for keeps the number it was paid with.
+
+  **Learn more:** [Companies developer guide](/developer/core-concepts/companies#tax-numbers-from-buyers)
+</Update>
+
 <Update label="Carts in the dashboard" description="December 11, 2026" tags={["Dashboard", "Checkout"]}>
   **Orders → Carts** lists the carts shoppers started but have not checked out, newest first, so you can see what was left behind and follow up.
 

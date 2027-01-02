@@ -47,6 +47,10 @@ module SpreeAvalara
     validates :preferred_endpoint, inclusion: { in: [SANDBOX_ENDPOINT, PRODUCTION_ENDPOINT] }
     validates :preferred_document_recording, inclusion: { in: DOCUMENT_RECORDING_CHOICES.keys }
 
+    # Creating it is when a new install gets the reasons an upgraded store
+    # already has. Once only, so a reason the merchant removes stays removed.
+    after_commit :seed_exemption_reasons_later, on: :create
+
     def self.integration_group
       'tax'
     end
@@ -168,6 +172,10 @@ module SpreeAvalara
     end
 
     private
+
+    def seed_exemption_reasons_later
+      SpreeAvalara::SeedExemptionReasonsJob.perform_later(store_id)
+    end
 
     # A request with no status was never answered, so the network error is the
     # only thing worth showing. Anything Avalara did answer speaks for itself

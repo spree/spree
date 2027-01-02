@@ -42,9 +42,8 @@ module Spree
 
       # @param customer [Spree::Customer] the data subject
       # @param store [Spree::Store, nil] the store the request arrived at,
-      #   recorded on the event. Customers are global, so anonymization is
-      #   too — a person cannot be erased from one store and remembered by
-      #   its sibling.
+      #   recorded on the event. A customer belongs to one store, and so do
+      #   the guest rows matched by their email.
       # @param requested_by [Object, nil] the staff actor; nil for
       #   self-service erasure
       # @return [Spree::ServiceModule::Result] the anonymized customer
@@ -162,6 +161,7 @@ module Spree
       def anonymize_account
         customer.update_columns(
           email: anonymous_email,
+          email_confirmed_at: nil,
           first_name: REDACTED_NAME,
           last_name: REDACTED_NAME,
           phone: nil,
@@ -410,9 +410,11 @@ module Spree
       end
 
       # Refresh tokens carry an IP and a user agent, and an anonymized account
-      # should not stay signed in anywhere.
+      # should not stay signed in anywhere — nor keep apps it connected over
+      # OAuth, which the password column cleared above no longer revokes.
       def anonymize_sessions
         Spree::RefreshToken.where(user_type: customer.class.base_class.to_s, user_id: customer.id).delete_all
+        customer.revoke_oauth_access!
       end
 
       # Merchant-defined data about the person: custom field values, the tags
@@ -428,6 +430,13 @@ module Spree
       # but the profile copy is live identifying data with nothing keeping it.
       def remove_tax_identifiers
         customer.tax_identifiers.destroy_all if customer.respond_to?(:tax_identifiers)
+
+        # A company's cart falls back to the buyer's own number when the company
+        # has none, and completing it moves its payment sessions to the order.
+        sessions = Spree::PaymentSession.with_deleted
+        sessions.where(cart_id: Spree::Cart.where(customer_id: customer.id).select(:id)).
+          or(sessions.where(order_id: Spree::Order.where(customer_id: customer.id).select(:id))).
+          where.not(tax_identifier_snapshot: nil).update_all(tax_identifier_snapshot: nil, updated_at: Time.current)
       end
 
       def anonymize_merchant_annotations
@@ -441,6 +450,9 @@ module Spree
         # which at a one-person firm still says who they were. The orders keep
         # their own company reference, so the tax trail is unaffected.
         customer.company_memberships.destroy_all
+        customer.registered_companies.update_all(registered_by_id: nil, updated_at: Time.current)
+        # The certificate is the company's evidence and stays with it.
+        customer.submitted_tax_exemption_certificates.update_all(submitted_by_id: nil, updated_at: Time.current)
 
         # The balance is money and survives, but the note beside it is free
         # text a staff member wrote about this person — the same reasoning

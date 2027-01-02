@@ -76,7 +76,7 @@ This adds three concerns on top of in-app customization:
 - **Peer-dependency rules** so your plugin's `@spree/dashboard-core` resolves to the host's instance (registries are module singletons — see [Publishing](/developer/dashboard/plugins/publishing))
 - **Auto-discovery** — the dashboard's build finds every installed dependency carrying the `spree.dashboard.plugin` marker, activates it, and wires up its styling. Installing a plugin is `pnpm add` + a dev-server restart; nothing to edit. See [Distributing](/developer/dashboard/plugins/distributing) for how it works and the explicit-whitelist escape hatch.
 - **File routes** — a plugin ships its pages as TanStack file routes that get compiled into the app's route tree, so links to plugin pages are fully type-checked. See [Routes](/developer/dashboard/customization/routes). (In-app customizations use the simpler `routes:` registry instead, as above.)
-- **A backend half** — a Rails extension gem that ships the API endpoints your dashboard plugin calls
+- **A backend half** — an extension gem that ships the API endpoints your dashboard plugin calls
 
 The `@spree/cli` scaffolds the dashboard half for you:
 

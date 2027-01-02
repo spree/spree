@@ -5,7 +5,7 @@ require 'spec_helper'
 # covered with Spree::AgentTools::CallLog in spree_core.
 RSpec.describe Spree::Mcp::Observability do
   let(:store) { @default_store }
-  let(:api_key) { create(:api_key, :secret, store: store, scopes: ['read_all']) }
+  let(:api_key) { create_api_key(name: 'API key 1', store: store, scopes: ['read_all']) }
   let(:context) { Spree::AgentTools::Context.new(store: store, api_key: api_key) }
   let(:client) { store.oauth_applications.create!(name: 'Claude', redirect_uri: 'https://example.test/callback') }
   let(:server) { Spree::Mcp::Server.for(context, client: client, conversation: 'session-1', request_id: 'req-1') }
@@ -64,6 +64,25 @@ RSpec.describe Spree::Mcp::Observability do
       call_tool('get_resource', 'resource' => 'products', 'id' => 'prod_missing')
 
       expect(emitted('spree.agent_tools.tool_call').sole[:payload]).to include(outcome: 'refused')
+    end
+
+    it 'keeps what failed, by names, for feedback the agent sends next' do
+      call_tool('get_resource', 'resource' => 'products', 'id' => 'prod_missing', 'intent' => 'Read jane@example.com')
+
+      expect(context.call_log.last_failure).to include(
+        tool: 'get_resource', resource: 'products', error_type: 'refused', api_status: 401,
+        api_error_code: 'authentication_required', arguments: %w[resource id]
+      )
+      expect(context.call_log.last_failure.to_s).not_to include('prod_missing', 'jane')
+    end
+
+    it 'names the client by the name it gave when the conversation started' do
+      rpc('initialize', protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'claude-ai', version: '1.0' })
+      later = Spree::Mcp::Server.for(context, client: client, conversation: 'session-1', request_id: 'req-2')
+
+      later.handle_json({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'describe_reporting', arguments: {} } }.to_json)
+
+      expect(emitted('spree.agent_tools.tool_call').last[:payload]).to include(agent_client: 'claude', client: 'Claude')
     end
 
     it 'is recorded as an error, with its reason, when the tool does not exist' do

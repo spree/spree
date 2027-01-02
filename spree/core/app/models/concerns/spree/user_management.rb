@@ -46,6 +46,19 @@ module Spree
       end
     end
 
+    # Pending invitations addressed to this user, matched by invitee and,
+    # case-insensitively, by email: an invitation sent before the account
+    # existed carries only the address. Removing the user withdraws them.
+    #
+    # @return [ActiveRecord::Relation<Spree::Invitation>]
+    def pending_invitations_for(user)
+      pending = invitations.pending
+      matching = pending.where(invitee: user)
+      return matching if user.email.blank?
+
+      matching.or(pending.where("LOWER(#{Spree::Invitation.table_name}.email) = LOWER(?)", user.email))
+    end
+
     # this can be overridden in the base model to use a different user role, eg. 'seller'
     def default_user_role
       Spree::Role.default_admin_role(self)
@@ -53,17 +66,10 @@ module Spree
 
     private
 
-    # Matched by invitee and, case-insensitively, by email: an invitation sent
-    # before the account existed carries only the address.
     def revoke_pending_invitations_for(user)
-      pending = invitations.pending
-      by_email = pending.where("LOWER(#{Spree::Invitation.table_name}.email) = LOWER(?)", user.email) if user.email.present?
-      matching = pending.where(invitee: user)
-      matching = matching.or(by_email) if by_email
-
       # A locking read sees invitations committed after this transaction began,
       # which MySQL's repeatable-read snapshot would otherwise hide.
-      matching.lock.destroy_all
+      pending_invitations_for(user).lock.destroy_all
     end
   end
 end

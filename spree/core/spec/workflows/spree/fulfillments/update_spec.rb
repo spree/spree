@@ -1,15 +1,16 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Fulfillments::Update do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let!(:delivery_method) { create(:delivery_method, store: store) }
-  let(:order) { create(:order_with_line_items, store: store) }
+  let!(:delivery_method) { spree_delivery_methods(:ups) }
+  let(:order) { spree_orders(:draft) }
   let(:fulfillment) { order.fulfillments.first }
 
   describe 'moving the fulfillment to another origin' do
     let(:other_location) do
-      create(:stock_location, store: store, name: "Warehouse #{SecureRandom.hex(3)}",
-                              propagate_all_variants: true, backorderable_default: true)
+      create_stock_location(store: store, name: "Warehouse #{SecureRandom.hex(3)}", propagate_all_variants: true)
     end
 
     # Rates are quoted per origin, so leaving the old ones in place would offer
@@ -68,7 +69,7 @@ RSpec.describe Spree::Fulfillments::Update do
 
     it 'lets a validate handler veto the move before anything is written' do
       original_location_id = fulfillment.stock_location_id
-      other_location = create(:stock_location, store: store, name: "Blocked #{SecureRandom.hex(3)}")
+      other_location = create_stock_location(store: store, name: "Blocked #{SecureRandom.hex(3)}")
 
       Spree.hooks.register('fulfillments.update.validate') do |flow|
         flow.reject!('this warehouse is at capacity') if flow.origin_changed?

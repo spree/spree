@@ -225,17 +225,9 @@ Recording is on by default and controlled per store with
 `track_price_history`, since a non-EU store has no use for it. Retention
 defaults to 30 days via `price_history_retention_days`; prune with:
 
-<CodeGroup>
-
-```bash Spree CLI (Docker)
+```bash
 spree task price_history:prune
 ```
-
-```bash Without Spree CLI
-bundle exec rake spree:price_history:prune
-```
-
-</CodeGroup>
 
 ## Right of withdrawal
 
@@ -250,6 +242,12 @@ The window is set per market with `withdrawal_period_days`, because the right
 is regional law. It is deliberately separate from `return_window_days`: a
 return window is merchant policy running from purchase, often set to 30 days as
 goodwill, while withdrawal is a statutory right running from delivery.
+
+Returns are checked against `return_window_days` only. An order can still be
+within its withdrawal period when its return window has closed, and then only
+staff can open the return.
+
+Changing either setting applies to orders already placed in the market.
 
 The deadline is computed on read from the order's latest delivery, falling back
 to completion while nothing has been delivered. A stored copy would be wrong

@@ -1,15 +1,17 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Seller::ProductTypesController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Seller'
 
   let(:seller_user) do
-    create(:admin_user, :without_admin_role).tap { |user| seller.add_user(user, seller_role) }
+    Spree.admin_user_class.create!(email: 'seller-staff@example.com', password: 'secret123').tap { |user| seller.add_user(user, seller_role) }
   end
   let(:seller_role) do
-    create(:role, name: 'Seller', resource: seller, permissions: %w[write_products read_product_types])
+    Spree::Role.create!(name: 'Seller', resource: seller, permissions: %w[write_products read_product_types])
   end
   let(:token) do
     Spree::Api::V3::TestingSupport.generate_jwt(
@@ -17,7 +19,7 @@ RSpec.describe Spree::Api::V3::Seller::ProductTypesController, type: :controller
     )
   end
 
-  let!(:product_type) { create(:product_type, store: store, name: 'Apparel') }
+  let!(:product_type) { Spree::ProductType.create!(store: store, name: 'Apparel') }
 
   before do
     request.headers['Authorization'] = "Bearer #{token}"
@@ -33,7 +35,7 @@ RSpec.describe Spree::Api::V3::Seller::ProductTypesController, type: :controller
     end
 
     it "leaves out another store's types" do
-      elsewhere = create(:product_type, store: create(:store), name: 'Elsewhere')
+      elsewhere = Spree::ProductType.create!(store: spree_stores(:other), name: 'Elsewhere')
 
       get :index, as: :json
 
@@ -41,7 +43,7 @@ RSpec.describe Spree::Api::V3::Seller::ProductTypesController, type: :controller
     end
 
     context 'without read_product_types' do
-      let(:seller_role) { create(:role, name: 'Seller', resource: seller, permissions: %w[write_products]) }
+      let(:seller_role) { Spree::Role.create!(name: 'Seller', resource: seller, permissions: %w[write_products]) }
 
       it 'is forbidden' do
         get :index, as: :json
@@ -62,7 +64,7 @@ RSpec.describe Spree::Api::V3::Seller::ProductTypesController, type: :controller
     # The form warns a seller which options the type is about to add to their
     # variants, already named so the warning needs no lookup.
     it 'names the option types picking it will add' do
-      typed = create(:product_type_with_option_types, store: store)
+      typed = Spree::ProductType.create!(store: store, name: 'Mugs', option_types: [spree_option_types(:capacity)])
       expected = typed.option_types.map { |option_type| option_type.label.presence || option_type.name }
 
       get :show, params: { id: typed.prefixed_id }, as: :json
@@ -74,7 +76,7 @@ RSpec.describe Spree::Api::V3::Seller::ProductTypesController, type: :controller
     # The variants builder offers these as rows on a new product, resolved
     # against the seller's option types endpoint.
     it 'lists the ids of the option types picking it will add' do
-      typed = create(:product_type_with_option_types, store: store)
+      typed = Spree::ProductType.create!(store: store, name: 'Mugs', option_types: [spree_option_types(:capacity)])
 
       get :show, params: { id: typed.prefixed_id }, as: :json
 

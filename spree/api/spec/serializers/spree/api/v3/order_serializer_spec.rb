@@ -6,8 +6,10 @@ require 'spec_helper'
 # only, so the Store API names it in `manual_discounts`. Without it a
 # storefront cannot add the order's lines up to its total.
 RSpec.describe Spree::Api::V3::OrderSerializer do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:order) { create(:completed_order_with_totals, store: store, line_items_count: 1) }
+  let(:order) { spree_orders(:placed) }
   let(:line_item) { order.line_items.first }
 
   def serialize(serializer, record, **params)
@@ -34,7 +36,7 @@ RSpec.describe Spree::Api::V3::OrderSerializer do
   end
 
   it 'leaves promotion discounts out of the list' do
-    create(:discount, order: order, line_item: line_item, kind: 'promotion', amount: -1, label: 'Promo')
+    Spree::Discount.create!(order: order, line_item: line_item, kind: 'promotion', amount: -1, label: 'Promo')
 
     expect(serialize(described_class, order.reload)['manual_discounts'].pluck('label')).to eq(['Goodwill'])
   end
@@ -53,5 +55,28 @@ RSpec.describe Spree::Api::V3::OrderSerializer do
 
   it 'is left out of the Admin API order, which has its own discounts endpoint' do
     expect(serialize(Spree::Api::V3::Admin::OrderSerializer, order)).not_to have_key('manual_discounts')
+  end
+
+  # Only a company's own order endpoints say who the buyer is.
+  describe 'the buyer' do
+    let(:buyer) { create_customer(email: 'buyer@example.com', first_name: 'Ada', last_name: 'Buyer') }
+    let(:group) { Spree::OrderGroup.create!(store: store, customer: buyer, currency: 'USD', email: buyer.email) }
+
+    before { order.update!(customer: buyer, order_group: group) }
+
+    it 'is left out of what guests, the customer and webhooks receive' do
+      [serialize(described_class, order), serialize(Spree::Api::V3::OrderGroupSerializer, group.reload),
+       order.event_payload, group.event_payload].each do |payload|
+        expect(payload.keys.map(&:to_s)).not_to include('buyer')
+      end
+    end
+
+    it 'is left out of the Admin API, which expands the customer' do
+      [serialize(Spree::Api::V3::Admin::OrderSerializer, order, show_buyer: true),
+       serialize(Spree::Api::V3::Admin::OrderGroupSerializer, group.reload, show_buyer: true)].each do |payload|
+        expect(payload).to include('customer_id' => buyer.prefixed_id)
+        expect(payload).not_to have_key('buyer')
+      end
+    end
   end
 end

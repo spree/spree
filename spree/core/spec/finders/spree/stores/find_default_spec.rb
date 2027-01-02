@@ -5,7 +5,7 @@ module Spree
     subject { described_class.new(scope: scope, url: url).execute }
 
     let!(:store) { @default_store }
-    let!(:store_2) { create(:store, url: 'another.com', default_currency: 'GBP') }
+    let!(:store_2) { create_store(name: 'Other Store 1', code: 'other-1', url: 'another.com', default_currency: 'GBP') }
 
     let(:scope) { nil }
     let(:url) { nil }

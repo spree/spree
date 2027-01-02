@@ -28,12 +28,12 @@ Spree never generates an invoice for an order a seller invoices, even with **Iss
 
 ## Invoices and Documents on a Seller's Order
 
-![The Invoices and Documents sections on an order in the seller panel](/docs/images/user/sellers/invoices/1-order-invoices.png)
+![The Invoices and documents section on an order in the seller panel](/docs/images/user/sellers/invoices/1-order-invoices.png)
 
-Every placed order in the seller panel has two sections for its paperwork, below the payment:
+Every placed order in the seller panel has one section for its paperwork, **Invoices and documents**. It lists:
 
-- **Invoices** - The order's invoices, receipts and credit notes, with their number, type, issue date and total, and any open invoice request from the customer.
-- **Documents** - Everything else on the order, such as the customer's purchase order.
+- The order's invoices, receipts and credit notes, with their number, type, issue date and total, and any open invoice request from the customer.
+- Everything else on the order, such as the customer's purchase order.
 
 Under each invoice number, the seller reads who issued it and whether the customer has been sent it. Clicking a number, or a document's file name, downloads the file.
 
@@ -41,8 +41,8 @@ Under each invoice number, the seller reads who issued it and whether the custom
 
 ![The Upload invoice form in the seller panel](/docs/images/user/sellers/invoices/2-upload-invoice.png)
 
-1. Open the order and find its **Invoices** section.
-2. Click **Upload invoice**.
+1. Open the order and find its **Invoices and documents** section.
+2. Click **Add** and choose **Upload invoice**.
 3. Choose the PDF, up to 10 MB, and fill in:
    - **Type** - Invoice, Receipt, or Credit note.
    - **Number** - The number the seller's invoicing software gave it. Each number can be used once per type.
@@ -84,7 +84,7 @@ Click the **⋯** menu next to an invoice and choose **Send again**. The custome
 
 A customer who bought as a private person can ask for an invoice from their order page, adding a company name and tax number. They can ask while the order has no invoice, for as many days after paying as you allow in your [<u>store settings</u>](/user/orders/invoices#settings).
 
-An open request shows at the top of the order's **Invoices** section as **The customer asked for an invoice**, with the company name and tax number they gave.
+An open request shows at the top of the order's **Invoices and documents** section as **The customer asked for an invoice**, with the company name and tax number they gave.
 
 The seller answers it by uploading an invoice. The request is fulfilled as soon as the order has one. A receipt or a credit note leaves it open.
 
@@ -104,13 +104,17 @@ You see the same from your side: each seller's page in the admin dashboard shows
 |---|---|
 | **Number** | The invoice number. Click it to download the PDF. |
 | **Type** | Invoice, Receipt or Credit note. |
+| **Order** | The order the invoice is for. Click it to open the order. A commission invoice has none. |
 | **Issued by** | The seller's own name, your company's name for an order you invoice, or **Marketplace commission** for a commission invoice. |
 | **Total** | What the document comes to. A credit note's total is negative. |
 | **Issue date** | The date on the document. |
+| **Sent** | When the invoice was last emailed to the customer, or **Not sent yet**. |
 
 The search box matches on the number, and filters narrow the list by type and issue date.
 
-The list is for finding and downloading. Invoices are uploaded from each order's own page.
+**Export** downloads the list as a CSV file, with commission invoices included.
+
+Invoices are uploaded from each order's own page.
 
 ## Other Documents on an Order
 
@@ -118,7 +122,7 @@ Documents hold the rest of an order's paperwork: a purchase order, a specificati
 
 To add one:
 
-1. In the order's **Documents** section, click **Upload document**.
+1. In the order's **Invoices and documents** section, click **Add** and choose **Upload document**.
 2. Give it a **Name**, choose the file, and switch on **Visible to customer** if the customer should see it.
 3. Click **Upload**.
 

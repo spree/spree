@@ -10,7 +10,7 @@ end
 
 require 'rspec/rails'
 
-require 'spree/testing_support/factories'
+require 'spree/testing_support/record_fixtures'
 require 'spree/testing_support/jobs'
 require 'spree/testing_support/store'
 # Minting an admin JWT, so a spec can walk the consent flow a client performs.
@@ -24,7 +24,9 @@ RSpec.configure do |config|
   config.raise_errors_for_deprecations!
   config.use_transactional_fixtures = true
 
-  config.include FactoryBot::Syntax::Methods
+  # A controller's rate limits keep the cache they find when the class loads,
+  # so load it before a spec swaps `Rails.cache` for its own examples.
+  config.before(:suite) { Spree::Api::V3::Admin::McpController }
 
   config.order = :random
   Kernel.srand config.seed

@@ -21,7 +21,7 @@ RSpec.describe 'Data Requests API', type: :request, swagger_doc: 'api-reference/
       response '200', 'data requests found' do
         let(:'x-spree-api-key') { api_key.token }
         let(:'Authorization') { "Bearer #{jwt_token}" }
-        let!(:data_request) { create(:data_request, store: store, customer: user) }
+        let!(:data_request) { Spree::DataRequest.create!(kind: 'access', store: store, customer: user) }
 
         schema type: :object,
                properties: {
@@ -97,7 +97,7 @@ RSpec.describe 'Data Requests API', type: :request, swagger_doc: 'api-reference/
       response '200', 'data request found' do
         let(:'x-spree-api-key') { api_key.token }
         let(:'Authorization') { "Bearer #{jwt_token}" }
-        let(:data_request) { create(:data_request, store: store, customer: user) }
+        let(:data_request) { Spree::DataRequest.create!(kind: 'access', store: store, customer: user) }
         let(:id) { data_request.prefixed_id }
 
         schema '$ref' => '#/components/schemas/DataRequest'
@@ -140,7 +140,7 @@ RSpec.describe 'Data Requests API', type: :request, swagger_doc: 'api-reference/
 
       response '200', 'data request found' do
         let(:'x-spree-api-key') { api_key.token }
-        let(:data_request) { create(:data_request, store: store, customer: user) }
+        let(:data_request) { Spree::DataRequest.create!(kind: 'access', store: store, customer: user) }
         let(:token) { data_request.generate_token_for(:confirmation) }
 
         schema '$ref' => '#/components/schemas/DataRequest'
@@ -176,7 +176,7 @@ RSpec.describe 'Data Requests API', type: :request, swagger_doc: 'api-reference/
 
       response '200', 'data request confirmed' do
         let(:'x-spree-api-key') { api_key.token }
-        let(:data_request) { create(:data_request, :awaiting_confirmation, store: store, customer: user) }
+        let(:data_request) { Spree::DataRequest.create!(kind: 'access', status: 'awaiting_confirmation', store: store, customer: user, email: user.email) }
         let(:token) { data_request.generate_token_for(:confirmation) }
 
         schema '$ref' => '#/components/schemas/DataRequest'

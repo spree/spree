@@ -177,6 +177,8 @@
       "no_results": "結果がありません",
       "combobox_more_results_one": "ほかに 1 件の結果があります。入力して検索してください。",
       "combobox_more_results_other": "ほかに {{count}} 件の結果があります。入力して検索してください。",
+      "search_min_length_one": "検索するには1文字以上入力してください。",
+      "search_min_length_other": "検索するには{{count}}文字以上入力してください。",
       "none": "なし",
       "optional": "任意",
       "or": "または",
@@ -566,6 +568,17 @@
         "title": "サーバーでエラーが発生しました",
         "request_id": "リクエスト {{id}}",
         "report": "報告"
+      },
+      "order_totals": {
+        "adjustments": "調整",
+        "promotions": "プロモーション",
+        "tax_included": "税（内税）",
+        "tax_additional": "税（外税）",
+        "payment_total": "支払い合計",
+        "outstanding_balance": "未払いの残高",
+        "commission_fee": "マーケットプレイス手数料",
+        "commission_tax": "マーケットプレイス手数料の税",
+        "commission_total": "マーケットプレイス手数料の合計"
       }
     },
     "currency_amounts": {
@@ -1097,6 +1110,29 @@
           "label": "請求用のメールアドレス",
           "help": "手数料の請求書と支払いの通知の送り先です（異なる場合）。"
         }
+      },
+      "option_type": {
+        "label": {
+          "label": "ラベル",
+          "placeholder": "例: シャツのサイズ"
+        },
+        "name": {
+          "label": "社内用の名前",
+          "placeholder": "例: shirt-size"
+        }
+      },
+      "option_value": {
+        "label": {
+          "label": "ラベル",
+          "placeholder": "例: S"
+        },
+        "name": {
+          "label": "社内用の名前",
+          "placeholder": "例: small"
+        }
+      },
+      "tax_category_id": {
+        "label": "税区分"
       }
     },
     "image_upload": {
@@ -1553,6 +1589,71 @@
         "variants_empty": "バリアントはまだありません。",
         "variants_one": "バリアント {{count}} 件",
         "variants_other": "バリアント {{count}} 件"
+      },
+      "home": {
+        "legend": {
+          "current": "今期",
+          "previous": "前期"
+        },
+        "growth": {
+          "vs_previous": "前期比"
+        },
+        "operations": {
+          "title": "業務",
+          "subtitle": "今対応が必要なものです。",
+          "failed": "件数を読み込めませんでした。",
+          "empty": "あなたの役割で見られるものはありません。",
+          "counters": {
+            "low_stock_items": {
+              "label": "在庫わずか",
+              "description_zero": "オフになっています。使うにはストアの設定で在庫わずかのしきい値を設定してください。",
+              "description_one": "全ロケーション合計で販売できる残りが 1 点以下です。",
+              "description_other": "全ロケーション合計で販売できる残りが {{count}} 点以下です。",
+              "hint_zero": "オフ",
+              "hint_one": "≤ {{count}}",
+              "hint_other": "≤ {{count}}"
+            },
+            "open_claims": {
+              "label": "未解決のクレーム",
+              "description": "受付中か承認済みで、まだ解決していないクレームです。"
+            },
+            "open_exchanges": {
+              "label": "未処理の交換",
+              "description": "まだ処理していない交換です。"
+            },
+            "open_returns": {
+              "label": "未処理の返品",
+              "description": "まだ返金していない返品です。"
+            },
+            "orders_to_fulfill": {
+              "label": "処理する注文",
+              "description": "受注したがまだ何も出荷していない注文です。"
+            },
+            "out_of_stock_items": {
+              "label": "在庫切れ",
+              "description": "どのロケーションにも販売できるものが残っていません。"
+            },
+            "payments_to_collect": {
+              "label": "回収する支払い",
+              "description": "受注したがまだ代金が残っている注文です。"
+            },
+            "orders_missing_invoice": {
+              "label": "請求書のない注文",
+              "description": "支払い済みで、請求書も領収書もまだない注文です。"
+            }
+          },
+          "all_clear": "対応が必要な項目はありません。",
+          "groups": {
+            "orders": "注文",
+            "post_sale": "返品とクレーム",
+            "inventory": "在庫",
+            "other": "その他"
+          }
+        },
+        "currency": {
+          "search": "通貨を検索"
+        },
+        "chart_sparse": "傾向を表示するにはデータがまだ不足しています"
       }
     },
     "resource_picker": {
@@ -1877,7 +1978,10 @@
         },
         "thumbnail_badge": "サムネイル",
         "title": "バリアント",
-        "variant_label": "バリアント"
+        "variant_label": "バリアント",
+        "added_by_seller": "出品者が追加",
+        "added_by_seller_help": "このオプションは出品者が追加しました。商品を承認する前に確認してください。値は、それを使う商品が販売中になるとストアのフィルターに表示されます。出品者が追加したタイプは、オンにするまでフィルターに表示されません。",
+        "name_help": "空欄の場合はラベルから作成されます。ラベルにラテン文字がない場合は必須です。"
       }
     },
     "product_types": {
@@ -2185,16 +2289,16 @@
       },
       "promotion_action": {
         "create_adjustment": {
-          "name": "注文全体の調整を作成",
-          "description": "注文にプロモーションの値引き調整を作成します"
+          "name": "注文全体の割引",
+          "description": "割合、金額、または段階別の割引を注文に適用します"
         },
         "create_item_adjustments": {
-          "name": "明細ごとの調整を作成",
-          "description": "明細にプロモーションの値引き調整を作成します"
+          "name": "商品ごとの割引",
+          "description": "対象の商品ごとに割合または金額を割り引きます"
         },
         "create_line_items": {
-          "name": "明細を作成",
-          "description": "指定した数量のバリアントを無料でカートに追加します"
+          "name": "無料の商品",
+          "description": "商品を無料でカートに追加します"
         },
         "free_shipping": {
           "name": "送料無料",
@@ -2204,59 +2308,63 @@
       "promotion_rule": {
         "category": {
           "name": "カテゴリ",
-          "description": "指定したカテゴリの商品が注文に含まれる"
+          "description": "注文に含まれる商品のカテゴリで決まります。"
         },
         "channel": {
-          "name": "チャネル",
-          "description": "特定の販売チャネルからの注文に限定します"
+          "name": "販売チャネル",
+          "description": "選択した販売チャネルの注文のみが対象です。"
         },
         "country": {
-          "name": "国",
-          "description": "お届け先が特定の国の注文に限定します"
+          "name": "配送先の国",
+          "description": "選択した国に配送する注文のみが対象です。"
         },
         "currency": {
           "name": "通貨",
-          "description": "特定の通貨の注文に限定します"
+          "description": "選択した通貨の注文のみが対象です。"
         },
         "customer": {
           "name": "顧客",
-          "description": "指定した顧客だけが使えます"
+          "description": "選択した顧客のみが対象です。"
         },
         "customer_group": {
           "name": "顧客グループ",
-          "description": "指定した顧客グループの顧客だけが使えます"
+          "description": "選択したグループの顧客のみが対象です。"
         },
         "customer_logged_in": {
-          "name": "ログイン中の顧客のみ",
-          "description": "ログインしている顧客だけが使えます"
+          "name": "ログイン中の顧客",
+          "description": "アカウントにログインしている顧客のみが対象です。"
         },
         "first_order": {
           "name": "初回注文",
-          "description": "顧客の初めての注文であること"
+          "description": "顧客の最初の注文のみが対象です。"
         },
         "item_total": {
           "name": "品目合計",
-          "description": "注文合計が条件を満たす"
+          "description": "品目の合計が設定した金額の条件を満たす必要があります。"
         },
         "market": {
           "name": "マーケット",
-          "description": "特定のマーケットからの注文に限定します"
+          "description": "選択したマーケットの注文のみが対象です。"
         },
         "one_use_per_user": {
           "name": "1 人 1 回まで",
-          "description": "1 人 1 回だけ使えます"
+          "description": "顧客 1 人につき 1 回使えます。"
         },
         "option_value": {
-          "name": "オプション値",
-          "description": "一致するオプション値の商品が注文に含まれる"
+          "name": "商品オプション",
+          "description": "サイズや色など、購入したオプションで決まります。"
         },
         "product": {
           "name": "商品",
-          "description": "指定した商品が注文に含まれる"
+          "description": "注文に含まれる商品で決まります。"
         },
         "collection": {
           "name": "コレクション",
-          "description": "指定したコレクションの商品を含む注文"
+          "description": "注文に含まれる商品のコレクションで決まります。"
+        },
+        "tag": {
+          "name": "商品タグ",
+          "description": "注文に含まれる商品のタグで決まります。"
         }
       },
       "seller_requirement": {
@@ -2356,8 +2464,6 @@
     "order_documents": {
       "download_file": "{{name}} をダウンロード",
       "request_load_failed": "購入者の請求書リクエストを読み込めませんでした。",
-      "title": "書類",
-      "invoices": "請求書",
       "upload_invoice": "請求書をアップロード",
       "upload_document": "書類をアップロード",
       "upload": "アップロード",
@@ -2368,8 +2474,6 @@
       "more_details": "その他の詳細",
       "more_details_help": "発行日はストアのタイムゾーンでの本日、納品日は注文日になります。請求書と領収書の合計は注文から取得されます。発行日が異なる場合や、注文の一部だけを請求する場合などは、ここで変更してください。合計を変更する場合は、税抜合計と税額も入力してください。",
       "more_details_help_no_order": "発行日はストアのタイムゾーンでの本日になります。発行日が異なる場合などは、ここで変更してください。",
-      "no_invoices": "請求書はまだありません。",
-      "no_documents": "その他の書類はありません。",
       "request_open": "顧客が請求書を依頼しています",
       "request_no_details": "会社情報はありません。",
       "generated": "自動作成",
@@ -2430,7 +2534,8 @@
         "message": "請求書の PDF を添付したメールが顧客に届きます。",
         "title": "請求書 {{number}} を {{email}} に送信しますか？",
         "title_to_customer": "請求書 {{number}} を顧客に送信しますか？"
-      }
+      },
+      "heading": "請求書と書類"
     }
   }
 }

@@ -10,6 +10,7 @@ import {
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
+  ErrorState,
   Skeleton,
   Tabs,
   TabsList,
@@ -79,9 +80,14 @@ function IntegrationsPage() {
 
   const { data: typesResponse, isLoading: loadingTypes } = useIntegrationTypes()
   const { data: integrationsResponse, isLoading: loadingIntegrations } = useIntegrations()
-  const { data: paymentMethodsResponse, isLoading: loadingPaymentMethods } = usePaymentMethods({
-    enabled: canReadPayments,
-  })
+  const {
+    data: paymentMethodsResponse,
+    isLoading: loadingPaymentMethods,
+    error: paymentMethodsError,
+    refetch: refetchPaymentMethods,
+  } = usePaymentMethods({ enabled: canReadPayments })
+  // Without the installed methods, a provider would wrongly read as not set up.
+  const paymentsFailed = canReadPayments && !!paymentMethodsError && !paymentMethodsResponse
   const { data: paymentTypesResponse, isLoading: loadingPaymentTypes } = usePaymentMethodTypes({
     enabled: canCreatePayments,
   })
@@ -126,7 +132,8 @@ function IntegrationsPage() {
     return [...map.entries()]
   }, [types])
 
-  const hasPayments = paymentMethods.length > 0 || availablePaymentTypes.length > 0
+  const hasPayments =
+    paymentsFailed || paymentMethods.length > 0 || availablePaymentTypes.length > 0
   const tabs = [
     ALL_TAB,
     ...(hasPayments ? [PAYMENTS_GROUP] : []),
@@ -216,20 +223,30 @@ function IntegrationsPage() {
             </Button>
           }
         >
-          {paymentMethods.map((paymentMethod) => (
-            <PaymentMethodCard
-              key={paymentMethod.id}
-              paymentMethod={paymentMethod}
-              onConfigure={() => updateSearch({ payment_method: paymentMethod.id })}
-            />
-          ))}
-          {availablePaymentTypes.map((type) => (
-            <PaymentProviderCard
-              key={type.type}
-              type={type}
-              onSetUp={() => updateSearch({ add_payment_method: type.type })}
-            />
-          ))}
+          {paymentsFailed && (
+            <div className="col-span-full">
+              <ErrorState
+                error={paymentMethodsError}
+                onRetry={() => void refetchPaymentMethods()}
+              />
+            </div>
+          )}
+          {!paymentsFailed &&
+            paymentMethods.map((paymentMethod) => (
+              <PaymentMethodCard
+                key={paymentMethod.id}
+                paymentMethod={paymentMethod}
+                onConfigure={() => updateSearch({ payment_method: paymentMethod.id })}
+              />
+            ))}
+          {!paymentsFailed &&
+            availablePaymentTypes.map((type) => (
+              <PaymentProviderCard
+                key={type.type}
+                type={type}
+                onSetUp={() => updateSearch({ add_payment_method: type.type })}
+              />
+            ))}
         </GallerySection>
       )}
 

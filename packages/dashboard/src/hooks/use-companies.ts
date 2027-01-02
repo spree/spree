@@ -7,6 +7,7 @@ import type {
   CompanyInvitation,
   CompanyMembership,
   CompanyMembershipCreateParams,
+  CompanyRole,
   CompanyUpdateParams,
   TaxExemptionCertificate,
   TaxExemptionCertificateCreateParams,
@@ -75,6 +76,18 @@ export function useUpdateCompany(id: string) {
     mutationFn: (params) => adminClient.companies.update(id, params),
     invalidate: [['companies'], ['companies', id]],
     successMessage: i18n.t('admin.companies.messages.updated'),
+    errorMessage: i18n.t('admin.errors.failed_to_update'),
+  })
+}
+
+/** Moves a company between statuses; each move is its own endpoint. */
+export type CompanyStatusAction = 'approve' | 'deny' | 'suspend' | 'close'
+
+export function useCompanyStatusAction(id: string) {
+  return useResourceMutation<Company, Error, CompanyStatusAction>({
+    mutationFn: (action) => adminClient.companies[action](id),
+    invalidate: [['companies'], ['companies', id]],
+    successMessage: i18n.t('admin.companies.messages.status_updated'),
     errorMessage: i18n.t('admin.errors.failed_to_update'),
   })
 }
@@ -174,6 +187,29 @@ export function useAddCompanyMember(companyId: string) {
     ],
     successMessage: i18n.t('admin.company_memberships.messages.added'),
     errorMessage: i18n.t('admin.errors.failed_to_create'),
+  })
+}
+
+/** Gives a member another of the company's roles. */
+export function useUpdateCompanyMembershipRole(companyId: string) {
+  return useResourceMutation<CompanyMembership, Error, { id: string; roleId: string }>({
+    mutationFn: ({ id, roleId }) =>
+      adminClient.companies.memberships.update(companyId, id, { role_id: roleId }),
+    invalidate: [['companies', companyId, 'memberships']],
+    successMessage: i18n.t('admin.company_memberships.messages.role_changed'),
+    errorMessage: i18n.t('admin.errors.failed_to_update'),
+    // The role dialog has no form to show a refusal on.
+    showValidationErrors: true,
+  })
+}
+
+/** The node's member roles: the built-in `admin` and `buyer`, plus any an extension adds. */
+export function useCompanyRoles(companyId: string | undefined) {
+  return useQuery({
+    queryKey: useResourceKey('companies', companyId ?? 'noop', 'roles'),
+    queryFn: () => adminClient.companies.roles.list(companyId as string, { limit: 100 }),
+    enabled: !!companyId,
+    select: (response): CompanyRole[] => response.data,
   })
 }
 
@@ -282,6 +318,10 @@ export function useTaxExemptionCertificates(companyId: string | undefined) {
     queryFn: () =>
       adminClient.companies.taxExemptionCertificates.list(companyId as string, {
         expand: ['tax_exemption_reason'],
+        // The card shows one page. `pending` sorts ahead of the statuses staff
+        // set, so those to review are always on it.
+        sort: '-submitted_by_customer,status',
+        limit: 100,
       }),
     enabled: !!companyId,
   })
@@ -300,7 +340,8 @@ export function useCreateTaxExemptionCertificate(companyId: string) {
 export function useVerifyTaxExemptionCertificate(companyId: string) {
   return useResourceMutation<TaxExemptionCertificate, Error, string>({
     mutationFn: (id) => adminClient.companies.taxExemptionCertificates.verify(companyId, id),
-    invalidate: [['companies', companyId, 'tax-exemption-certificates']],
+    // The list too: its filter depends on what still waits for review.
+    invalidate: [['companies']],
     successMessage: i18n.t('admin.tax_exemption_certificates.messages.verified'),
     errorMessage: i18n.t('admin.errors.failed_to_update'),
   })
@@ -309,7 +350,7 @@ export function useVerifyTaxExemptionCertificate(companyId: string) {
 export function useRevokeTaxExemptionCertificate(companyId: string) {
   return useResourceMutation<TaxExemptionCertificate, Error, string>({
     mutationFn: (id) => adminClient.companies.taxExemptionCertificates.revoke(companyId, id),
-    invalidate: [['companies', companyId, 'tax-exemption-certificates']],
+    invalidate: [['companies']],
     successMessage: i18n.t('admin.tax_exemption_certificates.messages.revoked'),
     errorMessage: i18n.t('admin.errors.failed_to_update'),
   })
@@ -318,7 +359,7 @@ export function useRevokeTaxExemptionCertificate(companyId: string) {
 export function useDeleteTaxExemptionCertificate(companyId: string) {
   return useResourceMutation<void, Error, string>({
     mutationFn: (id) => adminClient.companies.taxExemptionCertificates.delete(companyId, id),
-    invalidate: [['companies', companyId, 'tax-exemption-certificates']],
+    invalidate: [['companies']],
     successMessage: i18n.t('admin.tax_exemption_certificates.messages.deleted'),
     errorMessage: i18n.t('admin.errors.failed_to_delete'),
   })

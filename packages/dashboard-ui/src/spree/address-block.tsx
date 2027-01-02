@@ -49,7 +49,7 @@ export function AddressBlock({
     <div>
       {title && <h6 className="font-semibold text-base mb-1.5">{title}</h6>}
       {address ? (
-        <div className="text-base text-muted-foreground flex flex-col gap-0.5">
+        <div className="text-base flex flex-col gap-0.5">
           <div>{address.full_name}</div>
           {address.company && <div>{address.company}</div>}
           <div>{address.address1}</div>
