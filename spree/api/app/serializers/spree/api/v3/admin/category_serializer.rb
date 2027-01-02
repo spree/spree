@@ -25,6 +25,7 @@ module Spree
                if: proc { expand?('children') }
 
           many :ancestors,
+               proc { |ancestors| ancestors.preload_associations_lazily },
                resource: proc { Spree.api.admin_category_serializer },
                if: proc { expand?('ancestors') }
 

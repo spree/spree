@@ -98,6 +98,43 @@ RSpec.describe Spree::Api::V3::Store::CategoriesController, type: :controller do
         expect(zippers_index).to be < bags_index
       end
 
+      context 'after a category is moved in the tree' do
+        let(:root_ids) { [category, taxon_b, taxon_z].map(&:prefixed_id) }
+
+        # What the admin reposition endpoint does to put a category first.
+        before { taxon_z.move_to_left_of(category) }
+
+        def listed_roots(params = {})
+          get :index, params: params.merge(q: { depth_eq: 0 }, limit: 100)
+          json_response['data'].select { |data| root_ids.include?(data['id']) }
+        end
+
+        it 'lists categories in tree order with their position among siblings', :aggregate_failures do
+          roots = listed_roots
+
+          expect(roots.pluck('name')).to eq(['Zippers', 'Category 1', 'Bags'])
+          expect(roots.pluck('position')).to eq([0, 1, 2])
+        end
+
+        it 'sorts by position in tree order' do
+          expect(listed_roots(sort: 'position').pluck('name')).to eq(['Zippers', 'Category 1', 'Bags'])
+          expect(listed_roots(sort: '-position').pluck('name')).to eq(['Bags', 'Category 1', 'Zippers'])
+        end
+
+        it 'lets an explicit sort override tree order' do
+          expect(listed_roots(sort: 'name').pluck('name')).to eq(['Bags', 'Category 1', 'Zippers'])
+        end
+
+        it 'numbers expanded children among their siblings' do
+          second_child = Spree::Category.create!(name: 'Category 5', parent: category, channels: [store.default_channel])
+          second_child.move_to_left_of(child_category)
+
+          get :show, params: { id: category.prefixed_id, expand: 'children' }
+
+          expect(json_response['children'].map { |child| [child['name'], child['position']] }).to eq([['Category 5', 0], ['Category 2', 1]])
+        end
+      end
+
       # `sort[]=-name` and `page[]=2` arrive as an Array, `limit[a]=1` as a Hash.
       it 'ignores sort, page and limit sent as an array or a hash' do
         get :index, params: { sort: ['-name'], page: ['2'], limit: { a: '1' } }

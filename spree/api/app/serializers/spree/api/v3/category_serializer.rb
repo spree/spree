@@ -2,14 +2,19 @@ module Spree
   module Api
     module V3
       class CategorySerializer < BaseSerializer
-        typelize name: :string, permalink: :string, position: :number, depth: :number,
+        typelize name: :string, permalink: :string, depth: :number,
+                 position: [:number, comment: 'The 0-based place among its siblings, in the order the merchant set.'],
                  meta_title: [:string, nullable: true], meta_description: [:string, nullable: true], meta_keywords: [:string, nullable: true],
                  parent_id: [:string, nullable: true], children_count: :number,
                  description: :string, description_html: :string,
                  image_url: [:string, nullable: true], square_image_url: [:string, nullable: true],
                  is_root: :boolean, is_child: :boolean, is_leaf: :boolean
 
-        attributes :name, :permalink, :position, :depth,
+        attributes :name, :permalink
+
+        attribute :position, &:sibling_index
+
+        attributes :depth,
                    :meta_title, :meta_description, :meta_keywords,
                    :children_count
 
@@ -50,6 +55,7 @@ module Spree
              if: proc { expand?('children') }
 
         many :ancestors,
+             proc { |ancestors| ancestors.preload_associations_lazily },
              resource: proc { Spree.api.category_serializer },
              if: proc { expand?('ancestors') }
 

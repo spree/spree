@@ -76389,6 +76389,8 @@ components:
           type: string
         position:
           type: number
+          description: The 0-based place among its siblings, in the order the merchant
+            set.
         depth:
           type: number
         meta_title:
