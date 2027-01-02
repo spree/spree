@@ -60,11 +60,12 @@ jobs:
         run: pnpm changeset:check
 
       # Value lists, webhook events and preference types come from the JSON in
-      # packages/sdk-core/schemas; the API specs check that JSON against Rails.
+      # packages/sdk-core/schemas, and the settings of the @spree/server models from
+      # packages/server/schemas; the Ruby specs check that JSON against Rails.
       - name: Check SDK value lists, webhook events and preference types are up to date
         run: |
           pnpm generate:sdk-types
-          files='packages/core/src/enums.generated.ts packages/sdk/src/webhooks/generated packages/*/src/types/preferences.ts packages/*/src/types/generated/index.ts'
+          files='packages/core/src/enums.generated.ts packages/sdk/src/webhooks/generated packages/*/src/types/preferences.ts packages/*/src/types/generated/index.ts packages/server/src/*/schema/preferences.generated.ts'
           if [ -n "$(git status --porcelain -- $files)" ]; then
             git diff -- $files
             echo "::error::Generated SDK types are out of date. Run 'pnpm generate:sdk-types' and commit the result."

@@ -8,10 +8,27 @@ import { polymorphicId, prefixedId, typeName } from '../../db/columns'
  * not listed, such as one a project adds, reads as private.
  */
 export const FILE_SLOTS = {
+  admin_user: { avatar: 'public' },
   cart: { po_document: 'private' },
+  category: { image: 'public', square_image: 'public' },
+  claim_line_item: { images: 'private' },
+  collection: { image: 'public', square_image: 'public' },
   customer: { avatar: 'public' },
+  data_feed_file: { file: 'private' },
+  data_request: { export_file: 'private' },
+  digital_asset: { attachment: 'private' },
+  export: { attachment: 'private' },
+  import: { attachment: 'private' },
+  invoice: { file: 'private' },
   media: { attachment: 'public', poster: 'public' },
+  option_value: { image: 'public' },
   order: { po_document: 'private' },
+  order_document: { file: 'private' },
+  seller: { cover_photo: 'public', logo: 'public', square_logo: 'public' },
+  seller_requirement_submission: { file: 'private' },
+  shipping_label: { file: 'private' },
+  store: { logo: 'public', mailer_logo: 'public' },
+  tax_exemption_certificate: { document: 'private' },
 } as const
 
 export type FileVisibility = 'public' | 'private'
@@ -23,7 +40,29 @@ type FileSlot = { [Type in keyof Slots]: keyof Slots[Type] }[keyof Slots]
 const attachments = snakeCase.table('active_storage_attachments', {
   name: varchar().$type<FileSlot | (string & {})>().notNull(),
   recordType: typeName<keyof Slots>().notNull(),
-  recordId: polymorphicId(['cart', 'customer', 'media', 'order']).notNull(),
+  recordId: polymorphicId([
+    'admin_user',
+    'cart',
+    'category',
+    'claim_line_item',
+    'collection',
+    'customer',
+    'data_feed_file',
+    'data_request',
+    'digital_asset',
+    'export',
+    'import',
+    'invoice',
+    'media',
+    'option_value',
+    'order',
+    'order_document',
+    'seller',
+    'seller_requirement_submission',
+    'shipping_label',
+    'store',
+    'tax_exemption_certificate',
+  ]).notNull(),
   blobId: bigint({ mode: 'number' }).notNull(),
 })
 

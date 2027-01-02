@@ -61,14 +61,16 @@
     "sqids": "^0.3.0"
   },
   "peerDependencies": {
-    "drizzle-orm": "1.0.0-rc.6"
+    "drizzle-orm": "1.0.0-rc.6",
+    "zod": "^4.0.0"
   },
   "devDependencies": {
     "@types/node": "catalog:",
     "drizzle-orm": "1.0.0-rc.6",
     "tsup": "catalog:",
     "typescript": "catalog:",
-    "vitest": "catalog:"
+    "vitest": "catalog:",
+    "zod": "catalog:"
   },
   "engines": {
     "node": "^20.19.0 || >=22.12.0"

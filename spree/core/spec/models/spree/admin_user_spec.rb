@@ -281,10 +281,21 @@ describe Spree.admin_user_class, type: :model do
         legacy = Spree::Order.create!(customer: spree_customers(:jane), canceler: admin_user, email: 'jane@example.com', status: 'canceled',
                                       canceled_at: Time.current)
         Spree::Order.where(id: legacy.id).update_all(canceler_type: nil)
+        store_credits.first.update_columns(created_by_type: '')
 
         admin_user.destroy
 
         expect(legacy.reload.canceler_id).to be_nil
+        expect(store_credits.first.reload.created_by_id).to be_nil
+      end
+
+      it 'clears a soft-deleted record' do
+        credit = store_credits.first
+        credit.update_columns(deleted_at: Time.current)
+
+        admin_user.destroy
+
+        expect(Spree::StoreCredit.with_deleted.find(credit.id).created_by_id).to be_nil
       end
 
       # Ids are per-table, so an API key can share this user's numeric id. A
@@ -298,10 +309,14 @@ describe Spree.admin_user_class, type: :model do
           status: 'canceled',
           canceled_at: Time.current
         )
+        key_credit = create_store_credit(customer: spree_customers(:ana), amount: 150, created_by: api_key)
+        key_credit.update_columns(created_by_id: admin_user.id)
 
+        expect(admin_user.created_store_credits).not_to include(key_credit)
         admin_user.destroy
 
         expect(key_order.reload.canceler).to eq(api_key)
+        expect(key_credit.reload.created_by_id).to eq(admin_user.id)
       end
     end
   end

@@ -9,6 +9,7 @@
 export interface JsonSchema {
   type?: string | string[]
   format?: string
+  pattern?: string
   enum?: unknown[]
   items?: JsonSchema
   properties?: Record<string, JsonSchema>

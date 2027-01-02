@@ -4,7 +4,7 @@
 #
 # `scripts/test/typescript-models` runs both in a worktree. It creates new records
 # on every run and deletes none.
-require_relative 'schema'
+require_relative 'linked_rows'
 require 'spree/testing_support/default_store'
 require 'spree/testing_support/record_helpers'
 
@@ -18,15 +18,16 @@ module TypescriptModels
       'ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT' => 'typescript-models-salt'
     }.freeze
 
-    # A value for each column a record leaves empty, so every column is compared.
-    SAMPLES = {
-      string: 'sample', text: 'sample', decimal: BigDecimal('1.25'), integer: 7, boolean: true,
-      datetime: Time.utc(2026, 2, 3, 4, 5, 6.789r), json: { 'nested' => { 'list' => [1, 'two'] } }
-    }.freeze
     LEFT_EMPTY = %w[deleted_at completed_at owner_type owner_id viewable_type viewable_id].freeze
 
     # Named in Rails by a scope, in TypeScript by a filter.
     SCOPES = { 'Spree::Order' => %i[complete incomplete], 'Spree::Cart' => %i[complete incomplete] }.freeze
+
+    # As older versions wrote them, with a key that is a secret since.
+    OLD_SETTINGS = {
+      'default_commission_tax_rate' => 7.5, 'low_stock_threshold' => '12', 'gift_card_default_validity_days' => '',
+      'guest_checkout' => 'false', 'auto_approve_sellers' => '1', 'signing_private_key' => 'sample'
+    }.freeze
 
     CUSTOM_FIELD_VALUES = {
       'short_text' => 'Oak', 'long_text' => "Two\nlines", 'rich_text' => '<p>Oiled <b>oak</b></p>', 'number' => '12.50',
@@ -47,13 +48,56 @@ module TypescriptModels
 
     def build
       @records = []
+      @fills = []
+      # The orders below are of these.
+      [store, store.default_channel, store.default_market].each { |record| fill(add(record)) }
       build_catalog
       build_purchases
       build_custom_fields
       build_external_references
       build_files
       build_encrypted_customer
+      link_records
       @records.map!(&:reload)
+    end
+
+    # Gives every other model a row, and every empty column of these records a value.
+    def link_records
+      @linked = LinkedRows.new(schema, @records)
+      @linked.insert.each { |record| add(record) }
+      @linked.fill
+      build_defaults
+      ActiveRecord::Base.no_touching { build_attached }
+      attach_files
+      @fills.each { |record, attributes| fill_now(record.reload, attributes) }
+    end
+
+    # What the rows have no example of: the store's package type, the tax of the sale
+    # rather than of a return, a rule of the store's channel, and what is deleted.
+    def build_defaults
+      add(store.package_types.create!(name: "Box #{token}", kind: 'box', default: true))
+      add(insert_row(Spree::TaxLine, order_id: @order.id, label: 'VAT', rate: 0.2, amount: 1, included: false))
+      add(store.default_channel.order_routing_rules.first)
+      add_deleted_copy(store, code: "gone-#{token}", preferences: @linked.settings(Spree::Store).merge(OLD_SETTINGS))
+      add_deleted_copy(store.default_market, name: "Gone #{token}", preferences: nil)
+    end
+
+    def add_deleted_copy(record, **changes)
+      copied = record.attributes.slice(*record.class.column_names).except('id', 'setup_token', 'created_at', 'updated_at').symbolize_keys
+      add(insert_row(record.class, **copied, default: false, deleted_at: Time.current, **changes))
+    end
+
+    # Every model that can have a custom field, a reference, media or an address gets
+    # one. The store's `media` are all that it holds, whatever they are of.
+    def build_attached
+      definition = @custom_fields.first.custom_field_definition
+      [store, *@linked.records].uniq { |record| record.class.table_name }.each(&:reload).each do |owner|
+        keys = facts_for(owner.class)[:associations].to_h { |association| association.values_at(:name, :foreign_key) }
+        add(create_custom_field(owner, definition, 'Pine')) if keys[:custom_fields] == 'resource_id'
+        add(create_reference(owner)) if keys[:external_references] == 'resource_id'
+        add(create_address(owner: owner, address1: '3 Main St')) if keys.key?(:addresses)
+        add(create_media(owner)) if keys[:media] == 'viewable_id'
+      end
     end
 
     def build_catalog
@@ -72,6 +116,7 @@ module TypescriptModels
       @media_of_deleted_product = create_media(deleted_product)
       deleted_product.update_columns(deleted_at: Time.current)
 
+      fill(add(@product.delivery_profile))
       fill(@product, default_variant_id: @variant.id, primary_media_id: @product_media.id)
       fill(@variant, primary_media_id: @variant_image.id)
       fill(@product_media)
@@ -94,7 +139,7 @@ module TypescriptModels
 
       @order = add(create_purchase(Spree::Order, customer: @customer))
       fill(@order, status: 'placed', completed_at: Time.current, cart_id: @completed_cart.id, **addresses)
-      add(create_purchase(Spree::Order, customer: @customer))
+      fill(add(create_purchase(Spree::Order, customer: @customer)), status: 'draft')
 
       @line_item = add(create_line_item(order_id: @order.id, variant_id: @variant.id))
       fill(@line_item, cart_id: nil)
@@ -137,10 +182,12 @@ module TypescriptModels
     end
 
     def build_external_references
-      [@product, @variant, @order, @line_item, @product_media].each_with_index do |owner, index|
-        add(Spree::ExternalReference.create!(store: store, resource: owner, system: 'erp', external_id: "MAT-#{token}-#{index}",
-                                             metadata: { 'etag' => index }))
-      end
+      [@product, @variant, @order, @line_item, @product_media].each { |owner| add(create_reference(owner)) }
+    end
+
+    def create_reference(owner)
+      Spree::ExternalReference.create!(store: store, resource: owner, system: 'erp', external_id: "#{owner.class}-#{owner.id}-#{token}",
+                                       metadata: { 'etag' => 1 })
     end
 
     # The order has the cart's document, as after checkout.
@@ -160,6 +207,15 @@ module TypescriptModels
       attach(thumbnail, :image, "thumbnail-#{token}.webp", 'image/webp')
     end
 
+    # One in each place that has none.
+    def attach_files
+      @records.uniq(&:class).each do |record|
+        facts_for(record.class).fetch(:files, {}).each_key do |slot|
+          attach(record, slot, "#{slot}.pdf", 'application/pdf') unless record.public_send(slot).attached?
+        end
+      end
+    end
+
     # Only the rows matter here, so no bytes are stored.
     def attach(record, slot, filename, content_type)
       ActiveStorage::Attachment.where(record_type: record.class.polymorphic_name, record_id: record.id, name: slot).delete_all
@@ -170,9 +226,10 @@ module TypescriptModels
     end
 
     def files(record)
-      facts_for(record.class).fetch(:files, {}).keys.filter_map do |slot|
-        blob = record.public_send(slot).blob
-        { slot: slot, filename: blob.filename.to_s, content_type: blob.content_type, byte_size: blob.byte_size } if blob
+      facts_for(record.class).fetch(:files, {}).keys.flat_map do |slot|
+        attached = record.public_send(slot)
+        blobs = attached.respond_to?(:blobs) ? attached.blobs : [attached.blob].compact
+        blobs.map { |blob| { slot: slot, filename: blob.filename.to_s, content_type: blob.content_type, byte_size: blob.byte_size } }
       end
     end
 
@@ -229,9 +286,13 @@ module TypescriptModels
 
     # Written as rows: these tests are about what is stored, not how a line is priced.
     def create_line_item(attributes)
+      insert_row(Spree::LineItem, quantity: 2, price: BigDecimal('129.99'), currency: 'USD', **attributes)
+    end
+
+    def insert_row(model, **attributes)
       now = Time.current
-      row = { quantity: 2, price: BigDecimal('129.99'), currency: 'USD', created_at: now, updated_at: now }
-      Spree::LineItem.find(Spree::LineItem.insert!(row.merge(attributes), returning: :id).first['id'])
+      row = { created_at: now, updated_at: now, **attributes }
+      model.unscoped.find(model.unscoped.insert!(row, returning: :id).first['id'])
     end
 
     def token
@@ -243,28 +304,37 @@ module TypescriptModels
       record
     end
 
-    # `update_all` also writes the columns a model marks as read-only.
+    # Done at the end, when there is a record for each key to point at.
     def fill(record, attributes = {})
-      facts = facts_for(record.class).fetch(:columns)
-      empty = facts.select { |column| stored(record, column[:name]).nil? && LEFT_EMPTY.exclude?(column[:name]) }
-      samples = empty.to_h { |column| [column[:name], sample(column)] }
-      record.class.where(id: record.id).update_all(samples.merge(attributes.stringify_keys))
+      @fills << [record, attributes]
     end
 
-    # What the column holds: Rails reads an empty `metadata` as `{}`.
+    # `update_all` also writes the columns a model marks as read-only.
+    def fill_now(record, attributes)
+      empty = facts_for(record.class).fetch(:columns).select do |column|
+        stored(record, column[:name]).nil? && LEFT_EMPTY.exclude?(column[:name]) && LinkedRows::ENCODED.exclude?(column[:name])
+      end
+      samples = empty.to_h { |column| [column[:name], @linked.value(record.class, column)] }
+      values = samples.merge(attributes.stringify_keys)
+      record.class.unscoped.where(id: record.id).update_all(values) if values.any?
+    end
+
+    # What the column holds. A model may read it as something else: an empty
+    # `metadata` as `{}`, settings with their defaults, a card's month as a number.
     def stored(record, name)
-      record[name] unless record.read_attribute_before_type_cast(name).nil?
-    end
+      model = record.class
+      return record[name] if model.encrypted_attributes&.include?(name.to_sym) || model.defined_enums.key?(name)
 
-    def sample(column)
-      return 'Spree::AdminUser' if column[:stores_class_name]
-
-      column[:values]&.first || SAMPLES.fetch(column[:type])
+      row = model.connection.select_all(model.unscoped.where(id: record.id).to_sql)
+      row.columns.zip(row.cast_values.first).to_h[name]
     end
 
     def facts_for(model)
-      @facts ||= Schema.new.data
-      @facts.fetch(model.table_name)
+      schema.data.fetch(model.table_name)
+    end
+
+    def schema
+      @schema ||= Schema.new
     end
 
     def data
@@ -304,10 +374,26 @@ module TypescriptModels
 
     def api_value(record, column)
       value = stored(record, column[:name])
+      return settings(record, value || {}) if column[:name] == 'preferences' && facts_for(record.class)[:preferences]
+      return Spree::ApiTyped.api_type_for(value) if Schema::PROVIDER_COLUMNS.key?("#{record.class.table_name}.#{column[:name]}")
       return record.api_value_for(column[:name], value) if record.respond_to?(:api_value_for)
 
       # A translation, which is not a Spree::Base.
       column[:references] ? record.class.reflect_on_association(:translated_model).klass.prefixed_id_for(value) : value
+    end
+
+    # What the Admin API returns for them. One whose default Rails computes reads as
+    # null in TypeScript when it is not stored.
+    def settings(record, stored)
+      values = record.serialized_preferences.except(*record.class.secret_preference_names.map(&:to_s))
+      Schema::PREFERENCE_CLASSES.fetch(record.class.name, {}).each_key do |name|
+        values[name.to_s] = Spree::ApiTyped.api_type_for(values[name.to_s])
+      end
+      Schema::PREFERENCE_IDS.fetch(record.class.name, {}).each do |name, target|
+        values[name.to_s] = target.constantize.prefixed_id_for(values[name.to_s]) if values[name.to_s]
+      end
+      computed = record.class.preference_definitions.select { |_, definition| definition[:dynamic_default] }.keys.map(&:to_s)
+      values.merge((computed - stored.keys).index_with(nil))
     end
 
     def plain(value)
@@ -322,7 +408,8 @@ module TypescriptModels
     # that has none.
     def associations(record)
       facts_for(record.class)[:associations].to_h do |association|
-        found = Array(record.association(association[:name]).reader)
+        owner = association[:declared_by] ? record.becomes(association[:declared_by].constantize) : record
+        found = Array(owner.association(association[:name]).reader)
         [association[:name], found.map { |target| target.try(:prefixed_id) }.sort_by(&:to_s)]
       end
     end

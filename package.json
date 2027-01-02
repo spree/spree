@@ -43,6 +43,7 @@
     "wt:dashboard": "scripts/worktree/dev-dashboard.sh",
     "wt:seller": "scripts/worktree/dev-seller.sh",
     "wt:storefront": "scripts/worktree/dev-storefront.sh",
+    "wt:console": "scripts/worktree/console.sh",
     "wt:e2e": "scripts/worktree/e2e.sh",
     "wt:cleanup": "node scripts/worktree/cleanup.mts",
     "wt:update-main": "scripts/worktree/with-template-lock.sh node scripts/worktree/update-main.mts",

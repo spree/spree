@@ -55,7 +55,7 @@ end
 
 ## Migrations
 
-- A migration, association or value list that changes a table `@spree/server/db` covers (`TypescriptModels::Schema::MODELS`) updates its TypeScript model in the same pull request, and a new model with `has_prefix_id` adds its prefix to `ID_PREFIXES` in `packages/core/src/id-prefixes.ts`. Refresh the facts with `UPDATE_TYPESCRIPT_MODELS=1 pnpm test:rspec core spec/typescript_models/schema_spec.rb`, then change `packages/server/src` until `pnpm --filter @spree/server test` passes (`docs/plans/6.2-typescript-models.md`).
+- A new model, or a migration, association or value list that changes one, updates its TypeScript model in `@spree/server/db` in the same pull request. The few models without one are in `TypescriptModels::Schema::NOT_COVERED`, each with a reason. A new model with `has_prefix_id` also adds its prefix to `ID_PREFIXES` in `packages/core/src/id-prefixes.ts`. Refresh the facts with `UPDATE_TYPESCRIPT_MODELS=1 pnpm test:rspec core spec/typescript_models/schema_spec.rb`, then change `packages/server/src` until `pnpm --filter @spree/server test` passes (`docs/plans/6.2-typescript-models.md`).
 - New migrations target `ActiveRecord::Migration[8.1]`; existing ones keep `[7.2]`. **Never edit a migration that has shipped.**
 - `null: false` on required columns.
 - **A new table has a foreign key constraint on every reference it can**, with its `on_delete` chosen: `t.references :product, null: false, foreign_key: { to_table: :spree_products, on_delete: :cascade }`. Existing columns stay without one.

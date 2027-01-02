@@ -1,4 +1,4 @@
-import { ID_PREFIXES, PRODUCT_STATUSES } from '@spree/core'
+import { ID_PREFIXES, PRODUCT_STATUSES, type ProductStatus } from '@spree/core'
 import { sql } from 'drizzle-orm'
 import {
   boolean,
@@ -21,7 +21,7 @@ export const products = snakeCase.table(
     name: varchar().notNull(),
     slug: varchar(),
     description: text(),
-    status: varchar({ enum: PRODUCT_STATUSES }).notNull(),
+    status: varchar({ enum: PRODUCT_STATUSES }).$type<ProductStatus>().notNull(),
     availableOn: timestamp(),
     makeActiveAt: timestamp(),
     discontinueOn: timestamp(),
@@ -62,7 +62,7 @@ export const products = snakeCase.table(
 
 export type Product = typeof products.$inferSelect
 export type ProductId = Product['id']
-export type ProductStatus = Product['status']
+export type { ProductStatus }
 
 export const productFilters = {
   /** Published by the merchant; `availableOn` may still be ahead. */

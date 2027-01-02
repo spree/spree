@@ -3,6 +3,6 @@
   "root": false,
   "extends": ["../../biome.json"],
   "files": {
-    "includes": ["src/**", "tests/**", "!schemas"]
+    "includes": ["src/**", "tests/**", "!schemas", "!src/**/*.generated.ts"]
   }
 }

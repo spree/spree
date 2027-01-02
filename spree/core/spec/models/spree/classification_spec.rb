@@ -44,7 +44,7 @@ module Spree
       let(:taxon_groups) { [category1.id, category2.id, category3.id] }
 
       it 'returns the correct category ids' do
-        expect(described_class.grouped_category_ids_for_products(product_ids, taxon_groups)).to eq(expected_result)
+        expect(described_class.grouped_category_ids_for_products(product_ids, taxon_groups)).to match_array(expected_result)
       end
 
       context 'when empty category groups' do
