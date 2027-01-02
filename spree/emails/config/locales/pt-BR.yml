@@ -20,6 +20,14 @@ pt-BR:
         heading: Seu certificado de isenção foi aceito
         instructions: "%{store} aceitou o certificado de isenção %{number} de %{company}. Os pedidos cobertos por ele não são mais tributados."
         subject: 'Certificado de isenção aceito: %{company}'
+      invitation_email:
+        action: Aceitar convite
+        expiry_notice: Este link de convite expira em 30 dias.
+        greeting: Olá,
+        ignore_notice: Se você não esperava este convite, pode ignorar este e-mail com segurança.
+        instructions: Você recebeu um convite para participar da empresa %{company} na loja %{store}. Aceite o convite para começar a comprar em nome da empresa.
+        subject: convite para participar da empresa %{company}
+        title: Participar da empresa %{company}
       store_owner_notification_email:
         action: Analisar empresa
         answers: Respostas do cadastro
@@ -28,6 +36,24 @@ pt-BR:
         registered_by: Cadastrada por
         subject: 'Nova empresa para analisar: %{company}'
     customer_mailer:
+      data_export_email:
+        action: Baixar seus dados
+        expiry_notice: Este link de download expira em %{date}.
+        greeting: Olá,
+        ignore_notice: Se você não solicitou uma cópia dos seus dados, entre em contato conosco.
+        instructions: A cópia dos dados pessoais que mantemos sobre você está pronta. Use o botão abaixo para baixá-la.
+        subject: Seus dados estão prontos para download
+      data_request_confirmation_email:
+        access:
+          instructions: Recebemos uma solicitação de cópia dos dados pessoais que mantemos sobre você. Assim que você confirmar, enviaremos por e-mail um link para baixar o arquivo.
+          subject: Confirme sua solicitação de dados
+        action: Revisar e confirmar
+        erasure:
+          instructions: Recebemos uma solicitação para apagar permanentemente os dados pessoais que mantemos sobre você, incluindo os nomes e endereços dos seus pedidos anteriores. Esta ação não pode ser desfeita.
+          subject: Confirme sua solicitação de exclusão de dados
+        expiry_notice: Este link expira em %{date}.
+        greeting: Olá,
+        ignore_notice: Se você não fez esta solicitação, pode ignorar este e-mail e nada acontecerá.
       email_confirmation_email:
         action: Confirmar endereço de e-mail
         expiry_notice: Este link expira em %{date}.
@@ -37,9 +63,16 @@ pt-BR:
       password_reset_email:
         action: Redefinir senha
         expiry_notice: Este link de redefinição de senha expirará em breve. Se você não solicitou isso, nenhuma ação é necessária.
+        greeting: Olá %{name},
         ignore_notice: Se você não solicitou a redefinição de senha, pode ignorar este e-mail com segurança. Sua senha não será alterada.
         instructions: Recebemos uma solicitação para redefinir sua senha. Clique no botão abaixo para escolher uma nova senha.
         subject: Instruções para redefinição de senha
+    digital_asset_mailer:
+      files_ready_email:
+        available_until: Disponível até %{date}
+        dear_customer: Olá %{name},
+        instructions: Os arquivos do seu pedido %{number} estão prontos para download.
+        subject: Seus arquivos estão prontos
     fulfillment_mailer:
       delivered_email:
         dear_customer: Olá %{name},
@@ -56,27 +89,107 @@ pt-BR:
         instructions: Seu pedido %{number} foi enviado
         subject: Aviso de envio
         track_information: 'Informações de rastreamento: %{tracking}'
+    gift_card_mailer:
+      issued_email:
+        action: Começar a comprar
+        code_label: 'Código do seu vale-presente:'
+        expires_on: Válido até %{date}
+        greeting: Olá %{name},
+        heading: Você recebeu um vale-presente de %{amount}
+        how_to_redeem: Digite o código ao finalizar a compra para pagar com o seu vale-presente. Não compartilhe o código, pois qualquer pessoa que o tenha pode usá-lo.
+        instructions: "%{sender} enviou a você um vale-presente da loja %{store}."
+        subject: Você recebeu um vale-presente da loja %{store}
+    invoice_mailer:
+      commission_invoice_email:
+        heading: Sua fatura de comissão
+        message: Segue em anexo a fatura %{number} da loja %{store_name}, referente à comissão do seu último repasse.
+        subject: Fatura de comissão %{number}
+      invoice_email:
+        dear_customer: Olá %{name},
+        heading: Seu documento está em anexo
+        instructions: Segue em anexo o documento %{number} do seu pedido %{order}.
+        issued_by: Emitido por %{issuer}
+        kinds:
+          credit_note: Nota de crédito
+          invoice: Fatura
+          receipt: Recibo
+        total: 'Total: %{total}'
     newsletter_mailer:
       email_confirmation:
+        dear_customer: Olá,
         ignore_disclaimer: Se você não solicitou isso, ignore este e-mail.
         instructions: Clique no botão abaixo para verificar seu endereço de e-mail.
         message_copy_link: 'Se o botão não funcionar, copie e cole o link a seguir no seu navegador:'
         subject: Verifique seu endereço de e-mail
+        verify_email_address_link: Verificar endereço de e-mail
+    order_group_mailer:
+      confirm_email:
+        arriving_separately:
+          one: Seu pedido chegará em uma única entrega.
+          other: Seu pedido chegará em %{count} entregas separadas.
+        dear_customer: Olá %{name},
+        instructions: Revise e guarde as informações a seguir sobre o pedido %{number} em seus registros.
+        subject: Confirmação de pedido
+      delivery: Entrega
+      delivery_numbered: Entrega %{position} de %{count}
+      nothing_to_ship: Nada a enviar
+      sold_by: Vendido por %{sellers}
+      store_owner_notification_email:
+        heading: Novo pedido recebido
+        instructions:
+          one: Você recebeu um novo pedido.
+          other: Você recebeu um novo pedido, dividido em %{count} pedidos de vendedores.
+        purchase_summary: Resumo do pedido %{number}
+        subject: "%{store_name} recebeu um novo pedido"
     order_mailer:
       cancel_email:
+        dear_customer: Olá %{name},
         instructions: Seu pedido foi cancelado. Por favor, mantenha esse cancelamento em seus registros.
+        order_summary_canceled: Resumo do pedido %{number} [CANCELADO]
         subject: Cancelamento de Pedido
       confirm_email:
+        dear_customer: Olá %{name},
         instructions: Por favor reveja e mantenha essas informações em seus registros.
+        order_summary: Resumo do pedido %{number}
         subject: Confirmação de Pedidos
+      gift_card_recipient: Para %{email}
+      gift_card_recipient_named: Para %{name} (%{email})
+      gift_card_send_on: Envio por e-mail em %{date}
       payment_link_email:
         message: Clique no botão abaixo para pagar seu pedido.
         message_copy_link: 'Se o botão não funcionar, copie e cole o link a seguir no seu navegador:'
         pay_for_order: Pagar pedido
         subject: Link de pagamento do pedido nº %{number}
+      pickup_location: Local de retirada
+      po_number: 'Número da ordem de compra: %{number}'
       store_owner_notification_email:
         heading: Novo pedido recebido
         instructions: Você recebeu um novo pedido.
         order_summary: Resumo do pedido %{number}
         subject: "%{store_name} recebeu um novo pedido"
+      subtotal: 'Subtotal:'
       total: 'Total do Pedido:'
+    return_mailer:
+      refunded_email:
+        dear_customer: Olá %{name},
+        instructions: A devolução do seu pedido %{number} foi reembolsada.
+        refund_summary: Resumo do reembolso
+        returned_items: Itens devolvidos
+        subject: Devolução reembolsada
+        total_refunded: 'Total reembolsado: %{total}'
+    seller_mailer:
+      approved_email:
+        action: Ir para o seu painel
+        heading: Seu cadastro foi aprovado
+        message: Sua solicitação para vender na loja %{store_name} foi aprovada. Agora você pode anunciar produtos e começar a receber pedidos.
+        subject: Seu cadastro para vender na loja %{store_name} foi aprovado
+      get_in_touch: Se você acha que isso é um engano, responda a este e-mail ou entre em contato conosco em %{store_email}.
+      greeting: Olá %{seller_name},
+      rejected_email:
+        heading: Sobre a sua solicitação
+        message: Sua solicitação para vender na loja %{store_name} não foi aceita.
+        subject: Sua solicitação para vender na loja %{store_name}
+      suspended_email:
+        heading: Sua conta foi suspensa
+        message: As vendas da sua conta na loja %{store_name} foram pausadas. Seus produtos e o histórico de pedidos não foram afetados.
+        subject: Sua conta na loja %{store_name} foi suspensa
