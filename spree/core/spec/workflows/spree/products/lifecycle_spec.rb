@@ -2,11 +2,15 @@ require 'spec_helper'
 
 module Spree
   RSpec.describe 'product workflows' do
+    use_record_fixtures :catalog
+
     let(:store) { @default_store }
 
     after { Spree.hooks.clear! }
 
     describe Products::Create do
+      without_record_fixtures
+
       it 'creates the product' do
         result = described_class.call(store: store, attributes: { name: 'Chair' })
 
@@ -76,8 +80,8 @@ module Spree
 
       context 'with variants carrying options' do
         # Color comes first in the store, so the product's order can only come from its variants.
-        let!(:color) { create(:option_type, :color, store: store) }
-        let!(:size) { create(:option_type, :size, store: store) }
+        let!(:color) { OptionType.create!(name: 'color', label: 'Color', kind: 'color_swatch', store: store) }
+        let!(:size) { OptionType.create!(name: 'size', label: 'Size', store: store) }
 
         it 'links the product to every option type its variants use, in variant order' do
           variants = %w[S M].product(%w[Black White]).map do |size_value, color_value|
@@ -187,7 +191,7 @@ module Spree
     end
 
     describe Products::Update do
-      let(:product) { create(:product, store: store, name: 'Original') }
+      let(:product) { spree_products(:shirt).tap { |product| product.update!(name: 'Original') } }
 
       it 'applies the attributes' do
         result = described_class.call(product: product, attributes: { name: 'Renamed' })
@@ -197,7 +201,7 @@ module Spree
       end
 
       it 'links the option types its variants gain' do
-        size = create(:option_type, :size, store: store)
+        size = OptionType.create!(name: 'size', label: 'Size', store: store)
         default_variant = product.default_variant
 
         result = described_class.call(
@@ -224,6 +228,20 @@ module Spree
         expect(pending_change).to eq(%w[Original Renamed])
       end
 
+      # Two writes giving the same slug at once both pass the uniqueness
+      # validation; the later one meets the unique index.
+      it 'answers a slug another write took first as taken, not a crash' do
+        other = Product.create!(name: 'Other', store: store, slug: 'race-slug')
+        allow(product).to receive(:valid?).and_return(true)
+
+        result = described_class.call(product: product, attributes: { name: 'Renamed', slug: other.slug })
+
+        expect(result).to be_failure
+        expect(product.errors.of_kind?(:slug, :taken)).to be(true)
+        expect(product.reload.slug).not_to eq('race-slug')
+        expect(product.name).to eq('Original')
+      end
+
       it 'leaves the record untouched when a handler rejects' do
         Spree.hooks.register('products.update.validate') { |flow| flow.reject!('locked for editing') }
 
@@ -237,7 +255,13 @@ module Spree
       # app, direct PATCH) must not accumulate copies: an entry carrying an id
       # patches that asset in place rather than building a duplicate.
       context 'with an inline digital_assets entry carrying an id' do
-        let!(:asset) { create(:digital_asset, variant: product.default_variant, authorized_clicks: 2) }
+        let!(:asset) do
+          Spree::DigitalAsset.create!(
+            attachment: attachable_fixture('thinking-cat.jpg'),
+            variant: product.default_variant,
+            authorized_clicks: 2
+          )
+        end
 
         it 'patches the existing asset instead of duplicating it' do
           expect do
@@ -253,7 +277,7 @@ module Spree
     end
 
     describe Products::Destroy do
-      let!(:product) { create(:product, store: store) }
+      let!(:product) { spree_products(:shirt) }
 
       it 'soft-deletes the product' do
         result = described_class.call(product: product)

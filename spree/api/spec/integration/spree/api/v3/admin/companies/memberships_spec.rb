@@ -3,10 +3,12 @@
 require 'swagger_helper'
 
 RSpec.describe 'Admin Company Memberships API', type: :request, swagger_doc: 'api-reference/admin.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Admin'
 
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
-  let!(:company) { create(:company, store: store) }
+  let!(:company) { Spree::Company.create!(name: 'Acme Corp 1', store: store) }
 
   path '/api/v3/admin/companies/{company_id}/memberships' do
     let(:company_id) { company.prefixed_id }
@@ -28,7 +30,7 @@ RSpec.describe 'Admin Company Memberships API', type: :request, swagger_doc: 'ap
       filter_parameters_for
 
       response '200', 'members found' do
-        let!(:membership) { create(:company_membership, company: company) }
+        let!(:membership) { Spree::CompanyMembership.create!(customer: spree_customers(:jane), company: company) }
 
         run_test! do |response|
           data = JSON.parse(response.body)
@@ -44,9 +46,10 @@ RSpec.describe 'Admin Company Memberships API', type: :request, swagger_doc: 'ap
       security [api_key: [], bearer_auth: []]
       description <<~DESC
         Adds a person to the node, either an existing customer by `customer_id` or anyone by
-        `customer_email`. A customer, or an email matching one, becomes a membership immediately
-        (a `cmem_…` id); an unknown email becomes an invitation (a `cinv_…` id) and the invite
-        email goes out. Pass `role_id` to choose the company role; without it the member is a Buyer.
+        `customer_email`. A picked customer, or one who has confirmed that email, becomes a
+        membership immediately (a `cmem_…` id). Any other email, even one with an account, becomes
+        an invitation (a `cinv_…` id) and the invite email goes out. Pass `role_id` to choose the
+        company role; without it the member is a Buyer.
       DESC
       admin_scope :write, :customers
 
@@ -56,7 +59,7 @@ RSpec.describe 'Admin Company Memberships API', type: :request, swagger_doc: 'ap
 
       # Listed first: the last 201 example is the one the reference documents.
       response '201', 'existing customer added by id' do
-        let!(:customer) { create(:customer, email: 'picked@example.com') }
+        let!(:customer) { create_customer(email: 'picked@example.com') }
         let(:body) { { customer_id: customer.prefixed_id } }
 
         run_test! do |response|
@@ -65,7 +68,7 @@ RSpec.describe 'Admin Company Memberships API', type: :request, swagger_doc: 'ap
       end
 
       response '201', 'member added' do
-        let!(:customer) { create(:customer, email: 'buyer@example.com') }
+        let!(:customer) { create_customer(email: 'buyer@example.com', email_confirmed_at: Time.current) }
         let(:body) { { customer_email: 'buyer@example.com' } }
 
         run_test! do |response|
@@ -100,7 +103,7 @@ RSpec.describe 'Admin Company Memberships API', type: :request, swagger_doc: 'ap
       request_body_for
 
       response '200', 'role changed' do
-        let(:membership) { create(:company_membership, company: company) }
+        let(:membership) { Spree::CompanyMembership.create!(customer: spree_customers(:sam), company: company) }
         let(:id) { membership.prefixed_id }
         let(:body) { { role_id: company.admin_role.prefixed_id } }
 

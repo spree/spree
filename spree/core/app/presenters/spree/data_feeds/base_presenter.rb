@@ -45,6 +45,28 @@ module Spree
         ).value
       end
 
+      # Yields every variant of every product the file may list, with the
+      # product and whether it is the product's only one.
+      def each_variant
+        products.includes(
+          :primary_media, :seller,
+          storefront_custom_fields: :custom_field_definition,
+          variants: [
+            :primary_media, :prices, :seller,
+            { storefront_custom_fields: :custom_field_definition },
+            { option_values: :option_type },
+            { stock_levels: [:stock_location, :active_stock_reservations] }
+          ]
+        ).preload(:product_publications).find_each do |product|
+          # Select from the preloaded variants, so their custom fields, media
+          # and option values come without a query per variant.
+          active_ids = product.variants.active(currency).reorder(nil).ids
+          feed_variants = product.variants.select { |variant| active_ids.include?(variant.id) }
+
+          feed_variants.each { |variant| yield product, variant, feed_variants.one? }
+        end
+      end
+
       # What a guest pays: base prices, and the price lists that apply to
       # anyone in the market on the channel.
       #
@@ -75,6 +97,54 @@ module Spree
 
         location_ids = shipping_location_ids(variant, product)
         variant.stock_levels.any? { |level| location_ids.include?(level.stock_location_id) }
+      end
+
+      # @return [Symbol] :in_stock, :preorder, :backorder or :out_of_stock
+      def availability_for(product, variant)
+        return :out_of_stock unless sold_in_market?(variant, product)
+
+        quantifier = quantifier_for(variant, product)
+        return :out_of_stock unless quantifier.can_supply?
+        # A pre-order ships later, even with stock on hand.
+        return :preorder if variant.preorder?
+        return :out_of_stock unless launched?(product)
+
+        quantifier.total_on_hand.positive? ? :in_stock : :backorder
+      end
+
+      # One GTIN per variant, never shared between variants. The variant's
+      # barcode comes first, then its own `gtin` custom field. The
+      # product's `gtin` field is used only when the product has one variant
+      # in the feed, since it cannot tell several variants apart. A value
+      # that is not a valid GTIN is skipped rather than sent.
+      def gtin_for(product, variant, single_variant:)
+        candidates = [variant.barcode, gtin_custom_field_value(variant)]
+        candidates << gtin_custom_field_value(product) if single_variant
+
+        candidates.filter_map { |value| Spree::Gtin.normalize(value) }.first
+      end
+
+      def gtin_custom_field_value(record)
+        record.storefront_custom_fields.find { |custom_field| attribute_key(custom_field) == 'gtin' }&.text_value
+      end
+
+      def attribute_key(custom_field)
+        custom_field.custom_field_definition.key.parameterize.underscore
+      end
+
+      # Shopping services expect plain text, not markup. Memoized per
+      # product: this is called once per variant, and stripping the markup
+      # parses the whole description each time.
+      def plain_description(product)
+        @plain_descriptions ||= {}
+        @plain_descriptions[product.id] ||= Spree::RichTextHelper.to_plain_text(product.description)
+      end
+
+      def image_link(variant, product)
+        image = variant.primary_media || product.primary_media
+        return if image.nil?
+
+        Rails.application.routes.url_helpers.cdn_image_url(image.attachment.variant(:xlarge))
       end
 
       def inventory_provider

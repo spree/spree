@@ -2,9 +2,11 @@
 # buyer's reference has to mean the same thing on the cart they fill in and on
 # the order it becomes.
 #
-# @param factory [Symbol] the host's factory (:cart or :order)
-shared_examples_for 'a purchase carrying a PO reference' do |factory:|
-  subject(:purchase) { FactoryBot.create(factory) }
+# Define `purchase` in the including group: a saved cart or order.
+#
+# @param factory [Symbol] @deprecated the host's factory, used when there is no `purchase`
+shared_examples_for 'a purchase carrying a PO reference' do |factory: nil|
+  subject(:purchase) { FactoryBot.create(factory) } if factory
 
   describe '#po_number' do
     it 'strips surrounding whitespace a buyer pasted in' do
@@ -27,13 +29,13 @@ shared_examples_for 'a purchase carrying a PO reference' do |factory:|
 
     context 'with a company that demands one' do
       let(:company) do
-        FactoryBot.create(:company, store: purchase.store, po_number_required: true)
+        Spree::Company.create!(store: purchase.store, name: 'Acme', po_number_required: true)
       end
 
       # A cart reads its company only while the buyer belongs to it.
       before do
-        customer = purchase.customer || FactoryBot.create(:customer)
-        FactoryBot.create(:company_membership, company: company, customer: customer)
+        customer = purchase.customer || Spree.customer_class.create!(store: purchase.store, email: 'po-buyer@example.com')
+        Spree::CompanyMembership.create!(company: company, customer: customer)
         purchase.update_columns(customer_id: customer.id, company_id: company.id)
       end
 
@@ -43,12 +45,12 @@ shared_examples_for 'a purchase carrying a PO reference' do |factory:|
     end
 
     context 'with a company that does not' do
-      let(:company) { FactoryBot.create(:company, store: purchase.store) }
+      let(:company) { Spree::Company.create!(store: purchase.store, name: 'Acme') }
 
       # A cart reads its company only while the buyer belongs to it.
       before do
-        customer = purchase.customer || FactoryBot.create(:customer)
-        FactoryBot.create(:company_membership, company: company, customer: customer)
+        customer = purchase.customer || Spree.customer_class.create!(store: purchase.store, email: 'po-buyer@example.com')
+        Spree::CompanyMembership.create!(company: company, customer: customer)
         purchase.update_columns(customer_id: customer.id, company_id: company.id)
       end
 

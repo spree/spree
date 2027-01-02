@@ -2,9 +2,11 @@ require 'spec_helper'
 require 'rake'
 
 RSpec.describe 'spree:upgrade:backfill_import_export_tenancy' do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:seller) { create(:seller, store: store) }
-  let(:user) { create(:admin_user) }
+  let(:seller) { spree_sellers(:newcomer) }
+  let(:user) { spree_admin_users(:admin) }
 
   # Deliberately no `Rake::Task.clear`: the registry is global, and sibling
   # task specs load their rake file once at file scope, so clearing it here
@@ -23,7 +25,7 @@ RSpec.describe 'spree:upgrade:backfill_import_export_tenancy' do
 
   # A pre-upgrade row: the polymorphic pair set, the new columns empty.
   def legacy_import(owner)
-    create(:product_import, store: store, user: user).tap do |import|
+    Spree::Imports::Products.create!(store: store, user: user).tap do |import|
       import.update_columns(store_id: nil, seller_id: nil,
                             owner_type: owner.class.base_class.to_s, owner_id: owner.id)
     end

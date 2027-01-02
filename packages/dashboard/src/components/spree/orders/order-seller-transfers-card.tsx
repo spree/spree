@@ -1,17 +1,12 @@
 import type { Order } from '@spree/admin-sdk'
-import { formatStoreDateTime, Money, useStore } from '@spree/dashboard-core'
 import {
-  Card,
-  CardHeader,
-  CardTitle,
-  StatusBadge,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@spree/dashboard-ui'
+  formatStoreDateTime,
+  Money,
+  RecordItem,
+  RecordItems,
+  useStore,
+} from '@spree/dashboard-core'
+import { Card, Section, SectionHeader, SectionTitle, StatusBadge } from '@spree/dashboard-ui'
 import { BanknoteIcon } from '@spree/dashboard-ui/icons'
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
@@ -34,63 +29,47 @@ export function SellerTransfersCard({ order }: { order: Order }) {
   if (transfers.length === 0) return null
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
+    <Section>
+      <SectionHeader>
+        <SectionTitle>
           <BanknoteIcon className="size-4" />
           {t('admin.payouts.order_card.title')}
-        </CardTitle>
-      </CardHeader>
-
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>{t('admin.payouts.columns.date')}</TableHead>
-            <TableHead>{t('admin.payouts.columns.kind')}</TableHead>
-            <TableHead>{t('admin.fields.status.label')}</TableHead>
-            <TableHead>{t('admin.nav.seller_payouts')}</TableHead>
-            <TableHead className="text-right">{t('admin.fields.amount.label')}</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
+        </SectionTitle>
+      </SectionHeader>
+      <Card>
+        <RecordItems>
           {transfers.map((transfer) => (
-            <TableRow key={transfer.id}>
-              <TableCell className="whitespace-nowrap">
-                {formatStoreDateTime(transfer.created_at, timezone)}
-              </TableCell>
-              <TableCell>
-                {t(`admin.payouts.kinds.${transfer.kind}`, { defaultValue: transfer.kind })}
-              </TableCell>
-              <TableCell>
+            <RecordItem
+              key={transfer.id}
+              title={t(`admin.payouts.kinds.${transfer.kind}`, { defaultValue: transfer.kind })}
+              status={
                 <StatusBadge
                   status={transfer.status}
                   label={t(`admin.payouts.statuses.${transfer.status}`, {
                     defaultValue: transfer.status,
                   })}
                 />
-              </TableCell>
-              <TableCell>
-                {transfer.payout_id ? (
+              }
+              details={[
+                formatStoreDateTime(transfer.created_at, timezone),
+                transfer.payout_id ? (
                   <Link
+                    key="payout"
                     to={'/$storeId/sellers/payouts/$payoutId' as string}
                     params={{ payoutId: transfer.payout_id }}
-                    className="no-underline"
+                    className="link"
                   >
                     {t('admin.payouts.order_card.view_payout')}
                   </Link>
                 ) : (
-                  <span className="text-muted-foreground">
-                    {t('admin.payouts.order_card.not_settled')}
-                  </span>
-                )}
-              </TableCell>
-              <TableCell className="text-right tabular-nums">
-                <Money amount={transfer.amount} currency={transfer.currency} />
-              </TableCell>
-            </TableRow>
+                  t('admin.payouts.order_card.not_settled')
+                ),
+              ]}
+              amount={<Money amount={transfer.amount} currency={transfer.currency} />}
+            />
           ))}
-        </TableBody>
-      </Table>
-    </Card>
+        </RecordItems>
+      </Card>
+    </Section>
   )
 }

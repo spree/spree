@@ -5,6 +5,8 @@ module Spree
       # who issued it, its totals, and where to download it. No timestamps,
       # upload details or internal references.
       class InvoiceSerializer < BaseSerializer
+        include Spree::Api::V3::OrderFileDownload
+
         typelize kind: [:string, enum: Spree::Invoice::KINDS, enum_type_name: 'InvoiceKind'],
                  number: :string,
                  issued_on: :string,
@@ -34,13 +36,9 @@ module Spree
 
         private_file_attributes :file
 
-        # Our own endpoint, streamed to whoever owns the order.
+        # Our own endpoint, streamed to whoever may read the order.
         attribute :download_url do |invoice|
-          next nil unless invoice.order && invoice.file.attached?
-
-          Spree::Core::Engine.routes.url_helpers.download_api_v3_store_order_invoice_path(
-            order_id: invoice.order.prefixed_id, id: invoice.prefixed_id
-          )
+          order_file_download_path(:invoice, invoice) if invoice.order && invoice.file.attached?
         end
       end
     end

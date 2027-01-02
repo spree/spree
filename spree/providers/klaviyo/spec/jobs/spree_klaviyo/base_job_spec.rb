@@ -3,7 +3,15 @@ require 'spec_helper'
 # The retry and reporting policy, exercised through DeleteProfileJob, the
 # simplest job that calls Klaviyo.
 RSpec.describe SpreeKlaviyo::BaseJob do
-  let(:integration) { create(:klaviyo_integration, :active, store: @default_store) }
+  # Activation calls Klaviyo, so an active integration is saved as inactive
+  # and switched on without the connection check.
+  let(:integration) do
+    Spree::Integrations::Klaviyo.create!(
+      preferred_klaviyo_private_api_key: 'pk_test_key',
+      preferred_default_newsletter_list_id: 'LIST01',
+      store: @default_store
+    ).tap { |record| record.update_column(:active, true) }
+  end
   let(:email) { 'ada@example.com' }
   let(:job) { SpreeKlaviyo::DeleteProfileJob.new(integration, email) }
   let(:reports) { [] }

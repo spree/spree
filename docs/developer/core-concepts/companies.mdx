@@ -110,18 +110,23 @@ curl -X POST 'https://api.mystore.com/api/v3/store/companies/comp_xxx/members' \
 
 </CodeGroup>
 
-What comes back depends on whether that email is already a customer:
+When staff add someone by email, what comes back depends on whether a customer has confirmed that address:
 
-- **An existing customer** becomes a member straight away.
-- **An unknown email** produces an invitation, valid for 30 days, and an email with a link.
+- **An existing customer who has confirmed that email** becomes a member straight away.
+- **Any other email** produces an invitation, even when it has an account, because whoever created the account may not own the address. The invitation is valid for 30 days and arrives as an email with a link.
 
 You can tell which by the ID prefix — `cmem_` for a membership, `cinv_` for an invitation.
+
+Staff can also send a `customer_id`, or pick a customer in the dashboard. That customer joins straight away, confirmed or not, so do it only for an account you trust.
 
 The storefront always sends an invitation, even to an existing customer: a member typing an address can't vouch that it belongs to the person they mean, so the invitee confirms by accepting it. Someone who already has an account has to sign in first: accepting with registration details then fails with an error on `email`.
 
 Every member and invitation has a [role](#roles-and-permissions). Pass `role_id` to choose one; without it the person joins as a Buyer. Nobody can be invited to a company they already belong to — change their role instead.
 
-Accepting an invitation either signs an existing customer in, or registers a new account with the invited email. Either way it ends as a membership:
+There are two ways to accept an invitation, and either way it ends as a membership:
+
+- **Someone new** registers while accepting. Send everything [registration](/developer/core-concepts/customers#registration) takes except the email, which is always the invited one: a password, the store's required custom fields and their consents. The account and the membership are created together or not at all, and the response also carries `token`, `refresh_token` and `user`, so the person is signed in.
+- **Someone with an account** accepts while signed in with the invited email. They keep the session they have, so the response is the membership alone.
 
 <CodeGroup>
 
@@ -130,11 +135,15 @@ Accepting an invitation either signs an existing customer in, or registers a new
 const invitation = await client.companyInvitations.lookup(token, { expand: ['company'] })
 invitation.company?.name
 
-await client.companyInvitations.accept(token, {
+const accepted = await client.companyInvitations.accept(token, {
   first_name: 'Dana',
   last_name: 'Reid',
   password: 'a-strong-password',
+  terms_of_service: true,
+  custom_fields: [{ key: 'profile.job_title', value: 'Buyer' }],
 })
+accepted.company_id // the company they joined
+accepted.token // their session, as `customers.create` returns it
 ```
 
 ```bash cURL
@@ -143,10 +152,29 @@ curl 'https://api.mystore.com/api/v3/store/company_invitations/TOKEN?expand=comp
   -H 'X-Spree-API-Key: pk_xxx'
 
 curl -X POST 'https://api.mystore.com/api/v3/store/company_invitations/TOKEN/accept' \
-  -H 'X-Spree-API-Key: pk_xxx'
+  -H 'X-Spree-API-Key: pk_xxx' \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "first_name": "Dana",
+    "last_name": "Reid",
+    "password": "a-strong-password",
+    "terms_of_service": true,
+    "custom_fields": [{ "key": "profile.job_title", "value": "Buyer" }]
+  }'
 ```
 
 </CodeGroup>
+
+A link that no longer works answers `404`, on both requests, with a code that says why:
+
+| Code | What happened | What to tell the person |
+|---|---|---|
+| `company_invitation_accepted` | The invitation was already accepted | Sign in |
+| `company_invitation_expired` | It ran out after 30 days | Ask for a new one |
+| `company_invitation_revoked` | The company or the store withdrew it | It is no longer valid |
+| `record_not_found` | The token was never issued | The link is wrong or incomplete |
+
+Nothing else about such an invitation is returned, neither the company nor the email, because an old link may have been forwarded or withdrawn on purpose.
 
 Memberships are always active and always backed by a real customer. Anything still waiting lives on the invitation, so there's no such thing as a half-active member.
 
@@ -163,10 +191,10 @@ Each role is a list of **permission keys**, stored on the role. The Admin and Bu
 
 | Key | Lets a member |
 |---|---|
-| `read_company_profile` / `write_company_profile` | See / edit the company's name and custom fields |
+| `read_company_profile` / `write_company_profile` | See / edit the company's name, custom fields, tax numbers and exemption certificates |
 | `read_company_addresses` / `write_company_addresses` | See / manage the address book |
 | `write_company_carts` | Buy for the company, with its addresses, prices and catalogs |
-| `read_company_orders` | See every order placed for the company, not only their own |
+| `read_company_orders` | See every order placed for the company, not only their own, with its invoices and the documents your staff shared |
 | `read_company_members` / `write_company_members` | See / manage members and invitations |
 
 ### Gating a storefront on permissions
@@ -246,6 +274,11 @@ curl -X PATCH 'https://api.mystore.com/api/v3/store/carts/cart_xxx' \
 
 </CodeGroup>
 
+Choosing, switching or clearing the company (`company_id: null`) reprices the whole cart for the new buyer: every item, discounts, tax and delivery. Two things can need the buyer's attention afterwards:
+
+- An item the new buyer has no price for is removed. The response reports it in `warnings` with the code `line_item_removed`.
+- An item outside the new company's catalog, or in a quantity it doesn't allow, stays in the cart. The response lists it in `requirements` with the code `not_orderable` or `quantity_rule_violated` and its `line_item_id`, and the cart can't be completed until the buyer fixes it or switches back.
+
 Buying needs `write_company_carts`, which both roles hold. A buyer who may buy for exactly one company doesn't need to choose; it resolves on its own. A buyer who may buy for several names the node.
 
 The company is **frozen onto the order** at completion, like the addresses and prices. Reorganize the tree next year and last year's order still explains itself.
@@ -267,6 +300,91 @@ curl 'https://api.mystore.com/api/v3/store/companies/comp_xxx/orders' \
 
 That subtree rollup is the feature a finance team actually asks for: one place showing what the whole organization spent, without chasing individual accounts. It needs `read_company_orders`; without it, the same call lists only the buyer's own orders, so one orders page serves every role.
 
+Each order names who placed it in `buyer`, with their `id` and `full_name`. Compare the id with the signed-in customer's to mark their own orders; an email can change.
+
+Open one of them through the company, with its paperwork:
+
+<CodeGroup>
+
+```typescript Store SDK
+const order = await client.companies.orders.get('comp_xxx', 'or_xxx')
+
+const { data: invoices } = await client.companies.orders.invoices.list('comp_xxx', 'or_xxx')
+const { data: documents } = await client.companies.orders.documents.list('comp_xxx', 'or_xxx')
+```
+
+```bash cURL
+curl 'https://api.mystore.com/api/v3/store/companies/comp_xxx/orders/or_xxx' \
+  -H 'X-Spree-API-Key: pk_xxx' \
+  -H 'Authorization: Bearer $CUSTOMER_JWT'
+
+curl 'https://api.mystore.com/api/v3/store/companies/comp_xxx/orders/or_xxx/invoices' \
+  -H 'X-Spree-API-Key: pk_xxx' \
+  -H 'Authorization: Bearer $CUSTOMER_JWT'
+```
+
+</CodeGroup>
+
+The same rule applies: a colleague's order is found only with `read_company_orders`. What a colleague sees stops short of what the buyer sees:
+
+- Gift card codes are masked and download links are left out.
+- Documents your staff share are listed. Files the buyer uploaded themselves are not, because they may be private.
+- Nothing can be changed. Returns, claims, uploads and invoice requests stay with the customer who placed the order.
+
+### Browsing for a company
+
+Products can depend on the company before there is a cart. A buyer who may buy for several companies names one with the request, and the catalog follows it:
+
+<CodeGroup>
+
+```typescript Store SDK
+const { data: products } = await client.products.list(
+  { expand: ['variants.price_breaks'] },
+  { token, company: 'comp_xxx' },
+)
+```
+
+```bash cURL
+curl 'https://api.mystore.com/api/v3/store/products?expand=variants.price_breaks' \
+  -H 'X-Spree-API-Key: pk_xxx' \
+  -H 'Authorization: Bearer $CUSTOMER_JWT' \
+  -H 'X-Spree-Company: comp_xxx'
+```
+
+</CodeGroup>
+
+The company decides which products and variants are listed and found, the filters and their counts, prices, [price breaks](/developer/core-concepts/pricing#showing-price-breaks), minimum quantities and multiples. It applies to products, product filters, categories, collections, sellers and wishlists. Without it, a buyer with one company still gets that company's catalog, and a buyer with several gets the catalog for themselves.
+
+The rule for who may name a company is the cart's: the customer must be allowed to buy for it, and it and every company above it must be active. Anything else is refused, never answered with other prices:
+
+| Code | Status | When |
+|---|---|---|
+| `authentication_required` | 401 | Nobody is signed in |
+| `company_not_permitted` | 403 | The customer may not buy for this company, or it doesn't exist. The answer is the same for both |
+| `company_not_active` | 403 | The customer may buy for it, but it or a company above it can't trade now |
+
+Sorting and filtering by price, and the range of the price filter, go by base prices for every buyer. They don't follow a price list, a company's included.
+
+**A cart ignores the header** and keeps following its own `company_id`. Send the same company in both places, so the prices a buyer sees while browsing are the ones the cart charges.
+
+<Accordion title="Honouring the company in your own endpoint">
+A custom Store API controller reads the header once it declares `resolves_buying_company!`. Prices, price breaks, quantity rules and `Spree::Products::ForContext` then follow the company:
+
+```ruby app/controllers/spree/api/v3/store/recommendations_controller.rb
+module Spree
+  module Api
+    module V3
+      module Store
+        class RecommendationsController < ResourceController
+          resolves_buying_company!
+        end
+      end
+    end
+  end
+end
+```
+</Accordion>
+
 ## The shared address book
 
 A company keeps its own addresses — ship-to sites, a billing address — separate from any individual's. They're labelled, and one of each kind can be the default.
@@ -281,7 +399,7 @@ await client.companies.addresses.create('comp_xxx', {
   address1: '14 Dock Road',
   city: 'Rotterdam',
   country_code: 'NL',
-  postal_code: '3011',
+  postal_code: '3011 AA',
   default_shipping: true,
 })
 ```
@@ -291,7 +409,16 @@ curl -X POST 'https://api.mystore.com/api/v3/store/companies/comp_xxx/addresses'
   -H 'X-Spree-API-Key: pk_xxx' \
   -H 'Authorization: Bearer $CUSTOMER_JWT' \
   -H 'Content-Type: application/json' \
-  -d '{ "label": "Northern Warehouse", "first_name": "Goods", "last_name": "Inwards" }'
+  -d '{
+    "label": "Northern Warehouse",
+    "first_name": "Goods",
+    "last_name": "Inwards",
+    "address1": "14 Dock Road",
+    "city": "Rotterdam",
+    "country_code": "NL",
+    "postal_code": "3011 AA",
+    "default_shipping": true
+  }'
 ```
 
 </CodeGroup>
@@ -347,11 +474,12 @@ Tax registrations and exemption certificates live **only on legal entities**, an
 ```typescript Admin SDK
 await adminClient.companies.taxIdentifiers.create('comp_xxx', {
   kind: 'eu_vat',
-  value: 'NL123456789B01',
+  value: 'NL123456782B12',
 })
 
-// Out of the box this checks the number's format and checksum only.
-// Registry lookups (such as VIES) come from an extension that re-registers the validator.
+// Saving checks the format and checksum. Checking the number against a
+// registry (such as VIES) needs a validator you register yourself. Without
+// one, this call fails with `tax_id_not_validatable`.
 await adminClient.companies.taxIdentifiers.validate('comp_xxx', 'txid_xxx')
 ```
 
@@ -359,7 +487,7 @@ await adminClient.companies.taxIdentifiers.validate('comp_xxx', 'txid_xxx')
 curl -X POST 'https://api.mystore.com/api/v3/admin/companies/comp_xxx/tax_identifiers' \
   -H 'X-Spree-API-Key: sk_xxx' \
   -H 'Content-Type: application/json' \
-  -d '{ "kind": "eu_vat", "value": "NL123456789B01" }'
+  -d '{ "kind": "eu_vat", "value": "NL123456782B12" }'
 ```
 
 </CodeGroup>
@@ -368,7 +496,78 @@ curl -X POST 'https://api.mystore.com/api/v3/admin/companies/comp_xxx/tax_identi
 The walk stops at the first `company` node, **whether or not it holds a registration**. A subsidiary with no VAT number of its own therefore has none — it never quietly borrows its parent's, because in most jurisdictions that would be a false declaration.
 </Warning>
 
+### Tax numbers from buyers
+
+Members manage the company's numbers themselves, one per kind, in the same shape as a customer's own. Reading needs `read_company_profile`, changing needs `write_company_profile`.
+
+<CodeGroup>
+
+```typescript Store SDK
+// The kinds your form can offer, named in the buyer's language.
+const { data: kinds } = await client.taxIdentifierKinds.list({ locale: 'de' })
+
+await client.companies.taxIdentifiers.set(
+  'comp_xxx',
+  { kind: 'eu_vat', value: 'NL123456782B12' },
+  { token: '<token>' },
+)
+
+const { data: numbers } = await client.companies.taxIdentifiers.list('comp_xxx', { token: '<token>' })
+
+await client.companies.taxIdentifiers.delete('comp_xxx', 'eu_vat', { token: '<token>' })
+```
+
+```bash cURL
+curl -X PUT 'https://api.mystore.com/api/v3/store/companies/comp_xxx/tax_identifier' \
+  -H 'X-Spree-API-Key: pk_xxx' \
+  -H 'Authorization: Bearer <customer-jwt>' \
+  -H 'Content-Type: application/json' \
+  -d '{ "kind": "eu_vat", "value": "NL123456782B12" }'
+```
+
+</CodeGroup>
+
+- **A division** answers with the numbers of the company it belongs to: the nearest node of kind `company` in its `ancestors`. Changing them there is refused with `company_not_legal_entity`; change them on the company.
+- **A company waiting for approval** can give its numbers, so staff can review them. So can a suspended one. A denied or closed company can only read them; changes are refused with `company_closed`.
+- **A changed number** loses its verification until it is checked again. The dashboard shows staff that the customer changed it and when.
+- **Open carts** of the company are taxed with the new number no later than when the buyer pays. If that moves the total, asking for payment fails once with `cart_changed`: show the new total and ask again.
+- **A cart that has been paid for** through a payment session keeps the number it was paid with, and so does its order.
+
+### Exemption certificates
+
 Exemption certificates hang off a legal entity and are scoped to the country or state that issued them. Check whether a certificate is `active` rather than reading its status — a verified certificate stops exempting once it expires, and `active` accounts for that.
+
+Members can send their company's certificates themselves. Each one waits for your staff, and exempts nothing until they accept it.
+
+```typescript Store SDK
+const { data: reasons } = await client.taxExemptionReasons.list({ token: '<token>' })
+
+const upload = await client.companies.taxExemptionCertificates.upload('comp_xxx', file, {}, { token: '<token>' })
+
+const certificate = await client.companies.taxExemptionCertificates.create(
+  'comp_xxx',
+  {
+    certificate_number: 'RS-44-1901',
+    tax_exemption_reason_id: reasons[0].id,
+    country_code: 'US',
+    state_code: 'CA',
+    expires_at: '2027-12-31', // through the end of that day
+    document_signed_id: upload.signed_id, // optional
+  },
+  { token: '<token>' },
+)
+
+// Only while it waits for review.
+await client.companies.taxExemptionCertificates.withdraw('comp_xxx', certificate.id, { token: '<token>' })
+```
+
+- **Who may do what.** Reading the list needs `read_company_profile`. Sending, withdrawing and downloading a document need `write_company_profile`, because the form can carry signatures and personal details. A file your staff attached is never shown to members, and staff can't replace the document of a certificate a member sent.
+- **No editing.** A member withdraws a waiting certificate and sends another. One your staff decided on stays on file as it is.
+- **The document** is a PDF, JPEG, PNG, HEIC or WebP file of up to 10 MB, in private storage.
+- **Limits.** A company can have five certificates waiting at once, and send ten an hour.
+- **Divisions and company status** work as for tax numbers: a division shows its company's certificates but not their documents, and refuses new ones and withdrawals, and a denied or closed company can only read them.
+
+In the dashboard, filter **Companies** by **Certificates to review** to find the ones waiting. If your store has a new order notifications address, Spree emails it about each one. Whoever sent the certificate gets an email when your staff accept or revoke it. The events are `tax_exemption_certificate.submitted`, `tax_exemption_certificate.verified` and `tax_exemption_certificate.revoked`.
 
 See [Taxes](/developer/core-concepts/taxes) for how these reach the tax calculation.
 
@@ -409,7 +608,237 @@ Limits are set per member or per node, with a reset period — £5,000 a month f
 **Nothing about the data model changes.** Governance adds roles and checkout rules over the same companies, memberships and endpoints described on this page. A storefront that gates on `permissions` works unchanged when it's enabled.
 </Info>
 
-Payment terms and net invoicing, quotes, and a packaged buyer portal are on the Enterprise roadmap — [talk to the team](https://spreecommerce.org/enterprise/) if those matter to your timeline.
+Payment terms and net invoicing, quotes, and a packaged buyer portal are also included in the [Spree Enterprise](https://spreecommerce.org/enterprise/) edition.
+
+## Registering a company
+
+Staff don't have to create every company. Customers can register one from the storefront too, once you allow it. Registration is off by default, because most stores sell to consumers. Turn on `company_registration` on the store, or **Settings → Storefront & checkout → Company registration** in the dashboard:
+
+<CodeGroup>
+
+```typescript Admin SDK
+await adminClient.store.update({ company_registration: true })
+```
+
+```bash cURL
+curl -X PATCH 'https://api.mystore.com/api/v3/admin/store' \
+  -H 'X-Spree-API-Key: sk_xxx' \
+  -H 'Content-Type: application/json' \
+  -d '{"company_registration": true}'
+```
+
+</CodeGroup>
+
+The Store API returns the setting, so a storefront offers registration only in stores that take it:
+
+<CodeGroup>
+
+```typescript Store SDK
+const store = await client.store.get()
+
+if (store.company_registration) {
+  // Show "Register your company"
+}
+```
+
+```bash cURL
+curl 'https://api.mystore.com/api/v3/store/store' \
+  -H 'X-Spree-API-Key: pk_xxx'
+```
+
+</CodeGroup>
+
+While it is off, registering is refused with `403` and the code `company_registration_disabled`. Companies your team creates and [invitations](#adding-people) to an existing company work either way.
+
+A signed-in customer who registers a company becomes its first member with the Admin role. The company waits for [your team's approval](#company-status-and-approval), unless you let companies in automatically:
+
+<CodeGroup>
+
+```typescript Store SDK
+const company = await client.companies.create({
+  name: 'Nowak Tools B.V.',
+  tax_identifiers: [{ kind: 'eu_vat', value: 'NL123456782B12' }],
+  registration: { employees: '50' },
+})
+```
+
+```bash cURL
+curl -X POST 'https://api.mystore.com/api/v3/store/companies' \
+  -H 'X-Spree-API-Key: pk_xxx' \
+  -H 'Authorization: Bearer <customer-jwt>' \
+  -H 'Content-Type: application/json' \
+  -d '{"name": "Nowak Tools B.V.", "tax_identifiers": [{"kind": "eu_vat", "value": "NL123456782B12"}], "registration": {"employees": "50"}}'
+```
+
+</CodeGroup>
+
+A business that is new to your store can sign up with one form. Send the company with the [new account](/developer/core-concepts/customers#registration), and Spree creates both or neither:
+
+<CodeGroup>
+
+```typescript Store SDK
+const { token, user, company } = await client.customers.create({
+  email: 'anna@example.com',
+  password: 'password123',
+  password_confirmation: 'password123',
+  first_name: 'Anna',
+  last_name: 'Nowak',
+  company: {
+    name: 'Nowak Tools B.V.',
+    tax_identifiers: [{ kind: 'eu_vat', value: 'NL123456782B12' }],
+    registration: { employees: '50' },
+  },
+})
+```
+
+```bash cURL
+curl -X POST 'https://api.mystore.com/api/v3/store/customers' \
+  -H 'X-Spree-API-Key: pk_xxx' \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "email": "anna@example.com",
+    "password": "password123",
+    "password_confirmation": "password123",
+    "first_name": "Anna",
+    "last_name": "Nowak",
+    "company": {
+      "name": "Nowak Tools B.V.",
+      "tax_identifiers": [{"kind": "eu_vat", "value": "NL123456782B12"}],
+      "registration": {"employees": "50"}
+    }
+  }'
+```
+
+</CodeGroup>
+
+`company` takes the same fields as `client.companies.create`. If something is wrong with it, the error names the field under `company.`, such as `company.name`, so your form can show it in the right place. This works the same in a store that [requires customers to confirm their email](/developer/core-concepts/customers#confirming-the-email-address): `token` is `null`, but the company is registered and waits for the same confirmation.
+
+`tax_identifiers` holds the company's tax numbers, one per kind. They are saved as the company's real numbers, so they count for tax once the company is active. A malformed number refuses the whole registration, and the error names it, such as `tax_identifiers[0].value` (`company.tax_identifiers[0].value` with a new account).
+
+`registration` holds the answers from your own registration form. They are stored in the company's metadata for staff to review. You can send up to 50 answers with names of up to 100 characters. Each value is text of up to 1,000 characters, a number, `true`, `false` or `null`.
+
+For answers your team should see as labelled fields, define [custom fields](/developer/core-concepts/custom-fields#fields-shoppers-fill-in) on companies that customers fill in, and send their values in `custom_fields`:
+
+```typescript Store SDK
+const company = await client.companies.create({
+  name: 'Nowak Tools B.V.',
+  custom_fields: [{ key: 'profile.industry', value: 'Construction' }],
+})
+```
+
+Each value is checked against its field's rules, and leaving out a required field refuses the registration. Members whose role has `write_company_profile`, such as Admins, can change the values later with `client.companies.update`, but can't blank a required one.
+
+A customer can register one company per store, and only if they aren't already a member of one. Being a member of a division alone doesn't stop them. Staff can create more.
+
+Registering publishes a `company.registered` event, with the customer's ID (`customer_id`) and the answers (`registration`) in its metadata. The event's `data` carries the company's storefront-visible custom fields. While the company waits for approval, Spree also emails the store's new order notifications address, with who registered it, their answers and a link to review it. The company also records who registered it: the Admin API returns their ID as `registered_by_id`, which is `null` for a company staff created.
+
+To refuse some registrations, such as those from a blocked email domain, use the `companies.register.validate` [workflow](/developer/customization/workflows) hook. It doesn't run when someone joins a company through an invitation.
+
+## Confirming the email address
+
+Anyone can sign up with an address they don't own. So a company can't see prices or order until the customer who registered it has confirmed their address, even when its status is `active`. This applies to every store that lets customers register companies, and can't be turned off:
+
+1. When a customer who hasn't confirmed registers a company, Spree emails them [the link](/developer/core-concepts/customers#confirming-the-email-address).
+2. If your team has to approve the company, the email about it goes to your team once the address is confirmed, not before.
+
+A customer who has already confirmed skips this. That is every new customer of a store that also [requires it to sign in](/developer/core-concepts/customers#confirming-the-email-address).
+
+<Warning>
+  Before you turn `company_registration` on, make sure your storefront has the [confirmation page](/developer/core-concepts/customers#confirming-the-email-address) and the email is sent. If you turned off `send_consumer_transactional_emails`, or send customer emails [from your storefront](/developer/deployment/emails), handle the `customer.email_confirmation_requested` webhook event and send the link yourself. Otherwise registered companies can never order.
+</Warning>
+
+While they wait, the customer sees `pricing_access: 'email_confirmation_required'`, and checkout names the same code. It comes before `approval_pending`, because it is the step they can take themselves. Their colleagues see `approval_pending`.
+
+`pricing_access` and checkout only name this code on [`company_required`](/developer/core-concepts/channels#storefront-access-gating) channels. On every channel, the company itself carries `awaiting_email_confirmation`: true for the customer who has to confirm, and false for their colleagues. The divisions below it carry the same value. It is false for a company that was denied, suspended or closed, because confirming wouldn't bring it back. Use it on the company page, because an `active` company can still be waiting.
+
+Until they confirm, they also can't invite members: that request fails with `email_confirmation_required`.
+
+Changing the email clears the confirmation, so the company stops trading until the new address is confirmed. Spree doesn't email a new address by itself, so offer to send the link after a change.
+
+Your team can approve a company before the address is confirmed. In the Admin API `awaiting_email_confirmation` is about the registered company itself, not its divisions, and is true whoever asks; the dashboard says so on its page. Only the customer who registered the company has to confirm, and only while they are a member of it. Companies staff created never wait.
+
+## Company status and approval
+
+Every company has a `status`. Only an `active` company, with every company above it active too and no [email confirmation](#confirming-the-email-address) outstanding, can see its catalogs and prices, be named on a cart and use its tax exemptions.
+
+| Status | Meaning | Change it with |
+|---|---|---|
+| `pending` | Registered on the storefront and waiting for your team | `approve`, `deny` |
+| `active` | Can see prices and order. Companies staff create start here | `suspend`, `close` |
+| `suspended` | Stopped for now | `approve`, `close` |
+| `denied` | Turned down before it ever traded | `approve` |
+| `closed` | You no longer do business with it | `approve` |
+
+By default a registered company starts as `pending`, and your team approves or denies it:
+
+<CodeGroup>
+
+```typescript Admin SDK
+const { data: waiting } = await adminClient.companies.list({ status_eq: 'pending' })
+
+await adminClient.companies.approve('comp_xxx')
+```
+
+```bash cURL
+curl -X PATCH 'https://api.mystore.com/api/v3/admin/companies/comp_xxx/approve' \
+  -H 'X-Spree-API-Key: sk_xxx'
+```
+
+</CodeGroup>
+
+To make registered companies `active` right away instead, turn on `auto_approve_companies` on the store, or **Settings → Storefront & checkout → Approve new companies automatically** in the dashboard. Turning it on doesn't approve companies that are already waiting:
+
+<CodeGroup>
+
+```typescript Admin SDK
+await adminClient.store.update({ auto_approve_companies: true })
+```
+
+```bash cURL
+curl -X PATCH 'https://api.mystore.com/api/v3/admin/store' \
+  -H 'X-Spree-API-Key: sk_xxx' \
+  -H 'Content-Type: application/json' \
+  -d '{"auto_approve_companies": true}'
+```
+
+</CodeGroup>
+
+`status` can't be set through an update. Each change is its own request and publishes an event: `company.approved`, `company.denied`, `company.suspended` or `company.closed`.
+
+Approving a company emails the customer who registered it, also when it was denied, suspended or closed before. Nobody is emailed about a company staff created, when that customer is no longer a member of it, or while a company above it isn't active. If that customer still has to confirm their email address, the email waits until they have. Spree sends no email when a company is denied, suspended or closed, so subscribe to those events to tell the customer. To change the approval email or send your own, see [Emails](/developer/customization/emails).
+
+A status never affects two things:
+
+- **Company pages.** Members of a company that isn't active keep its pages, address book, members and invitations, so they can finish setting it up while they wait.
+- **Placed orders.** Their company, tax registration and exemptions stay as they were.
+
+### Showing the right message
+
+Pair approval with the [`company_required` storefront access](/developer/core-concepts/channels#storefront-access-gating) for a trade store: anyone browses the range, and only buyers for an active company see prices and check out. Hidden prices come with a `pricing_access` code. It is `email_confirmation_required` when the customer registered the company and still has to confirm their email address, `approval_pending` while a company they buy for is waiting for someone else, and `company_required` when they have no company, or theirs was denied, suspended or closed. Offer to register one only when the store's `company_registration` is on. Read the company's `status` to tell those apart.
+
+<Warning>
+  If you turn on both `company_registration` and `auto_approve_companies`, any customer with a confirmed email address can [register a company](#registering-a-company) and then see prices on a `company_required` channel. Leave automatic approval off to show prices only to businesses you have approved.
+</Warning>
+
+### Using your own rules
+
+One class decides whether a company may act. Replace it to add rules of your own, such as a credit check:
+
+```ruby server/config/initializers/spree.rb
+Spree::Dependencies.company_activation_policy_class = 'CreditCheckedActivationPolicy'
+```
+
+```ruby server/app/models/credit_checked_activation_policy.rb
+class CreditCheckedActivationPolicy < Spree::Companies::ActivationPolicy
+  def active?(company)
+    super && company.root.metadata['credit_hold'].blank?
+  end
+end
+```
+
+<Card title="Business verification requires a Spree Enterprise licence" icon="lock" href="https://spreecommerce.org/enterprise/">
+  Verification requirements per country or region, a review queue and requests for more information are part of Spree Enterprise.
+</Card>
 
 ## Managing companies as staff
 
@@ -431,7 +860,7 @@ const division = await adminClient.companies.create({
 
 ```bash cURL
 # Roots only
-curl 'https://api.mystore.com/api/v3/admin/companies?q[parent_id_null]=1' \
+curl -g 'https://api.mystore.com/api/v3/admin/companies?q[parent_id_null]=1' \
   -H 'X-Spree-API-Key: sk_xxx'
 ```
 
@@ -443,6 +872,7 @@ Each row carries `children_count` and `members_count`. `children_count` is the n
 
 ## Related
 
+- [Selling to Businesses](/developer/storefront/nextjs/b2b) — the company pages of the Next.js storefront
 - [Catalogs](/developer/core-concepts/catalogs) — giving a company its own range and prices
 - [Customers](/developer/core-concepts/customers) — the accounts memberships are built on
 - [Taxes](/developer/core-concepts/taxes) — registrations and exemptions

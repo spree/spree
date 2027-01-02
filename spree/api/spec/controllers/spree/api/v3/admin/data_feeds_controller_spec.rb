@@ -1,15 +1,21 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::DataFeedsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let(:other_store) { create(:store) }
-  let!(:other_feed) { create(:google_data_feed, store: other_store) }
-  let!(:data_feed) { create(:google_data_feed, store: store, name: 'Google Shopping') }
+  let(:other_store) { spree_stores(:other) }
+  let!(:other_feed) { Spree::DataFeed::Google.create!(name: 'test', active: true, store: other_store) }
+  let!(:data_feed) { Spree::DataFeed::Google.create!(name: 'Google Shopping', active: true, store: store) }
 
   before { request.headers.merge!(headers) }
+
+  def create_feed_file(feed)
+    feed.files.create!(market: store.default_market, locale: store.default_market.default_locale)
+  end
 
   describe 'GET #index' do
     subject { get :index, params: { expand: 'files' }, as: :json }
@@ -18,8 +24,8 @@ RSpec.describe Spree::Api::V3::Admin::DataFeedsController, type: :controller do
 
     before do
       stub_const('CustomDataFeed', Class.new(Spree::DataFeed) { def self.provider_name = 'custom' })
-      create(:data_feed_file, data_feed: data_feed)
-      create(:data_feed_file, data_feed: custom_feed)
+      create_feed_file(data_feed)
+      create_feed_file(custom_feed)
     end
 
     it_behaves_like 'a list without N+1 queries'
@@ -63,6 +69,35 @@ RSpec.describe Spree::Api::V3::Admin::DataFeedsController, type: :controller do
       post :create, params: { type: 'Spree::DataFeed::Google', name: 'Theirs' }, as: :json
 
       expect(response).to have_http_status(:unprocessable_content)
+    end
+  end
+
+  describe 'the market of an openai feed' do
+    let!(:canada) { create_market(store: store, name: 'Canada', currency: 'CAD', countries: [Spree::Country.by_iso('CA')]) }
+
+    it 'is chosen by the request' do
+      post :create, params: { type: 'openai', name: 'ChatGPT', market_id: canada.prefixed_id }, as: :json
+
+      expect(response).to have_http_status(:created)
+      expect(json_response).to include('type' => 'openai', 'market_id' => canada.prefixed_id)
+    end
+
+    it 'can be changed, but never to a market of another store' do
+      feed = Spree::DataFeed::OpenAi.create!(name: 'ChatGPT', active: true, store: store)
+
+      patch :update, params: { id: feed.prefixed_id, market_id: canada.prefixed_id }, as: :json
+      expect(json_response).to include('market_id' => canada.prefixed_id)
+
+      patch :update, params: { id: feed.prefixed_id, market_id: other_store.default_market.prefixed_id }, as: :json
+      expect(response).not_to be_successful
+      expect(feed.reload.market).to eq(canada)
+    end
+
+    it 'is refused on a google feed, which covers every market' do
+      patch :update, params: { id: data_feed.prefixed_id, market_id: canada.prefixed_id }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response.dig('error', 'details')).to have_key('market')
     end
   end
 

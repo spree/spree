@@ -4,6 +4,7 @@ import { DataFeedFileSchema } from './DataFeedFile';
 
 export const DataFeedSchema = z.object({
   id: z.string(),
+  market_id: z.string().nullable(),
   type: z.string(),
   name: z.string(),
   slug: z.string(),

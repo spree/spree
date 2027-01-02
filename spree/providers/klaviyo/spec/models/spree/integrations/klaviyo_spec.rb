@@ -1,11 +1,18 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Integrations::Klaviyo do
+  use_record_fixtures
+
   let(:store) { @default_store }
 
   describe 'the private key' do
     it 'is stored in secret_preferences, never in preferences' do
-      integration = create(:klaviyo_integration, store: store, preferred_klaviyo_private_api_key: 'pk_secret')
+      integration = Spree::Integrations::Klaviyo.create!(
+        active: false,
+        preferred_default_newsletter_list_id: 'LIST01',
+        store: store,
+        preferred_klaviyo_private_api_key: 'pk_secret'
+      )
 
       expect(integration.reload.preferred_klaviyo_private_api_key).to eq('pk_secret')
       expect(integration.preferences).not_to have_key(:klaviyo_private_api_key)
@@ -51,7 +58,14 @@ RSpec.describe Spree::Integrations::Klaviyo do
   end
 
   describe '#replaced_customer_emails' do
-    let(:integration) { build(:klaviyo_integration, store: store) }
+    let(:integration) do
+      Spree::Integrations::Klaviyo.new(
+        active: false,
+        preferred_klaviyo_private_api_key: 'pk_test_key',
+        preferred_default_newsletter_list_id: 'LIST01',
+        store: store
+      )
+    end
 
     let(:switch_emails) do
       {
@@ -74,7 +88,7 @@ RSpec.describe Spree::Integrations::Klaviyo do
 
     it 'adds exactly the emails of each switch that is on' do
       switch_emails.each do |switch, emails|
-        integration = build(:klaviyo_integration, store: store, "preferred_#{switch}": true)
+        integration = described_class.new(store: store, "preferred_#{switch}": true)
 
         expect(integration.replaced_customer_emails).to match_array(['spree/newsletter_mailer/email_confirmation'] + emails)
       end
@@ -89,7 +103,12 @@ RSpec.describe Spree::Integrations::Klaviyo do
 
   describe 'the store asking whether to send a customer email' do
     let!(:integration) do
-      create(:klaviyo_integration, :active, store: store, preferred_sends_order_confirmation: confirmation)
+      Spree::Integrations::Klaviyo.create!(
+        preferred_klaviyo_private_api_key: 'pk_test_key',
+        preferred_default_newsletter_list_id: 'LIST01',
+        preferred_sends_order_confirmation: confirmation,
+        store: store
+      ).tap { |record| record.update_column(:active, true) }
     end
 
     context 'with order confirmation on' do
@@ -110,7 +129,14 @@ RSpec.describe Spree::Integrations::Klaviyo do
   end
 
   describe 'the Klaviyo client' do
-    let(:integration) { build(:klaviyo_integration, store: store, preferred_klaviyo_private_api_key: 'pk_store_a') }
+    let(:integration) do
+      Spree::Integrations::Klaviyo.new(
+        active: false,
+        preferred_default_newsletter_list_id: 'LIST01',
+        store: store,
+        preferred_klaviyo_private_api_key: 'pk_store_a'
+      )
+    end
     let(:lists_api) { instance_double(KlaviyoAPI::ListsApi, get_list_with_http_info: [{}, 200, {}]) }
     let(:clients) { [] }
 
@@ -122,7 +148,12 @@ RSpec.describe Spree::Integrations::Klaviyo do
     end
 
     it "sends each integration's own key" do
-      other = build(:klaviyo_integration, store: create(:store), preferred_klaviyo_private_api_key: 'pk_store_b')
+      other = Spree::Integrations::Klaviyo.new(
+        active: false,
+        preferred_default_newsletter_list_id: 'LIST01',
+        store: spree_stores(:other),
+        preferred_klaviyo_private_api_key: 'pk_store_b'
+      )
 
       integration.can_connect?
       other.can_connect?
@@ -147,7 +178,12 @@ RSpec.describe Spree::Integrations::Klaviyo do
 
   describe '#can_connect?' do
     it 'names a missing key without calling Klaviyo' do
-      integration = build(:klaviyo_integration, store: store, preferred_klaviyo_private_api_key: '')
+      integration = Spree::Integrations::Klaviyo.new(
+        active: false,
+        preferred_default_newsletter_list_id: 'LIST01',
+        store: store,
+        preferred_klaviyo_private_api_key: ''
+      )
 
       expect(KlaviyoAPI::ListsApi).not_to receive(:new)
       expect(integration.can_connect?).to be(false)
@@ -155,7 +191,12 @@ RSpec.describe Spree::Integrations::Klaviyo do
     end
 
     it 'names a missing list id without calling Klaviyo' do
-      integration = build(:klaviyo_integration, store: store, preferred_default_newsletter_list_id: '')
+      integration = Spree::Integrations::Klaviyo.new(
+        active: false,
+        preferred_klaviyo_private_api_key: 'pk_test_key',
+        store: store,
+        preferred_default_newsletter_list_id: ''
+      )
 
       expect(KlaviyoAPI::ListsApi).not_to receive(:new)
       expect(integration.can_connect?).to be(false)
@@ -163,7 +204,12 @@ RSpec.describe Spree::Integrations::Klaviyo do
     end
 
     it "refuses activation with Klaviyo's own detail" do
-      integration = build(:klaviyo_integration, store: store, active: true)
+      integration = Spree::Integrations::Klaviyo.new(
+        preferred_klaviyo_private_api_key: 'pk_test_key',
+        preferred_default_newsletter_list_id: 'LIST01',
+        store: store,
+        active: true
+      )
       error = KlaviyoAPI::ApiError.new(code: 404, response_headers: {},
                                        response_body: { errors: [{ code: 'not_found', detail: 'A list with id LIST01 does not exist.' }] }.to_json)
       allow(KlaviyoAPI::ListsApi).to receive(:new).and_return(instance_double(KlaviyoAPI::ListsApi).tap do |api|
@@ -176,7 +222,14 @@ RSpec.describe Spree::Integrations::Klaviyo do
   end
 
   describe 'API verbs' do
-    let(:integration) { build(:klaviyo_integration, store: store, preferred_default_newsletter_list_id: 'LIST01') }
+    let(:integration) do
+      Spree::Integrations::Klaviyo.new(
+        active: false,
+        preferred_klaviyo_private_api_key: 'pk_test_key',
+        store: store,
+        preferred_default_newsletter_list_id: 'LIST01'
+      )
+    end
     let(:profiles_api) { instance_double(KlaviyoAPI::ProfilesApi) }
     let(:events_api) { instance_double(KlaviyoAPI::EventsApi) }
     let(:data_privacy_api) { instance_double(KlaviyoAPI::DataPrivacyApi) }
@@ -399,7 +452,7 @@ RSpec.describe Spree::Integrations::Klaviyo do
     describe '#create_event' do
       let(:integration) { recording_integration }
       let(:order) do
-        create(:completed_order_with_totals, store: store).tap do |record|
+        spree_orders(:placed).tap do |record|
           record.update_column(:email, klaviyo_test_address('events'))
         end
       end
@@ -427,8 +480,22 @@ RSpec.describe Spree::Integrations::Klaviyo do
       end
 
       it 'sends Return Refunded', vcr: { cassette_name: 'event_return_refunded' } do
-        return_record = create(:received_return, store: store, order: order)
-        create(:store_credit, originator: return_record, amount: 10)
+        return_record = Spree::Return.create!(
+          order: order,
+          store: store,
+          stock_location: spree_stock_locations(:warehouse),
+          status: 'received',
+          approved_at: 1.day.ago,
+          received_at: Time.current,
+          return_line_items: [Spree::ReturnLineItem.new(
+            fulfillment_item: spree_fulfillment_items(:placed),
+            line_item: spree_line_items(:placed),
+            variant: spree_line_items(:placed).variant,
+            quantity: 1,
+            received_quantity: 1
+          )]
+        )
+        create_store_credit(customer: spree_customers(:jane), originator: return_record, amount: 10)
         event = SpreeKlaviyo::MetricEvent.return_refunded(return_record, event_id: SecureRandom.uuid, published_at: Time.current)
 
         expect { integration.create_event(event) }.not_to raise_error

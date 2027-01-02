@@ -5,7 +5,7 @@ require 'spec_helper'
 # covered with Spree::AgentTools::CallLog in spree_core.
 RSpec.describe Spree::Mcp::Observability do
   let(:store) { @default_store }
-  let(:api_key) { create(:api_key, :secret, store: store, scopes: ['read_all']) }
+  let(:api_key) { create_api_key(name: 'API key 1', store: store, scopes: ['read_all']) }
   let(:context) { Spree::AgentTools::Context.new(store: store, api_key: api_key) }
   let(:client) { store.oauth_applications.create!(name: 'Claude', redirect_uri: 'https://example.test/callback') }
   let(:server) { Spree::Mcp::Server.for(context, client: client, conversation: 'session-1', request_id: 'req-1') }

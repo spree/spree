@@ -1,18 +1,20 @@
 require 'spec_helper'
 
 RSpec.describe 'Spree.customer_class.with_standing_for_company' do
-  let(:store) { @default_store }
-  let!(:parent) { create(:company, store: store, name: 'Acme Corp') }
-  let!(:child) { create(:company, store: store, name: 'EMEA Division', parent: parent, kind: 'division') }
+  use_record_fixtures
 
-  let!(:group_buyer) { create(:user) }
-  let!(:division_buyer) { create(:user) }
-  let!(:outsider) { create(:user) }
+  let(:store) { @default_store }
+  let!(:parent) { Spree::Company.create!(store: store, name: 'Acme Corp') }
+  let!(:child) { Spree::Company.create!(store: store, name: 'EMEA Division', parent: parent, kind: 'division') }
+
+  let!(:group_buyer) { spree_customers(:jane) }
+  let!(:division_buyer) { spree_customers(:sam) }
+  let!(:outsider) { spree_customers(:ana) }
 
   before do
     Spree::Current.store = store
-    create(:company_membership, company: parent, customer: group_buyer)
-    create(:company_membership, company: child, customer: division_buyer)
+    Spree::CompanyMembership.create!(company: parent, customer: group_buyer)
+    Spree::CompanyMembership.create!(company: child, customer: division_buyer)
   end
 
   after { Spree::Current.reset }
@@ -41,9 +43,9 @@ RSpec.describe 'Spree.customer_class.with_standing_for_company' do
   # The dashboard's resource filter is multi-select, so the scope arrives with
   # a list rather than a single id.
   it 'accepts a list of ids and matches standing over any of them' do
-    other_root = create(:company, store: store, name: 'Globex')
-    globex_buyer = create(:user)
-    create(:company_membership, company: other_root, customer: globex_buyer)
+    other_root = Spree::Company.create!(store: store, name: 'Globex')
+    globex_buyer = spree_customers(:lee)
+    Spree::CompanyMembership.create!(company: other_root, customer: globex_buyer)
 
     matches = Spree.customer_class.with_standing_for_company([child.prefixed_id, other_root.prefixed_id])
 
@@ -61,14 +63,18 @@ RSpec.describe 'Spree.customer_class.with_standing_for_company' do
   # The value arrives off a query string, so reading it through the global
   # constant would let one tenant filter by another's node.
   it 'refuses a company id belonging to another store' do
-    other = create(:company, store: create(:store), name: 'Other Tenant')
-    build(:company_membership, company: other, customer: outsider, role: other.buyer_role).tap { |legacy| legacy.save!(validate: false) }
+    other = Spree::Company.create!(store: spree_stores(:other), name: 'Other Tenant')
+    Spree::CompanyMembership.new(
+      company: other,
+      customer: outsider,
+      role: other.buyer_role
+    ).tap { |legacy| legacy.save!(validate: false) }
 
     expect(Spree.customer_class.with_standing_for_company(other.prefixed_id)).to be_empty
   end
 
   it 'returns each customer once even with several qualifying memberships' do
-    create(:company_membership, company: child, customer: group_buyer)
+    Spree::CompanyMembership.create!(company: child, customer: group_buyer)
 
     expect(matches.to_a.count(group_buyer)).to eq(1)
   end

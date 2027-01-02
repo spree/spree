@@ -63,11 +63,6 @@ describe('storefrontEnvContent', () => {
     const content = storefrontEnvContent(4567)
     expect(content).toContain('SPREE_API_URL=http://localhost:4567')
   })
-
-  it('omits the wholesale portal by default', () => {
-    const content = storefrontEnvContent(3000)
-    expect(content).not.toContain('SPREE_WHOLESALE_CHANNEL')
-  })
 })
 
 describe('rootPackageJsonContent', () => {

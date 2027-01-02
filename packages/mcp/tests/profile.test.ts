@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { buildUcpProfile, serveUcpProfile, UCP_VERSION } from '../src/store'
 import { forgetProfile } from '../src/store/profile'
 import { major, minor } from '../src/store/ucp'
-import { apiError, STORE_RECORD, stubApi } from './support'
+import { apiError, HANDLER, OFFERED_HANDLER, STORE_RECORD, stubApi } from './support'
 
 describe('buildUcpProfile', () => {
   it("names the storefront's /mcp as the endpoint", async () => {
@@ -40,11 +40,71 @@ describe('buildUcpProfile', () => {
               schema: 'https://ucp.dev/2026-08-25/schemas/shopping/catalog_lookup.json',
             },
           ],
+          'dev.ucp.shopping.cart': [
+            {
+              version: '2026-08-25',
+              spec: 'https://ucp.dev/2026-08-25/specification/shopping/cart',
+              schema: 'https://ucp.dev/2026-08-25/schemas/shopping/cart.json',
+            },
+          ],
+          'dev.ucp.shopping.checkout': [
+            {
+              version: '2026-08-25',
+              spec: 'https://ucp.dev/2026-08-25/specification/shopping/checkout',
+              schema: 'https://ucp.dev/2026-08-25/schemas/shopping/checkout.json',
+            },
+          ],
+          'dev.ucp.shopping.discount': [
+            {
+              version: '2026-08-25',
+              spec: 'https://ucp.dev/2026-08-25/specification/shopping/extensions/discount',
+              schema: 'https://ucp.dev/2026-08-25/schemas/shopping/discount.json',
+              extends: ['dev.ucp.shopping.cart', 'dev.ucp.shopping.checkout'],
+            },
+          ],
+          'dev.ucp.shopping.fulfillment': [
+            {
+              version: '2026-08-25',
+              spec: 'https://ucp.dev/2026-08-25/specification/shopping/extensions/fulfillment',
+              schema: 'https://ucp.dev/2026-08-25/schemas/shopping/fulfillment.json',
+              extends: ['dev.ucp.shopping.checkout'],
+            },
+          ],
+          'dev.ucp.shopping.order': [
+            {
+              version: '2026-08-25',
+              spec: 'https://ucp.dev/2026-08-25/specification/shopping/order',
+              schema: 'https://ucp.dev/2026-08-25/schemas/shopping/order.json',
+            },
+          ],
         },
         payment_handlers: {},
       },
     })
     expect(UCP_VERSION).toBe('2026-08-25')
+  })
+
+  it("publishes the store's public signing key, and none for a store that cannot sign", async () => {
+    const key = { kty: 'EC', crv: 'P-256', x: 'x', y: 'y', kid: 'k', use: 'sig', alg: 'ES256' }
+    const store = { ...STORE_RECORD, storefront_url: 'https://shop.example.test' }
+    const signing = stubApi({ 'GET /store': { ...store, signing_jwk: key } })
+    const unable = stubApi({ 'GET /store': { ...store, signing_jwk: null } })
+
+    expect((await buildUcpProfile({ client: signing.client }))?.keys).toEqual([key])
+    expect(await buildUcpProfile({ client: unable.client })).not.toHaveProperty('keys')
+  })
+
+  it('lists the handlers agents can pay with, as their provider declares them', async () => {
+    const { client } = stubApi({
+      'GET /store': { ...STORE_RECORD, storefront_url: 'https://shop.example.test' },
+      'GET /agent_payment_methods': {
+        data: [{ id: 'pm_1', agent_payment_handlers: [HANDLER] }],
+      },
+    })
+
+    expect((await buildUcpProfile({ client }))?.ucp.payment_handlers).toEqual({
+      'com.example.payments': [OFFERED_HANDLER],
+    })
   })
 
   it('keeps the built profile for a short time', async () => {
@@ -55,7 +115,7 @@ describe('buildUcpProfile', () => {
     await buildUcpProfile({ client })
     await buildUcpProfile({ client })
 
-    expect(calls).toHaveLength(1)
+    expect(calls.map((call) => call.path)).toEqual(['/store', '/agent_payment_methods'])
   })
 
   it('shares one read between requests at the same moment', async () => {
@@ -82,7 +142,7 @@ describe('buildUcpProfile', () => {
     await first
 
     const second = buildUcpProfile({ client })
-    await vi.waitFor(() => expect(calls).toHaveLength(2))
+    await vi.waitFor(() => expect(calls.filter((call) => call.path === '/store')).toHaveLength(2))
     answer()
     await second
   })

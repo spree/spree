@@ -31,11 +31,25 @@ module Spree
           define_method(:price_history_serializer) { Spree.api.public_send(:"#{surface}_price_history_serializer") }
         end
 
-        # Drops the inherited display_* money attributes, keeping labels.
-        # Emails use it alone: their templates format amounts with the `money`
-        # Liquid filter.
+        # Drops the inherited display_* money attributes, keeping labels, and
+        # the storefront-only +pricing_access+ code and +price_breaks+, which
+        # answer for the shopper asking. Emails use it alone:
+        # their templates format amounts with the `money` Liquid filter.
         def self.without_display_money
-          _attributes.delete_if { |key, _| display_money?(key) }
+          _attributes.delete_if { |key, _| display_money?(key) || key.in?(%i[pricing_access price_breaks]) }
+        end
+
+        # Declares the +pricing_access+ reason code on a payload that nulls
+        # prices — +login_required+ | +company_required+ | a code the
+        # registered activation policy supplies — so a storefront renders
+        # the right prompt from the code instead of interpreting bare nulls. Null when prices are visible.
+        #
+        # Store API only: event payloads render these serializers without
+        # the request's gating params, and back-office surfaces drop it.
+        def self.pricing_access_attribute
+          typelize pricing_access: [:string, nullable: true, enum: Spree::Companies::ActivationPolicy::PRICING_ACCESS_CODES,
+                                             enum_type_name: 'PricingAccess']
+          attribute(:pricing_access, if: proc { params.key?(:pricing_access) }) { |_object| params[:pricing_access] }
         end
 
         # Declares money attributes, written as decimal strings with exactly
@@ -341,16 +355,42 @@ module Spree
           cache_key = [variant.id, quantity]
           return @price_for_cache[cache_key] if @price_for_cache.key?(cache_key)
 
-          @price_for_cache[cache_key] = variant.price_for(
+          @price_for_cache[cache_key] = variant.price_for(**pricing_options, quantity: quantity)
+        end
+
+        # The caller as pricing asks about them.
+        def pricing_options
+          {
             currency: current_currency,
             store: current_store,
             user: current_user,
             company: params[:company],
             market: params[:market],
             channel: params[:channel],
-            country: params[:country],
-            quantity: quantity
-          )
+            country: params[:country]
+          }
+        end
+
+        # What the caller pays for larger quantities, or nil when they may not
+        # see it: price breaks are shown only to a signed-in customer whose
+        # company is known, never to a guest or a private customer
+        # (docs/plans/6.0-volume-pricing.md).
+        #
+        # @param variant [Spree::Variant]
+        # @return [Array<Spree::PriceBreak>, nil]
+        def price_breaks_for(variant)
+          return if params[:hide_prices] || !current_user.is_a?(Spree.customer_class)
+
+          company = buying_company
+          return if company.nil?
+
+          Spree::PriceBreak.for_context(Spree::Pricing::Context.new(**pricing_options, variant: variant, company: company))
+        end
+
+        # The company the caller buys for: the one the request names, else the
+        # only one they can buy for.
+        def buying_company
+          params.key?(:company) ? params[:company] : Spree::Current.standing_company_for(current_user)
         end
 
         # The buyer's effective purchasing rules for a variant — their
@@ -367,7 +407,7 @@ module Spree
           return Spree::QuantityRule.new if current_store.nil?
 
           Spree::Current.quantity_rules_resolver_for(
-            company: params.key?(:company) ? params[:company] : Spree::Current.standing_company_for(current_user),
+            company: buying_company,
             user: current_user,
             channel: params[:channel]
           ).call(variant)

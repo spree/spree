@@ -161,6 +161,7 @@ module Spree
       def anonymize_account
         customer.update_columns(
           email: anonymous_email,
+          email_confirmed_at: nil,
           first_name: REDACTED_NAME,
           last_name: REDACTED_NAME,
           phone: nil,
@@ -429,6 +430,13 @@ module Spree
       # but the profile copy is live identifying data with nothing keeping it.
       def remove_tax_identifiers
         customer.tax_identifiers.destroy_all if customer.respond_to?(:tax_identifiers)
+
+        # A company's cart falls back to the buyer's own number when the company
+        # has none, and completing it moves its payment sessions to the order.
+        sessions = Spree::PaymentSession.with_deleted
+        sessions.where(cart_id: Spree::Cart.where(customer_id: customer.id).select(:id)).
+          or(sessions.where(order_id: Spree::Order.where(customer_id: customer.id).select(:id))).
+          where.not(tax_identifier_snapshot: nil).update_all(tax_identifier_snapshot: nil, updated_at: Time.current)
       end
 
       def anonymize_merchant_annotations
@@ -442,6 +450,9 @@ module Spree
         # which at a one-person firm still says who they were. The orders keep
         # their own company reference, so the tax trail is unaffected.
         customer.company_memberships.destroy_all
+        customer.registered_companies.update_all(registered_by_id: nil, updated_at: Time.current)
+        # The certificate is the company's evidence and stays with it.
+        customer.submitted_tax_exemption_certificates.update_all(submitted_by_id: nil, updated_at: Time.current)
 
         # The balance is money and survives, but the note beside it is free
         # text a staff member wrote about this person — the same reasoning

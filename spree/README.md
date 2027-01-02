@@ -121,4 +121,6 @@ cd spree/api
 bundle exec rake rswag:specs:swaggerize
 ```
 
-Output: `docs/api-reference/store.yaml`, `admin.yaml` and `seller.yaml`
+Output: `docs/api-reference/store.yaml`, `admin.yaml` and `seller.yaml`. The task sorts them with a Node script, so run `pnpm install` in the repository root first.
+
+`pnpm generate`, run from the repository root, regenerates everything in order: the TypeScript types, the OpenAPI specs and the SDK files built from them.

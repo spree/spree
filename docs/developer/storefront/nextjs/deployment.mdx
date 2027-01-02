@@ -5,7 +5,7 @@ description: Deploy the Spree Next.js Storefront to Vercel, Docker, or any Node.
 
 ## Environment Variables
 
-At minimum, set `SPREE_API_URL` and `SPREE_PUBLISHABLE_KEY` in your hosting platform's dashboard or `.env` file. See [Environment Variables](/developer/storefront/nextjs/environment-variables) for the full reference — analytics, error tracking, payments, emails, and the opt-in marketplace seller pages and wholesale portal.
+At minimum, set `SPREE_API_URL` and `SPREE_PUBLISHABLE_KEY` in your hosting platform's dashboard or `.env` file. See [Environment Variables](/developer/storefront/nextjs/environment-variables) for the full reference — analytics, error tracking, images and emails.
 
 ## Production Build
 
@@ -28,7 +28,7 @@ Vercel is the recommended deployment platform for Next.js applications.
    - `SPREE_API_URL` and `SPREE_PUBLISHABLE_KEY` (required)
    - `SPREE_WEBHOOK_SECRET` — the storefront sync key, which clears cached products, collections and store details as they change. After deploying, save the storefront URL in Spree Admin → Settings → Storefront & checkout: Spree turns storefront sync on and shows the key to set here
    - `RESEND_API_KEY`, `EMAIL_FROM` — for [transactional emails](/developer/storefront/nextjs/emails)
-   - `GTM_ID` — optional, Google Tag Manager
+   - `GTM_ID`, `KLAVIYO_COMPANY_ID` — optional, analytics
    - `SENTRY_DSN`, `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_AUTH_TOKEN` — optional, error tracking with readable stack traces
 
    See the [Environment Variables reference](/developer/storefront/nextjs/environment-variables) for the full list.
@@ -49,7 +49,7 @@ Every pull request gets a unique preview URL, making it easy to test storefront 
 
 ## Docker
 
-A multi-stage `Dockerfile` ships at the repo root. It uses Next.js standalone output to produce a small (~240 MB) image on `node:22-alpine`, runs as a non-root user, and exposes port `3001`.
+A multi-stage `Dockerfile` ships at the repo root. It uses Next.js standalone output to produce a small image on `node:26-alpine`, runs as a non-root user, and exposes port `3001`.
 
 <Note>
   `SPREE_API_URL` and `SPREE_PUBLISHABLE_KEY` are required at **build time** — the storefront prerenders pages against the Spree API. Point them at a Spree instance reachable from wherever you run `docker build` (hosted Spree, a tunnel, or `host.docker.internal` for a local backend on Docker Desktop).
@@ -66,20 +66,6 @@ docker build \
 docker run -p 3001:3001 --env-file .env.local spree-storefront
 ```
 
-### Images on a different host
-
-The storefront only loads images from hosts on the Next.js image allowlist, which is fixed at build time. By default that is the `SPREE_API_URL` host. If Spree returns image URLs on another host, pass that host as a build arg. This is typically when Spree has `CDN_HOST` set, or when `SPREE_API_URL` is an internal address:
-
-```bash
-docker build \
-  --build-arg SPREE_API_URL=https://your-spree.example.com \
-  --build-arg SPREE_PUBLISHABLE_KEY=your_publishable_key \
-  --build-arg SPREE_IMAGES_URL=https://cdn.your-store.com \
-  -t spree-storefront .
-```
-
-Use the host from the image URLs Spree returns, not an S3 or R2 bucket address: Spree serves images from its own host under `/rails/active_storage/`.
-
 ### Sentry source maps at build time
 
 `SENTRY_AUTH_TOKEN` is passed via a BuildKit secret so it never lands in image layers or the build cache. The other Sentry vars are regular build args:
@@ -95,24 +81,32 @@ SENTRY_AUTH_TOKEN=... docker build \
   -t spree-storefront .
 ```
 
-### Images on a different host
+### Other build-time settings
 
-[`SPREE_IMAGES_URL`](/developer/storefront/nextjs/environment-variables#image-host) is read while the image is built, so passing it to `docker run` has no effect. The Dockerfile takes only `SPREE_API_URL` and `SPREE_PUBLISHABLE_KEY` as build arguments — if your store needs `SPREE_IMAGES_URL`, declare it next to them in the `builder` stage:
+Some settings are fixed when the image is built, so passing them to `docker run` has no effect. They are marked **Build** in [Environment Variables](/developer/storefront/nextjs/environment-variables). The `Dockerfile` accepts only `SPREE_API_URL`, `SPREE_PUBLISHABLE_KEY`, `VERCEL_ANALYTICS` and the Sentry ones, and the build ignores your `.env.local`. Declare the others you use in the `builder` stage, before the build command:
 
 ```dockerfile
+ARG NEXT_PUBLIC_SITE_URL=""
+ARG NEXT_PUBLIC_DEFAULT_COUNTRY="us"
+ARG NEXT_PUBLIC_DEFAULT_LOCALE="en"
 ARG SPREE_IMAGES_URL=""
-ENV SPREE_IMAGES_URL=$SPREE_IMAGES_URL
+ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL \
+    NEXT_PUBLIC_DEFAULT_COUNTRY=$NEXT_PUBLIC_DEFAULT_COUNTRY \
+    NEXT_PUBLIC_DEFAULT_LOCALE=$NEXT_PUBLIC_DEFAULT_LOCALE \
+    SPREE_IMAGES_URL=$SPREE_IMAGES_URL
 ```
 
-Then pass it with the others:
+Then pass their values with the others:
 
 ```bash
 docker build \
   --build-arg SPREE_API_URL=https://your-spree.example.com \
   --build-arg SPREE_PUBLISHABLE_KEY=your_publishable_key \
-  --build-arg SPREE_IMAGES_URL=https://cdn.your-spree.example.com \
+  --build-arg NEXT_PUBLIC_SITE_URL=https://your-store.com \
   -t spree-storefront .
 ```
+
+Most stores don't need `SPREE_IMAGES_URL`. See [Image host](/developer/storefront/nextjs/environment-variables#image-host) for when you do.
 
 ### Building against a local Spree backend
 
@@ -170,7 +164,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 26
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
@@ -193,7 +187,7 @@ Before going to production, verify:
 - **API URL** points to your production Spree instance (not `localhost`)
 - **HTTPS** is enabled on both the storefront and the Spree API
 - **Images** load — if `/_next/image` rejects them with `"url" parameter is not allowed`, the storefront doesn't allow the host in Spree's image URLs; see [Image host](/developer/storefront/nextjs/environment-variables#image-host)
-- **CORS** is configured on your Spree API to allow requests from your storefront domain
+- **Site URL** is your public address (`NEXT_PUBLIC_SITE_URL`), set before the build
 - **Sentry** is configured for error monitoring (`SENTRY_DSN`)
 - **GTM/GA4** is set up for analytics (`GTM_ID`)
 - **Cookie security** — the storefront uses `secure: true` for cookies in production (`NODE_ENV=production`)

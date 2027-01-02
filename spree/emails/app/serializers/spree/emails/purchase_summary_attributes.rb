@@ -7,6 +7,8 @@ module Spree
       extend ActiveSupport::Concern
 
       included do
+        _attributes.delete(:buyer)
+
         typelize customer_name: :string, total_minus_store_credits: :string
 
         attribute :customer_name do |purchase|

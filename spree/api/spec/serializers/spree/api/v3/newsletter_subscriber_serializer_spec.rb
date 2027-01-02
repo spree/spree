@@ -4,7 +4,7 @@ require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::NewsletterSubscriberSerializer do
   let(:store) { @default_store }
-  let(:newsletter_subscriber) { create(:newsletter_subscriber, :verified) }
+  let(:newsletter_subscriber) { Spree::NewsletterSubscriber.create!(email: 'reader@example.com', store: store, verified_at: Time.current) }
   let(:base_params) { { store: store, currency: 'USD' } }
 
   subject { described_class.new(newsletter_subscriber, params: base_params).to_h }

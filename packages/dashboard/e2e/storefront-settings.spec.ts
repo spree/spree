@@ -6,6 +6,10 @@ const STOREFRONT_PATH = (storeId: string) => `/${storeId}/settings/storefront`
 type StorefrontSettings = {
   storefront_url: string | null
   storefront_access: string
+  company_registration: boolean
+  auto_approve_companies: boolean
+  require_customer_email_confirmation: boolean
+  seller_pages: boolean
   guest_checkout: boolean
   always_include_confirm_step: boolean
   company_field_enabled: boolean
@@ -22,15 +26,26 @@ test.describe('storefront & checkout settings', () => {
     const original = await adminRequest<StorefrontSettings>(page, creds, 'get', '/store')
 
     try {
+      await adminRequest(page, creds, 'patch', '/store', { company_registration: false })
       await page.goto(STOREFRONT_PATH(creds.store_id))
       const access = page.locator('#store-storefront-access')
       const guestCheckout = page.getByRole('switch', { name: /^guest checkout/i })
+      const approveCompanies = page.getByRole('switch', { name: /^approve new companies/i })
+      const companyRegistration = page.getByRole('switch', { name: /^company registration/i })
+      const confirmEmail = page.getByRole('switch', { name: /^require customers to confirm/i })
+      const sellerPages = page.getByRole('switch', { name: /^seller pages/i })
       const companyField = page.getByRole('switch', { name: /^company field/i })
       const save = page.getByRole('button', { name: /^save$/i })
       await expect(access).toBeVisible({ timeout: 15_000 })
 
       await access.click()
       await page.getByRole('option', { name: /^prices hidden/i }).click()
+      // Approval is only asked about once customers can register companies.
+      await expect(approveCompanies).toHaveCount(0)
+      await companyRegistration.click()
+      await approveCompanies.click()
+      await confirmEmail.click()
+      await sellerPages.click()
       await guestCheckout.click()
       await companyField.click()
       await save.click()
@@ -39,6 +54,16 @@ test.describe('storefront & checkout settings', () => {
 
       await page.reload()
       await expect(access).toContainText(/prices hidden/i, { timeout: 15_000 })
+      await expect(companyRegistration).toHaveAttribute('aria-checked', 'true')
+      await expect(approveCompanies).toHaveAttribute(
+        'aria-checked',
+        String(!original.auto_approve_companies),
+      )
+      await expect(confirmEmail).toHaveAttribute(
+        'aria-checked',
+        String(!original.require_customer_email_confirmation),
+      )
+      await expect(sellerPages).toHaveAttribute('aria-checked', String(!original.seller_pages))
       await expect(guestCheckout).toHaveAttribute('aria-checked', String(!original.guest_checkout))
       await expect(companyField).toHaveAttribute(
         'aria-checked',
@@ -47,7 +72,37 @@ test.describe('storefront & checkout settings', () => {
     } finally {
       await adminRequest(page, creds, 'patch', '/store', {
         storefront_access: original.storefront_access,
+        company_registration: original.company_registration,
+        auto_approve_companies: original.auto_approve_companies,
+        require_customer_email_confirmation: original.require_customer_email_confirmation,
+        seller_pages: original.seller_pages,
         guest_checkout: original.guest_checkout,
+        company_field_enabled: original.company_field_enabled,
+      })
+    }
+  })
+
+  test('keeps a setting someone else changed while the page was open', async ({ page }) => {
+    const creds = await login(page)
+    const original = await adminRequest<StorefrontSettings>(page, creds, 'get', '/store')
+
+    try {
+      await adminRequest(page, creds, 'patch', '/store', { seller_pages: false })
+      await page.goto(STOREFRONT_PATH(creds.store_id))
+      const companyField = page.getByRole('switch', { name: /^company field/i })
+      await expect(companyField).toBeVisible({ timeout: 15_000 })
+
+      await adminRequest(page, creds, 'patch', '/store', { seller_pages: true })
+      await companyField.click()
+      await page.getByRole('button', { name: /^save$/i }).click()
+      await expect(page.getByText(/store settings updated/i)).toBeVisible({ timeout: 15_000 })
+
+      const saved = await adminRequest<StorefrontSettings>(page, creds, 'get', '/store')
+      expect(saved.seller_pages).toBe(true)
+      expect(saved.company_field_enabled).toBe(!original.company_field_enabled)
+    } finally {
+      await adminRequest(page, creds, 'patch', '/store', {
+        seller_pages: original.seller_pages,
         company_field_enabled: original.company_field_enabled,
       })
     }

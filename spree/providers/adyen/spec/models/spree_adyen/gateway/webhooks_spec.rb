@@ -1,9 +1,22 @@
 require 'spec_helper'
 
 RSpec.describe SpreeAdyen::Gateway, 'webhooks' do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:gateway) { create(:adyen_gateway, :configured, store: store) }
-  let(:order) { create(:order_with_line_items, store: store) }
+  let(:gateway) do
+    SpreeAdyen::Gateway.create!(
+      name: 'Adyen 1',
+      preferences: { api_key: ENV.fetch('ADYEN_API_KEY', 'adyen_api_key_test'),
+                     merchant_account: ENV.fetch('ADYEN_MERCHANT_ACCOUNT', 'SpreeTestECOM'),
+                     test_mode: true },
+      preferred_client_key: 'test_CLIENTKEY',
+      preferred_hmac_key: '44782DEF547AAA06C910C43932B1EB0C71FC68D9D0C057550C48EC2ACF6BA056',
+      preferred_webhook_id: 'WBHK00000000000000000000',
+      store: store
+    )
+  end
+  let(:order) { spree_orders(:draft) }
   let(:merchant) { gateway.preferred_merchant_account }
   let(:minor_units) { SpreeAdyen::Amounts.to_adyen(order.total, order.currency) }
   let(:amount) { { 'value' => minor_units, 'currency' => order.currency } }
@@ -17,8 +30,6 @@ RSpec.describe SpreeAdyen::Gateway, 'webhooks' do
   end
 
   describe 'verification' do
-    let(:session) { create(:adyen_payment_session, owner: order, payment_method: gateway, amount: order.total) }
-
     it 'refuses a malformed body' do
       expect { parse('not json') }.to raise_error(Spree::PaymentMethod::WebhookSignatureError)
     end
@@ -53,8 +64,14 @@ RSpec.describe SpreeAdyen::Gateway, 'webhooks' do
     let(:klarna_authorisation) { webhook('authorisation', paymentMethod: 'klarna', additionalData: { 'paymentMethodVariant' => 'klarna' }) }
 
     let!(:session) do
-      create(:adyen_payment_session, owner: order, payment_method: gateway, amount: order.total,
-                                     external_id: 'CS0000000000SESSION', external_data: { 'manual_capture' => false })
+      Spree::PaymentSessions::Adyen.create!(
+        order: order,
+        payment_method: gateway,
+        amount: order.total,
+        currency: order.currency,
+        external_id: 'CS0000000000SESSION',
+        external_data: { 'manual_capture' => false }
+      )
     end
 
     it 'settles the session as captured, with the report as metadata' do
@@ -109,7 +126,15 @@ RSpec.describe SpreeAdyen::Gateway, 'webhooks' do
     end
 
     it "does not act on another method's session" do
-      session.update_columns(payment_method_id: create(:adyen_gateway, :configured, store: store).id)
+      session.update_columns(payment_method_id: SpreeAdyen::Gateway.create!(
+        name: 'Adyen 2',
+        preferences: { api_key: ENV.fetch('ADYEN_API_KEY', 'adyen_api_key_test'),
+                       merchant_account: ENV.fetch('ADYEN_MERCHANT_ACCOUNT', 'SpreeTestECOM'), test_mode: true },
+        preferred_client_key: 'test_CLIENTKEY',
+        preferred_hmac_key: '44782DEF547AAA06C910C43932B1EB0C71FC68D9D0C057550C48EC2ACF6BA056',
+        preferred_webhook_id: 'WBHK00000000000000000000',
+        store: store
+      ).id)
 
       expect(parse(webhook('authorisation'))).to be_nil
     end
@@ -125,7 +150,9 @@ RSpec.describe SpreeAdyen::Gateway, 'webhooks' do
 
   describe 'modifications' do
     let(:payment) { adyen_session_payment(gateway: gateway, order: order, status: 'requested', psp_reference: 'PSPAUTH000000001') }
-    let!(:capture_event) { create(:payment_capture_event, :requested, payment: payment, transaction_id: 'PSPMODIFICATION1') }
+    let!(:capture_event) do
+      Spree::PaymentCaptureEvent.create!(payment: payment, status: 'requested', transaction_id: 'PSPMODIFICATION1', amount: 10)
+    end
 
     let(:captured) { SpreeAdyen::Amounts.from_adyen(minor_units, order.currency).to_d.to_s('F') }
 
@@ -189,7 +216,7 @@ RSpec.describe SpreeAdyen::Gateway, 'webhooks' do
 
     it "finds captures and refunds by core's default" do
       payment.update_columns(status: 'completed')
-      refund = create(:refund, :requested, payment: payment, amount: 1, transaction_id: 'PSPMODIFICATION1')
+      refund = create_refund(status: 'requested', payment: payment, amount: 1, transaction_id: 'PSPMODIFICATION1')
 
       expect(gateway.modification_record(:refund_failed, 'PSPMODIFICATION1')).to eq(refund)
       expect(gateway.modification_record(:capture_succeeded, 'PSPMODIFICATION9')).to be_nil

@@ -126,9 +126,10 @@ export function PoliciesPage({ search }: { search: ResourceSearch }) {
       <PageHeader
         title={t('policies.title')}
         description={t('policies.description')}
+        docsPath="sellers/seller-panel#settings"
         sticky={false}
         actions={
-          <Button size="sm" onClick={() => setCreatingName('')}>
+          <Button onClick={() => setCreatingName('')}>
             <PlusIcon className="size-4" />
             {t('policies.add')}
           </Button>

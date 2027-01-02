@@ -6,7 +6,12 @@ RSpec.describe Spree::AgentTools::ApiDispatch do
   let(:store) { @default_store }
 
   def dispatched_env(request_headers, rack_env = {})
-    context = Spree::AgentTools::Context.new(store: store, api_key: build(:api_key, :publishable, store: store),
+    context = Spree::AgentTools::Context.new(store: store, api_key: Spree::ApiKey.new(
+      name: 'API key 1',
+      server_side: false,
+      key_type: 'publishable',
+      store: store
+    ),
                                              request_headers: request_headers, rack_env: rack_env)
     env = nil
     allow(Rails.application).to receive(:call) do |received|
@@ -45,7 +50,12 @@ RSpec.describe Spree::AgentTools::ApiDispatch do
   # the way to the error page; a report would then name that page.
   describe 'the route a call announces' do
     def announced_route(pattern)
-      context = Spree::AgentTools::Context.new(store: store, api_key: build(:api_key, :publishable, store: store),
+      context = Spree::AgentTools::Context.new(store: store, api_key: Spree::ApiKey.new(
+        name: 'API key 2',
+        server_side: false,
+        key_type: 'publishable',
+        store: store
+      ),
                                                request_headers: { 'HTTP_HOST' => 'shop.example.com' })
       allow(Rails.application).to receive(:call) do |env|
         env['action_dispatch.route'] = instance_double(ActionDispatch::Journey::Route, path: double(spec: pattern))

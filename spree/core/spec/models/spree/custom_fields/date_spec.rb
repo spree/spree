@@ -1,8 +1,16 @@
 require 'spec_helper'
 
 describe Spree::CustomFields::Date, type: :model do
-  let(:product) { create(:product) }
-  let(:custom_field_definition) { create(:custom_field_definition, :date_field) }
+  use_record_fixtures :catalog
+
+  let(:product) { spree_products(:shirt) }
+  let(:custom_field_definition) do
+    create_custom_field_definition(
+      field_type: 'Spree::CustomFields::Date',
+      key: 'delivery_date',
+      label: 'Delivery date'
+    )
+  end
 
   def custom_field(value)
     described_class.new(custom_field_definition: custom_field_definition, value: value, resource: product)

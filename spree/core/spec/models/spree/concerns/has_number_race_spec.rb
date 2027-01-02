@@ -5,8 +5,10 @@ require 'spec_helper'
 # validation from Spree::NumberIdentifier, and the database's unique index —
 # the only one that holds when two writers commit at the same instant.
 RSpec.describe 'Spree::HasNumber uniqueness guards' do
+  use_record_fixtures
+
   # Created before any stubbing so it numbers itself normally.
-  let!(:taken) { create(:order).number }
+  let!(:taken) { Spree::Order.create!(customer: spree_customers(:jane)).number }
 
   def generating(*candidates)
     generator = instance_double(Spree::NumberGenerators::Sequential)
@@ -17,7 +19,7 @@ RSpec.describe 'Spree::HasNumber uniqueness guards' do
   end
 
   it 'skips a taken candidate before it reaches the database' do
-    order = build(:order)
+    order = Spree::Order.new(customer: spree_customers(:jane))
 
     generating(taken, 'R-SECOND-TRY') { order.save! }
 
@@ -25,7 +27,7 @@ RSpec.describe 'Spree::HasNumber uniqueness guards' do
   end
 
   it 'recovers from a duplicate that slips past the pre-check' do
-    order = build(:order)
+    order = Spree::Order.new(customer: spree_customers(:jane))
     # Simulates another writer committing between the pre-check and the insert.
     allow_any_instance_of(Spree::Order).to receive(:number_taken?).and_return(false)
 
@@ -37,7 +39,7 @@ RSpec.describe 'Spree::HasNumber uniqueness guards' do
   # With validation skipped the index is the only guard left, so this is the
   # path a true concurrent commit takes.
   it 'renumbers and saves when the index rejects the insert' do
-    order = build(:order)
+    order = Spree::Order.new(customer: spree_customers(:jane))
     allow_any_instance_of(Spree::Order).to receive(:number_taken?).and_return(false)
 
     generating(taken, 'R-INDEX-RETRY') do
@@ -49,7 +51,7 @@ RSpec.describe 'Spree::HasNumber uniqueness guards' do
   end
 
   it 'gives up when the renumber collides too' do
-    order = build(:order)
+    order = Spree::Order.new(customer: spree_customers(:jane))
     allow_any_instance_of(Spree::Order).to receive(:number_taken?).and_return(false)
 
     generating(taken) do

@@ -1,0 +1,17 @@
+<% (Spree::TestingSupport::RecordFixtures::PAID_ORDERS + %w[ready_to_ship_pair shipped_pair]).each do |order| %>
+<%= order %>:
+  order: <%= order %>
+  payment_method: credit_card
+  source: <%= order %> (Spree::CreditCard)
+  amount: <%= order.end_with?('_pair') ? 120 : 110 %>
+  status: completed
+  response_code: BGS-<%= order %>
+<% end %>
+
+ready_to_complete_cart:
+  cart: ready_to_complete
+  payment_method: manual
+  source: ready_to_complete_cart (Spree::CreditCard)
+  amount: 20
+  status: checkout
+  response_code: BGS-cart

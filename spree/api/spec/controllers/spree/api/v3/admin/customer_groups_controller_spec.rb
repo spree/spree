@@ -1,11 +1,13 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::CustomerGroupsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:customer_group) { create(:customer_group, store: store, name: 'VIPs', description: 'Top spenders') }
+  let!(:customer_group) { Spree::CustomerGroup.create!(store: store, name: 'VIPs', description: 'Top spenders') }
 
   before { request.headers.merge!(headers) }
 
@@ -21,8 +23,8 @@ RSpec.describe Spree::Api::V3::Admin::CustomerGroupsController, type: :controlle
     end
 
     it 'excludes groups from other stores' do
-      other_store = create(:store)
-      other_group = create(:customer_group, store: other_store, name: 'Other')
+      other_store = spree_stores(:other)
+      other_group = Spree::CustomerGroup.create!(store: other_store, name: 'Other')
 
       subject
       ids = json_response['data'].map { |g| g['id'] }
@@ -31,7 +33,7 @@ RSpec.describe Spree::Api::V3::Admin::CustomerGroupsController, type: :controlle
     end
 
     it 'does not embed customers in the list payload' do
-      create(:user).then { |u| customer_group.customers << u }
+      spree_customers(:jane).then { |u| customer_group.customers << u }
 
       subject
       entry = json_response['data'].find { |g| g['id'] == customer_group.prefixed_id }
@@ -53,7 +55,7 @@ RSpec.describe Spree::Api::V3::Admin::CustomerGroupsController, type: :controlle
     end
 
     it 'embeds customers when expand=customers is passed' do
-      user = create(:user, email: 'vip@example.com')
+      user = create_customer(email: 'vip@example.com')
       customer_group.customers << user
 
       get :show, params: { id: customer_group.prefixed_id, expand: 'customers' }, as: :json
@@ -64,7 +66,7 @@ RSpec.describe Spree::Api::V3::Admin::CustomerGroupsController, type: :controlle
     end
 
     it 'returns 404 for a group from another store' do
-      other_group = create(:customer_group, store: create(:store))
+      other_group = Spree::CustomerGroup.create!(name: 'Customer Group 3', store: spree_stores(:other))
 
       get :show, params: { id: other_group.prefixed_id }, as: :json
       expect(response).to have_http_status(:not_found)
@@ -85,8 +87,8 @@ RSpec.describe Spree::Api::V3::Admin::CustomerGroupsController, type: :controlle
     end
 
     it 'attaches customers when customer_ids is given (decodes prefixed IDs)' do
-      alice = create(:user, email: 'alice@example.com')
-      bob = create(:user, email: 'bob@example.com')
+      alice = create_customer(email: 'alice@example.com')
+      bob = create_customer(email: 'bob@example.com')
 
       post :create, params: create_params.merge(customer_ids: [alice.prefixed_id, bob.prefixed_id]), as: :json
 
@@ -117,9 +119,9 @@ RSpec.describe Spree::Api::V3::Admin::CustomerGroupsController, type: :controlle
     end
 
     it 'reconciles customer_ids on update (adds + removes)' do
-      alice = create(:user)
-      bob = create(:user)
-      carol = create(:user)
+      alice = spree_customers(:jane)
+      bob = spree_customers(:sam)
+      carol = spree_customers(:ana)
       customer_group.customers << [alice, bob]
 
       patch :update, params: { id: customer_group.prefixed_id, customer_ids: [bob.prefixed_id, carol.prefixed_id] }, as: :json
@@ -129,7 +131,7 @@ RSpec.describe Spree::Api::V3::Admin::CustomerGroupsController, type: :controlle
     end
 
     it 'clears membership when an empty array is sent' do
-      customer_group.customers << create(:user)
+      customer_group.customers << spree_customers(:jane)
 
       patch :update, params: { id: customer_group.prefixed_id, customer_ids: [] }, as: :json
 
@@ -138,7 +140,7 @@ RSpec.describe Spree::Api::V3::Admin::CustomerGroupsController, type: :controlle
     end
 
     it 'returns 404 for a group from another store' do
-      other_group = create(:customer_group, store: create(:store))
+      other_group = Spree::CustomerGroup.create!(name: 'Customer Group 4', store: spree_stores(:other))
 
       patch :update, params: { id: other_group.prefixed_id, name: 'Hacked' }, as: :json
       expect(response).to have_http_status(:not_found)
@@ -147,7 +149,7 @@ RSpec.describe Spree::Api::V3::Admin::CustomerGroupsController, type: :controlle
 
   describe 'DELETE #destroy' do
     it 'soft-deletes the customer group' do
-      target = create(:customer_group, store: store)
+      target = Spree::CustomerGroup.create!(name: 'Customer Group 5', store: store)
 
       expect { delete :destroy, params: { id: target.prefixed_id }, as: :json }.
         to change { Spree::CustomerGroup.where(id: target.id).count }.by(-1)
@@ -157,7 +159,7 @@ RSpec.describe Spree::Api::V3::Admin::CustomerGroupsController, type: :controlle
     end
 
     it 'returns 404 for a group from another store' do
-      other_group = create(:customer_group, store: create(:store))
+      other_group = Spree::CustomerGroup.create!(name: 'Customer Group 6', store: spree_stores(:other))
 
       delete :destroy, params: { id: other_group.prefixed_id }, as: :json
       expect(response).to have_http_status(:not_found)

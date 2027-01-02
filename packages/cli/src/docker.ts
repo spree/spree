@@ -436,8 +436,18 @@ export async function dockerComposeStream(
     onOutput(`${message}\n`, 'stderr'),
   )
 
-  const subprocess = execa('docker', nonInteractiveArgs(mode, service, argv, env), {
-    cwd: projectDir,
+  await streamCommand('docker', nonInteractiveArgs(mode, service, argv, env), projectDir, onOutput)
+}
+
+/** Runs a program with stdin attached and its output handed to `onOutput`. */
+export async function streamCommand(
+  file: string,
+  args: string[],
+  cwd: string,
+  onOutput: DockerComposeStreamOptions['onOutput'],
+): Promise<void> {
+  const subprocess = execa(file, args, {
+    cwd,
     stdin: 'inherit',
     stdout: 'pipe',
     stderr: 'pipe',

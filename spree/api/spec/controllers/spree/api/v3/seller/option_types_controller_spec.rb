@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Seller::OptionTypesController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Seller'
@@ -11,9 +13,9 @@ RSpec.describe Spree::Api::V3::Seller::OptionTypesController, type: :controller 
     )
   end
 
-  let!(:option_type) { create(:option_type, store: store, name: 'size', label: 'Size') }
-  let!(:small) { create(:option_value, option_type: option_type, name: 'small', label: 'Small', position: 1) }
-  let!(:large) { create(:option_value, option_type: option_type, name: 'large', label: 'Large', position: 2) }
+  let!(:option_type) { Spree::OptionType.create!(store: store, name: 'size', label: 'Size') }
+  let!(:small) { Spree::OptionValue.create!(option_type: option_type, name: 'small', label: 'Small', position: 1) }
+  let!(:large) { Spree::OptionValue.create!(option_type: option_type, name: 'large', label: 'Large', position: 2) }
 
   before do
     request.headers['Authorization'] = "Bearer #{token}"
@@ -31,7 +33,7 @@ RSpec.describe Spree::Api::V3::Seller::OptionTypesController, type: :controller 
     end
 
     it "leaves out another store's option types" do
-      elsewhere = create(:option_type, store: create(:store), name: 'elsewhere')
+      elsewhere = Spree::OptionType.create!(label: 'Option Type 2', store: spree_stores(:other), name: 'elsewhere')
 
       get :index, as: :json
 
@@ -41,7 +43,7 @@ RSpec.describe Spree::Api::V3::Seller::OptionTypesController, type: :controller 
     # The product form resolves a product type's option types by id, since
     # the list it loads is one page.
     it 'narrows to the ids named' do
-      other = create(:option_type, store: store, name: 'colour')
+      other = Spree::OptionType.create!(label: 'Option Type 3', store: store, name: 'colour')
 
       get :index, params: { q: { id_in: [other.prefixed_id] } }, as: :json
 
@@ -59,14 +61,19 @@ RSpec.describe Spree::Api::V3::Seller::OptionTypesController, type: :controller 
       subject { get :index, params: { expand: 'option_values' }, as: :json }
 
       let!(:records) do
-        create_list(:option_type, 2, store: store).each { |type| create_list(:option_value, 2, option_type: type) }
+        Array.new(2) do
+          type = Spree::OptionType.create!(name: "option-type-#{SecureRandom.hex(3)}", label: "Option Type #{SecureRandom.hex(3)}", store: store)
+          2.times do
+            Spree::OptionValue.create!(name: "option-value-#{SecureRandom.hex(3)}", label: "Option Value #{SecureRandom.hex(3)}", option_type: type)
+          end
+        end
       end
     end
 
     # The list exists for the product form, so it opens with the key that
     # reads products.
     context 'without read_products' do
-      let(:seller_role) { create(:role, name: 'Seller', resource: seller, permissions: %w[read_orders]) }
+      let(:seller_role) { Spree::Role.create!(name: 'Seller', resource: seller, permissions: %w[read_orders]) }
 
       it 'is forbidden' do
         get :index, as: :json
@@ -98,7 +105,7 @@ RSpec.describe Spree::Api::V3::Seller::OptionTypesController, type: :controller 
     end
 
     it "404s on another store's option type" do
-      elsewhere = create(:option_type, store: create(:store), name: 'elsewhere')
+      elsewhere = Spree::OptionType.create!(label: 'Option Type 5', store: spree_stores(:other), name: 'elsewhere')
 
       get :show, params: { id: elsewhere.prefixed_id }, as: :json
 
@@ -185,7 +192,7 @@ RSpec.describe Spree::Api::V3::Seller::OptionTypesController, type: :controller 
       end
 
       context 'for a seller that is not approved' do
-        let(:seller) { create(:seller, :onboarding, store: store) }
+        let(:seller) { Spree::Seller.create!(name: 'Seller 1', status: 'onboarding', store: store) }
 
         it 'refuses' do
           add_type
@@ -195,7 +202,7 @@ RSpec.describe Spree::Api::V3::Seller::OptionTypesController, type: :controller 
       end
 
       context 'without write_products' do
-        let(:seller_role) { create(:role, name: 'Seller', resource: seller, permissions: %w[read_products]) }
+        let(:seller_role) { Spree::Role.create!(name: 'Seller', resource: seller, permissions: %w[read_products]) }
 
         it 'is forbidden' do
           add_type

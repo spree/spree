@@ -3,10 +3,12 @@
 require 'spec_helper'
 
 RSpec.describe Spree::DataFeedSubscriber do
+  use_record_fixtures
+
   include ActiveJob::TestHelper
 
-  let(:store) { create(:store) }
-  let!(:data_feed) { create(:google_data_feed, store: store) }
+  let(:store) { spree_stores(:other) }
+  let!(:data_feed) { Spree::DataFeed::Google.create!(name: 'test', active: true, store: store) }
 
   it 'subscribes to every change a feed lists, synchronously' do
     expect(described_class.subscription_patterns).to include(
@@ -43,7 +45,7 @@ RSpec.describe Spree::DataFeedSubscriber do
     before { clear_enqueued_jobs }
 
     it 'marks feeds stale when a product changes' do
-      product = create(:product, store: store)
+      product = spree_products(:elsewhere)
       data_feed.update_columns(stale_at: nil)
 
       product.update!(name: 'Renamed')
@@ -58,20 +60,20 @@ RSpec.describe Spree::DataFeedSubscriber do
     end
 
     it 'marks feeds stale when another channel becomes the default' do
-      create(:channel, store: store).update!(default: true)
+      Spree::Channel.create!(name: 'Channel 1', code: 'channel-1', store: store).update!(default: true)
 
       expect(data_feed.reload.stale_at).to be_present
     end
 
     it 'marks feeds stale when a channel is created as the default' do
-      create(:channel, store: store, default: true)
+      Spree::Channel.create!(name: 'Channel 2', code: 'channel-2', store: store, default: true)
 
       expect(data_feed.reload.stale_at).to be_present
     end
 
     it 'marks feeds stale when a product joins or leaves a catalog' do
-      catalog = create(:catalog, store: store)
-      product = create(:product, store: store)
+      catalog = Spree::Catalog.create!(name: 'Wholesale Catalog 1', active: true, store: store)
+      product = spree_products(:elsewhere)
       data_feed.update_columns(stale_at: nil)
 
       catalog.add_products([product.id])
@@ -83,7 +85,7 @@ RSpec.describe Spree::DataFeedSubscriber do
     end
 
     it 'marks feeds stale when a seller is suspended' do
-      seller = create(:seller, :approved, store: store)
+      seller = Spree::Seller.create!(name: 'Seller 1', status: 'approved', terms_accepted_at: Time.current, store: store)
       data_feed.update_columns(stale_at: nil)
 
       seller.update!(status: 'suspended')
@@ -92,8 +94,8 @@ RSpec.describe Spree::DataFeedSubscriber do
     end
 
     it "marks feeds stale when a product's custom field is saved on its own" do
-      product = create(:product, store: store)
-      definition = create(:custom_field_definition, store: store, resource_type: 'Spree::Product')
+      product = spree_products(:elsewhere)
+      definition = create_custom_field_definition(key: 'custom_field_1', label: 'Custom Field', store: store)
       data_feed.update_columns(stale_at: nil)
 
       product.custom_fields.create!(custom_field_definition: definition, value: 'Acme')

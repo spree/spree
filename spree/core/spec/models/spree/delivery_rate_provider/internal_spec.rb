@@ -1,9 +1,11 @@
 require 'spec_helper'
 
 RSpec.describe Spree::DeliveryRateProvider::Internal do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:delivery_method) { create(:delivery_method, store: store) }
-  let(:order) { create(:order_with_line_items, store: store) }
+  let(:delivery_method) { spree_delivery_methods(:ups) }
+  let(:order) { spree_orders(:draft) }
   let(:package) { order.fulfillments.first.to_package }
 
   subject(:provider) { described_class.new(delivery_method) }

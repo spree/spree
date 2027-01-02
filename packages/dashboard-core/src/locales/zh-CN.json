@@ -568,6 +568,17 @@
         "title": "服务器出现错误",
         "request_id": "请求 {{id}}",
         "report": "报告"
+      },
+      "order_totals": {
+        "adjustments": "调整",
+        "promotions": "优惠",
+        "tax_included": "税（含）",
+        "tax_additional": "税（额外）",
+        "payment_total": "支付总额",
+        "outstanding_balance": "未结余额",
+        "commission_fee": "平台费用",
+        "commission_tax": "平台费用税",
+        "commission_total": "平台费用合计"
       }
     },
     "currency_amounts": {
@@ -1119,6 +1130,9 @@
           "label": "内部名称",
           "placeholder": "例如 small"
         }
+      },
+      "tax_category_id": {
+        "label": "税务类别"
       }
     },
     "image_upload": {
@@ -1575,6 +1589,71 @@
         "variants_empty": "暂无变体。",
         "variants_one": "{{count}} 个变体",
         "variants_other": "{{count}} 个变体"
+      },
+      "home": {
+        "legend": {
+          "current": "本期",
+          "previous": "上一期"
+        },
+        "growth": {
+          "vs_previous": "对比上一期"
+        },
+        "operations": {
+          "title": "运营事项",
+          "subtitle": "当前需要您处理的事项。",
+          "failed": "无法加载这些统计。",
+          "empty": "您的角色在此没有可查看的内容。",
+          "counters": {
+            "low_stock_items": {
+              "label": "低库存",
+              "description_zero": "已关闭。请在店铺设置中设定低库存阈值。",
+              "description_one": "所有地点合计仅剩 1 件或更少可售。",
+              "description_other": "所有地点合计仅剩 {{count}} 件或更少可售。",
+              "hint_zero": "已关闭",
+              "hint_one": "≤ {{count}}",
+              "hint_other": "≤ {{count}}"
+            },
+            "open_claims": {
+              "label": "未处理理赔",
+              "description": "尚未解决的理赔。"
+            },
+            "open_exchanges": {
+              "label": "未处理换货",
+              "description": "尚未完成的换货。"
+            },
+            "open_returns": {
+              "label": "未处理退货",
+              "description": "尚未退款的退货。"
+            },
+            "orders_to_fulfill": {
+              "label": "待发货订单",
+              "description": "已下单但尚未发出任何商品。"
+            },
+            "out_of_stock_items": {
+              "label": "缺货",
+              "description": "所有地点均已无可售库存。"
+            },
+            "payments_to_collect": {
+              "label": "待收款订单",
+              "description": "已下单但仍有款项未付。"
+            },
+            "orders_missing_invoice": {
+              "label": "缺少发票的订单",
+              "description": "已付款但尚无发票或收据的订单。"
+            }
+          },
+          "all_clear": "一切就绪。",
+          "groups": {
+            "orders": "订单",
+            "post_sale": "退货与索赔",
+            "inventory": "库存",
+            "other": "其他"
+          }
+        },
+        "currency": {
+          "search": "搜索货币"
+        },
+        "chart_sparse": "数据不足，暂无法显示趋势"
       }
     },
     "resource_picker": {
@@ -2209,16 +2288,16 @@
       },
       "promotion_action": {
         "create_adjustment": {
-          "name": "创建整单调整",
-          "description": "在订单上创建优惠抵扣调整"
+          "name": "整个订单折扣",
+          "description": "对订单应用百分比、固定金额或阶梯折扣"
         },
         "create_item_adjustments": {
-          "name": "创建按行项目调整",
-          "description": "在某个订单项上创建优惠抵扣调整"
+          "name": "每件商品折扣",
+          "description": "对每件符合条件的商品减免百分比或固定金额"
         },
         "create_line_items": {
-          "name": "创建订单项",
-          "description": "将指定数量的变体免费加入购物车"
+          "name": "赠品",
+          "description": "免费将商品加入购物车"
         },
         "free_shipping": {
           "name": "免运费",
@@ -2228,59 +2307,63 @@
       "promotion_rule": {
         "category": {
           "name": "分类",
-          "description": "订单包含指定分类中的商品"
+          "description": "取决于订单中商品的分类。"
         },
         "channel": {
           "name": "销售渠道",
-          "description": "仅限通过指定销售渠道下的订单"
+          "description": "仅限来自所选销售渠道的订单。"
         },
         "country": {
-          "name": "国家/地区",
-          "description": "仅限收货地址在指定国家/地区的订单"
+          "name": "收货国家/地区",
+          "description": "仅限寄往所选国家/地区的订单。"
         },
         "currency": {
           "name": "货币",
-          "description": "仅限使用指定货币的订单"
+          "description": "仅限使用所选货币的订单。"
         },
         "customer": {
           "name": "客户",
-          "description": "仅对指定客户可用"
+          "description": "仅限您选择的客户。"
         },
         "customer_group": {
           "name": "客户组",
-          "description": "仅对指定客户组中的客户可用"
+          "description": "仅限所选客户组中的客户。"
         },
         "customer_logged_in": {
-          "name": "仅限已登录客户",
-          "description": "仅对已登录客户可用"
+          "name": "已登录客户",
+          "description": "仅限已登录账户的客户。"
         },
         "first_order": {
           "name": "首次订单",
-          "description": "必须是客户的首次订单"
+          "description": "仅限客户的首次订单。"
         },
         "item_total": {
           "name": "商品总额",
-          "description": "订单总额满足这些条件"
+          "description": "商品总额必须符合您设置的金额。"
         },
         "market": {
           "name": "市场",
-          "description": "仅限来自指定市场的订单"
+          "description": "仅限来自所选市场的订单。"
         },
         "one_use_per_user": {
-          "name": "每位用户限用一次",
-          "description": "每位用户仅限使用一次"
+          "name": "每位客户限用一次",
+          "description": "每位客户可使用一次。"
         },
         "option_value": {
-          "name": "选项值",
-          "description": "订单包含具有匹配选项值的商品"
+          "name": "商品选项",
+          "description": "取决于购买的选项，例如尺寸或颜色。"
         },
         "product": {
           "name": "商品",
-          "description": "订单包含指定商品"
+          "description": "取决于订单中的商品。"
         },
         "collection": {
           "name": "系列",
-          "description": "订单包含指定系列中的商品"
+          "description": "取决于订单中商品的系列。"
+        },
+        "tag": {
+          "name": "商品标签",
+          "description": "取决于订单中商品的标签。"
         }
       },
       "seller_requirement": {
@@ -2380,8 +2463,6 @@
     "order_documents": {
       "download_file": "下载 {{name}}",
       "request_load_failed": "无法加载买家的发票申请。",
-      "title": "文件",
-      "invoices": "发票",
       "upload_invoice": "上传发票",
       "upload_document": "上传文件",
       "upload": "上传",
@@ -2392,8 +2473,6 @@
       "more_details": "更多详情",
       "more_details_help": "开票日期为店铺所在时区的今天，供货日期为下单当天。发票或收据的金额取自订单。如需更改，例如发票是之前开具的，或只为订单的一部分开票，请在此处填写。如果更改总额，请同时填写不含税金额和税额。",
       "more_details_help_no_order": "开票日期为店铺所在时区的今天。如需更改，例如发票是之前开具的，请在此处填写。",
-      "no_invoices": "暂无发票。",
-      "no_documents": "没有其他文件。",
       "request_open": "客户已申请开具发票",
       "request_no_details": "未提供公司信息。",
       "generated": "系统生成",
@@ -2454,7 +2533,8 @@
         "message": "客户将收到一封附有发票 PDF 的邮件。",
         "title": "将发票 {{number}} 发送到 {{email}}？",
         "title_to_customer": "将发票 {{number}} 发送给客户？"
-      }
+      },
+      "heading": "发票和文件"
     }
   }
 }

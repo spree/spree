@@ -86,6 +86,10 @@ export type CompanyInvitationStatus = (typeof COMPANY_INVITATION_STATUSES)[numbe
 export const COMPANY_KINDS = ['company', 'division'] as const
 export type CompanyKind = (typeof COMPANY_KINDS)[number]
 
+/** The built-in values of `CompanyStatus`. Extensions may add more. */
+export const COMPANY_STATUSES = ['pending', 'active', 'suspended', 'denied', 'closed'] as const
+export type CompanyStatus = (typeof COMPANY_STATUSES)[number] | (string & {})
+
 /** Every value of `ConsentSource`. */
 export const CONSENT_SOURCES = [
   'checkout',
@@ -284,6 +288,9 @@ export const ORDER_CHANGE_ACTION_KINDS = [
   'add_discount',
   'update_discount',
   'remove_discount',
+  'add_fee',
+  'update_fee',
+  'remove_fee',
 ] as const
 export type OrderChangeActionKind = (typeof ORDER_CHANGE_ACTION_KINDS)[number] | (string & {})
 
@@ -446,6 +453,15 @@ export type PickupStockPolicy = (typeof PICKUP_STOCK_POLICIES)[number]
 /** The built-in values of `PriceListStatus`. Extensions may add more. */
 export const PRICE_LIST_STATUSES = ['draft', 'active', 'inactive', 'scheduled'] as const
 export type PriceListStatus = (typeof PRICE_LIST_STATUSES)[number] | (string & {})
+
+/** The built-in values of `PricingAccess`. Extensions may add more. */
+export const PRICING_ACCESSES = [
+  'login_required',
+  'company_required',
+  'email_confirmation_required',
+  'approval_pending',
+] as const
+export type PricingAccess = (typeof PRICING_ACCESSES)[number] | (string & {})
 
 /** Every value of `ProductMarketAvailability`. */
 export const PRODUCT_MARKET_AVAILABILITIES = ['all', 'all_except', 'only'] as const
@@ -612,7 +628,12 @@ export const STOCK_TRANSFER_STATUSES = [
 export type StockTransferStatus = (typeof STOCK_TRANSFER_STATUSES)[number] | (string & {})
 
 /** Every value of `StorefrontAccess`. */
-export const STOREFRONT_ACCESSES = ['public', 'prices_hidden', 'login_required'] as const
+export const STOREFRONT_ACCESSES = [
+  'public',
+  'prices_hidden',
+  'login_required',
+  'company_required',
+] as const
 export type StorefrontAccess = (typeof STOREFRONT_ACCESSES)[number]
 
 /** The built-in values of `TaxExemptionCertificateStatus`. Extensions may add more. */
@@ -811,6 +832,7 @@ export type BuiltInStatus =
   | (typeof CART_STATUSES)[number]
   | (typeof CLAIM_STATUSES)[number]
   | (typeof COMPANY_INVITATION_STATUSES)[number]
+  | (typeof COMPANY_STATUSES)[number]
   | (typeof DATA_REQUEST_STATUSES)[number]
   | (typeof DELIVERY_STATUSES)[number]
   | (typeof EXCHANGE_STATUSES)[number]

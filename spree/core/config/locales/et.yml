@@ -140,6 +140,10 @@ et:
           attributes:
             origin:
               must_be_origin_only: peab olema päritolu (skeem ja host) ilma teekonna, päringu või fragmendita
+        spree/cart:
+          attributes:
+            company:
+              not_active: ei ole veel ostmiseks aktiveeritud
         spree/credit_card:
           attributes:
             base:
@@ -356,6 +360,9 @@ et:
         excluding_tax: "%{name}%{amount}"
         including_tax: "%{name}%{amount} (sisaldub hinnas)"
     adjustments_deleted: Korrektsioonid kustutatud
+    agent_payments:
+      amount_exceeds_owed: Makse on suurem kui selle ostukorvi eest veel tasumata summa.
+      purchase_not_payable: Tehisintellekti agendid ei saa selle ostukorvi eest maksta. Ostja saab maksta poe kassas.
     all: Kõik
     amount: Summa
     api_key_mailer:
@@ -388,12 +395,18 @@ et:
       delivery_unavailable: Toodet %{li_name} ei saa valitud aadressile tarnida
       discontinued: "%{li_name} eemaldati, kuna selle müük lõpetati"
       out_of_stock: "%{li_name} eemaldati, kuna see oli välja müüdud"
+    cart_total_changed: Ostukorvi kogusumma muutus. Kontrollige seda enne maksmist.
     categories: Katergooriad
     category: Kategooria
     channel: Müügikanal
     channels: Müügikanalid
     checkout: Vormista tellimus
     checkout_requirements:
+      company_activation_required: Selles poes tellimiseks on vaja aktiivset ettevõtte kontot
+      company_selection_required: Valige, millise ettevõtte jaoks see tellimus on
+      custom_field_invalid: "%{label} on vigane"
+      custom_field_required: "%{label} on nõutav"
+      email_confirmation_required: Jätkamiseks kinnitage oma e-posti aadress
       email_required: E-posti aadress on nõutav
       line_items_required: Lisage ostukorvi vähemalt üks toode
       payment_required: Lisage makseviis
@@ -401,11 +414,20 @@ et:
     city: Linn
     color_code: Värvikood
     company: Ettevõte
+    company_closed: See ettevõte ei saa selles poes enam oma maksuandmeid muuta.
+    company_invitation_accepted: See kutse on juba vastu võetud. Jätkamiseks logige oma kontole sisse.
     company_invitation_account_exists: on juba kontoga seotud. Kutse vastuvõtmiseks logige sellesse sisse või lähtestage parool
+    company_invitation_expired: See kutse on aegunud. Küsige uus kutse.
+    company_invitation_revoked: See kutse on tagasi võetud.
     company_member_already_member: on juba selle ettevõtte liige
     company_member_last_manager: See liige on viimane, kes saab ettevõtte liikmeid hallata. Andke see roll enne kellelegi teisele.
     company_member_not_permitted: Te ei saa seda liiget enam muuta.
     company_member_tree_changed: Ettevõte teisaldati selle muudatuse salvestamise ajal. Proovige uuesti.
+    company_not_legal_entity: Allüksusel ei ole oma maksuandmeid. Kehtivad selle ettevõtte andmed, kuhu ta kuulub.
+    company_registration:
+      already_registered: Olete selles poes juba ettevõtte registreerinud
+      disabled: See pood ei võta vastu ettevõtete registreerimisi
+      invalid_registration: Registreerimisvastustes võib olla kuni %{count} välja, mille väärtus on kuni %{length} märgi pikkune tekst, arv või jah/ei
     company_role_cannot_be_deleted: See roll on endiselt liikmetel või kutsetel ja seda ei saa kustutada
     company_role_name_cannot_be_changed: ei saa muuta rollidel Administraator ja Ostja, mis on igal ettevõttel
     company_role_not_grantable: Te ei saa anda rolli õigustega, mida teil endal pole
@@ -427,6 +449,8 @@ et:
     default_stock_location_name: Poe asukoht
     default_wishlist_name: Soovinimekiri
     delivery: Delivery
+    delivery_option_changed: Tarneviis, selle hind või kogusumma muutus. Kontrollige enne maksmist uut kogusummat
+    delivery_rate_unavailable: Seda tarneviisi enam ei pakuta. Laadige ostukorv uuesti ja valige üks selle tarnehindadest
     depth: Sügavus
     description: Kirjeldus
     destroy: Kustuta
@@ -442,6 +466,7 @@ et:
         no_matching_channel: See sooduskood ei kehti selle müügikanali jaoks.
         no_matching_market: See sooduskood ei kehti teie turul.
         wrong_country: See sooduskood ei kehti teie riigis
+    email_confirmation_required: Jätkamiseks kinnitage oma e-posti aadress
     error: Viga
     error_user_destroy_with_orders: Tellimustega seotud kasutajat ei saa kustutada
     error_user_does_not_have_any_store_credits: Kasutajal ei ole ühtegi saadaolevat poekrediiti
@@ -453,6 +478,8 @@ et:
         invalid_order_routing_strategy: ei ole registreeritud tellimuste suunamise strateegia
         store_association_can_not_be_changed: Poe seost ei saa muuta
         store_is_already_set: Pood on juba määratud
+        text_filter_on_non_text: "%{filter}: %{predicate} otsib teksti, aga %{attribute} ei ole tekst. Kasutage eq, not_eq, gt, gteq, lt, lteq või in."
+        unknown_row_attribute: tüüp %{type} seda ei aktsepteeri
     expired: Aegunud
     export_mailer:
       export_done:
@@ -531,6 +558,8 @@ et:
     options: Variatsioonid
     or: või
     order: Tellimus
+    order_change_fee_gone: Tasu, toode või saadetis, millele see muudatus viitab, ei ole enam tellimuses. Tühistage muudatus ja tehke see uuesti.
+    order_change_update_fee_empty: Andke tasule uus nimetus, summa või liik.
     order_routing:
       strategies:
         legacy: Pärand
@@ -643,6 +672,15 @@ et:
     tags: Sildid
     tax: Maksud
     tax_category: Maksukategooria
+    tax_exemption_certificate_document_locked: on ettevõtte saadetud ja seda ei saa muuta. Lisage uus tõend
+    tax_exemption_certificate_limit_reached: Sellel ettevõttel on juba %{limit} tõendit ülevaatamise ootel. Võtke üks tagasi või oodake poe otsust.
+    tax_exemption_certificate_not_withdrawable: Seda tõendit ei saa enam tagasi võtta.
+    tax_identifier_kinds:
+      au_abn: Austraalia ettevõtte number (ABN)
+      ch_vat: Šveitsi käibemaks
+      eu_vat: EL-i käibemaks
+      gb_vat: Ühendkuningriigi käibemaks
+      us_ein: USA EIN
     terms_of_service: Kasutustingimused
     total: Kokku
     tracking: Jälgimisnumber

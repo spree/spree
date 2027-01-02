@@ -50,6 +50,8 @@ module Spree
       DASHBOARD = 'Download it from the dashboard instead.'.freeze
 
       class << self
+        include ResourceDispatch
+
         # Nothing is listed; see {.templates}.
         #
         # @return [Array]
@@ -114,10 +116,6 @@ module Spree
         # nested, then the record's own.
         def segments(entry)
           [entry.parent_param(:download), 'id'].compact
-        end
-
-        def dispatch(context, path)
-          Spree::AgentTools::ApiDispatch.new(context).call(method: :get, path: path)
         end
 
         # A browser on a machine with Excel declares a `.csv` as a workbook,

@@ -1,11 +1,13 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::Categories::ProductsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:category) { create(:category, name: 'Clothing', store: store) }
+  let!(:category) { Spree::Category.create!(name: 'Clothing', store: store) }
 
   before { request.headers.merge!(headers) }
 
@@ -14,18 +16,30 @@ RSpec.describe Spree::Api::V3::Admin::Categories::ProductsController, type: :con
   end
 
   describe 'GET #index' do
-    let!(:product_a) { create(:product, store: store) }
-    let!(:product_b) { create(:product, store: store) }
-    let!(:product_c) { create(:product, store: store) }
-    let!(:other_category_product) { create(:product, store: store) }
-    let!(:other_category) { create(:category, name: 'Other', store: store) }
+    let!(:product_a) { spree_products(:shirt) }
+    let!(:product_b) { spree_products(:cap) }
+    let!(:product_c) { spree_products(:belt) }
+    let!(:other_category_product) { spree_products(:scarf) }
+    let!(:other_category) { Spree::Category.create!(name: 'Other', store: store) }
 
     before do
-      create(:product_category, category: category, product: product_b, position: 1)
-      create(:product_category, category: category, product: product_a, position: 2)
-      create(:product_category, category: category, product: product_c, position: 3)
+      Spree::ProductCategory.create!(category: category, product: product_b, position: 1)
+      Spree::ProductCategory.create!(category: category, product: product_a, position: 2)
+      Spree::ProductCategory.create!(category: category, product: product_c, position: 3)
       # A product in a different category must not leak into this list.
-      create(:product_category, category: other_category, product: other_category_product, position: 1)
+      Spree::ProductCategory.create!(category: other_category, product: other_category_product, position: 1)
+    end
+
+    # The filter joins product categories too; it used to share this
+    # endpoint's join, so one row had to be in both categories.
+    it 'filters by a sibling category' do
+      sibling = Spree::Category.create!(name: 'Sibling', store: store)
+      Spree::ProductCategory.create!(category: sibling, product: product_a, position: 1)
+
+      get :index, params: { category_id: category.prefixed_id, q: { in_categories: [sibling.prefixed_id] } }, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response['data'].pluck('id')).to eq([product_a.prefixed_id])
     end
 
     it 'lists only the category products, ordered by classification position' do
@@ -39,8 +53,45 @@ RSpec.describe Spree::Api::V3::Admin::Categories::ProductsController, type: :con
       expect(ids).not_to include(other_category_product.prefixed_id)
     end
 
+    # This list turns DISTINCT off, so a filter that repeats products shows here.
+    it 'lists a product stocked in several locations once when filtered to in stock' do
+      Spree::StockLevel.update_all(count_on_hand: 0, backorderable: false)
+      %w[First Second].each do |name|
+        product_a.default_variant.stock_levels.create!(stock_location: create_stock_location(name: name, store: store), count_on_hand: 5)
+      end
+
+      get :index, params: { category_id: category.prefixed_id, q: { in_stock: '1' } }, as: :json
+
+      expect(json_response['data'].pluck('id')).to eq([product_a.prefixed_id])
+      expect(json_response['meta']['count']).to eq(1)
+    end
+
+    it 'sorts by price a list filtered by price' do
+      product_a.default_variant.set_price('USD', 30)
+      product_b.default_variant.set_price('USD', 20)
+      product_c.default_variant.set_price('USD', 5)
+
+      get :index, params: { category_id: category.prefixed_id, q: { price_gte: '10' }, sort: '-price' }, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response['data'].pluck('id')).to eq([product_a.prefixed_id, product_b.prefixed_id])
+    end
+
+    it 'sorts by price and then name a list filtered by price' do
+      product_a.update!(name: 'Zebra')
+      product_b.update!(name: 'Apple')
+      product_c.update!(name: 'Mango')
+      [product_a, product_b].each { |product| product.default_variant.set_price('USD', 20) }
+      product_c.default_variant.set_price('USD', 30)
+
+      get :index, params: { category_id: category.prefixed_id, q: { price_gte: '10' }, sort: '-price,name' }, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response['data'].pluck('id')).to eq([product_c, product_b, product_a].map(&:prefixed_id))
+    end
+
     it 'returns an empty list for a category with no products' do
-      empty = create(:category, name: 'Empty', store: store)
+      empty = Spree::Category.create!(name: 'Empty', store: store)
       get :index, params: { category_id: empty.prefixed_id }, as: :json
 
       expect(response).to have_http_status(:ok)
@@ -51,7 +102,7 @@ RSpec.describe Spree::Api::V3::Admin::Categories::ProductsController, type: :con
   it_behaves_like 'a product membership surface' do
     let(:parent_route_params) { { category_id: category.prefixed_id } }
     let(:foreign_parent_route_params) do
-      { category_id: create(:category, store: create(:store)).prefixed_id }
+      { category_id: Spree::Category.create!(name: 'Category 4', store: spree_stores(:other)).prefixed_id }
     end
 
     def seed_member(product)
@@ -64,14 +115,14 @@ RSpec.describe Spree::Api::V3::Admin::Categories::ProductsController, type: :con
   end
 
   describe 'PATCH #reposition' do
-    let!(:first)  { create(:product, store: store) }
-    let!(:second) { create(:product, store: store) }
-    let!(:third)  { create(:product, store: store) }
+    let!(:first)  { spree_products(:shirt) }
+    let!(:second) { spree_products(:cap) }
+    let!(:third)  { spree_products(:belt) }
 
     before do
-      create(:product_category, category: category, product: first, position: 1)
-      create(:product_category, category: category, product: second, position: 2)
-      create(:product_category, category: category, product: third, position: 3)
+      Spree::ProductCategory.create!(category: category, product: first, position: 1)
+      Spree::ProductCategory.create!(category: category, product: second, position: 2)
+      Spree::ProductCategory.create!(category: category, product: third, position: 3)
     end
 
     it 'moves a product to the requested index' do

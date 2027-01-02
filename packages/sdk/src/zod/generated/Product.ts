@@ -13,6 +13,7 @@ import { VariantSchema } from './Variant';
 
 export const ProductSchema = z.object({
   id: z.string(),
+  pricing_access: z.string().nullable().optional(),
   name: z.string(),
   slug: z.string(),
   gift_card: z.boolean(),

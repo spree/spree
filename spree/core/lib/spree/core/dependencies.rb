@@ -15,6 +15,10 @@ module Spree
         # see Spree::Storefront::AccessPolicy
         storefront_access_policy_class: 'Spree::Storefront::AccessPolicy',
 
+        # company commercial standing (catalogs, pricing, checkout); the OSS
+        # default activates every company — see Spree::Companies::ActivationPolicy
+        company_activation_policy_class: 'Spree::Companies::ActivationPolicy',
+
         # cart — the legacy Spree::Cart::* namespace is gone (Spree::Cart is the
         # cart model since 6.0); surviving services live under Spree::Carts::.
         # cart_create/update/estimate_shipping_rates/change_currency service
@@ -180,7 +184,10 @@ module Spree
         commissions_calculate_line_service: 'Spree::Commissions::CalculateLine',
         commissions_commission_order_service: 'Spree::Commissions::CommissionOrder',
 
+        tax_exemption_certificate_submit_workflow: 'Spree::TaxExemptionCertificates::Submit',
+        tax_exemption_certificate_withdraw_workflow: 'Spree::TaxExemptionCertificates::Withdraw',
         tax_exemption_certificate_verify_workflow: 'Spree::TaxExemptionCertificates::Verify',
+        tax_exemption_certificate_revoke_workflow: 'Spree::TaxExemptionCertificates::Revoke',
 
         # invoices (docs/plans/6.1-invoices-and-receipts.md)
         invoice_create_workflow: 'Spree::Invoices::Create',
@@ -191,6 +198,8 @@ module Spree
         # customers
         customer_create_workflow: 'Spree::Customers::Create',
         customer_anonymize_workflow: 'Spree::Customers::Anonymize',
+        customer_confirm_email_workflow: 'Spree::Customers::ConfirmEmail',
+        customer_request_email_confirmation_workflow: 'Spree::Customers::RequestEmailConfirmation',
         customer_data_export_service: 'Spree::Customers::DataExport',
 
         # products — every server-side write path runs through these, so a
@@ -248,6 +257,11 @@ module Spree
         company_invitation_accept_workflow: 'Spree::CompanyInvitations::Accept',
         company_remove_member_workflow: 'Spree::Companies::RemoveMember',
         company_change_member_role_workflow: 'Spree::Companies::ChangeMemberRole',
+        company_register_workflow: 'Spree::Companies::Register',
+        company_approve_workflow: 'Spree::Companies::Approve',
+        company_deny_workflow: 'Spree::Companies::Deny',
+        company_suspend_workflow: 'Spree::Companies::Suspend',
+        company_close_workflow: 'Spree::Companies::Close',
 
         # catalog-aware product visibility for a buyer
         products_for_context_service: 'Spree::Products::ForContext',

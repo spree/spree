@@ -1,0 +1,19 @@
+DEFAULTS: &DEFAULTS
+  store_id: <%= Spree::Store.default.id %>
+  delivery_profile_id: <%= Spree::Store.default.default_delivery_profile.id %>
+  delivery_origin_group_id: <%= Spree::Store.default.default_delivery_profile.delivery_origin_groups.first.id %>
+  code: $LABEL
+  storefront_visible: true
+  fulfillment_provider: Spree::FulfillmentProvider::Manual
+
+ups:
+  <<: *DEFAULTS
+  name: UPS
+
+fedex:
+  <<: *DEFAULTS
+  name: FedEx
+
+dhl:
+  <<: *DEFAULTS
+  name: DHL

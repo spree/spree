@@ -3,6 +3,7 @@ import { adminRequest, type E2ELoginSession, login, section } from './helpers'
 
 const FEEDS_PATH = (storeId: string) => `/${storeId}/settings/product-feeds`
 const NAME = 'Google Merchant Center'
+const CHATGPT = 'ChatGPT'
 const STOREFRONT_URL = 'https://feeds.example.com'
 
 async function setStorefrontUrl(page: Page, creds: E2ELoginSession, url: string | null) {
@@ -15,13 +16,13 @@ async function deleteFeeds(page: Page, creds: E2ELoginSession) {
   for (const { id } of data) await adminRequest(page, creds, 'delete', `/data_feeds/${id}`)
 }
 
-const feedRow = (page: Page) =>
-  page.getByRole('main').getByRole('listitem').filter({ hasText: NAME })
+const feedRow = (page: Page, name = NAME) =>
+  page.getByRole('main').getByRole('listitem').filter({ hasText: name })
 
-async function enableFeed(page: Page, storeId: string) {
+async function enableFeed(page: Page, storeId: string, name = NAME) {
   await page.goto(FEEDS_PATH(storeId))
-  await feedRow(page).getByRole('button', { name: 'Enable' }).click({ timeout: 15_000 })
-  await expect(page.getByRole('heading', { name: NAME })).toBeVisible({ timeout: 15_000 })
+  await feedRow(page, name).getByRole('button', { name: 'Enable' }).click({ timeout: 15_000 })
+  await expect(page.getByRole('heading', { name })).toBeVisible({ timeout: 15_000 })
   await expect(page).toHaveURL(/product-feeds\/df_/)
 }
 
@@ -120,5 +121,37 @@ test.describe('product feeds', () => {
     await page.goto(FEEDS_PATH(creds.store_id))
     await toggle.click({ timeout: 15_000 })
     await expect(feedRow(page).getByText(/last generated/i)).toBeVisible({ timeout: 60_000 })
+  })
+
+  test('enables the ChatGPT feed for one market and moves it to another', async ({ page }) => {
+    const creds = await login(page)
+    await setStorefrontUrl(page, creds, STOREFRONT_URL)
+    const marketName = `Feed test market ${Date.now()}`
+    const market = await adminRequest<{ id: string }>(page, creds, 'post', '/markets', {
+      name: marketName,
+      currency: 'JPY',
+      country_codes: ['JP'],
+      default_locale: 'ja',
+    })
+
+    try {
+      await enableFeed(page, creds.store_id, CHATGPT)
+      const files = section(page, /^files/i)
+      const address = files.getByText('/feeds/openai.jsonl')
+      await expect(address).toHaveCount(1, { timeout: 60_000 })
+      await expect(files.getByText('Ready')).toBeVisible({ timeout: 60_000 })
+
+      await page.getByRole('button', { name: /^edit$/i }).click()
+      await page.getByRole('combobox', { name: 'Market' }).click()
+      await page.getByRole('option', { name: marketName }).click()
+      await page.getByRole('button', { name: /^save$/i }).click()
+
+      await expect(address).toHaveText(`${STOREFRONT_URL}/jp/ja/feeds/openai.jsonl`, {
+        timeout: 60_000,
+      })
+      await expect(files.getByText('Ready')).toBeVisible({ timeout: 60_000 })
+    } finally {
+      await adminRequest(page, creds, 'delete', `/markets/${market.id}`)
+    }
   })
 })

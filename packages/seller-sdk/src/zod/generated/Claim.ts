@@ -1,6 +1,6 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
-import { CLAIM_RESOLUTIONS } from '@spree/sdk-core';
+import { CLAIM_RESOLUTIONS, CurrencyCode } from '@spree/sdk-core';
 import { ClaimLineItemSchema } from './ClaimLineItem';
 import { CustomFieldSchema } from './CustomField';
 import { ReasonSchema } from './Reason';
@@ -21,6 +21,9 @@ export const ClaimSchema = z.object({
   claim_line_items: z.array(ClaimLineItemSchema).optional(),
   custom_fields: z.array(CustomFieldSchema).optional(),
   memo: z.string().nullable(),
+  created_at: z.string(),
+  order_number: z.string(),
+  currency: z.enum(Object.values(CurrencyCode) as [CurrencyCode, ...CurrencyCode[]]),
 });
 
 export type Claim = z.infer<typeof ClaimSchema>;

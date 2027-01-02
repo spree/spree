@@ -90,6 +90,10 @@ sl-SI:
           attributes:
             origin:
               must_be_origin_only: mora biti izvor (shema in gostitelj) brez poti, poizvedbe ali fragmenta
+        spree/cart:
+          attributes:
+            company:
+              not_active: še ni aktivirano za nakupe
         spree/gift_card:
           attributes:
             base:
@@ -302,6 +306,9 @@ sl-SI:
         excluding_tax: "%{name}%{amount}"
         including_tax: "%{name}%{amount} (vključeno v ceno)"
     adjustments_deleted: Prilagoditve izbrisane
+    agent_payments:
+      amount_exceeds_owed: Plačilo presega znesek, ki ga je za to košarico še treba plačati.
+      purchase_not_payable: Agenti UI ne morejo plačati te košarice. Kupec lahko plača na blagajni trgovine.
     all: Vse
     amount: Znesek
     api_key_mailer:
@@ -334,23 +341,38 @@ sl-SI:
       delivery_unavailable: "%{li_name} ni mogoče dostaviti na izbrani naslov"
       discontinued: "%{li_name} je bilo odstranjeno, ker je bilo ukinjeno"
       out_of_stock: "%{li_name} je bilo odstranjeno, ker je bilo razprodano"
+    cart_total_changed: Skupni znesek košarice se je spremenil. Pred plačilom ga preverite.
     categories: Kategorije
     category: Kategorija
     channel: Prodajni kanal
     channels: Prodajni kanali
     checkout: Naročilo
     checkout_requirements:
+      company_activation_required: Za naročanje v tej trgovini potrebujete aktiven račun podjetja
+      company_selection_required: Izberite, za katero podjetje je to naročilo
+      custom_field_invalid: Polje %{label} ni veljavno
+      custom_field_required: Polje %{label} je obvezno
+      email_confirmation_required: Za nadaljevanje potrdite svoj e-poštni naslov
       email_required: E-poštni naslov je obvezen
       line_items_required: Dodajte vsaj en izdelek v košarico
       payment_required: Dodajte način plačila
       ship_address_required: Naslov za dostavo je obvezen
     city: Mesto
     color_code: Koda barve
+    company_closed: To podjetje v tej trgovini ne more več spreminjati svojih davčnih podatkov.
+    company_invitation_accepted: To povabilo je že sprejeto. Za nadaljevanje se prijavite v svoj račun.
     company_invitation_account_exists: že ima račun. Za sprejem tega povabila se prijavite vanj ali ponastavite njegovo geslo
+    company_invitation_expired: To povabilo je poteklo. Prosite za novo.
+    company_invitation_revoked: To povabilo je umaknjeno.
     company_member_already_member: je že član tega podjetja
     company_member_last_manager: Ta član je zadnji, ki lahko upravlja člane podjetja. Najprej dodelite to vlogo komu drugemu.
     company_member_not_permitted: Tega člana ne morete več spremeniti.
     company_member_tree_changed: Podjetje je bilo med shranjevanjem te spremembe premaknjeno. Poskusite znova.
+    company_not_legal_entity: Oddelek nima lastnih davčnih podatkov. Veljajo podatki podjetja, ki mu pripada.
+    company_registration:
+      already_registered: V tej trgovini ste že registrirali podjetje
+      disabled: Ta trgovina ne sprejema registracij podjetij
+      invalid_registration: Odgovori ob registraciji imajo lahko največ %{count} polj z besedilom do %{length} znakov, številkami ali vrednostmi da/ne
     company_role_cannot_be_deleted: To vlogo še vedno imajo člani ali povabila, zato je ni mogoče izbrisati
     company_role_name_cannot_be_changed: ni mogoče spremeniti pri vlogah Skrbnik in Kupec, ki ju ima vsako podjetje
     company_role_not_grantable: Ne morete dodeliti vloge z dovoljenji, ki jih sami nimate
@@ -373,6 +395,8 @@ sl-SI:
     default_stock_location_name: Lokacija trgovine
     default_wishlist_name: Seznam želja
     delivery: Delivery
+    delivery_option_changed: Možnost dostave, njena cena ali skupni znesek se je spremenil. Pred plačilom preverite nov skupni znesek
+    delivery_rate_unavailable: Ta možnost dostave ni več na voljo. Znova preberite košarico in izberite eno od njenih cen dostave
     depth: Globina
     description: Opis
     destroy: Izbriši
@@ -388,6 +412,7 @@ sl-SI:
         no_matching_channel: Ta kupon ni veljaven za ta prodajni kanal.
         no_matching_market: Ta kupon ni veljaven na vašem trgu.
         wrong_country: Ta koda kupona ni veljavna v vaši državi
+    email_confirmation_required: Za nadaljevanje potrdite svoj e-poštni naslov
     error: napaka
     error_user_destroy_with_orders: Uporabnika, povezanega z naročili, ni mogoče izbrisati
     error_user_does_not_have_any_store_credits: Uporabnik nima na voljo nobenih dobropisov trgovine
@@ -399,6 +424,8 @@ sl-SI:
         invalid_order_routing_strategy: ni registrirana strategija usmerjanja naročil
         store_association_can_not_be_changed: Povezave s trgovino ni mogoče spremeniti
         store_is_already_set: Trgovina je že nastavljena
+        text_filter_on_non_text: "%{filter}: %{predicate} primerja besedilo, %{attribute} pa ni besedilo. Uporabite eq, not_eq, gt, gteq, lt, lteq ali in."
+        unknown_row_attribute: tip %{type} tega ne sprejema
     expired: Poteklo
     export_mailer:
       export_done:
@@ -478,6 +505,8 @@ sl-SI:
     options: Možnosti
     or: ali
     order: Naročilo
+    order_change_fee_gone: Pristojbine, izdelka ali pošiljke, ki jo navaja ta sprememba, ni več v naročilu. Prekličite spremembo in jo ustvarite znova.
+    order_change_update_fee_empty: Vnesite nov naziv, znesek ali vrsto pristojbine.
     order_routing:
       strategies:
         legacy: Podedovano
@@ -598,6 +627,15 @@ sl-SI:
     tags: Oznake
     tax: DDV
     tax_category: Davčna kategorija
+    tax_exemption_certificate_document_locked: je poslalo podjetje in ga ni mogoče spremeniti. Dodajte novo potrdilo
+    tax_exemption_certificate_limit_reached: To podjetje ima že %{limit} potrdil, ki čakajo na pregled. Umaknite eno ali počakajte na odločitev trgovine.
+    tax_exemption_certificate_not_withdrawable: Tega potrdila ni več mogoče umakniti.
+    tax_identifier_kinds:
+      au_abn: Avstralska poslovna številka (ABN)
+      ch_vat: Švicarski DDV
+      eu_vat: DDV EU
+      gb_vat: DDV Združenega kraljestva
+      us_ein: EIN (ZDA)
     terms_of_service: Pogoji uporabe
     total: Skupaj
     tracking: Sledenje

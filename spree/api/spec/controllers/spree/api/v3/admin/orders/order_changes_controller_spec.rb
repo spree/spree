@@ -1,11 +1,13 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::Orders::OrderChangesController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:order) { create(:completed_order_with_totals, store: store, line_items_count: 2) }
+  let!(:order) { spree_orders(:placed_pair) }
   let(:line_item) { order.line_items.first }
 
   before { request.headers.merge!(headers) }
@@ -25,7 +27,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::OrderChangesController, type: :con
     end
 
     it 'refuses a line item from another order' do
-      other = create(:completed_order_with_totals, store: store)
+      other = spree_orders(:placed)
 
       post :preview, params: {
         order_id: order.prefixed_id,
@@ -36,7 +38,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::OrderChangesController, type: :con
     end
 
     it 'refuses a variant from another store' do
-      foreign_variant = create(:product, store: create(:store)).default_variant
+      foreign_variant = spree_products(:elsewhere).default_variant
 
       post :preview, params: {
         order_id: order.prefixed_id,
@@ -87,7 +89,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::OrderChangesController, type: :con
     end
 
     it 'answers the line each confirmed addition landed on' do
-      variant = create(:variant)
+      variant = spree_variants(:large_mug)
 
       post :create, params: {
         order_id: order.prefixed_id, confirm: true,
@@ -119,6 +121,32 @@ RSpec.describe Spree::Api::V3::Admin::Orders::OrderChangesController, type: :con
 
       expect(response).to have_http_status(:created)
       expect(json_response['actions'].first['discount_id']).to eq(discount.prefixed_id)
+    end
+
+    it 'applies fees with the edit and still names one it removed' do
+      fee = order.fees.create!(label: 'Handling', kind: 'handling', amount: 5)
+      fulfillment = order.fulfillments.first
+
+      post :create, params: {
+        order_id: order.prefixed_id, confirm: true,
+        actions: [{ kind: 'add_fee', label: 'Crate', amount: '2.00', fee_kind: 'surcharge', fulfillment_id: fulfillment.prefixed_id },
+                  { kind: 'remove_fee', fee_id: fee.prefixed_id }]
+      }, as: :json
+
+      expect(response).to have_http_status(:created)
+      added = order.reload.fees.sole
+      expect(added.fulfillment).to eq(fulfillment)
+      expect(json_response['actions'].first).to include('kind' => 'add_fee', 'fee_id' => added.prefixed_id, 'amount' => '2.00')
+      expect(json_response['actions'].second).to include('fee_id' => fee.prefixed_id, 'label' => 'Handling', 'amount' => '5.00',
+                                                         'fee_kind' => 'handling')
+    end
+
+    it 'refuses a fee from another order' do
+      foreign = spree_orders(:placed).fees.create!(label: 'Theirs', kind: 'handling', amount: 1)
+
+      post :create, params: { order_id: order.prefixed_id, actions: [{ kind: 'remove_fee', fee_id: foreign.prefixed_id }] }, as: :json
+
+      expect(response).to have_http_status(:not_found)
     end
 
     it 'refuses a discount value that is not a decimal string' do
@@ -159,7 +187,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::OrderChangesController, type: :con
     end
 
     it 'refuses a draft order, which is edited directly' do
-      draft = create(:order_with_line_items, store: store)
+      draft = spree_orders(:draft)
 
       post :create, params: {
         order_id: draft.prefixed_id, confirm: true,
@@ -265,7 +293,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::OrderChangesController, type: :con
     end
 
     it 'cannot reach another order’s change' do
-      other = create(:completed_order_with_totals, store: store)
+      other = spree_orders(:placed)
 
       patch :confirm, params: { order_id: other.prefixed_id, id: order_change.prefixed_id }, as: :json
 

@@ -1,14 +1,24 @@
 require 'spec_helper'
 
 RSpec.describe Spree::LineItems::FindByVariant do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:cart) { create(:cart, store: store) }
-  let(:product_type) { create(:product_type, store: store) }
-  let(:product) { create(:product, store: store, product_type: product_type) }
+  let(:cart) { spree_carts(:empty) }
+  let(:product_type) { Spree::ProductType.create!(name: 'Baseball Cap 1', store: store) }
+  let(:product) { spree_products(:shirt).tap { |product| product.update!(product_type: product_type) } }
   let(:variant) { product.default_variant }
-  let!(:engraving) { create(:custom_field_definition, :for_line_item, store: store, namespace: 'custom') }
-  let!(:plain_line) { create(:line_item, cart: cart, variant: variant) }
-  let!(:engraved_line) { create(:line_item, cart: cart, variant: variant) }
+  let!(:engraving) do
+    create_custom_field_definition(
+      resource_type: 'Spree::LineItem',
+      key: 'engraving',
+      label: 'Engraving',
+      storefront_writable: true,
+      store: store
+    )
+  end
+  let!(:plain_line) { Spree::LineItem.create!(quantity: 1, price: 10, cart: cart, variant: variant) }
+  let!(:engraved_line) { Spree::LineItem.create!(quantity: 1, price: 10, cart: cart, variant: variant) }
 
   before do
     product_type.product_type_custom_field_definitions.create!(custom_field_definition: engraving)

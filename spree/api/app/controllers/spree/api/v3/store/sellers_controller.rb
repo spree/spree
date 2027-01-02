@@ -11,6 +11,8 @@ module Spree
         class SellersController < ResourceController
           include Spree::Api::V3::HttpCaching
 
+          resolves_buying_company!
+
           protected
 
           def model_class

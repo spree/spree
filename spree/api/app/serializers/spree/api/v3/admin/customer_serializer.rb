@@ -18,12 +18,17 @@ module Spree
                    default_shipping_address_id: [:string, nullable: true],
                    customer_group_ids: [:string, multi: true],
                    email_marketing_consent_source: [:string, nullable: true],
+                   email_confirmed_at: [:string, nullable: true],
                    anonymized_at: [:string, nullable: true],
                    anonymized: :boolean
 
           # Admin-only attributes
           attributes :failed_attempts, :metadata, :email_marketing_consent_source,
                      created_at: :iso8601, updated_at: :iso8601
+
+          attribute :email_confirmed_at do |user|
+            user.email_confirmed_at&.iso8601
+          end
 
           attribute :anonymized_at do |user|
             user.anonymized_at&.iso8601

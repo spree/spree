@@ -2,10 +2,12 @@ require 'spec_helper'
 
 module Spree
   RSpec.describe Carts::RecalculateTotals do
+    use_record_fixtures
+
     let(:store) { @default_store }
 
     describe 'live records' do
-      let(:order) { create(:order_with_line_items, store: store, line_items_count: 2, line_items_price: 10) }
+      let(:order) { spree_orders(:draft_pair) }
 
       it 'recomputes item count and money totals from the rows and persists them' do
         order.update_columns(item_total: 0, total_quantity: 0, total: 0)
@@ -21,7 +23,7 @@ module Spree
 
       context 'rounding conformance across currencies' do
         def priced_order(currency, price, quantity)
-          order = create(:order_with_line_items, store: store, line_items_count: 1)
+          order = spree_orders(:draft)
           order.update_columns(currency: currency)
           order.line_items.first.update_columns(currency: currency, price: BigDecimal(price), quantity: quantity)
           described_class.call(cart: order.reload)
@@ -61,9 +63,9 @@ module Spree
       end
 
       it 'nets refunds out of the payment total' do
-        order = create(:completed_order_with_totals, store: store)
-        payment = create(:payment, order: order, amount: order.total, status: 'completed')
-        create(:refund, payment: payment, amount: 5)
+        order = spree_orders(:placed)
+        payment = create_payment(response_code: 'BGS-1', order: order, amount: order.total, status: 'completed')
+        create_refund(transaction_id: 'refund-1', payment: payment, amount: 5)
 
         described_class.call(cart: order)
 
@@ -71,11 +73,29 @@ module Spree
       end
 
       it 'nets out only refunds the provider completed' do
-        order = create(:completed_order_with_totals, store: store)
-        payment = create(:payment, order: order, amount: order.total, status: 'completed')
-        create(:refund, payment: payment, amount: 5)
-        create(:refund, :requested, payment: payment, amount: 2)
-        create(:refund, :failed, payment: payment, amount: 1)
+        order = spree_orders(:placed)
+        payment = create_payment(response_code: 'BGS-2', order: order, amount: order.total, status: 'completed')
+        create_refund(
+          transaction_id: 'refund-2',
+          reason: Spree::RefundReason.create!(name: 'Goodwill 2'),
+          payment: payment,
+          amount: 5
+        )
+        create_refund(
+          transaction_id: 'refund-3',
+          reason: Spree::RefundReason.create!(name: 'Goodwill 3'),
+          status: 'requested',
+          payment: payment,
+          amount: 2
+        )
+        create_refund(
+          transaction_id: 'refund-4',
+          reason: Spree::RefundReason.create!(name: 'Goodwill 4'),
+          status: 'failed',
+          failure_reason: 'Refused by the provider',
+          payment: payment,
+          amount: 1
+        )
 
         described_class.call(cart: order)
 
@@ -83,7 +103,7 @@ module Spree
       end
 
       it 'leaves the derived statuses alone, so a stale instance cannot undo them' do
-        order = create(:completed_order_with_totals, store: store)
+        order = spree_orders(:placed)
         Spree::Order.where(id: order.id).update_all(payment_status: 'refunded', fulfillment_status: 'fulfilled')
         order.send(:write_attribute, :payment_status, 'paid')
         order.send(:write_attribute, :fulfillment_status, 'pending')
@@ -97,7 +117,7 @@ module Spree
     end
 
     describe 'the completed-order money freeze' do
-      let(:order) { create(:completed_order_with_totals, store: store) }
+      let(:order) { spree_orders(:placed) }
 
       it 'never regenerates typed rows but re-sums them (the post-placement resum path)' do
         # The order's own provider, not the global default — selection is
@@ -119,12 +139,39 @@ module Spree
       # raise the order's total by the very tax it refunded.
       it 'leaves the tax a return gave back out of the order' do
         line_item = order.line_items.first
-        create(:tax_line, order: order, line_item: line_item, amount: 3)
+        Spree::TaxLine.create!(
+          rate: 0.05,
+          label: 'Tax 5%',
+          provider_id: 'internal',
+          order: order,
+          line_item: line_item,
+          amount: 3
+        )
         described_class.call(cart: order)
-        return_line = create(:return, order: order, store: order.store).return_line_items.first
+        return_line = Spree::ReturnLineItem.new(
+          fulfillment_item: order.fulfillment_items.first,
+          line_item: line_item,
+          variant: line_item.variant,
+          quantity: 1
+        )
+        Spree::Return.create!(
+          order: order,
+          store: order.store,
+          stock_location: spree_stock_locations(:warehouse),
+          return_line_items: [return_line]
+        )
 
         expect do
-          create(:tax_line, order: order, line_item: nil, return_line_item: return_line, credit: true, amount: 3)
+          Spree::TaxLine.create!(
+            rate: 0.05,
+            label: 'Tax 5%',
+            provider_id: 'internal',
+            order: order,
+            line_item: nil,
+            return_line_item: return_line,
+            credit: true,
+            amount: 3
+          )
           described_class.call(cart: order)
         end.not_to(change { [order.reload.additional_tax_total, order.total, line_item.reload.additional_tax_total] })
         expect(order.additional_tax_total).to eq(3)
@@ -135,10 +182,11 @@ module Spree
       # The fee and its tax stay apart because the tax is separately
       # reportable on both sides of that supply.
       it 're-sums the commission lines without charging them to the customer' do
-        seller = create(:seller, :approved, store: store)
-        create(:commission_line, order: order, seller: seller,
-                                 line_item: order.line_items.first,
-                                 amount: 8, tax_amount: 2, total: 10)
+        seller = spree_sellers(:northwind)
+        Spree::CommissionLine.create!(order: order, seller: seller,
+                                      line_item: order.line_items.first,
+                                      kind: 'percentage', rate: 10, currency: 'USD',
+                                      amount: 8, tax_amount: 2, total: 10)
         order.update_columns(commission_amount_total: 0, commission_tax_total: 0,
                              commission_total: 0)
 
@@ -168,7 +216,7 @@ module Spree
     end
 
     describe 'carts' do
-      let(:cart) { create(:cart_with_line_items, store: store, line_items_count: 1, line_items_price: 15) }
+      let(:cart) { spree_carts(:filled).tap { |cart| cart.line_items.sole.update!(price: 15) } }
 
       it 'recomputes cart totals through the same flow' do
         cart.update_columns(item_total: 0, total: 0, total_quantity: 0)
@@ -193,12 +241,12 @@ module Spree
       # Totals move without the items changing (delivery, a coupon, tax), and
       # nothing else resizes the card's payment to follow them.
       context 'with a gift card paying towards it' do
-        let(:gift_card) { create(:gift_card, amount: 100, store: store) }
+        let(:gift_card) { Spree::GiftCard.create!(amount: 100, store: store) }
         let(:line_item) { cart.line_items.first }
         let(:gift_card_payment) { cart.reload.payments.store_credits.checkout.first }
 
         before do
-          create(:store_credit_payment_method)
+          Spree::PaymentMethod::StoreCredit.create!(name: 'Store Credit 1', auto_capture: true)
           cart.apply_gift_card(gift_card)
         end
 
@@ -266,7 +314,7 @@ module Spree
       # stay behind and keep counting towards the cart's total.
       context 'when the market switches to another tax provider' do
         let(:line_item) { cart.line_items.first }
-        let(:market) { create(:market, store: store) }
+        let(:market) { create_market(countries: [Spree::Country.by_iso('FR')], name: 'Market 1', store: store) }
 
         # Like a provider with no connected integration: it sweeps its own rows
         # and writes none.
@@ -279,8 +327,13 @@ module Spree
           Spree.tax_providers << SpecSilentTaxProvider
 
           cart.update_column(:market_id, market.id)
-          create(:tax_rate, store: store, country_code: cart.reload.tax_country.iso, amount: 0.07,
-                            tax_category: line_item.tax_category)
+          Spree::TaxRate.create!(
+            name: 'Tax Rate 1',
+            store: store,
+            country_code: cart.reload.tax_country.iso,
+            amount: 0.07,
+            tax_category: line_item.tax_category
+          )
           described_class.call(cart: cart)
           expect(cart.tax_lines.where(provider_id: 'internal')).to exist
 
@@ -305,8 +358,17 @@ module Spree
         # A landed-cost provider writes the import VAT on a duty itself, so that
         # row belongs to no market provider and must survive the switch.
         it 'keeps the tax another provider wrote on a customs duty' do
-          duty = create(:fee, order: nil, cart: cart, kind: 'duty', label: 'Import duty')
-          create(:tax_line, line_item: nil, order: nil, cart: cart, fee: duty, provider_id: 'landed_cost')
+          duty = Spree::Fee.create!(amount: 5, order: nil, cart: cart, kind: 'duty', label: 'Import duty')
+          Spree::TaxLine.create!(
+            amount: 1,
+            rate: 0.05,
+            label: 'Tax 5%',
+            line_item: nil,
+            order: nil,
+            cart: cart,
+            fee: duty,
+            provider_id: 'landed_cost'
+          )
 
           described_class.call(cart: cart)
 
@@ -316,8 +378,17 @@ module Spree
         # The previous market provider's tax on a duty is as stale as its tax on
         # anything else.
         it 'drops the tax the previous market provider wrote on a customs duty' do
-          duty = create(:fee, order: nil, cart: cart, kind: 'duty', label: 'Import duty')
-          create(:tax_line, line_item: nil, order: nil, cart: cart, fee: duty, provider_id: 'internal')
+          duty = Spree::Fee.create!(amount: 5, order: nil, cart: cart, kind: 'duty', label: 'Import duty')
+          Spree::TaxLine.create!(
+            amount: 1,
+            rate: 0.05,
+            label: 'Tax 5%',
+            line_item: nil,
+            order: nil,
+            cart: cart,
+            fee: duty,
+            provider_id: 'internal'
+          )
 
           described_class.call(cart: cart)
 

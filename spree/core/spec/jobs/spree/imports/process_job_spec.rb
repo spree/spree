@@ -2,7 +2,9 @@ require 'spec_helper'
 require 'active_job/continuation/test_helper'
 
 RSpec.describe Spree::Imports::ProcessJob, type: :job do
-  let(:user) { create(:admin_user) }
+  use_record_fixtures
+
+  let(:user) { spree_admin_users(:admin) }
   let(:store) { @default_store }
 
   describe 'row creation from the CSV attachment' do
@@ -15,7 +17,7 @@ RSpec.describe Spree::Imports::ProcessJob, type: :job do
     end
 
     let!(:import) do
-      create(:import, user: user, store: store, type: 'Spree::Imports::Products', status: :completed_mapping)
+      Spree::Imports::Products.create!(user: user, store: store, status: :completed_mapping)
     end
 
     before do
@@ -115,7 +117,7 @@ RSpec.describe Spree::Imports::ProcessJob, type: :job do
   describe 'group dispatch (skip_row_creation: true)' do
     describe 'grouped import (Products)' do
       let!(:import) do
-        create(:import, store: store, type: 'Spree::Imports::Products', status: :processing)
+        Spree::Imports::Products.create!(user: user, store: store, status: :processing)
       end
 
       before do
@@ -124,18 +126,30 @@ RSpec.describe Spree::Imports::ProcessJob, type: :job do
       end
 
       let!(:product_row) do
-        create(:import_row, import: import, row_number: 1, status: :pending,
-                            data: { 'slug' => 'denim-shirt', 'sku' => 'SKU1', 'name' => 'Denim Shirt', 'price' => '9.99' }.to_json)
+        Spree::ImportRow.create!(
+          import: import,
+          row_number: 1,
+          status: :pending,
+          data: { 'slug' => 'denim-shirt', 'sku' => 'SKU1', 'name' => 'Denim Shirt', 'price' => '9.99' }.to_json
+        )
       end
 
       let!(:variant_row) do
-        create(:import_row, import: import, row_number: 2, status: :pending,
-                            data: { 'slug' => 'denim-shirt', 'sku' => 'SKU2', 'price' => '19.99', 'option1_name' => 'Color', 'option1_value' => 'Red' }.to_json)
+        Spree::ImportRow.create!(
+          import: import,
+          row_number: 2,
+          status: :pending,
+          data: { 'slug' => 'denim-shirt', 'sku' => 'SKU2', 'price' => '19.99', 'option1_name' => 'Color', 'option1_value' => 'Red' }.to_json
+        )
       end
 
       let!(:other_product_row) do
-        create(:import_row, import: import, row_number: 3, status: :pending,
-                            data: { 'slug' => 'cotton-tee', 'sku' => 'SKU3', 'name' => 'Cotton Tee', 'price' => '14.99' }.to_json)
+        Spree::ImportRow.create!(
+          import: import,
+          row_number: 3,
+          status: :pending,
+          data: { 'slug' => 'cotton-tee', 'sku' => 'SKU3', 'name' => 'Cotton Tee', 'price' => '14.99' }.to_json
+        )
       end
 
       it 'groups rows by slug and dispatches one job per product' do
@@ -182,8 +196,12 @@ RSpec.describe Spree::Imports::ProcessJob, type: :job do
 
         let!(:ungrouped_rows) do
           3.times.map do |i|
-            create(:import_row, import: import, row_number: 4 + i, status: :pending,
-                                data: { 'sku' => "LONE#{i}", 'name' => "Lone #{i}", 'price' => '5.00' }.to_json)
+            Spree::ImportRow.create!(
+              import: import,
+              row_number: 4 + i,
+              status: :pending,
+              data: { 'sku' => "LONE#{i}", 'name' => "Lone #{i}", 'price' => '5.00' }.to_json
+            )
           end
         end
 
@@ -206,13 +224,17 @@ RSpec.describe Spree::Imports::ProcessJob, type: :job do
 
     describe 'batched import (Customers — no group_column)' do
       let!(:import) do
-        create(:import, store: store, type: 'Spree::Imports::Customers', status: :processing)
+        Spree::Imports::Customers.create!(user: user, store: store, status: :processing)
       end
 
       let!(:rows) do
         5.times.map do |i|
-          create(:import_row, import: import, row_number: i + 1, status: :pending,
-                              data: { 'email' => "user#{i}@example.com" }.to_json)
+          Spree::ImportRow.create!(
+            import: import,
+            row_number: i + 1,
+            status: :pending,
+            data: { 'email' => "user#{i}@example.com" }.to_json
+          )
         end
       end
 

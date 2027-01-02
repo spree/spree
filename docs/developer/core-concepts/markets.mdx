@@ -28,6 +28,8 @@ erDiagram
         string default_locale
         string supported_locales
         boolean tax_inclusive
+        integer return_window_days
+        integer withdrawal_period_days
         boolean default
     }
 
@@ -45,6 +47,8 @@ erDiagram
 | `default_locale` | Default language for this market | `en` |
 | `supported_locales` | All locales available in this market | `["en", "es"]` |
 | `tax_inclusive` | Whether the prices entered for this market include tax | `false` |
+| `return_window_days` | Days after ordering in which a customer can open a return or an exchange. `null` means no limit. Admin API only | `30` |
+| `withdrawal_period_days` | Days after delivery in which a customer can withdraw from the purchase. `null` means no such right. Admin API only | `14` |
 | `default` | Whether this is the fallback market when no country match is found | `true` |
 | `country_codes` | Countries in this market, as ISO codes | `["US", "CA"]` |
 
@@ -311,11 +315,11 @@ curl -X PATCH 'https://api.mystore.com/api/v3/admin/products/prod_xxx' \
 
 `all_except` and `only` need at least one market, and switching between them has to send `market_ids` again, since the same markets mean the opposite under the other mode. Setting the mode back to `all` clears the list. On a marketplace, sellers set the same two fields on their own products through the Seller API, choosing from `GET /api/v3/seller/markets`.
 
-With Meilisearch as the search provider, run the `spree:search:reindex` task once after upgrading, so products indexed before market availability existed carry their restrictions in the index too.
+With Meilisearch as the search provider, run `spree task search:reindex` once after upgrading, so products indexed before market availability existed carry their restrictions in the index too.
 
 ## Setting Up Markets
 
-Markets are managed in the admin dashboard under **Settings → Markets**. When you run `rails db:seed`, Spree automatically creates a default market for each store.
+Markets are managed in the admin dashboard under **Settings → Markets**. When you run `spree seed`, Spree automatically creates a default market for each store.
 
 To create markets programmatically, use the [Admin API](/api-reference/admin-api/introduction). See the [Admin API endpoints](/api-reference/admin-api/endpoints) for the full list of `/markets` routes and required scopes:
 

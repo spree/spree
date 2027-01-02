@@ -43,11 +43,13 @@ module Spree
 
             # PATCH .../:id/revoke — withdrawing evidence that was accepted.
             def revoke
-              if @resource.update(status: 'revoked')
-                render json: serialize_resource(@resource.reload)
-              else
-                render_validation_error(@resource.errors)
-              end
+              render_result(Spree.tax_exemption_certificate_revoke_workflow.call(certificate: @resource))
+            end
+
+            # DELETE .../:id — under the lock verifying takes, so one a
+            # colleague accepts meanwhile is not removed.
+            def destroy
+              @resource.with_lock { super }
             end
 
             # GET .../:id/download — streamed rather than redirected, so the
@@ -99,7 +101,7 @@ module Spree
             end
 
             def collection_includes
-              [:tax_exemption_reason, { document_attachment: :blob }]
+              [:tax_exemption_reason, :submitted_by, { document_attachment: :blob }]
             end
 
             # Read through the store, so another store's reason is a 404

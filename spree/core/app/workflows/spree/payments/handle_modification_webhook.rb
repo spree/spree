@@ -39,11 +39,12 @@ module Spree
         step :apply_outcome
         # Reported straight after the refusal is recorded: a redelivery finds it applied and reports nothing.
         step :report_failed_return if @return_refused && payment.unapplied?
+        # Published before the steps that may raise, for the same reason.
+        step :publish_outcome
         external_step :authorize_remainder
         step :rederive_order_figures
         step :complete_return_refund
 
-        @events.each { |(publisher, name, metadata)| publisher.publish_event(name, nil, metadata || {}) }
         success(record)
       end
 
@@ -189,6 +190,17 @@ module Spree
             end
           end
           remaining -= taken_back if taken_back.positive?
+        end
+      end
+
+      # An event that cannot be published is reported rather than raised: a
+      # retry finds the outcome applied, so it would skip the steps after this.
+      def publish_outcome
+        @events.each do |(publisher, name, metadata)|
+          publisher.publish_event(name, nil, metadata || {})
+        rescue StandardError => e
+          Rails.error.unexpected(e, severity: :error, context: { event_name: name, record: publisher.class.name, record_id: publisher.id },
+                                    source: 'spree.payments.modification_webhook')
         end
       end
 

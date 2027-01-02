@@ -1,9 +1,18 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Invoices::Create do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let!(:entity) { create(:business_entity, store: store) }
-  let(:order) { create(:completed_order_with_totals, store: store) }
+  let!(:entity) do
+    Spree::BusinessEntity.create!(
+      name: 'Acme Trading 1 GmbH',
+      registration_number: 'HRB 123456',
+      address: Spree::Address.new(address1: '1 Lovely Street', city: 'New York', country_code: 'US', state_code: 'NY', postal_code: '10118'),
+      store: store
+    )
+  end
+  let(:order) { spree_orders(:placed) }
   let(:blob) do
     ActiveStorage::Blob.create_and_upload!(
       io: StringIO.new("%PDF-1.4\n%%EOF\n"), filename: 'fv.pdf', content_type: 'application/pdf',
@@ -23,14 +32,14 @@ RSpec.describe Spree::Invoices::Create do
   end
 
   it 'fulfils the open invoice request' do
-    request = create(:invoice_request, order: order)
+    request = Spree::InvoiceRequest.create!(order: order, store: store, status: 'open')
 
     expect(result).to be_success
     expect(request.reload).to have_attributes(status: 'fulfilled', invoice: result.value)
   end
 
   it 'leaves the request open for a receipt' do
-    request = create(:invoice_request, order: order)
+    request = Spree::InvoiceRequest.create!(order: order, store: store, status: 'open')
     described_class.call(parent: order, attributes: attributes.merge(kind: 'receipt'))
 
     expect(request.reload.status).to eq('open')
@@ -83,7 +92,13 @@ RSpec.describe Spree::Invoices::Create do
   end
 
   it "records a commission invoice on a seller payout, issued by the store's business entity" do
-    payout = create(:seller_payout, store: store)
+    payout = Spree::SellerPayout.create!(
+      seller: spree_sellers(:newcomer),
+      currency: 'USD',
+      amount: 20,
+      provider: 'Spree::PayoutProvider::System',
+      store: store
+    )
     result = described_class.call(parent: payout, attributes: attributes)
 
     expect(result).to be_success
@@ -91,7 +106,7 @@ RSpec.describe Spree::Invoices::Create do
   end
 
   context 'on a draft order' do
-    let(:order) { create(:order_with_line_items, store: store) }
+    let(:order) { spree_orders(:draft) }
 
     %w[invoice receipt credit_note].each do |kind|
       it "refuses a #{kind.humanize(capitalize: false)} and records nothing" do

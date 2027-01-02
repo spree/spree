@@ -119,11 +119,14 @@ module Spree
             def actions_param
               @actions_param ||= begin
                 actions = Array(params[:actions]).map do |action|
-                  action.permit(:kind, :line_item_id, :variant_id, :quantity, :discount_id, :label, :value, :value_type, :amount)
+                  action.permit(:kind, :line_item_id, :variant_id, :quantity, :discount_id, :label, :value, :value_type, :amount,
+                                :fee_id, :fee_kind, :fulfillment_id)
                 end
                 line_items = resolve_ids(@order.line_items.includes(:variant), actions.pluck(:line_item_id))
                 variants = resolve_ids(current_store.variants, actions.pluck(:variant_id))
                 discounts = resolve_ids(@order.discounts, actions.pluck(:discount_id))
+                fees = resolve_ids(@order.fees, actions.pluck(:fee_id))
+                fulfillments = resolve_ids(@order.fulfillments, actions.pluck(:fulfillment_id))
 
                 actions.map do |action|
                   {
@@ -132,6 +135,9 @@ module Spree
                     variant: variants[action[:variant_id]],
                     quantity: whole_number(action[:quantity]),
                     discount: discounts[action[:discount_id]],
+                    fee: fees[action[:fee_id]],
+                    fee_kind: action[:fee_kind].presence,
+                    fulfillment: fulfillments[action[:fulfillment_id]],
                     label: action[:label].presence,
                     value: discount_value(action),
                     value_type: action[:value_type].presence,

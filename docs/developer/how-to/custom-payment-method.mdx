@@ -1,17 +1,22 @@
 ---
-title: Build a Custom Payment Method
-description: Step-by-step guide to creating a custom payment gateway integration with Payment Sessions, 3D Secure, and PCI compliance.
+title: Build a Custom Payment Gateway
+description: Connect a payment provider to Spree and show its payment form in the Next.js storefront checkout.
 ---
 
 ## Overview
 
-This guide walks you through building a custom payment method integration for Spree. By the end, you'll have a fully functional payment gateway that:
+Spree ships with [Stripe](/integrations/payments/stripe), [Adyen](/integrations/payments/adyen) and [PayPal](/integrations/payments/paypal). This guide shows how to add another payment provider. It has two parts:
 
-- Appears as a payment option during checkout
-- Uses Payment Sessions for PCI-compliant payment collection
-- Supports 3D Secure and alternative payment methods
-- Handles webhooks for reliable payment confirmation
-- Optionally supports saving payment methods for future use (Payment Setup Sessions)
+- **In your Spree app**, a payment method that opens payments with the provider, checks the result, and captures and refunds money (Steps 1 to 3, and 5).
+- **In your storefront**, the provider's payment form at checkout (Step 4).
+
+By the end, buyers can pay with your gateway, including with 3D Secure and payment methods that leave your site. Staff can capture, void and refund those payments from the dashboard. Card details go straight from the buyer's browser to the provider and never reach your servers.
+
+<Note>
+You don't need a gateway for payments made outside your store, such as a bank transfer, cash on delivery or an invoice. Add a manual payment method in the dashboard instead, and the storefront shows it without any code. See [Payments in the user guide](/user/settings/payments).
+</Note>
+
+In the examples, `MyProvider::Client` stands for your provider's Ruby library and `@my-provider/browser` for its browser library. Replace their calls with your provider's own.
 
 Before starting, make sure you understand [how payments work in Spree](/developer/core-concepts/payments).
 
@@ -19,23 +24,34 @@ Before starting, make sure you understand [how payments work in Spree](/develope
 
 Create a new model inheriting from `Spree::PaymentMethod`. This is the central class that defines how your gateway processes payments.
 
-```ruby app/models/my_gateway.rb
+```ruby server/app/models/my_gateway.rb
 class MyGateway < Spree::PaymentMethod
-  preference :api_key, :string
   preference :publishable_key, :string
-  preference :webhook_secret, :string
+  preference :api_key, :password
+  preference :webhook_secret, :password
 
   def payment_icon_name
     'my-gateway'
   end
+
+  protected
+
+  # The only settings the Store API sends to the storefront
+  def public_preference_keys
+    [:publishable_key]
+  end
 end
 ```
+
+Each preference becomes a field in the dashboard's settings form. Use `:password` for secrets: Spree keeps them apart from the other settings, encrypts them when your app has encryption keys, and hides them in the dashboard.
+
+`public_preference_keys` names the settings a storefront may read. The Store API returns them in the payment method's `public_preferences`. List only what your provider says is safe in a browser, such as a publishable key, and never a secret.
 
 ## Step 2: Register the Payment Method
 
 Add your gateway to the list of available payment methods so it appears in the admin panel:
 
-```ruby config/initializers/spree.rb
+```ruby server/config/initializers/spree.rb
 Rails.application.config.after_initialize do
   Spree.payment_methods << MyGateway
 end
@@ -47,7 +63,7 @@ After restarting your server, you can select "MyGateway" when creating a new pay
 
 Payment methods backed by an external provider also appear in the admin dashboard under **Settings > Integrations**, next to other connected services. A method is listed there when it inherits from `Spree::Gateway`, or when its class defines `self.third_party?` to return `true`. Declare a logo and a link to your setup guide so merchants recognise the provider and know how to connect it:
 
-```ruby app/models/my_gateway.rb
+```ruby server/app/models/my_gateway.rb
 class MyGateway < Spree::PaymentMethod
   # Lists MyGateway under Settings > Integrations. Not needed when the class
   # inherits from Spree::Gateway.
@@ -75,7 +91,7 @@ Payment Sessions are the modern, PCI-compliant way to handle payments. Your gate
 
 Create a Payment Session subclass for your gateway. This uses Single Table Inheritance (STI) on the `spree_payment_sessions` table:
 
-```ruby app/models/spree/payment_sessions/my_gateway.rb
+```ruby server/app/models/spree/payment_sessions/my_gateway.rb
 module Spree
   module PaymentSessions
     class MyGateway < Spree::PaymentSession
@@ -93,11 +109,9 @@ end
 
 Override the key methods on your `PaymentMethod` subclass:
 
-```ruby app/models/my_gateway.rb
+```ruby server/app/models/my_gateway.rb
 class MyGateway < Spree::PaymentMethod
-  preference :api_key, :string
-  preference :publishable_key, :string
-  preference :webhook_secret, :string
+  # ... existing code ...
 
   # Tell Spree this gateway uses Payment Sessions
   def session_required?
@@ -109,45 +123,42 @@ class MyGateway < Spree::PaymentMethod
     Spree::PaymentSessions::MyGateway
   end
 
-  # No source required upfront — it's created when the session completes
+  # No source required upfront: the buyer enters it in the provider's form
   def source_required?
     false
   end
 
   # Create a session with your payment provider
   def create_payment_session(order:, amount: nil, external_data: {})
-    total = amount || order.total_minus_store_credits
+    total = amount.presence || order.total_minus_store_credits
 
-    # Call your provider's API to create a payment session
-    provider_session = MyProvider::Client.new(preferred_api_key).create_session(
-      amount: (total * 100).to_i, # amount in cents
+    provider_session = client.create_session(
+      amount: Spree::Money.new(total, currency: order.currency).cents,
       currency: order.currency,
       metadata: { cart_id: order.prefixed_id }
     )
 
-    # `order:` receives the cart during checkout — assign it as the owner
-    payment_sessions.create!(
+    # `order:` receives the cart during checkout, so assign it as the owner
+    payment_session_class.create!(
+      payment_method: self,
       owner: order,
+      customer: order.customer,
       amount: total,
       currency: order.currency,
       external_id: provider_session.id,
-      external_data: {
-        client_secret: provider_session.client_secret
-      },
-      customer: order.customer
+      external_data: { 'client_secret' => provider_session.client_secret }
     )
   end
 
-  # Update an existing session (e.g., when order total changes)
+  # Update an existing session (e.g., when the order total changes)
   def update_payment_session(payment_session:, amount: nil, external_data: {})
-    if amount.present?
-      MyProvider::Client.new(preferred_api_key).update_session(
-        payment_session.external_id,
-        amount: (amount * 100).to_i
-      )
-      payment_session.update!(amount: amount)
-    end
+    return payment_session if amount.blank?
 
+    client.update_session(
+      payment_session.external_id,
+      amount: Spree::Money.new(amount, currency: payment_session.currency).cents
+    )
+    payment_session.update!(amount: amount)
     payment_session
   end
 
@@ -158,25 +169,21 @@ class MyGateway < Spree::PaymentMethod
   # - Create the Spree::Payment record and move it to the right status
   # - Mark the session as completed/failed
   #
-  # Must NOT complete the order — that is handled by Carts::Complete
-  # (called by the frontend or by the webhook handler).
+  # Must NOT complete the order: the frontend or the webhook handler does.
   def complete_payment_session(payment_session:, params: {})
-    # Verify the payment with your provider
-    result = MyProvider::Client.new(preferred_api_key).retrieve_session(
-      payment_session.external_id
-    )
+    result = client.retrieve_session(payment_session.external_id)
 
     if result.status == 'succeeded'
       payment_session.process if payment_session.can_process?
 
       # Create the Spree::Payment record (or find the one a webhook already
-      # created) and mark it completed — captured: false leaves it pending
-      # for an authorization-only payment
+      # created) and mark it completed. Pass captured: false for a payment
+      # that is only authorized.
       payment_session.settle_payment!(captured: true)
 
       payment_session.complete unless payment_session.completed?
-    else
-      payment_session.fail if payment_session.can_fail?
+    elsif payment_session.can_fail?
+      payment_session.fail
     end
 
     payment_session
@@ -186,15 +193,19 @@ class MyGateway < Spree::PaymentMethod
   # Spree calls this from a background job, once the order is placed, for
   # every session still pending with nothing paid through it.
   def cancel_payment_session(payment_session:)
-    MyProvider::Client.new(preferred_api_key).cancel_session(payment_session.external_id)
+    client.cancel_session(payment_session.external_id)
     payment_session.cancel
   end
 
-  def payment_icon_name
-    'my-gateway'
+  private
+
+  def client
+    MyProvider::Client.new(preferred_api_key)
   end
 end
 ```
+
+`Spree::Money#cents` is the amount in the currency's smallest unit: `1999` for $19.99 and `1500` for ¥1,500. Check what your provider expects, because some take a decimal amount instead. Everything in `external_data` reaches the browser, so keep secrets such as your API key out of it.
 
 <Warning>
 If your provider lets each open session be paid on its own (as Stripe does with PaymentIntents), a customer with two open sessions can be charged twice — for example, with checkout open in two tabs. Have `create_payment_session` cancel the cart's open sessions for your gateway before opening a new one, and implement `cancel_payment_session`. Leave a session the provider has already accepted, and do not open another. The built-in Stripe gateway does both. If you leave out `cancel_payment_session`, sessions still pending when the order is placed stay open at your provider.
@@ -204,16 +215,223 @@ If a session is paid anyway for more than its cart or order still owes, or its c
 
 If your provider stores cards and offers them to the buyer itself, override `remove_payment_source(source)`. Spree calls it from a background job after a customer's saved card is removed, and retries it if it raises. Delete the card at your provider, and treat a card the provider no longer has as removed. The default does nothing, which suits providers whose saved cards the storefront lists from Spree, as with Stripe.
 
-### How the Frontend Uses It
+### Capture, Void and Refund
 
-The frontend creates a session, then uses the provider's SDK to collect payment:
+Staff capture, void and refund payments from the dashboard, and Spree does the same when an order is canceled. Add the calls behind those actions:
+
+```ruby server/app/models/my_gateway.rb
+class MyGateway < Spree::PaymentMethod
+  # Capture and refund receive a Spree::Money: an amount with its currency
+  self.accepts_money_amounts = true
+
+  # ... existing code ...
+
+  # Take the money for a payment that was only authorized
+  def capture(money, session_id, _gateway_options = {})
+    client.capture(session_id, amount: money.cents)
+    success(session_id)
+  end
+
+  # Release an authorization
+  def void(session_id, _gateway_options = {})
+    client.void(session_id)
+    success(session_id)
+  end
+
+  # Give captured money back. `originator` is the Spree::Refund
+  def credit(money, session_id, originator:)
+    refund = client.refund(session_id, amount: money.cents, idempotency_key: originator.prefixed_id)
+    success(refund.id)
+  end
+
+  # Captured money is refunded, never voided
+  def can_void?(payment)
+    !payment.completed?
+  end
+
+  # An order was canceled. `refund` is false when staff chose to keep the money
+  def cancel(session_id, payment = nil, refund: true)
+    return void(session_id) unless payment&.completed?
+    return success(session_id) if !refund || payment.credit_allowed.zero?
+
+    result = Spree.refund_create_workflow.call(
+      payment: payment,
+      reason: Spree::RefundReason.order_canceled_reason(payment.owner.store),
+      refunder: payment.order.canceler
+    )
+    raise Spree::Core::GatewayError, result.error.value.to_s if result.failure?
+
+    success(session_id)
+  end
+
+  private
+
+  def success(authorization)
+    Spree::PaymentResponse.new(true, nil, {}, authorization: authorization)
+  end
+end
+```
+
+`session_id` is the `external_id` you gave the session. When the provider refuses, raise `Spree::Core::GatewayError` with its message, and staff see why. Send an idempotency key with every request that moves money, so a repeated request can't move it twice.
+
+## Step 4: Show the Payment Form in Your Storefront
+
+### Next.js Storefront
+
+The [Next.js storefront](/developer/storefront/nextjs/quickstart) keeps each gateway in its own folder under `src/lib/payments/`. Checkout opens the payment session, keeps its amount up to date, saves the billing address and places the order. Your folder only holds the provider's form. Its code downloads only when a buyer can use your gateway.
+
+**1. Install the provider's browser library** in your storefront:
+
+```bash
+pnpm add @my-provider/browser
+```
+
+**2. Add the form.** The folder exports a `Form` component:
+
+```tsx storefront/src/lib/payments/my-gateway/index.tsx
+"use client";
+
+import { type CardForm, loadMyProvider } from "@my-provider/browser";
+import { useEffect, useRef, useState } from "react";
+import { GatewayUnavailable } from "@/components/checkout/GatewayUnavailable";
+import type { GatewayFormProps } from "@/lib/payments";
+import { publicPreference } from "../public-preference";
+import { sessionString } from "../session-string";
+
+export function Form({ method, sessionData, onReady }: GatewayFormProps) {
+  const publishableKey = publicPreference(method, "publishable_key");
+  const clientSecret = sessionString(sessionData, "client_secret");
+  if (!publishableKey || !clientSecret) return <GatewayUnavailable />;
+
+  // A new session has a new secret, and needs a new form.
+  return (
+    <MyGatewayForm
+      key={clientSecret}
+      publishableKey={publishableKey}
+      clientSecret={clientSecret}
+      onReady={onReady}
+    />
+  );
+}
+
+function MyGatewayForm({
+  publishableKey,
+  clientSecret,
+  onReady,
+}: {
+  publishableKey: string;
+  clientSecret: string;
+  onReady: GatewayFormProps["onReady"];
+}) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [unavailable, setUnavailable] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    let form: CardForm | undefined;
+
+    async function mountForm() {
+      const provider = await loadMyProvider(publishableKey);
+      if (!active || !containerRef.current) return;
+
+      const cardForm = provider.createCardForm({ clientSecret });
+      form = cardForm;
+      await cardForm.mount(containerRef.current);
+      if (!active) return;
+
+      // From here on, Pay now can charge the card.
+      onReady({
+        confirmPayment: async (returnUrl, billing) => {
+          const { error } = await cardForm.confirm({
+            returnUrl,
+            email: billing.email,
+          });
+          return error ? { error: error.message } : {};
+        },
+      });
+    }
+
+    mountForm().catch(() => {
+      if (active) setUnavailable(true);
+    });
+
+    return () => {
+      active = false;
+      form?.unmount();
+    };
+  }, [publishableKey, clientSecret, onReady]);
+
+  if (unavailable) return <GatewayUnavailable />;
+  return <div ref={containerRef} />;
+}
+```
+
+- **`sessionData`** is the session's `external_data` from Step 3, so `client_secret` is there. `method.public_preferences` holds the publishable key from Step 1.
+- **Call `onReady` once the form can take a payment.** Checkout then calls `confirmPayment` when the buyer presses **Pay now**.
+- **Return `{ error }` when nothing was paid.** Checkout shows the message and the buyer can try again. Return `{}` when the payment went through, and checkout completes the session and places the order.
+- **Give `returnUrl` to the provider as it is.** Buyers who leave your site, for 3D Secure or to pay at their bank, come back to it. That page completes the session and places the order, so you don't need a page of your own.
+
+**3. Add the gateway to the list** in `src/lib/payments/index.ts`:
+
+```ts storefront/src/lib/payments/index.ts
+export const gateways: PaymentGateway[] = [
+  // ... Stripe, Adyen and PayPal ...
+  {
+    id: "my-gateway",
+    types: ["my_gateway"],
+    isConfigured: (method) =>
+      publicPreference(method, "publishable_key") !== undefined,
+    // biome-ignore lint/style/noRestrictedImports: the one place a gateway loads from
+    load: () => import("./my-gateway"),
+  },
+];
+```
+
+`types` holds the payment method's `type` in the Store API: the class name in snake case, so `MyGateway` is `my_gateway`. A provider gem's `SpreeMyProvider::Gateway` is `my_provider`. Import nothing else from your folder in this file, or its code ships with every checkout.
+
+**4. Extend the lint rules** in `biome.json`. They stop other code from importing a gateway directly:
+
+- Add `@my-provider/**` to every list that has `@paypal/**`.
+- Add your folder's paths (`./my-gateway`, `./my-gateway/**` and so on) to every list that has the `./paypal` ones.
+- Copy the whole `src/lib/payments/paypal/**` override for `src/lib/payments/my-gateway/**`. In the copy, block PayPal's package and paths instead of your own.
+
+Then run `pnpm check` and `pnpm typecheck`.
+
+**5. Try it.** Add the payment method in the dashboard under **Settings > Payments**, then place an order with your provider's test cards: one that succeeds, one that is declined, and one that asks for 3D Secure.
+
+<Tip>
+When checkout says the payment method isn't available, either the gateway's `types` don't match the method's `type`, or the publishable key is missing. Check both in the cart's `payment_methods`.
+</Tip>
+
+#### When Your Provider Works Differently
+
+The form above waits for **Pay now**. Some providers decide for themselves when the payment happens. Copy the built-in gateway closest to yours:
+
+| Your provider | Set in the list | Start from |
+| --- | --- | --- |
+| Charges when your code asks it to | Nothing more | `stripe` |
+| Calls your code back when the buyer's payment is approved | `completesOnApproval: true` | `adyen` |
+| Shows its own button and opens its own window | `completesOnApproval: true` and `approvesInWindow: true` | `paypal` |
+
+With `completesOnApproval`, call `onApproved` from the provider's callback to place the order, and `onFailed` when the attempt ends without a payment. With `approvesInWindow`, also call `onOpen` as the window opens, so checkout can refuse a payment whose total changed in the meantime.
+
+Two more features are optional:
+
+- **Cards saved in Spree.** Set `savedCardSessionData` in the list and export `confirmSavedCard` from your folder. Checkout then lists the buyer's saved cards above the form. Saving cards also needs [Step 7](#step-7-add-payment-setup-session-support-optional) or your own code in `complete_payment_session`.
+- **Wallet buttons**, such as Apple Pay, above checkout and in the cart. Set `expressCheckout: true` and export `ExpressButton`.
+
+`src/lib/payments/types.ts` describes every option.
+
+### Your Own Storefront
+
+In a storefront you build yourself, call the same endpoints with the [Store SDK](/developer/sdk/store/payments):
 
 ```typescript
 // 1. Get available payment methods (embedded in the cart)
 const methods = cart.payment_methods
 
-// 2. Find your gateway (check session_required flag)
-const myGateway = methods.find(m => m.session_required)
+// 2. Find your gateway
+const myGateway = methods.find(m => m.type === 'my_gateway')
 
 // 3. Create a payment session (after shipping is selected so amount is correct)
 const session = await client.carts.paymentSessions.create(cart.id, {
@@ -238,13 +456,13 @@ const order = await client.carts.complete(cart.id, options)
 **Important:** Always create the payment session **after** shipping is selected. If the order total changes (shipping rate change, coupon applied), update the session with the new amount (`client.carts.paymentSessions.update`) rather than creating another one. The `complete` call in step 5 only handles payment — step 6 finalizes the order.
 </Info>
 
-## Step 4: Handle Webhooks (Recommended)
+## Step 5: Handle Webhooks (Recommended)
 
 Webhooks ensure payments are captured even if the customer closes their browser after paying. Spree provides a generic webhook endpoint at `POST /api/v3/webhooks/payments/:payment_method_id` — you don't need to create your own controller or routes.
 
 Your gateway just needs to implement `parse_webhook_event` to normalize the provider-specific payload:
 
-```ruby app/models/my_gateway.rb
+```ruby server/app/models/my_gateway.rb
 class MyGateway < Spree::PaymentMethod
   # ... existing code ...
 
@@ -267,12 +485,12 @@ class MyGateway < Spree::PaymentMethod
     # 3. Return a normalized result
     case event['type']
     when 'payment.succeeded'
-      session = Spree::PaymentSession.find_by(external_id: event.dig('data', 'session_id'))
+      session = payment_sessions.find_by(external_id: event.dig('data', 'session_id'))
       return nil unless session
 
       { action: :captured, payment_session: session }
     when 'payment.failed'
-      session = Spree::PaymentSession.find_by(external_id: event.dig('data', 'session_id'))
+      session = payment_sessions.find_by(external_id: event.dig('data', 'session_id'))
       return nil unless session
 
       { action: :failed, payment_session: session }
@@ -297,7 +515,7 @@ The webhook URL for your payment method is available via `payment_method.webhook
 |--------|-------------|
 | `:captured` | Payment was captured (charged). Creates payment and completes order. |
 | `:authorized` | Payment was authorized (not yet captured). Creates payment and completes order. |
-| `:failed` | Payment failed. Marks the session as failed and records the declined attempt as a failed payment. Name why under `metadata['failure_kind']` (one of the failure kinds in [Step 7](#step-7-charge-saved-sources-with-no-buyer-present-optional)) the provider's message under `metadata['reason']`, which staff see on the payment, and the provider's own code for it under `metadata['reason_code']`, shown beside the message. |
+| `:failed` | Payment failed. Marks the session as failed and records the declined attempt as a failed payment. Name why under `metadata['failure_kind']` (one of the failure kinds in [Step 8](#step-8-charge-saved-sources-with-no-buyer-present-optional)) the provider's message under `metadata['reason']`, which staff see on the payment, and the provider's own code for it under `metadata['reason_code']`, shown beside the message. |
 | `:canceled` | Payment was canceled. Marks the session as canceled. |
 
 Spree runs the job for a session outcome 30 seconds after the webhook arrives,
@@ -324,7 +542,7 @@ against its session the same way for every gateway:
 | `reference` | The provider's id for the charge, capture or authorization |
 | `authorization` | For a capture, the id of the authorization it was taken from |
 
-```ruby app/models/my_gateway.rb
+```ruby server/app/models/my_gateway.rb
 when 'payment.succeeded'
   { action: :captured, payment_session: session, metadata: {
     'amount' => data['amount'], 'currency' => data['currency'], 'reference' => data['charge_id']
@@ -344,7 +562,7 @@ These keys are not passed to `apply_settlement_metadata`, so don't use them for 
 If your provider accepts a capture, void or refund and reports the outcome
 later by webhook, answer those verbs with `requested: true`:
 
-```ruby app/models/my_gateway.rb
+```ruby server/app/models/my_gateway.rb
 def capture(amount, session_id, gateway_options)
   result = MyProvider::Capture.create(payment_reference(gateway_options), amount)
   Spree::PaymentResponse.new(true, 'Capture requested', {},
@@ -358,7 +576,7 @@ and `parse_webhook_event` must return the outcome with the reference of the
 record it settles. Don't look the record up there: the outcome can arrive before
 Spree has written it, so Spree's job looks it up and waits for it.
 
-```ruby app/models/my_gateway.rb
+```ruby server/app/models/my_gateway.rb
 when 'capture.succeeded'
   { action: :capture_succeeded, reference: data['id'] }
 when 'refund.failed'
@@ -375,11 +593,11 @@ reference, so a capture failure reported later finds its capture event. See
 [Payments](/developer/core-concepts/payments#providers-that-answer-later) for
 what each outcome does.
 
-## Step 5: Control Payment Method Visibility (Optional)
+## Step 6: Control Payment Method Visibility (Optional)
 
 Override visibility methods to control where and when your payment method appears:
 
-```ruby app/models/my_gateway.rb
+```ruby server/app/models/my_gateway.rb
 class MyGateway < Spree::PaymentMethod
   # Only show for stores that support specific currencies
   def available_for_store?(store)
@@ -393,11 +611,11 @@ class MyGateway < Spree::PaymentMethod
 end
 ```
 
-## Step 6: Add Payment Setup Session Support (Optional)
+## Step 7: Add Payment Setup Session Support (Optional)
 
 If your provider supports saving payment methods for future use (like Stripe's SetupIntent), you can add Payment Setup Session support:
 
-```ruby app/models/my_gateway.rb
+```ruby server/app/models/my_gateway.rb
 class MyGateway < Spree::PaymentMethod
   # ... existing code ...
 
@@ -410,7 +628,7 @@ class MyGateway < Spree::PaymentMethod
   end
 
   def create_payment_setup_session(customer:, external_data: {})
-    provider_setup = MyProvider::Client.new(preferred_api_key).create_setup_session(
+    provider_setup = client.create_setup_session(
       customer_id: find_or_create_provider_customer(customer)
     )
 
@@ -422,7 +640,7 @@ class MyGateway < Spree::PaymentMethod
   end
 
   def complete_payment_setup_session(setup_session:, params: {})
-    result = MyProvider::Client.new(preferred_api_key).retrieve_setup_session(
+    result = client.retrieve_setup_session(
       setup_session.external_id
     )
 
@@ -430,7 +648,7 @@ class MyGateway < Spree::PaymentMethod
       # Create a saved payment source
       credit_card = Spree::CreditCard.create!(
         payment_method: self,
-        user: setup_session.customer,
+        customer: setup_session.customer,
         gateway_payment_profile_id: result.payment_method_id,
         cc_type: result.card_brand,
         last_digits: result.card_last4,
@@ -454,7 +672,7 @@ end
 
 And the STI subclass:
 
-```ruby app/models/spree/payment_setup_sessions/my_gateway.rb
+```ruby server/app/models/spree/payment_setup_sessions/my_gateway.rb
 module Spree
   module PaymentSetupSessions
     class MyGateway < Spree::PaymentSetupSession
@@ -463,7 +681,7 @@ module Spree
 end
 ```
 
-## Step 7: Charge Saved Sources With No Buyer Present (Optional)
+## Step 8: Charge Saved Sources With No Buyer Present (Optional)
 
 Some charges happen when the buyer is not at the checkout, such as a subscription renewal. Features that make such charges offer only payment methods that declare this capability. Declare it when your provider can charge a saved payment source without the buyer:
 
@@ -471,7 +689,7 @@ Some charges happen when the buyer is not at the checkout, such as a subscriptio
 Subscriptions, the first feature to use this capability, arrive in Spree 6.2. Declaring it now lets your gateway take part from that release on.
 </Note>
 
-```ruby app/models/my_gateway.rb
+```ruby server/app/models/my_gateway.rb
 class MyGateway < Spree::PaymentMethod
   # ... existing code ...
 
@@ -485,9 +703,9 @@ The default is `false`. Answering `true` is a promise to do three things.
 
 **1. Save the source for later charges.** When the buyer's source will be charged again without them, the caller passes `save_for_unattended_payments: true` to `create_payment_session`. Save the source without letting the buyer opt out, and tell your provider how it will be used. Card networks expect the first payment to say so; Stripe calls it `setup_future_usage`, Adyen calls it the recurring processing model. Spree passes this keyword only to methods that answer `true`, so methods that don't support the capability keep their existing signature.
 
-```ruby app/models/my_gateway.rb
+```ruby server/app/models/my_gateway.rb
 def create_payment_session(order:, amount: nil, external_data: {}, save_for_unattended_payments: false)
-  provider_session = MyProvider::Client.new(preferred_api_key).create_session(
+  provider_session = client.create_session(
     amount: amount || order.total_minus_store_credits,
     currency: order.currency,
     save_payment_method: save_for_unattended_payments ? 'merchant_initiated' : nil
@@ -498,9 +716,9 @@ end
 
 **2. Charge it as a merchant-initiated payment.** A payment created with `initiator: 'merchant'` reaches `authorize` or `purchase` with the saved source and `initiator: :merchant` in the gateway options. Spree refuses that value on a payment method that does not declare the capability. Send your provider its flag for a merchant-initiated charge, so the bank does not ask for authentication nobody can give. The charge must work without a payment session.
 
-```ruby app/models/my_gateway.rb
+```ruby server/app/models/my_gateway.rb
 def purchase(amount, source, gateway_options = {})
-  response = MyProvider::Client.new(preferred_api_key).charge(
+  response = client.charge(
     amount: amount,
     payment_method: source.gateway_payment_profile_id,
     customer: source.gateway_customer_profile_id,
@@ -528,7 +746,7 @@ Name the specific kind when your provider says more, such as `:insufficient_fund
 
 Pass the provider's own code as `reason_code` too. Staff see it on the payment beside the provider's message, so they can look the refusal up in the provider's documentation.
 
-## Step 8: Let Shoppers' AI Agents Pay (Optional)
+## Step 9: Let Shoppers' AI Agents Pay (Optional)
 
 A shopper's AI agent can pay inside the agent through a [Universal Commerce Protocol](https://ucp.dev) payment handler. A payment method offers none by default, so a provider that has no handler leaves the buyer to finish on the store's checkout. A payment method first says it supports agent payments, and three more methods make up the contract. Each has a default that offers nothing:
 
@@ -539,7 +757,7 @@ A shopper's AI agent can pay inside the agent through a [Universal Commerce Prot
 | `agent_payment_requirements` | What the provider still needs before agents can pay, as `Spree::AgentPayments::Requirement` | `[]` |
 | `test_agent_payment` | The outcome of a test payment that creates no order, as `Spree::AgentPayments::TestPayment` | `unsupported` |
 
-```ruby app/models/my_gateway.rb
+```ruby server/app/models/my_gateway.rb
 class MyGateway < Spree::PaymentMethod
   def agent_payments_supported?
     true
@@ -554,7 +772,7 @@ class MyGateway < Spree::PaymentMethod
         spec: 'https://example.com/ucp/handler',
         schema: 'https://example.com/ucp/handler.json',
         config: { profile: preferred_profile_id },
-        instruments: ['card']
+        instruments: [{ type: 'card' }]
       )
     ]
   end
@@ -575,19 +793,22 @@ class MyGateway < Spree::PaymentMethod
       return Spree::AgentPayments::TestPayment.new(status: 'unsupported', message: 'Switch to test mode to run a test payment.')
     end
 
-    response = MyProvider::Client.new(preferred_api_key).authorize_and_cancel_test_payment
+    response = client.authorize_and_cancel_test_payment
     Spree::AgentPayments::TestPayment.new(status: response.success? ? 'succeeded' : 'failed', message: response.error_message)
   end
 end
 ```
 
-- **A handler holds public values only, built from what you stored.** Anyone with the store's publishable key reads it, inside every cart, payment and payment session the Store API returns, so never call your provider to build it. Its `id` is your provider's short name, an underscore and the payment method's prefixed id, so an agent's instrument names its payment method.
+- **A handler holds public values only, built from what you stored.** Anyone with the store's publishable key reads it, inside every cart, payment and payment session the Store API returns, so never call your provider to build it. Its `id` is your provider's short name, an underscore and the payment method's prefixed id, so an agent's instrument names its payment method. Each entry of `instruments` has a `type`, and a `config` or `constraints` when your handler's schema asks for one.
 - **A requirement is `met`, `unmet`, `optional` or `unknown`.** Only `unmet` holds agent payments back. Use `unknown` for something your provider gives no way to check, with a link to where the merchant looks. Requirements may call your provider: they are read only when the merchant asks for them and when agent payments are turned on. Give each a stable `code`: the dashboard translates the codes it knows and shows `message` for the rest, so write the message for the merchant.
 - **Do not check the merchant's switch yourself.** The merchant turns agent payments on per payment method with `agent_payments_enabled`. Spree refuses that on a method whose `agent_payments_supported?` is false, and while a requirement is `unmet`. Agents are offered `offered_agent_payment_handlers`, which returns nothing unless the method supports agent payments, is active and has the switch on.
 - **Read the agent's instrument from the call.** It arrives in `external_data` under `agent_instrument`. Spree refuses it on every payment session call unless its `handler_id` names a handler this method offers. Never save it in the session's `external_data`, which the Store API returns to whoever holds the cart.
+- **Report the outcome through the session.** Charge in `create_payment_session`. After `complete_payment_session`, a session that is `completed` was paid, `processing` is not settled yet, `pending` needs the buyer to act on your store's checkout, and `failed` was declined.
+- **Hold the cart once the money is taken.** When your provider accepts the charge as the session is opened, call `payment_session.process` before you return it. The cart then cannot change until the session completes, so the shopper gets the order they paid for.
+- **An agent's credential pays once.** Never save it as a payment source. Spree refuses the instrument for a cart whose source must be saved, and an amount above what the cart still owes.
 - **Run a test payment in your provider's test mode only.** Answer `unsupported` outside it.
 
-The Store API lists the offered handlers on each payment method as `agent_payment_handlers`. The Admin API adds `agent_payments_supported` and `agent_payments_enabled`, returns `agent_payment_requirements` under `expand=agent_payment_requirements`, and runs the test payment with `POST /api/v3/admin/payment_methods/:id/test_agent_payment`.
+The Store API lists the offered handlers on each payment method as `agent_payment_handlers`. `GET /api/v3/store/agent_payment_methods` lists the payment methods that offer any, without a cart. The Admin API adds `agent_payments_supported` and `agent_payments_enabled`, returns `agent_payment_requirements` under `expand=agent_payment_requirements`, and runs the test payment with `POST /api/v3/admin/payment_methods/:id/test_agent_payment`.
 
 ## Gateway Options Reference
 
@@ -609,6 +830,8 @@ For every gateway action (authorize, purchase, capture, void, credit), Spree pas
 
 ## Related Documentation
 
+- [Next.js Storefront](/developer/storefront/nextjs/quickstart) - What the storefront's checkout includes
+- [Customize the storefront](/developer/storefront/nextjs/customization) - Change the checkout's look and behavior
 - [Payments](/developer/core-concepts/payments) - Payment architecture and core concepts
 - [Checkout Customization](/developer/core-concepts/carts) - Customizing the checkout flow
 - [Events](/developer/core-concepts/events) - Subscribe to payment events

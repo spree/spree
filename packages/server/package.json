@@ -1,0 +1,76 @@
+{
+  "name": "@spree/server",
+  "version": "6.1.1",
+  "description": "Server-side TypeScript for Spree. @spree/server/db reads a Spree database through typed Drizzle models and a read-only connection",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./db": {
+      "import": {
+        "types": "./dist/db.d.ts",
+        "default": "./dist/db.js"
+      },
+      "require": {
+        "types": "./dist/db.d.cts",
+        "default": "./dist/db.js"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "test": "vitest run",
+    "test:integration": "vitest run --config vitest.integration.config.ts",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.tests.json",
+    "lint": "biome check src tests",
+    "lint:fix": "biome check --fix src tests",
+    "format": "biome format --write src tests",
+    "clean": "rm -rf dist",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "spree",
+    "spree-commerce",
+    "drizzle",
+    "postgresql",
+    "ecommerce",
+    "typescript"
+  ],
+  "author": "Vendo Connect Inc.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/spree/spree.git",
+    "directory": "packages/server"
+  },
+  "homepage": "https://spreecommerce.org",
+  "bugs": {
+    "url": "https://github.com/spree/spree/issues"
+  },
+  "dependencies": {
+    "@spree/core": "workspace:^",
+    "@types/pg": "^8.15.5",
+    "pg": "^8.23.1",
+    "sqids": "^0.3.0"
+  },
+  "peerDependencies": {
+    "drizzle-orm": "1.0.0-rc.6"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "drizzle-orm": "1.0.0-rc.6",
+    "tsup": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  }
+}

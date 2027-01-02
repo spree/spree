@@ -207,6 +207,10 @@ uk:
           attributes:
             origin:
               must_be_origin_only: має бути джерелом (схема та хост) без шляху, запиту або фрагмента
+        spree/cart:
+          attributes:
+            company:
+              not_active: ще не активована для покупок
         spree/classification:
           attributes:
             taxon_id:
@@ -448,6 +452,9 @@ uk:
         ignore_notice: Якщо ви не надсилали запит на скидання пароля, можете спокійно проігнорувати цей лист. Ваш пароль не буде змінено.
         instructions: Ми отримали запит на скидання пароля для вашого облікового запису адміністратора %{store_name}. Натисніть кнопку нижче, щоб установити новий пароль.
         subject: Інструкції зі скидання пароля
+    agent_payments:
+      amount_exceeds_owed: Сума платежу більша за суму, яку залишилося сплатити за цей кошик.
+      purchase_not_payable: ШІ-агенти не можуть оплатити цей кошик. Покупець може оплатити на сторінці оформлення замовлення в магазині.
     all: Усі
     amount: Сума
     api_key_mailer:
@@ -485,12 +492,18 @@ uk:
       delivery_unavailable: "%{li_name} не може бути доставлено на вибрану адресу"
       discontinued: "%{li_name} видалено, оскільки товар знято з продажу"
       out_of_stock: "%{li_name} видалено, оскільки товар розпродано"
+    cart_total_changed: Сума вашого кошика змінилася. Перевірте її перед оплатою.
     categories: Категорії
     category: Категорія
     channel: Канал
     channels: Канали продажу
     checkout: Оформлення замовлення
     checkout_requirements:
+      company_activation_required: Щоб оформлювати замовлення в цьому магазині, потрібен активний обліковий запис компанії
+      company_selection_required: Виберіть, для якої компанії це замовлення
+      custom_field_invalid: Поле «%{label}» заповнено неправильно
+      custom_field_required: Поле «%{label}» є обов'язковим
+      email_confirmation_required: Підтвердьте свою адресу електронної пошти, щоб продовжити
       email_required: Потрібна адреса електронної пошти
       line_items_required: Додайте принаймні один товар до кошика
       payment_required: Додайте спосіб оплати
@@ -498,11 +511,20 @@ uk:
     city: Місто
     color_code: Код кольору
     company: Компанія
+    company_closed: Ця компанія більше не може змінювати свої податкові дані в цьому магазині.
+    company_invitation_accepted: Це запрошення вже прийнято. Щоб продовжити, увійдіть до свого облікового запису.
     company_invitation_account_exists: уже має обліковий запис. Щоб прийняти це запрошення, увійдіть до нього або скиньте пароль
+    company_invitation_expired: Термін дії цього запрошення минув. Попросіть нове.
+    company_invitation_revoked: Це запрошення відкликано.
     company_member_already_member: уже є учасником цієї компанії
     company_member_last_manager: Цей учасник — останній, хто може керувати учасниками компанії. Спершу надайте цю роль комусь іншому.
     company_member_not_permitted: Ви більше не можете змінювати цього учасника.
     company_member_tree_changed: Компанію було переміщено під час збереження цієї зміни. Спробуйте ще раз.
+    company_not_legal_entity: Підрозділ не має власних податкових даних. Діють дані компанії, до якої він належить.
+    company_registration:
+      already_registered: Ви вже зареєстрували компанію в цьому магазині
+      disabled: Цей магазин не приймає реєстрацію компаній
+      invalid_registration: 'Відповіді під час реєстрації можуть містити щонайбільше %{count} полів: текст до %{length} символів, числа або значення так/ні'
     company_role_cannot_be_deleted: Цю роль досі мають учасники або запрошення, тому її не можна видалити
     company_role_name_cannot_be_changed: не можна змінити для ролей «Адміністратор» і «Покупець», які має кожна компанія
     company_role_not_grantable: Не можна надати роль із дозволами, яких ви не маєте
@@ -536,6 +558,8 @@ uk:
     default_stock_location_name: Місцезнаходження магазину
     default_wishlist_name: Список бажань
     delivery: Доставка
+    delivery_option_changed: Варіант доставки, його ціна або загальна сума змінилися. Перевірте нову суму перед оплатою
+    delivery_rate_unavailable: Цей варіант доставки більше не пропонується. Прочитайте кошик ще раз і виберіть один із його тарифів доставки
     depth: Глибина
     description: Опис
     destination: Призначення
@@ -567,6 +591,7 @@ uk:
         only_excluded_products: Цей код купона не поширюється на товари у вашому кошику.
         wrong_country: Цей промокод недоступний у вашій країні
     email: Електронна пошта
+    email_confirmation_required: Підтвердьте свою адресу електронної пошти, щоб продовжити
     error: помилка
     error_user_destroy_with_orders: Користувач, пов'язаний з замовленнями, не може бути видалений
     error_user_does_not_have_any_store_credits: Користувач не має доступних магазинних кредитів
@@ -578,6 +603,8 @@ uk:
         invalid_order_routing_strategy: не є зареєстрованою стратегією маршрутизації замовлень
         store_association_can_not_be_changed: Зв'язок з магазином не можна змінити
         store_is_already_set: Магазин вже встановлено
+        text_filter_on_non_text: "%{filter}: %{predicate} шукає за текстом, а %{attribute} не є текстом. Використовуйте eq, not_eq, gt, gteq, lt, lteq або in."
+        unknown_row_attribute: не приймається типом %{type}
     expired: Прострочено
     export_mailer:
       export_done:
@@ -665,6 +692,8 @@ uk:
     or: або
     order: Замовлення
     order_canceled: Замовлення скасовано
+    order_change_fee_gone: Збору, товару або відправлення, указаних у цій зміні, більше немає в замовленні. Скасуйте зміну та створіть її знову.
+    order_change_update_fee_empty: Укажіть нову назву, суму або вид збору.
     order_routing:
       strategies:
         legacy: Застаріла
@@ -828,6 +857,15 @@ uk:
     tags: Мітки
     tax: Податок
     tax_category: Категорія податку
+    tax_exemption_certificate_document_locked: надіслала компанія, його не можна змінити. Додайте новий сертифікат
+    tax_exemption_certificate_limit_reached: Ця компанія вже має сертифікати, що очікують перевірки (%{limit}). Відкличте один або дочекайтеся рішення магазину.
+    tax_exemption_certificate_not_withdrawable: Цей сертифікат більше не можна відкликати.
+    tax_identifier_kinds:
+      au_abn: Австралійський бізнес-номер (ABN)
+      ch_vat: ПДВ Швейцарії
+      eu_vat: ПДВ ЄС
+      gb_vat: ПДВ Великої Британії
+      us_ein: EIN США
     terms_of_service: Умови надання послуг
     there_are_no_items_for_this_order: Немає товарів для цього замовлення. Будь ласка, додайте товар до замовлення, щоб продовжити.
     tiered_flat_rate: Поступова фіксована ставка

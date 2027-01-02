@@ -1,5 +1,6 @@
 ---
 title: Dependencies
+description: Replace Spree services, workflows and API serializers with your own classes, add dependencies of your own, and list and validate every override.
 section: customization
 ---
 
@@ -184,22 +185,13 @@ This will swap the default serializers for your custom ones within all API endpo
 
 ## Debugging dependencies
 
-Spree provides rake tasks to help you debug and inspect dependencies:
+Spree provides tasks to help you debug and inspect dependencies:
 
 ### List all dependencies
 
-<Tabs>
-  <Tab title="Spree CLI">
-    ```bash
-    spree task dependencies:list
-    ```
-  </Tab>
-  <Tab title="Without CLI">
-    ```bash
-    bin/rails spree:dependencies:list
-    ```
-  </Tab>
-</Tabs>
+```bash
+spree task dependencies:list
+```
 
 This will output all dependencies with their current values:
 
@@ -218,33 +210,15 @@ product_serializer              MyApp::ProductSerializer [OVERRIDDEN]
 
 You can use `grep` to filter results:
 
-<Tabs>
-  <Tab title="Spree CLI">
-    ```bash
-    spree task dependencies:list | grep cart
-    ```
-  </Tab>
-  <Tab title="Without CLI">
-    ```bash
-    bin/rails spree:dependencies:list | grep cart
-    ```
-  </Tab>
-</Tabs>
+```bash
+spree task dependencies:list | grep cart
+```
 
 ### Show only overridden dependencies
 
-<Tabs>
-  <Tab title="Spree CLI">
-    ```bash
-    spree task dependencies:overrides
-    ```
-  </Tab>
-  <Tab title="Without CLI">
-    ```bash
-    bin/rails spree:dependencies:overrides
-    ```
-  </Tab>
-</Tabs>
+```bash
+spree task dependencies:overrides
+```
 
 This shows only the dependencies that have been customized, along with their original and current values:
 
@@ -258,18 +232,9 @@ product_serializer  Spree::Api::V3::ProductSerializer -> MyApp::ProductSerialize
 
 ### Validate all dependencies
 
-<Tabs>
-  <Tab title="Spree CLI">
-    ```bash
-    spree task dependencies:validate
-    ```
-  </Tab>
-  <Tab title="Without CLI">
-    ```bash
-    bin/rails spree:dependencies:validate
-    ```
-  </Tab>
-</Tabs>
+```bash
+spree task dependencies:validate
+```
 
 This validates that all dependencies can be resolved to valid classes. If any dependency points to a non-existent class, it will report an error:
 
@@ -359,7 +324,7 @@ Both syntaxes can coexist, but the new syntax is recommended as it's more concis
 
 Default values can be easily checked by:
 
-1. Running `spree task dependencies:list` (or `bin/rails spree:dependencies:list`)
+1. Running `spree task dependencies:list`
 2. Looking at the source code:
    * [Application (global) dependencies](https://github.com/spree/spree/blob/main/spree/core/lib/spree/core/dependencies.rb)
    * [API level dependencies](https://github.com/spree/spree/blob/main/spree/api/lib/spree/api/dependencies.rb)

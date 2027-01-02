@@ -6,8 +6,10 @@ require 'spec_helper'
 # nothing. A client pointed at another server that answers on the same path
 # would hand that server a token it could replay here.
 RSpec.describe 'OAuth resource origins', type: :request do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:admin) { create(:admin_user) }
+  let(:admin) { spree_admin_users(:admin) }
   let(:application) do
     store.oauth_applications.create!(name: 'Claude', redirect_uri: 'https://example.test/cb', confidential: false)
   end

@@ -1,7 +1,39 @@
 ---
 ro:
   spree:
+    company_mailer:
+      approved_email:
+        action: Începeți cumpărăturile
+        heading: Compania dvs. a fost aprobată
+        instructions: "%{company} poate comanda acum pe %{store}. Autentificați-vă pentru a vedea prețurile și a plasa o comandă."
+        subject: "%{company} a fost aprobată pe %{store}"
+      certificate_revoked_email:
+        heading: Certificatul dvs. de scutire nu se aplică
+        instructions: "%{store} nu acceptă certificatul de scutire %{number} al %{company}, așa că nu scutește nicio comandă nouă. Contactați magazinul dacă aveți întrebări."
+        subject: 'Certificatul dvs. de scutire nu se aplică: %{company}'
+      certificate_submitted_email:
+        action: Verifică certificatul
+        heading: Certificat de scutire nou de verificat
+        instructions: "%{company} a trimis certificatul de scutire %{number} pe %{store}. Nu scutește de nimic până când nu îl acceptați."
+        subject: 'Certificat de scutire nou de verificat: %{company}'
+      certificate_verified_email:
+        heading: Certificatul dvs. de scutire a fost acceptat
+        instructions: "%{store} a acceptat certificatul de scutire %{number} al %{company}. Comenzile pe care le acoperă nu mai sunt impozitate."
+        subject: 'Certificat de scutire acceptat: %{company}'
+      store_owner_notification_email:
+        action: Verificați compania
+        answers: Răspunsuri la înregistrare
+        heading: Companie nouă de verificat
+        instructions: "%{company} s-a înregistrat pe %{store} și așteaptă aprobarea dvs."
+        registered_by: Înregistrată de
+        subject: 'Companie nouă de verificat: %{company}'
     customer_mailer:
+      email_confirmation_email:
+        action: Confirmă adresa de e-mail
+        expiry_notice: Acest link expiră pe %{date}.
+        ignore_notice: Dacă nu v-ați înregistrat, ignorați acest e-mail și nu apăsați butonul.
+        instructions: Vă mulțumim că v-ați înregistrat în magazinul nostru. Confirmați că aceasta este adresa dvs. de e-mail, pentru a finaliza înregistrarea.
+        subject: Confirmați-vă adresa de e-mail
       password_reset_email:
         action: Resetează parola
         expiry_notice: Acest link de resetare a parolei va expira în curând. Dacă nu ați solicitat acest lucru, nu este nevoie de nicio acțiune.

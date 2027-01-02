@@ -5,6 +5,10 @@ module Spree
     # workflow — or an already-authenticated customer whose account the
     # invitation binds to. Either way the membership is created with the
     # invitation's role, the acceptance stamped and the token spent.
+    #
+    # Registering and joining are one transaction: a refusal at any point
+    # leaves no account behind. So the hooks of the customer-creation workflow
+    # run inside it here, unlike on a plain registration.
     class Accept < Spree::Workflow
       hooks :validate, :after_accept
 
@@ -14,7 +18,8 @@ module Spree
       # @param invitation [Spree::CompanyInvitation]
       # @param customer [Object, nil] an authenticated customer accepting
       # @param customer_attributes [Hash, nil] registration payload for a new
-      #   customer; the account is created with the invited email
+      #   customer, as Spree::Customers::Create arguments; the account is
+      #   created with the invited email whatever the payload says
       # @return [Spree::ServiceModule::Result] value is the created
       #   Spree::CompanyMembership
       def perform(invitation:, customer: nil, customer_attributes: nil)
@@ -23,17 +28,18 @@ module Spree
         step :ensure_acceptable
         run_hooks :validate
         step :ensure_email_unregistered if customer.nil?
-        step :register_customer if customer.nil?
         step :find_tree_root
 
         ApplicationRecord.transaction do
           step :lock_invitation
           step :ensure_acceptable
+          step :register_customer if customer.nil?
           step :create_membership
           step :mark_accepted
           run_hooks :after_accept
         end
 
+        step :confirm_email
         invitation.publish_event('company_invitation.accepted')
         success(membership)
       rescue ActiveRecord::RecordInvalid => e
@@ -52,8 +58,8 @@ module Spree
         failure(invitation, :invitation_role_not_grantable) unless inviter_may_grant?
       end
 
-      # Someone with an account accepts signed in. That includes a person whose
-      # account was created by an attempt refused after it registered them.
+      # Someone with an account accepts signed in: the token alone never acts
+      # for an account that already exists.
       def ensure_email_unregistered
         return if invitation.store.customers.lookup_by_email(invitation.email).nil?
 
@@ -65,11 +71,12 @@ module Spree
         @tree_root_id = invitation.company.root.id
       end
 
-      # The invitation can be withdrawn, or the member who sent it can lose
-      # their role, while the customer registers, so it is checked again under
+      # The invitation can be withdrawn or accepted, or the member who sent it
+      # can lose their role, after the first check, so it is checked again under
       # the locks {Spree::CompanyInvitation#revoke!} and the storefront's
-      # member changes take. The root is found before the transaction, and a
-      # company moved since is refused, for the reasons
+      # member changes take. They are held before the customer registers, so
+      # nothing can change while that runs. The root is found before the
+      # transaction, and a company moved since is refused, for the reasons
       # {Spree::Companies::MemberManagerGuard} gives.
       def lock_invitation
         Spree::Company.lock.find(@tree_root_id)
@@ -95,6 +102,13 @@ module Spree
 
       def mark_accepted
         invitation.update!(accepted_at: Time.current, customer: customer)
+      end
+
+      # The token was emailed to the invited address, and the account has that
+      # address. Someone who changed theirs since joins all the same.
+      def confirm_email
+        Spree.customer_confirm_email_workflow.call(customer: membership.customer, email: invitation.email)
+        nil
       end
 
       # Compared the way the invitation stores it — normalized, since a

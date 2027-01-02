@@ -20,6 +20,7 @@ For monorepo-wide conventions (code style, testing) see the root [`AGENTS.md`](.
 | [`admin-sdk`](./admin-sdk) | [`@spree/admin-sdk`](https://www.npmjs.com/package/@spree/admin-sdk) | **Stable** (6.x) | TypeScript client for the **Admin API v3**. |
 | [`seller-sdk`](./seller-sdk) | [`@spree/seller-sdk`](https://www.npmjs.com/package/@spree/seller-sdk) | **Stable** (6.x) | TypeScript client for the **Seller API**, used by marketplace seller panels. |
 | [`core`](./core) | [`@spree/core`](https://www.npmjs.com/package/@spree/core) | **Stable** (6.x) | Universal code with no HTTP: country, currency, locale and unit code lists, unit systems, display names, exact money arithmetic and input parsing, the filter vocabulary. |
+| [`server`](./server) | [`@spree/server`](https://www.npmjs.com/package/@spree/server) | **Developer Preview** (6.x) | Server-only code. `@spree/server/db` reads a Spree database through typed Drizzle models and a read-only connection. |
 | [`sdk-core`](./sdk-core) | — | **Internal** | Shared HTTP, retry and error layer the SDKs bundle. |
 | [`dashboard`](./dashboard) | [`@spree/dashboard`](https://www.npmjs.com/package/@spree/dashboard) | **Stable** (6.x) | The Spree 6.0 admin dashboard, a React single-page app. Replaces the legacy Rails `spree/admin` engine. |
 | [`dashboard-core`](./dashboard-core) | [`@spree/dashboard-core`](https://www.npmjs.com/package/@spree/dashboard-core) | **Stable** (6.x) | Dashboard framework: registries (table, nav, slot, settings-nav), providers, shared hooks, `defineDashboardPlugin`. The extension API. |

@@ -3,18 +3,10 @@ require 'spec_helper'
 RSpec.describe Spree::CSV::NewsletterSubscriberPresenter do
   let(:store) { @default_store }
 
-  let(:user) do
-    create(
-      :user,
-      first_name: 'Alice',
-      last_name: 'Wonderland',
-      email: 'alice@example.com'
-    )
-  end
+  let(:user) { create_customer(first_name: 'Alice', last_name: 'Wonderland', email: 'alice@example.com') }
 
   let(:newsletter_subscriber) do
-    create(
-      :newsletter_subscriber,
+    Spree::NewsletterSubscriber.create!(
       email: 'subscriber@example.com',
       customer: user,
       user_id: user.id,
@@ -50,8 +42,7 @@ RSpec.describe Spree::CSV::NewsletterSubscriberPresenter do
 
     context 'when subscriber has no user' do
       let(:newsletter_subscriber) do
-        create(
-          :newsletter_subscriber,
+        Spree::NewsletterSubscriber.create!(
           email: 'nouser@example.com',
           customer: nil,
           user_id: nil,
@@ -85,14 +76,19 @@ RSpec.describe Spree::CSV::NewsletterSubscriberPresenter do
 
   describe 'custom_fields' do
     let!(:custom_field_definition) do
-      create(:custom_field_definition,
-             resource_type: 'Spree::NewsletterSubscriber',
-             namespace: 'custom',
-             key: 'subscription_source')
+      create_custom_field_definition(
+        label: 'Custom Field',
+        resource_type: 'Spree::NewsletterSubscriber',
+        key: 'subscription_source'
+      )
     end
     let!(:custom_field) do
-      create(:custom_field, resource: newsletter_subscriber, custom_field_definition: custom_field_definition,
-             value: 'Homepage Popup')
+      Spree::CustomField.create!(
+        type: 'Spree::CustomFields::ShortText',
+        resource: newsletter_subscriber,
+        custom_field_definition: custom_field_definition,
+        value: 'Homepage Popup'
+      )
     end
 
     it 'includes custom_field values at the end of the array' do
@@ -102,8 +98,7 @@ RSpec.describe Spree::CSV::NewsletterSubscriberPresenter do
 
     context 'when subscriber has no custom_field value' do
       let(:subscriber_without_custom_field) do
-        create(:newsletter_subscriber,
-               email: 'nofield@example.com')
+        Spree::NewsletterSubscriber.create!(email: 'nofield@example.com')
       end
       let(:presenter) { described_class.new(subscriber_without_custom_field, store) }
 

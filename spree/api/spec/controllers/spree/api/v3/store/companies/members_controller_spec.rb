@@ -1,13 +1,15 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Store::Companies::MembersController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Store authenticated'
 
-  let(:company) { create(:company, store: store) }
+  let(:company) { Spree::Company.create!(name: 'Acme Corp 1', store: store) }
   let(:role) { company.admin_role }
-  let!(:own_membership) { create(:company_membership, company: company, customer: user, role: role) }
+  let!(:own_membership) { Spree::CompanyMembership.create!(company: company, customer: user, role: role) }
 
   before { request.headers.merge!(headers) }
 
@@ -22,8 +24,21 @@ RSpec.describe Spree::Api::V3::Store::Companies::MembersController, type: :contr
       expect(member['role']).to include('name' => 'admin')
     end
 
+    it 'names each member, without repeating a query' do
+      [%w[Ada Buyer], [nil, nil]].each_with_index do |(first_name, last_name), index|
+        colleague = create_customer(email: "colleague#{index}@example.com", first_name: first_name, last_name: last_name)
+        Spree::CompanyMembership.create!(company: company, customer: colleague)
+      end
+
+      get :index, params: { company_id: company.prefixed_id }, as: :json
+
+      expect(json_response['data'].pluck('email', 'full_name')).to contain_exactly(
+        [user.email, user.full_name], ['colleague0@example.com', 'Ada Buyer'], ['colleague1@example.com', nil]
+      )
+    end
+
     it '404s a node without standing' do
-      other = create(:company, store: store)
+      other = Spree::Company.create!(name: 'Acme Corp 2', store: store)
 
       get :index, params: { company_id: other.prefixed_id }, as: :json
 
@@ -46,7 +61,7 @@ RSpec.describe Spree::Api::V3::Store::Companies::MembersController, type: :contr
     # mean, so even an existing customer joins only by accepting the emailed
     # token — and the response does not reveal that the email has an account.
     it 'invites an existing customer rather than adding them' do
-      buyer = create(:customer, email: 'colleague@example.com')
+      buyer = create_customer(email: 'colleague@example.com')
 
       post :create, params: { company_id: company.prefixed_id, customer_email: 'colleague@example.com' }, as: :json
 
@@ -76,7 +91,10 @@ RSpec.describe Spree::Api::V3::Store::Companies::MembersController, type: :contr
 
     it "404s another company's role" do
       post :create, params: { company_id: company.prefixed_id, customer_email: 'new@example.com',
-                              role_id: create(:company, store: store).admin_role.prefixed_id }, as: :json
+                              role_id: Spree::Company.create!(
+                                name: 'Acme Corp 3',
+                                store: store
+                              ).admin_role.prefixed_id }, as: :json
 
       expect(response).to have_http_status(:not_found)
     end
@@ -88,12 +106,23 @@ RSpec.describe Spree::Api::V3::Store::Companies::MembersController, type: :contr
     end
 
     it 'lets a member of an ancestor act on a division' do
-      division = create(:company, store: store, kind: 'division', parent: company)
-      create(:customer, email: 'colleague@example.com')
+      division = Spree::Company.create!(name: 'Acme Corp 4', store: store, kind: 'division', parent: company)
+      create_customer(email: 'colleague@example.com')
 
       post :create, params: { company_id: division.prefixed_id, customer_email: 'colleague@example.com' }, as: :json
 
       expect(response).to have_http_status(:created)
+    end
+
+    it 'asks a member who registered the company to confirm their email first' do
+      company.update!(registered_by: user)
+
+      expect {
+        post :create, params: { company_id: company.prefixed_id, customer_email: 'stranger@example.com' }, as: :json
+      }.not_to change(Spree::CompanyInvitation, :count)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response['error']['code']).to eq('email_confirmation_required')
     end
 
     context 'as a Buyer' do
@@ -120,7 +149,7 @@ RSpec.describe Spree::Api::V3::Store::Companies::MembersController, type: :contr
   end
 
   describe 'PATCH #update' do
-    let(:other) { create(:company_membership, company: company) }
+    let(:other) { Spree::CompanyMembership.create!(customer: spree_customers(:jane), company: company) }
 
     it 'changes the role' do
       patch :update, params: { company_id: company.prefixed_id, id: other.prefixed_id, role_id: company.admin_role.prefixed_id }, as: :json
@@ -152,7 +181,7 @@ RSpec.describe Spree::Api::V3::Store::Companies::MembersController, type: :contr
       let(:role) { company.roles.create!(name: 'member manager', permissions: %w[write_company_members]) }
 
       it 'cannot change a member whose role holds keys it lacks' do
-        admin = create(:company_membership, :admin, company: company)
+        admin = Spree::CompanyMembership.create!(company: company, customer: spree_customers(:jane), role: company.admin_role)
 
         patch :update, params: { company_id: company.prefixed_id, id: admin.prefixed_id, role_id: role.prefixed_id }, as: :json
 
@@ -164,7 +193,7 @@ RSpec.describe Spree::Api::V3::Store::Companies::MembersController, type: :contr
 
   describe 'DELETE #destroy' do
     it 'lets a manager remove another member' do
-      other = create(:company_membership, company: company)
+      other = Spree::CompanyMembership.create!(customer: spree_customers(:jane), company: company)
 
       delete :destroy, params: { company_id: company.prefixed_id, id: other.prefixed_id }, as: :json
 
@@ -180,7 +209,7 @@ RSpec.describe Spree::Api::V3::Store::Companies::MembersController, type: :contr
     end
 
     it 'lets a manager leave while another remains' do
-      create(:company_membership, :admin, company: company)
+      Spree::CompanyMembership.create!(company: company, customer: spree_customers(:jane), role: company.admin_role)
 
       delete :destroy, params: { company_id: company.prefixed_id, id: own_membership.prefixed_id }, as: :json
 
@@ -188,8 +217,8 @@ RSpec.describe Spree::Api::V3::Store::Companies::MembersController, type: :contr
     end
 
     it '404s a member of a node the caller has no standing over' do
-      other_company = create(:company, store: store)
-      other = create(:company_membership, company: other_company)
+      other_company = Spree::Company.create!(name: 'Acme Corp 5', store: store)
+      other = Spree::CompanyMembership.create!(customer: spree_customers(:jane), company: other_company)
 
       delete :destroy, params: { company_id: other_company.prefixed_id, id: other.prefixed_id }, as: :json
 
@@ -200,7 +229,7 @@ RSpec.describe Spree::Api::V3::Store::Companies::MembersController, type: :contr
       let(:role) { company.buyer_role }
 
       it 'cannot remove someone else' do
-        other = create(:company_membership, company: company)
+        other = Spree::CompanyMembership.create!(customer: spree_customers(:jane), company: company)
 
         delete :destroy, params: { company_id: company.prefixed_id, id: other.prefixed_id }, as: :json
 

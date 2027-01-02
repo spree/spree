@@ -2,6 +2,8 @@ require 'spec_helper'
 require 'rake'
 
 describe 'spree:collections' do
+  use_record_fixtures
+
   before(:all) do
     Rake::Task.define_task(:environment)
     load Spree::Core::Engine.root.join('lib', 'tasks', 'collections.rake')
@@ -14,11 +16,14 @@ describe 'spree:collections' do
 
     before { task.reenable }
 
-    let!(:pos) { create(:channel, store: store, name: 'POS', code: 'pos') }
-    let!(:retired) { create(:channel, store: store, name: 'Retired', code: 'retired', active: false) }
-    let!(:unpublished) { create(:collection, :unpublished, store: store) }
+    let!(:pos) { Spree::Channel.create!(store: store, name: 'POS', code: 'pos') }
+    let!(:retired) { Spree::Channel.create!(store: store, name: 'Retired', code: 'retired', active: false) }
+    let!(:unpublished) { Spree::Collection.create!(name: 'Collection 1', store: store) }
     let!(:published_on_pos) do
-      create(:collection, :unpublished, store: store).tap { |collection| pos.publish_records(Spree::Collection, collection.id) }
+      Spree::Collection.create!(
+        name: 'Collection 2',
+        store: store
+      ).tap { |collection| pos.publish_records(Spree::Collection, collection.id) }
     end
 
     it 'puts collections without a publication on every active channel' do
@@ -39,11 +44,30 @@ describe 'spree:collections' do
 
     before { task.reenable }
 
-    let(:automatic) { create(:automatic_collection, store: store) }
-    let(:manual) { create(:collection, store: store) }
-    let!(:legacy_rule_row) { create(:product_collection, collection: automatic).tap { |row| row.update_columns(source: nil) } }
-    let!(:legacy_manual_row) { create(:product_collection, collection: manual).tap { |row| row.update_columns(source: nil) } }
-    let!(:named_row) { create(:product_collection, collection: automatic) }
+    let(:automatic) do
+      Spree::Collection.create!(
+        name: 'Automatic Collection 1',
+        automatic: true,
+        rules_match_policy: 'all',
+        store: store
+      )
+    end
+    let(:manual) { Spree::Collection.create!(name: 'Collection 3', store: store) }
+    let!(:legacy_rule_row) do
+      Spree::ProductCollection.create!(
+        product: spree_products(:shirt),
+        source: 'manual',
+        collection: automatic
+      ).tap { |row| row.update_columns(source: nil) }
+    end
+    let!(:legacy_manual_row) do
+      Spree::ProductCollection.create!(
+        product: spree_products(:cap),
+        source: 'manual',
+        collection: manual
+      ).tap { |row| row.update_columns(source: nil) }
+    end
+    let!(:named_row) { Spree::ProductCollection.create!(product: spree_products(:belt), source: 'manual', collection: automatic) }
 
     it 'marks rows of automatic collections as rule and the rest as manual' do
       expect { task.invoke }.to output(/1 membership\(s\) as rule and 1 as manual/).to_stdout

@@ -2,10 +2,12 @@ require 'spec_helper'
 
 module Spree
   describe Fulfillments::Cancel do
+    use_record_fixtures
+
     subject { described_class }
 
     let(:store) { @default_store }
-    let(:order) { create(:order_ready_to_ship, store: store, line_items_count: 2) }
+    let(:order) { spree_orders(:ready_to_ship_pair) }
     let(:fulfillment) { order.fulfillments.first }
 
     let(:execute) { subject.call(fulfillment: fulfillment) }
@@ -53,7 +55,16 @@ module Spree
     end
 
     it 'refunds every active label first' do
-      label = create(:shipping_label, :with_delivery, owner: fulfillment)
+      label = Spree::ShippingLabel.create!(
+        owner: fulfillment,
+        store: store,
+        source: 'purchased',
+        status: 'purchased',
+        carrier: 'ups',
+        tracking_number: '1Z879E930346830001',
+        external_id: 'shp_1'
+      )
+      fulfillment.deliveries.create!(store: store, shipping_label: label, tracking_number: label.tracking_number, carrier: 'ups')
       allow(fulfillment).to receive(:provider).and_return(provider)
       allow(provider).to receive(:refund_label).with(label).and_return('refunded')
 

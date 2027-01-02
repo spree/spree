@@ -1,12 +1,19 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Images::MigrateProductMediaJob, type: :job do
+  use_record_fixtures
+
   subject { described_class.perform_now(product.id) }
 
   describe '#perform' do
     context 'with master-pinned assets' do
-      let!(:product) { create(:product) }
-      let!(:asset)   { create(:media, viewable: product.default_variant) }
+      let!(:product) { spree_products(:shirt) }
+      let!(:asset)   do
+        Spree::Media.create!(
+          attachment: attachable_fixture('thinking-cat.jpg'),
+          viewable: product.default_variant
+        )
+      end
 
       it 'moves master-pinned assets to the product' do
         expect { subject }
@@ -31,9 +38,9 @@ RSpec.describe Spree::Images::MigrateProductMediaJob, type: :job do
     end
 
     context 'with non-master variant-pinned assets' do
-      let!(:product) { create(:product) }
-      let!(:variant) { create(:variant, product: product) }
-      let!(:asset)   { create(:media, viewable: variant) }
+      let!(:product) { spree_products(:shirt) }
+      let!(:variant) { create_variant(sku: 'SKU-1', product: product) }
+      let!(:asset)   { Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: variant) }
 
       it 'moves the asset to the product and creates a VariantMedia row' do
         expect { subject }
@@ -45,8 +52,8 @@ RSpec.describe Spree::Images::MigrateProductMediaJob, type: :job do
       end
 
       it 'links each variant-pinned asset to its original variant' do
-        other_variant = create(:variant, product: product)
-        other_asset   = create(:media, viewable: other_variant)
+        other_variant = create_variant(sku: 'SKU-2', product: product)
+        other_asset   = Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: other_variant)
 
         subject
 
@@ -63,16 +70,21 @@ RSpec.describe Spree::Images::MigrateProductMediaJob, type: :job do
       end
 
       it 'does not duplicate assets even when historical line items exist' do
-        create(:line_item, variant: variant)
+        Spree::LineItem.create!(order: spree_orders(:empty), quantity: 1, price: 10, variant: variant)
         expect { subject }.not_to change(Spree::Media, :count)
       end
     end
 
     context 'with mixed master + non-master assets' do
-      let!(:product)        { create(:product) }
-      let!(:variant)        { create(:variant, product: product) }
-      let!(:master_asset)   { create(:media, viewable: product.default_variant) }
-      let!(:variant_asset)  { create(:media, viewable: variant) }
+      let!(:product) { spree_products(:shirt) }
+      let!(:variant) { create_variant(sku: 'SKU-3', product: product) }
+      let!(:master_asset) do
+        Spree::Media.create!(
+          attachment: attachable_fixture('thinking-cat.jpg'),
+          viewable: product.default_variant
+        )
+      end
+      let!(:variant_asset) { Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: variant) }
 
       it 'moves both, but only creates a join row for the non-master one' do
         expect { subject }
@@ -86,9 +98,9 @@ RSpec.describe Spree::Images::MigrateProductMediaJob, type: :job do
     end
 
     context 'when a variant link cannot be written' do
-      let(:product) { create(:product) }
-      let(:variant) { create(:variant, product: product) }
-      let!(:asset)  { create(:media, viewable: variant) }
+      let(:product) { spree_products(:shirt) }
+      let(:variant) { create_variant(sku: 'SKU-4', product: product) }
+      let!(:asset)  { Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: variant) }
 
       before { allow(Spree::VariantMedia).to receive(:upsert_all).and_raise(ActiveRecord::Deadlocked) }
 
@@ -102,9 +114,9 @@ RSpec.describe Spree::Images::MigrateProductMediaJob, type: :job do
     end
 
     context 'idempotency' do
-      let!(:product) { create(:product) }
-      let!(:variant) { create(:variant, product: product) }
-      let!(:asset)   { create(:media, viewable: variant) }
+      let!(:product) { spree_products(:shirt) }
+      let!(:variant) { create_variant(sku: 'SKU-5', product: product) }
+      let!(:asset)   { Spree::Media.create!(attachment: attachable_fixture('thinking-cat.jpg'), viewable: variant) }
 
       it 're-running the job is a no-op once everything is migrated' do
         described_class.perform_now(product.id)
@@ -115,7 +127,7 @@ RSpec.describe Spree::Images::MigrateProductMediaJob, type: :job do
     end
 
     context 'when there is nothing to migrate' do
-      let!(:product) { create(:product) }
+      let!(:product) { spree_products(:shirt) }
 
       it 'is a no-op for asset counts' do
         expect { subject }.not_to change(Spree::Media, :count)
@@ -131,7 +143,7 @@ RSpec.describe Spree::Images::MigrateProductMediaJob, type: :job do
     end
 
     context 'when the product has been deleted' do
-      let!(:product) { create(:product) }
+      let!(:product) { spree_products(:shirt) }
 
       before { product.destroy }
 
@@ -141,7 +153,7 @@ RSpec.describe Spree::Images::MigrateProductMediaJob, type: :job do
     end
 
     context 'queueing' do
-      let(:product) { create(:product) }
+      let(:product) { spree_products(:shirt) }
 
       it 'enqueues on the images queue' do
         expect { described_class.perform_later(product.id) }

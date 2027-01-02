@@ -186,9 +186,23 @@ module Spree
         # answer: a key's scopes, or a grant's, or the role when the person is
         # acting directly.
         missing = query.required_key_scopes.reject { |scope| context.holds?(scope) }
-        return if missing.empty?
+        return refusal_to_report_on(missing.map { |scope| scope.delete_prefix('read_').tr('_', ' ') }) if missing.any?
+        return unless context.user_principal?
 
-        { error: "You do not have permission to report on #{missing.to_sentence.delete_prefix('read_').tr('_', ' ')}." }
+        # Then what the person may read at all: order figures, and whatever a
+        # host app's record-level rules leave them. A key has no such rules.
+        unreadable = query.unreadable_subjects(context.ability)
+        refusal_to_report_on(unreadable.map { |subject| subject_name(subject) }) if unreadable.any?
+      end
+
+      # A host app may name a subject with a symbol instead of a model.
+      def subject_name(subject)
+        name = subject.respond_to?(:model_name) ? subject.model_name.human(count: 2) : subject.to_s.humanize
+        name.downcase
+      end
+
+      def refusal_to_report_on(names)
+        { error: "You do not have permission to report on #{names.to_sentence}." }
       end
 
       # Totals first: most reporting questions are answered by them alone,

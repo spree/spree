@@ -34,6 +34,11 @@ export interface RequestOptions {
   country?: CodeInput<CountryCode>
   /** Channel code (e.g., 'pos', 'wholesale') sent as X-Spree-Channel — selects which sales channel scopes the request */
   channel?: string
+  /**
+   * Id of the company a signed-in customer buys for (e.g., 'comp_86Rf07xd4z'), sent as X-Spree-Company.
+   * Products, prices, price breaks and quantity rules then follow that company. A cart keeps its own. Store API only.
+   */
+  company?: string
   /** Idempotency key for safe retries of mutating requests (max 255 characters) */
   idempotencyKey?: string
   /** Custom headers */
@@ -74,6 +79,14 @@ export type RequestFn = <T>(
   options?: InternalRequestOptions,
 ) => Promise<T>
 
+/** Sets a header in place of one the caller sent in another case, which fetch would join to it. */
+function setHeader(headers: Record<string, string>, name: string, value: string): void {
+  for (const key of Object.keys(headers)) {
+    if (key.toLowerCase() === name) delete headers[key]
+  }
+  headers[name] = value
+}
+
 function calculateDelay(attempt: number, config: Required<RetryConfig>): number {
   const exponentialDelay = config.baseDelay * 2 ** attempt
   const jitter = Math.random() * config.baseDelay
@@ -109,8 +122,21 @@ function sleep(ms: number, signal?: AbortSignal): Promise<void> {
   })
 }
 
-function generateIdempotencyKey(): string {
-  return `spree-sdk-retry-${randomUUID()}`
+/**
+ * The idempotency key a request goes out with: the caller's own, or a new one
+ * for a write that may be retried. A client that sends a request again itself,
+ * such as after renewing the token, asks for the key once and passes it to
+ * every attempt.
+ */
+export function resolveIdempotencyKey(
+  method: string,
+  idempotencyKey: string | undefined,
+  retryConfig: RequestConfig['retryConfig'],
+): string | undefined {
+  const isMutating = method !== 'GET' && method !== 'HEAD'
+  return (
+    idempotencyKey ?? (isMutating && retryConfig ? `spree-sdk-retry-${randomUUID()}` : undefined)
+  )
 }
 
 function shouldRetryOnStatus(
@@ -207,6 +233,7 @@ export function createRequestFn(
     const currency = options.currency ?? defaults?.currency
     const country = options.country ?? defaults?.country
     const channel = options.channel ?? defaults?.channel
+    const company = options.company ?? defaults?.company
 
     // Build URL with query params.
     // `new URL(path)` throws on a relative path. When baseUrl is empty (browser
@@ -250,30 +277,36 @@ export function createRequestFn(
     }
 
     if (spreeToken) {
-      requestHeaders['x-spree-token'] = spreeToken
+      setHeader(requestHeaders, 'x-spree-token', spreeToken)
     }
 
     if (locale) {
-      requestHeaders['x-spree-locale'] = locale
+      setHeader(requestHeaders, 'x-spree-locale', locale)
     }
 
     if (currency) {
-      requestHeaders['x-spree-currency'] = currency
+      setHeader(requestHeaders, 'x-spree-currency', currency)
     }
 
     if (country) {
-      requestHeaders['x-spree-country'] = country
+      setHeader(requestHeaders, 'x-spree-country', country)
     }
 
     if (channel) {
-      requestHeaders['x-spree-channel'] = channel
+      setHeader(requestHeaders, 'x-spree-channel', channel)
+    }
+
+    if (company) {
+      setHeader(requestHeaders, 'x-spree-company', company)
     }
 
     // Auto-generate idempotency key for mutating requests when retries are enabled (Stripe-style).
     // User-supplied keys take precedence over auto-generated ones.
-    const isMutating = method !== 'GET' && method !== 'HEAD'
-    const effectiveIdempotencyKey =
-      idempotencyKey ?? (isMutating && config.retryConfig ? generateIdempotencyKey() : undefined)
+    const effectiveIdempotencyKey = resolveIdempotencyKey(
+      method,
+      idempotencyKey,
+      config.retryConfig,
+    )
 
     if (effectiveIdempotencyKey) {
       requestHeaders['Idempotency-Key'] = effectiveIdempotencyKey

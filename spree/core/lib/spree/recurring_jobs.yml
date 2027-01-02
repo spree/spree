@@ -88,6 +88,15 @@
     bodies carry customer addresses, so they are kept only while a merchant
     may need them.
 
+- key: purge_unused_oauth_clients
+  class: Spree::Oauth::PurgeUnusedClientsJob
+  schedule: at 4:30am every day
+  cron: "30 4 * * *"
+  description: >-
+    Delete AI assistants that asked to connect more than a day ago and that
+    nobody approved. Opening the approval screen records the assistant, so
+    without this they pile up.
+
 - key: sweep_due_seller_payouts
   class: Spree::SellerPayouts::SweepDueJob
   schedule: at 3am every day

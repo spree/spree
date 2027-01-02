@@ -3,13 +3,15 @@
 require 'swagger_helper'
 
 RSpec.describe 'Categories API', type: :request, swagger_doc: 'api-reference/store.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Store'
-  let!(:root_category) { create(:category, name: 'Catalog', store: store) }
-  let!(:category) { create(:category, parent: root_category) }
-  let!(:child_category) { create(:category, parent: category) }
-  let!(:product) { create(:product, status: 'active', categories: [category]) }
-  let!(:other_store) { create(:store) }
-  let!(:other_category) { create(:category, store: other_store) }
+  let!(:root_category) { Spree::Category.create!(name: 'Catalog', store: store, channels: [store.default_channel]) }
+  let!(:category) { Spree::Category.create!(name: 'Category 2', parent: root_category, channels: [store.default_channel]) }
+  let!(:child_category) { Spree::Category.create!(name: 'Category 3', parent: category, channels: [store.default_channel]) }
+  let!(:product) { spree_products(:shirt).tap { |product| product.update!(status: 'active', categories: [category]) } }
+  let!(:other_store) { spree_stores(:other) }
+  let!(:other_category) { Spree::Category.create!(name: 'Category 4', store: other_store, channels: [other_store.default_channel]) }
 
   path '/api/v3/store/categories' do
     get 'List categories' do
@@ -21,6 +23,7 @@ RSpec.describe 'Categories API', type: :request, swagger_doc: 'api-reference/sto
       sdk_example 'categories/list'
 
       parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
+      buying_company_parameter
       parameter name: :page, in: :query, type: :integer, required: false
       parameter name: :limit, in: :query, type: :integer, required: false
       filter_parameters_for
@@ -66,6 +69,7 @@ RSpec.describe 'Categories API', type: :request, swagger_doc: 'api-reference/sto
       sdk_example 'categories/get'
 
       parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
+      buying_company_parameter
       parameter name: :id, in: :path, type: :string, required: true,
                 description: 'Category permalink (e.g., clothing/shirts) or prefix ID (e.g., ctg_abc123)'
       parameter name: :expand, in: :query, type: :string, required: false,

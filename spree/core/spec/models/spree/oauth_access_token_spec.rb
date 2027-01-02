@@ -1,8 +1,10 @@
 require 'spec_helper'
 
 RSpec.describe Spree::OauthAccessToken do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:admin) { create(:admin_user) }
+  let(:admin) { spree_admin_users(:admin) }
   let(:application) do
     store.oauth_applications.create!(name: 'Agent', redirect_uri: 'https://example.test/cb', confidential: false)
   end
@@ -16,6 +18,29 @@ RSpec.describe Spree::OauthAccessToken do
     described_class.create!(application: application, **owner, scopes: 'read_products',
                             expires_in: 3600, use_refresh_token: true,
                             previous_refresh_token: replaced.refresh_token)
+  end
+
+  describe '#store' do
+    it 'is the store of a registered client when none is named' do
+      expect(replaced.store_id).to eq(store.id)
+    end
+
+    # Written by a version that did not record the store yet.
+    it "falls back to the client's for an older token" do
+      replaced.update_column(:store_id, nil)
+
+      expect(replaced.reload.store).to eq(store)
+      expect(described_class.for_store(store)).to include(replaced)
+    end
+
+    # Its client may still name another store, which was never approved.
+    it "does not fall back to the client's when its own store was deleted" do
+      other = create_store(name: 'Deleted', url: 'deleted.example.com', code: "deleted-#{SecureRandom.hex(4)}")
+      replaced.update_column(:store_id, other.id)
+      other.update_column(:deleted_at, Time.current)
+
+      expect(described_class.find(replaced.id).store).to be_nil
+    end
   end
 
   describe 'a refresh' do

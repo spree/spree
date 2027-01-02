@@ -1,12 +1,14 @@
 require 'spec_helper'
 
 describe Spree::Promotion::Rules::User, type: :model do
+  use_record_fixtures
+
   let(:rule) { Spree::Promotion::Rules::User.new }
-  let(:random_user) { create :user }
-  let(:user_placing_order) { create :user }
+  let(:random_user) { spree_customers(:jane) }
+  let(:user_placing_order) { spree_customers(:sam) }
 
   describe '#eligible?' do
-    let(:order) { build(:order, customer: user_placing_order) }
+    let(:order) { Spree::Order.new(customer: user_placing_order) }
 
     it 'is not eligible if users are not provided' do
       expect(rule).not_to be_eligible(order)
@@ -23,7 +25,7 @@ describe Spree::Promotion::Rules::User, type: :model do
     end
 
     context 'when users does not include user placing the order' do
-      let(:users) { create_list(:user, 2) }
+      let(:users) { [spree_customers(:ana), spree_customers(:lee)] }
 
       it 'is not eligible if user placing the order is not listed' do
         allow(rule).to receive_messages(eligible_user_ids: users.map(&:id))
@@ -34,8 +36,8 @@ describe Spree::Promotion::Rules::User, type: :model do
   end
 
   describe '#add_users' do
-    let(:promotion) { create(:promotion) }
-    let(:rule) { create(:promotion_rule_user, promotion: promotion) }
+    let(:promotion) { Spree::Promotion.create!(name: 'Promo', code: 'CODE-1', starts_at: 1.hour.ago) }
+    let(:rule) { Spree::Promotion::Rules::User.create!(promotion: promotion) }
 
     it 'adds users to the promotion rule' do
       rule.user_ids_to_add = [random_user.id, user_placing_order.id]

@@ -1,19 +1,27 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Companies::RemoveMember do
-  let(:company) { create(:company) }
-  let!(:manager) { create(:company_membership, company: company, role: company.admin_role) }
+  use_record_fixtures
+
+  let(:company) { Spree::Company.create!(name: 'Acme Corp 1') }
+  let!(:manager) do
+    Spree::CompanyMembership.create!(
+      customer: spree_customers(:jane),
+      company: company,
+      role: company.admin_role
+    )
+  end
   let(:actor) { manager.customer }
 
   it 'removes a member' do
-    buyer = create(:company_membership, company: company)
+    buyer = Spree::CompanyMembership.create!(customer: spree_customers(:sam), company: company)
 
     expect(described_class.call(membership: buyer, actor: actor)).to be_success
     expect(Spree::CompanyMembership.exists?(buyer.id)).to be(false)
   end
 
   it 'lets a Buyer leave' do
-    buyer = create(:company_membership, company: company)
+    buyer = Spree::CompanyMembership.create!(customer: spree_customers(:sam), company: company)
 
     expect(described_class.call(membership: buyer, actor: buyer.customer)).to be_success
   end
@@ -27,8 +35,8 @@ RSpec.describe Spree::Companies::RemoveMember do
   end
 
   it 'refuses an actor who cannot remove others' do
-    buyer = create(:company_membership, company: company)
-    other_buyer = create(:company_membership, company: company).customer
+    buyer = Spree::CompanyMembership.create!(customer: spree_customers(:sam), company: company)
+    other_buyer = Spree::CompanyMembership.create!(customer: spree_customers(:ana), company: company).customer
 
     expect(described_class.call(membership: buyer, actor: other_buyer)).to be_failure
     expect(Spree::CompanyMembership.exists?(buyer.id)).to be(true)
@@ -36,8 +44,8 @@ RSpec.describe Spree::Companies::RemoveMember do
 
   it 'checks the role the member holds now, not the one loaded earlier' do
     manager_role = company.roles.create!(name: 'member manager', permissions: company.buyer_role.permissions + %w[write_company_members])
-    actor = create(:company_membership, company: company, role: manager_role).customer
-    buyer = create(:company_membership, company: company)
+    actor = Spree::CompanyMembership.create!(customer: spree_customers(:sam), company: company, role: manager_role).customer
+    buyer = Spree::CompanyMembership.create!(customer: spree_customers(:ana), company: company)
     Spree::CompanyMembership.find(buyer.id).update!(role: company.admin_role)
 
     expect(described_class.call(membership: buyer, actor: actor)).to be_failure

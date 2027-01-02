@@ -79,7 +79,7 @@
           "upload_label_file": "Fichier d’étiquette",
           "upload_label_title": "Importer une étiquette"
         },
-        "section_customer_note": "Instructions particulières",
+        "section_customer_note": "Instructions spéciales",
         "section_internal_note": "Note interne"
       },
       "fulfill": {
@@ -166,6 +166,7 @@
       "add_cta": "Ajouter une immatriculation",
       "add_title": "Ajouter une immatriculation fiscale",
       "checked_prefix": "Vérifié le",
+      "customer_changed_prefix": "Saisi par le client",
       "delete_confirm": {
         "message": "{{value}} sera supprimé. Les commandes déjà passées conservent le numéro figurant sur leur facture.",
         "title": "Supprimer cette immatriculation ?"
@@ -326,15 +327,23 @@
   "home": {
     "products": "Produits",
     "selling_no": "Vos produits ne sont pas encore en vente.",
-    "selling_title": "Vente",
     "selling_yes": "Vos produits sont en vente.",
     "setup_cta": "Poursuivre la configuration",
     "setup_description": "{{done}} sur {{total}} terminées — complétez-les pour commencer à vendre.",
     "setup_title": "Terminer la configuration",
     "status": "Statut",
-    "subtitle": "Votre situation avec cette place de marché.",
+    "subtitle": "L'évolution de vos ventes et ce qui demande votre attention.",
     "team": "Membres de l’équipe",
-    "title": "Bonjour {{name}}"
+    "title": "Bonjour {{name}}",
+    "account_title": "Votre compte",
+    "sales_failed": "Impossible de charger les chiffres de vente.",
+    "metrics": {
+      "total_sales": "Total des ventes",
+      "orders": "Commandes",
+      "average_order_value": "Panier moyen",
+      "units_sold": "Unités vendues",
+      "customers": "Clients"
+    }
   },
   "login": {
     "email": "E-mail",
@@ -345,7 +354,8 @@
     "submit": "Se connecter",
     "submitting": "Connexion…",
     "subtitle": "Gérez votre boutique, votre équipe et vos versements.",
-    "title": "Connectez-vous à votre espace vendeur"
+    "title": "Connectez-vous à votre espace vendeur",
+    "email_placeholder": "you@example.com"
   },
   "nav": {
     "delivery_methods": "Modes de livraison",
@@ -365,7 +375,10 @@
     "general": "Général",
     "taxes": "Taxes",
     "store": "Boutique",
-    "invoices": "Factures"
+    "invoices": "Factures",
+    "returns": "Retours",
+    "exchanges": "Échanges",
+    "claims": "Réclamations"
   },
   "onboarding": {
     "accept_terms": "Accepter les conditions",
@@ -407,6 +420,7 @@
       "shipping_title": "Modifier l’adresse de livraison"
     },
     "billing_address": "Adresse de facturation",
+    "billing_same_as_shipping": "Identique à l'adresse de livraison",
     "checkout_details": {
       "title": "Informations de commande"
     },
@@ -417,7 +431,8 @@
       "placed": "Passée le",
       "quantity": "Quantité",
       "total": "Total",
-      "missing_invoice": "Facture manquante"
+      "missing_invoice": "Facture manquante",
+      "items": "Articles"
     },
     "customer": {
       "title": "Client"
@@ -477,7 +492,8 @@
       "split_would_empty": "Tout déplacer laisserait ce colis vide.",
       "splitting": "Scission…",
       "title": "Préparations",
-      "upload_label": "Importer une étiquette"
+      "upload_label": "Importer une étiquette",
+      "fulfilled_prefix": "Traité"
     },
     "items": "Articles",
     "not_found": "Cette commande est introuvable.",
@@ -487,7 +503,8 @@
       "refundable": "Remboursable",
       "refunded": "Remboursé",
       "share_help": "Votre part de ce que le client a payé pour ce panier.",
-      "title": "Paiement"
+      "title": "Paiements",
+      "share": "Part du paiement"
     },
     "payment_statuses": {
       "authorized": "Autorisé",
@@ -509,33 +526,37 @@
         "deny": "Refuser",
         "deny_message": "La réclamation est clôturée comme non retenue. Le client ne reçoit pas d’e-mail, prévenez-le vous-même.",
         "deny_title": "Refuser la réclamation {{number}} ?",
-        "empty": "Rien n’a été signalé sur cette commande.",
         "resolve": "Traiter",
-        "title": "Réclamations"
+        "title": "Réclamations",
+        "subtitle": "Livraisons qui ont mal tourné — articles endommagés, manquants ou erronés — et comment chacune a été résolue.",
+        "empty": "Aucune réclamation pour l’instant."
       },
       "exchanges": {
         "cancel_message": "L’échange est clôturé. Le client ne reçoit pas d’e-mail, prévenez-le vous-même.",
         "cancel_title": "Annuler l'échange {{number}} ?",
         "fulfill": "Envoyer le remplacement",
         "balance_due_confirm": "Le remplacement coûte plus cher que l'article retourné. Son envoi ajoute la différence à la commande comme solde dû. Rien n'est débité automatiquement.",
-        "price_difference": "Différence de prix : {{amount}}",
+        "price_difference": "Différence de prix",
         "receive": "Réceptionner",
-        "title": "Échanges"
+        "title": "Échanges",
+        "subtitle": "Achats échangés contre une autre taille, une autre couleur ou un autre produit.",
+        "empty": "Aucun échange pour l’instant."
       },
       "reason": "Motif",
       "returns": {
         "cancel_message": "Le retour est clôturé. Le client ne reçoit pas d’e-mail, prévenez-le vous-même.",
         "cancel_title": "Annuler le retour {{number}} ?",
         "create": "Nouveau retour",
-        "empty": "Rien n’a été retourné sur cette commande.",
         "partially_received": "{{received}} sur {{quantity}} reçus",
         "not_resellable_count": "Non revendable : {{count}}",
         "receive": "Réceptionner",
         "refund": "Rembourser",
-        "refund_total": "Total du remboursement : {{amount}}",
-        "refunded": "Remboursé : {{amount}}",
-        "refunded_of": "Remboursé : {{amount}} sur {{total}}",
-        "title": "Retours"
+        "refund_total": "Total du remboursement",
+        "refunded": "Remboursé",
+        "refunded_of": "{{amount}} sur {{total}}",
+        "title": "Retours",
+        "subtitle": "Marchandises qui reviennent, de la demande au remboursement.",
+        "empty": "Aucun retour pour l’instant."
       },
       "statuses": {
         "approved": "Approuvé",
@@ -547,40 +568,40 @@
         "refunded": "Remboursé",
         "requested": "Demandé",
         "resolved": "Traité"
-      }
+      },
+      "search_placeholder": "Rechercher par numéro…"
     },
     "search_placeholder": "Rechercher par numéro de commande…",
-    "shipping_address": "Livrée à",
+    "shipping_address": "Adresse de livraison",
     "ships_from": "Expédiée depuis {{name}}",
     "summary": {
-      "adjustments": "Ajustements",
       "cancel_note": "Note d’annulation",
       "cancel_reason": "Motif d’annulation",
-      "canceled_at": "Annulée le",
-      "commission_fee": "Commission de la place de marché",
-      "commission_tax": "Taxe sur la commission",
-      "commission_total": "Total de la commission",
-      "completed_at": "Terminée le",
-      "created_at": "Créée le",
-      "currency": "Devise",
-      "item_total": "Articles",
-      "outstanding_balance": "Solde restant dû",
-      "payment_total": "Total payé",
-      "promotions": "Promotions",
-      "shipping": "Livraison",
-      "subtotal": "Sous-total",
-      "tax_additional": "Taxe (en sus)",
-      "tax_included": "Taxe (incluse)",
-      "tax_total": "Taxe",
-      "title": "Récapitulatif",
-      "total": "Total"
+      "canceled_at": "Annulée le"
     },
     "title": "Commandes",
     "tracking_label": "Numéro de suivi",
     "filters": {
       "missing_invoice": "Sans facture",
       "has_invoice": "Avec facture"
-    }
+    },
+    "order_title": "Commande {{number}}",
+    "placed_prefix": "Passée",
+    "statuses": {
+      "canceled": "Annulée",
+      "placed": "Passée"
+    },
+    "details": {
+      "title": "Détails de la commande"
+    },
+    "extras": {
+      "title": "Ajouter à cette commande",
+      "customer_note": "Instructions spéciales",
+      "internal_note": "Note interne"
+    },
+    "subtitle": "Toutes les commandes passées chez vous, et où en est chacune.",
+    "item_count_one": "{{count}} article",
+    "item_count_other": "{{count}} articles"
   },
   "payouts": {
     "columns": {
@@ -644,7 +665,8 @@
       "description": "Les acheteurs les lisent sur la page de votre boutique.",
       "new_title": "Nouvelles conditions"
     },
-    "title": "Conditions"
+    "title": "Conditions",
+    "no_content": "Rien de rédigé pour le moment"
   },
   "products": {
     "add": "Ajouter un produit",
@@ -673,7 +695,6 @@
       "submitted": "{n} produits soumis pour examen"
     },
     "columns": {
-      "name": "Produit",
       "price": "Prix",
       "status": "Statut",
       "inventory": "Stock"
@@ -748,7 +769,9 @@
     "variants": "Variantes",
     "variants_empty": "Ce produit est vendu comme un article unique, au prix ci-dessus. Ajoutez une variante pour le vendre en plusieurs options, par exemple la taille ou la couleur.",
     "digital_files_review_notice": "Ajouter ou remplacer un fichier renvoie ce produit en révision ; il n’est plus en vente jusqu’à ce que la place de marché l’approuve de nouveau.",
-    "save_first": "Enregistrez d'abord vos modifications. Changer le statut n'enregistre pas le produit."
+    "save_first": "Enregistrez d'abord vos modifications. Changer le statut n'enregistre pas le produit.",
+    "deleted": "Produit supprimé",
+    "subtitle": "Tout ce que vous vendez, avec ses variantes, ses prix et son stock."
   },
   "profile": {
     "add_address": "Ajouter une adresse",
@@ -785,6 +808,15 @@
     "sections": {
       "details": "Informations",
       "images": "Images"
+    },
+    "about_help": "Affiché aux acheteurs sur votre page de profil.",
+    "images": {
+      "logo_help": "Un format carré convient le mieux. Affiché à côté de votre nom partout où il apparaît.",
+      "cover_photo_help": "Une bannière large en haut de votre profil.",
+      "logo_label": "Logo",
+      "square_logo_label": "Logo carré",
+      "square_logo_help": "Pour les emplacements qui exigent un carré strict, comme un avatar.",
+      "cover_photo_label": "Photo de couverture"
     }
   },
   "reset_password": {
@@ -842,9 +874,15 @@
     "table": {
       "email": "E-mail",
       "expires": "Expire le",
-      "member": "Membre"
+      "member": "Membre",
+      "last_active": "Dernière activité"
     },
-    "title": "Votre équipe"
+    "title": "Votre équipe",
+    "status": {
+      "active": "Actif",
+      "locked": "Verrouillé",
+      "deactivated": "Désactivé"
+    }
   },
   "settings_general": {
     "title": "Général",
@@ -875,7 +913,8 @@
       "kind": "Type",
       "issuer": "Émise par",
       "total": "Total",
-      "issued_on": "Date d'émission"
+      "issued_on": "Date d'émission",
+      "sent_at": "Envoyée"
     }
   }
 }

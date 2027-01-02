@@ -3,15 +3,15 @@
 require 'swagger_helper'
 
 RSpec.describe 'Seller Returns API', type: :request, swagger_doc: 'api-reference/seller.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Seller'
 
   # Returns are a subject of the `orders` permission, so the seeded role
   # rather than the shared context's products-only one.
-  let(:seller_user) do
-    create(:admin_user, :without_admin_role).tap { |user| seller.add_user(user) }
-  end
+  let(:seller_role) { seller.default_user_role }
 
-  let!(:order) { create(:shipped_order, store: store, seller: seller, line_items_count: 1) }
+  let!(:order) { spree_orders(:shipped).tap { |order| order.update!(seller: seller) } }
   let(:fulfillment_item) { order.fulfillment_items.first }
 
   let(:return_record) do
@@ -21,10 +21,39 @@ RSpec.describe 'Seller Returns API', type: :request, swagger_doc: 'api-reference
     ).value
   end
 
+  path '/api/v3/seller/returns' do
+    get 'List returns' do
+      tags 'Returns'
+      produces 'application/json'
+      security [bearer_auth: []]
+      description 'Goods coming back across all of this seller\'s orders. Each one is acted on from the order it belongs to.'
+
+      seller_sdk_example 'returns/list'
+
+      parameter name: 'X-Spree-Seller-Id', in: :header, type: :string, required: true
+      pagination_parameters
+      filter_parameters_for
+
+      response '200', 'returns listed' do
+        let(:Authorization) { "Bearer #{seller_jwt_token}" }
+        let(:'X-Spree-Seller-Id') { seller.prefixed_id }
+
+        before { return_record }
+
+        schema SwaggerSchemaHelpers.paginated('Return')
+
+        run_test! do |response|
+          row = JSON.parse(response.body)['data'].sole
+          expect(row).to include('id' => return_record.prefixed_id, 'order_number' => order.number, 'currency' => 'USD')
+        end
+      end
+    end
+  end
+
   path '/api/v3/seller/orders/{order_id}/returns' do
     parameter name: :order_id, in: :path, type: :string, description: 'Prefixed order ID'
 
-    get 'List returns' do
+    get 'List order returns' do
       tags 'Returns'
       produces 'application/json'
       security [bearer_auth: []]
@@ -303,7 +332,7 @@ RSpec.describe 'Seller Returns API', type: :request, swagger_doc: 'api-reference
         let(:Authorization) { "Bearer #{seller_jwt_token}" }
         let(:'X-Spree-Seller-Id') { seller.prefixed_id }
 
-        before { create(:return_reason, store: store, name: 'Damaged in transit') }
+        before { Spree::ReturnReason.create!(store: store, name: 'Damaged in transit') }
 
         schema type: :object,
                properties: {

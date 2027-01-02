@@ -73,7 +73,7 @@ https://your-store.com/api/v3/admin/mcp
 - **Never offered.** API keys, integrations and webhooks; roles and staff accounts; gift card and discount codes; erasing a customer.
 - **No person to sign in?** A script or a scheduled job uses an API key with the Admin API or `spree api`. The MCP server does not accept an API key.
 - **Your own tools.** Every documented Admin API action in your application or an extension becomes a tool, with the same permission checks.
-- **Shoppers' assistants.** A second, read-only server speaks the Universal Commerce Protocol: `search_catalog`, `lookup_catalog` and `get_product`, with prices in minor units. The storefront runs it at `/mcp` with the `@spree/mcp` package (`createStoreMcpHandler({ client, getCallerAddress })`), which reads the Store API with the storefront's server-side publishable key; an assistant never holds a Spree key. `buildUcpProfile({ client })` builds the profile the storefront serves at `/.well-known/ucp`, naming the storefront's `/mcp`. See [Store MCP Server](https://spreecommerce.org/docs/developer/mcp/store.md).
+- **Shoppers' assistants.** A second server speaks the Universal Commerce Protocol, with prices in minor units: `search_catalog`, `lookup_catalog` and `get_product`, then `create_cart` and `create_checkout`, and `get_order`. A checkout that is `ready_for_complete` is paid with `complete_checkout`, once a payment method has agent payments turned on; otherwise it answers with a `continue_url`, where the shopper pays on the storefront. The storefront runs it at `/mcp` with the `@spree/mcp` package (`createStoreMcpHandler({ client, getCallerAddress })`), which reads the Store API with the storefront's server-side publishable key; an assistant never holds a Spree key. `buildUcpProfile({ client })` builds the profile the storefront serves at `/.well-known/ucp`, naming the storefront's `/mcp`. See [Store MCP Server](https://spreecommerce.org/docs/developer/mcp/store.md).
 
 ## Start a project
 
@@ -87,7 +87,7 @@ No local setup? A [free sandbox](https://console.spree.sh) is a hosted store wit
 
 ```text
 my-store/
-├── server/               # The Spree API: a Rails app. Your Ruby code goes here, after `spree eject`
+├── server/               # The Spree API. Your Ruby code goes here, after `spree eject`
 ├── apps/dashboard/       # Admin dashboard (Vite + React). Extend it in src/plugins.ts
 ├── apps/seller-dashboard/ # Seller panel, for marketplaces
 ├── apps/storefront/      # Next.js storefront
@@ -115,7 +115,7 @@ Run every backend command through the CLI. It runs them inside the Docker stack.
 | `spree api endpoints --search refund` | Find an endpoint |
 | `spree api-key create --type secret --scopes write_products` | Create an API key |
 | `spree generate subscriber OrderPlaced order.placed` | Generate code. Also `model`, `api_resource`, `migration` |
-| `spree migrate` / `spree test` / `spree console` / `spree logs` | Database, tests, Rails console, logs |
+| `spree migrate` / `spree test` / `spree console` / `spree logs` | Database, tests, console, logs |
 | `spree add stripe` | Install an extension |
 | `spree upgrade` | Upgrade Spree on your machine. After the deploy, run it again in the production container (an image on the Spree base image) to run the data backfills there |
 
@@ -220,17 +220,22 @@ end
 
 ### Require something at checkout
 
+To ask every shopper for a value, create an `order` custom field with `storefront_visible`, `storefront_writable` and `validations: { required: true }`. No code is needed.
+
+To require it only sometimes, leave the field optional and add a rule:
+
 ```ruby
 # server/config/initializers/spree.rb
 Spree::Checkout::Registry.add_requirement(
   step: :address,
-  field: :vat_number,
-  message: 'VAT number is required for business orders',
-  satisfied: ->(cart) { cart.metadata['vat_number'].present? }
+  field: 'checkout.vat_number',
+  code: 'custom_field_required',
+  applicable: ->(cart) { cart.b2b? },
+  satisfied: ->(cart) { cart.has_custom_field?('checkout.vat_number') }
 )
 ```
 
-The cart reports the requirement until the storefront writes the value into the cart's `metadata`. Like all Ruby code in `server/`, this needs `spree eject` first.
+The cart reports the requirement until the storefront writes the value in `custom_fields` on the cart. The message comes from the field's label. For any other check, use a `code:` of your own and put its text at `spree.checkout_requirements.<code>` in your locale files. (Spree 6.1 has no `code:` and needs a `message:` string.) Like all Ruby code in `server/`, this needs `spree eject` first. For a step with its own storefront section, follow https://spreecommerce.org/docs/developer/how-to/custom-checkout-requirement.md.
 
 ## Customize in this order
 

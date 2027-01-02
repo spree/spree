@@ -7,10 +7,15 @@ RSpec.describe Spree::Api::V3::Store::DataFeedsController, type: :controller do
 
   include_context 'API v3 Store'
 
-  let(:api_key) { create(:api_key, :publishable, :server_side, store: store) }
+  let(:api_key) { create_api_key(name: 'Storefront server', key_type: 'publishable', server_side: true, store: store) }
   let(:market) { store.default_market }
-  let(:data_feed) { create(:google_data_feed, store: store, slug: 'google') }
-  let!(:feed_file) { create(:data_feed_file, :generated, data_feed: data_feed, market: market, locale: market.default_locale) }
+  let(:data_feed) { Spree::DataFeed::Google.create!(name: 'test', active: true, store: store, slug: 'google') }
+  let!(:feed_file) do
+    Spree::DataFeedFile.create!(
+      data_feed: data_feed, market: market, locale: market.default_locale, generated_at: Time.current, item_count: 1,
+      file: { io: StringIO.new('<rss version="2.0"></rss>'), filename: 'feed.xml', content_type: 'application/xml', identify: false }
+    )
+  end
 
   before do
     stub_store_preferences(store, storefront_url: 'https://shop.example.com')
@@ -20,6 +25,15 @@ RSpec.describe Spree::Api::V3::Store::DataFeedsController, type: :controller do
   describe 'GET #show' do
     def request_feed
       get :show, params: { slug: 'google', country: market.default_country.iso.downcase, locale: market.default_locale }
+    end
+
+    # The file carries every price, so it is no more public than they are.
+    it 'refuses the file while prices are for company members only' do
+      store.default_channel.update!(preferred_storefront_access: 'company_required')
+
+      request_feed
+
+      expect(response).to have_http_status(:unauthorized)
     end
 
     # A proxy that compresses the file turns a strong ETag into a weak one.

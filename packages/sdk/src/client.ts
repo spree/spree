@@ -29,6 +29,11 @@ export interface ClientConfig {
   country?: CodeInput<CountryCode>
   /** Default channel code (e.g., 'pos', 'wholesale') sent as X-Spree-Channel */
   channel?: string
+  /**
+   * Default company the customer buys for, by id, sent as X-Spree-Company. Only for a client that serves one
+   * customer: on a server that shares a client between shoppers, pass `company` with each request.
+   */
+  company?: string
 }
 
 export interface Client extends StoreClient {
@@ -48,6 +53,8 @@ export interface Client extends StoreClient {
   setCountry(country: string): void
   /** Set default sales-channel code for all subsequent requests */
   setChannel(channel: string): void
+  /** Set the company the customer buys for on all subsequent requests, or `undefined` to name none */
+  setCompany(company: string | undefined): void
   /**
    * Returns a client with a package's namespace added, built on this one
    * (see `defineStoreExtension`). This client is left as it was; both share
@@ -84,6 +91,7 @@ export function createClient(config: ClientConfig): Client {
     currency: config.currency,
     country: config.country,
     channel: config.channel,
+    company: config.company,
   }
 
   const retryConfig = resolveRetryConfig(config.retry)
@@ -118,6 +126,9 @@ export function createClient(config: ClientConfig): Client {
   }
   client.setChannel = (channel: string) => {
     defaults.channel = channel
+  }
+  client.setCompany = (company: string | undefined) => {
+    defaults.company = company
   }
 
   client.extend = function <Name extends string, Namespace>(

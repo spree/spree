@@ -12,6 +12,8 @@ import type {
 import type {
   AppliedPromotion,
   Cart as CartType,
+  Company,
+  CompanyMembership,
   Product,
   ProductFilterAvailability,
   ProductFilterAvailabilityOption,
@@ -72,6 +74,9 @@ export type {
   Market,
   Media,
   NewsletterSubscriber,
+  OauthConsentRequest,
+  OauthGrant,
+  OauthRedirect,
   OptionType,
   OptionValue,
   Order,
@@ -84,6 +89,7 @@ export type {
   PaymentSource,
   Policy,
   Price,
+  PriceBreak,
   Product,
   Promotion,
   Refund,
@@ -94,6 +100,10 @@ export type {
   StockLocation,
   Store,
   StoreCredit,
+  TaxExemptionCertificate,
+  TaxExemptionReason,
+  TaxIdentifier,
+  TaxIdentifierKind,
   TaxLine,
   Variant,
   Wishlist,
@@ -132,6 +142,24 @@ export interface AuthTokens {
     last_name: string | null
   }
 }
+
+/**
+ * A customer who has just registered. They are signed in, unless the store
+ * requires a confirmed email address: then both tokens are `null`, and Spree
+ * emailed them a link. Check `token` before starting a session. `company` is
+ * there when one was registered with the account.
+ */
+export type CustomerRegistration = (
+  | AuthTokens
+  | (Omit<AuthTokens, 'token' | 'refresh_token'> & { token: null; refresh_token: null })
+) & { company?: Company }
+
+/**
+ * The membership an accepted company invitation became. A person who registered
+ * by accepting is signed in, so `token`, `refresh_token` and `user` are there
+ * too; a customer who was already signed in keeps the session they have.
+ */
+export type AcceptedCompanyInvitation = CompanyMembership & Partial<AuthTokens>
 
 export type { EmailPasswordLogin, LoginCredentials, ProviderLogin } from '@spree/sdk-core'
 

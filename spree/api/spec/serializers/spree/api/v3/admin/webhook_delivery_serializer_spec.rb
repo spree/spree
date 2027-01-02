@@ -2,11 +2,14 @@ require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::WebhookDeliverySerializer do
   let(:store) { @default_store }
-  let(:endpoint) { create(:webhook_endpoint, store: store) }
+  let(:endpoint) { Spree::WebhookEndpoint.create!(name: 'Endpoint 1', url: 'https://example.com/webhooks/1', store: store) }
   let(:delivery) do
-    create(:webhook_delivery, webhook_endpoint: endpoint,
-                              payload: { 'name' => 'customer.created',
-                                         'data' => { 'email' => 'customer@example.com' } })
+    Spree::WebhookDelivery.create!(
+      event_name: 'order.created',
+      webhook_endpoint: endpoint,
+      payload: { 'name' => 'customer.created',
+                 'data' => { 'email' => 'customer@example.com' } }
+    )
   end
 
   # The payload holds the event body, so reading it means reading the record

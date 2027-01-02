@@ -5,14 +5,14 @@ RSpec.describe Spree::Api::V3::Store::Companies::InvitationsController, type: :c
 
   include_context 'API v3 Store authenticated'
 
-  let(:company) { create(:company, store: store) }
+  let(:company) { Spree::Company.create!(name: 'Acme Corp 1', store: store) }
 
   before { request.headers.merge!(headers) }
 
   describe 'GET #index' do
     it 'lists the node invitations for a member' do
-      create(:company_membership, :admin, company: company, customer: user)
-      invitation = create(:company_invitation, company: company)
+      Spree::CompanyMembership.create!(company: company, customer: user, role: company.admin_role)
+      invitation = Spree::CompanyInvitation.create!(email: 'colleague1@example.com', company: company)
 
       get :index, params: { company_id: company.prefixed_id }, as: :json
 
@@ -30,7 +30,7 @@ RSpec.describe Spree::Api::V3::Store::Companies::InvitationsController, type: :c
     end
 
     it 'is forbidden to a Buyer' do
-      create(:company_membership, company: company, customer: user)
+      Spree::CompanyMembership.create!(company: company, customer: user)
 
       get :index, params: { company_id: company.prefixed_id }, as: :json
 
@@ -39,8 +39,8 @@ RSpec.describe Spree::Api::V3::Store::Companies::InvitationsController, type: :c
   end
   describe 'DELETE #destroy' do
     it 'lets a member revoke rather than erase' do
-      create(:company_membership, :admin, company: company, customer: user)
-      invitation = create(:company_invitation, company: company)
+      Spree::CompanyMembership.create!(company: company, customer: user, role: company.admin_role)
+      invitation = Spree::CompanyInvitation.create!(email: 'colleague2@example.com', company: company)
 
       delete :destroy, params: { company_id: company.prefixed_id, id: invitation.prefixed_id }, as: :json
 
@@ -49,8 +49,8 @@ RSpec.describe Spree::Api::V3::Store::Companies::InvitationsController, type: :c
     end
 
     it 'refuses on an already spent invitation' do
-      create(:company_membership, :admin, company: company, customer: user)
-      invitation = create(:company_invitation, company: company, accepted_at: Time.current)
+      Spree::CompanyMembership.create!(company: company, customer: user, role: company.admin_role)
+      invitation = Spree::CompanyInvitation.create!(email: 'colleague3@example.com', company: company, accepted_at: Time.current)
 
       delete :destroy, params: { company_id: company.prefixed_id, id: invitation.prefixed_id }, as: :json
 
@@ -58,7 +58,7 @@ RSpec.describe Spree::Api::V3::Store::Companies::InvitationsController, type: :c
     end
 
     it '404s without standing' do
-      invitation = create(:company_invitation, company: company)
+      invitation = Spree::CompanyInvitation.create!(email: 'colleague4@example.com', company: company)
 
       delete :destroy, params: { company_id: company.prefixed_id, id: invitation.prefixed_id }, as: :json
 

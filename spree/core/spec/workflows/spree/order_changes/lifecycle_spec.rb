@@ -1,10 +1,12 @@
 require 'spec_helper'
 
 RSpec.describe 'Spree::OrderChanges workflows' do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:order) { create(:completed_order_with_totals, store: store, line_items_count: 2) }
+  let(:order) { spree_orders(:placed_pair) }
   let(:line_item) { order.line_items.first }
-  let(:admin) { create(:admin_user) }
+  let(:admin) { spree_admin_users(:admin) }
 
   # Only this spec's own keys: clearing every hook would also drop the
   # handlers the engine registers at boot.
@@ -14,6 +16,17 @@ RSpec.describe 'Spree::OrderChanges workflows' do
     example.run
   ensure
     order_change_hooks.call
+  end
+
+  def approved_claim(order)
+    line_item = order.line_items.first
+    Spree::Claim.create!(
+      store: store,
+      order: order,
+      status: 'approved',
+      approved_at: Time.current,
+      claim_line_items: [Spree::ClaimLineItem.new(line_item: line_item, quantity: 1, refund_amount: line_item.price)]
+    )
   end
 
   def begin_change(target = order)
@@ -37,7 +50,7 @@ RSpec.describe 'Spree::OrderChanges workflows' do
     end
 
     it 'refuses an order that is not placed' do
-      result = Spree::OrderChanges::Begin.call(order: create(:order, store: store))
+      result = Spree::OrderChanges::Begin.call(order: spree_orders(:empty))
 
       expect(result).to be_failure
       expect(result.error.value).to eq(:order_change_order_not_placed)
@@ -53,7 +66,7 @@ RSpec.describe 'Spree::OrderChanges workflows' do
     end
 
     it 'refuses a return, exchange or claim from another order' do
-      claim = create(:approved_claim, store: store, order: create(:completed_order_with_totals, store: store))
+      claim = approved_claim(spree_orders(:placed))
 
       expect { Spree::OrderChanges::Begin.call(order: order, post_sale_record: claim) }.
         to raise_error(ArgumentError, /another order/)
@@ -79,7 +92,7 @@ RSpec.describe 'Spree::OrderChanges workflows' do
     end
 
     it 'refuses a restock on a claim, which keeps the goods it is about' do
-      claim = create(:approved_claim, store: store, order: order)
+      claim = approved_claim(order)
       change = Spree::OrderChanges::Begin.call(order: order, post_sale_record: claim).value
 
       result = Spree::OrderChanges::AddAction.call(order_change: change, kind: 'receive_item',
@@ -89,7 +102,7 @@ RSpec.describe 'Spree::OrderChanges workflows' do
     end
 
     it 'refuses a line item from another order' do
-      other = create(:completed_order_with_totals, store: store)
+      other = spree_orders(:placed)
 
       result = Spree::OrderChanges::AddAction.call(order_change: order_change, kind: 'remove_item',
                                                    line_item: other.line_items.first)
@@ -110,7 +123,7 @@ RSpec.describe 'Spree::OrderChanges workflows' do
       end
 
       result = Spree::OrderChanges::AddAction.call(order_change: order_change, kind: 'add_item',
-                                                   variant: create(:variant), quantity: 1)
+                                                   variant: spree_variants(:large_mug), quantity: 1)
 
       expect(result).to be_failure
       expect(result.error.to_s).to include('locked')
@@ -149,7 +162,7 @@ RSpec.describe 'Spree::OrderChanges workflows' do
 
   describe Spree::OrderChanges::Confirm do
     it 'applies a quantity change and leaves the difference due' do
-      order = create(:order_ready_to_ship, store: store)
+      order = spree_orders(:ready_to_ship)
       line_item = order.line_items.first
       change = Spree::OrderChanges::Apply.call(
         order: order, confirm: false, actions: [{ kind: 'update_item', line_item: line_item, quantity: 2 }]
@@ -186,7 +199,7 @@ RSpec.describe 'Spree::OrderChanges workflows' do
     end
 
     it 'records the line each addition landed on' do
-      variant = create(:variant)
+      variant = spree_variants(:large_mug)
       change = requested_change({ kind: 'add_item', variant: variant, quantity: 1 },
                                 { kind: 'add_item', variant: line_item.variant, quantity: 1 })
 
@@ -194,6 +207,18 @@ RSpec.describe 'Spree::OrderChanges workflows' do
 
       added = order.reload.line_items.find_by(variant: variant)
       expect(change.actions.reload.map(&:line_item)).to contain_exactly(added, line_item)
+    end
+
+    it 'taxes a line added to a placed order' do
+      variant = spree_variants(:large_poster)
+      Spree::TaxRate.create!(name: 'US', amount: 0.1, tax_category: variant.tax_category, country_code: 'US')
+      order.recalculate_totals!
+      previous_tax = order.reload.additional_tax_total
+
+      Spree::OrderChanges::Confirm.call(order_change: requested_change(kind: 'add_item', variant: variant, quantity: 1))
+
+      expect(order.reload.line_items.find_by(variant: variant).additional_tax_total).to eq(1)
+      expect(order.additional_tax_total).to eq(previous_tax + 1)
     end
 
     it 'never re-prices a negotiated line' do
@@ -209,7 +234,7 @@ RSpec.describe 'Spree::OrderChanges workflows' do
     # Stock is not held while a set waits, so confirm is where a sold-out
     # addition is caught.
     it 'fails without applying anything when an addition is out of stock' do
-      variant = create(:variant)
+      variant = spree_variants(:large_mug)
       variant.stock_levels.update_all(count_on_hand: 0, backorderable: false)
       change = requested_change({ kind: 'remove_item', line_item: line_item },
                                 { kind: 'add_item', variant: variant, quantity: 1 })
@@ -258,7 +283,7 @@ RSpec.describe 'Spree::OrderChanges workflows' do
     # The API confirms inside its own order lock; a half-applied edit must not
     # be left behind for that transaction to commit.
     it 'leaves nothing applied when it fails inside a caller transaction' do
-      variant = create(:variant)
+      variant = spree_variants(:large_mug)
       variant.stock_levels.update_all(count_on_hand: 0, backorderable: false)
       change = requested_change({ kind: 'update_item', line_item: line_item, quantity: 4 },
                                 { kind: 'add_item', variant: variant, quantity: 1 })
@@ -324,7 +349,7 @@ RSpec.describe 'Spree::OrderChanges workflows' do
 
     # Applied after the item edits, so the new line takes its share.
     it 'spreads an order-level discount over the lines as the change leaves them' do
-      variant = create(:variant)
+      variant = spree_variants(:large_mug)
 
       apply({ kind: 'add_item', variant: variant, quantity: 1 },
             { kind: 'add_discount', label: 'Ten off', value: 10, value_type: 'percent' })
@@ -351,7 +376,48 @@ RSpec.describe 'Spree::OrderChanges workflows' do
 
       removed = apply({ kind: 'remove_discount', discount: discount })
       expect(order.reload.discounts.manual).to be_empty
-      expect(removed.value.actions.sole.label).to eq('Smaller')
+      expect(removed.value.actions.sole).to have_attributes(label: 'Smaller', amount: -0.5)
+    end
+
+    it 'keeps what the removed discount said, not what the caller sent' do
+      removed = apply({ kind: 'remove_discount', discount: manual_discount, label: 'Other', amount: -9 })
+
+      expect(removed.value.actions.sole).to have_attributes(label: 'Goodwill', amount: -1)
+    end
+
+    it 'records the discount it removed, not a fee the caller also named' do
+      fee = order.fees.create!(label: 'Handling', kind: 'handling', amount: 5)
+
+      removed = apply({ kind: 'remove_discount', discount: manual_discount, fee: fee })
+
+      expect(removed.value.actions.sole).to have_attributes(label: 'Goodwill', amount: -1, fee_kind: nil)
+    end
+
+    it 'names the discount a change of amount is about' do
+      result = apply({ kind: 'update_discount', discount: manual_discount, amount: -0.5 })
+
+      expect(result.value.actions.sole).to have_attributes(label: 'Goodwill', amount: -0.5)
+    end
+
+    it 'records a removed discount as an earlier action of the change left it' do
+      discount = manual_discount
+
+      result = apply({ kind: 'update_discount', discount: discount, label: 'Smaller', amount: -0.5 },
+                     { kind: 'remove_discount', discount: discount })
+
+      expect(result.value.actions.find_by(kind: 'remove_discount')).to have_attributes(label: 'Smaller', amount: -0.5)
+    end
+
+    it 'refuses to change or remove a discount the same change has already removed' do
+      discount = manual_discount
+
+      %w[update_discount remove_discount].each do |kind|
+        result = apply({ kind: 'remove_discount', discount: discount }, { kind: kind, discount: discount, amount: -0.5 })
+
+        expect(result.error.value).to eq(:order_change_line_item_gone)
+        expect(order.reload.discounts.manual.sole.amount).to eq(-1)
+        discount.reload
+      end
     end
 
     it 'refuses a promotion discount, which recalculation owns' do
@@ -364,7 +430,7 @@ RSpec.describe 'Spree::OrderChanges workflows' do
     end
 
     it 'refuses a discount from another order' do
-      other = create(:completed_order_with_totals, store: store)
+      other = spree_orders(:placed)
       foreign = other.discounts.create!(line_item: other.line_items.first, label: 'Theirs', amount: -1, kind: 'manual')
 
       expect(apply({ kind: 'remove_discount', discount: foreign })).to be_failure
@@ -393,6 +459,124 @@ RSpec.describe 'Spree::OrderChanges workflows' do
       expect(result.value.balance_delta).to eq(-3)
       expect(order.reload.discounts).to be_empty
       expect(order.total).to eq(previous_total)
+    end
+  end
+
+  describe 'fee actions' do
+    def apply(*actions)
+      Spree::OrderChanges::Apply.call(order: order, actions: actions, requested_by: admin)
+    end
+
+    let(:fulfillment) { order.fulfillments.first }
+    let(:fee) { order.fees.create!(label: 'Handling', kind: 'handling', amount: 5) }
+
+    it 'adds a fee to the order, a line or a parcel, and says which fee it made' do
+      previous_total = order.total
+
+      result = apply({ kind: 'add_fee', label: 'Rush', amount: '2.00' },
+                     { kind: 'add_fee', label: 'Gift wrap', amount: '3.50', fee_kind: 'gift_wrap', line_item: line_item },
+                     { kind: 'add_fee', label: 'Crate', amount: '1.00', fee_kind: 'handling', fulfillment: fulfillment })
+
+      expect(result).to be_success
+      expect(order.reload.fees.map { |row| [row.label, row.kind, row.amount, row.adjustable] }).to contain_exactly(
+        ['Rush', 'surcharge', 2, nil], ['Gift wrap', 'gift_wrap', 3.5, line_item], ['Crate', 'handling', 1, fulfillment]
+      )
+      expect(order.total).to eq(previous_total + 6.5)
+      expect(result.value.actions.map(&:fee)).to match_array(order.fees)
+    end
+
+    it 'changes and removes a fee, keeping what the removed one said' do
+      apply({ kind: 'update_fee', fee: fee, amount: 8, label: 'Careful handling' })
+      expect(fee.reload).to have_attributes(amount: 8, label: 'Careful handling', kind: 'handling')
+
+      removed = apply({ kind: 'remove_fee', fee: fee, label: 'Something else', amount: 1 })
+      expect(order.reload.fees).to be_empty
+      expect(removed.value.actions.reload.sole).to have_attributes(label: 'Careful handling', amount: 8, fee_kind: 'handling', fee_id: fee.id)
+    end
+
+    it 'refuses a fee or parcel from another order' do
+      other = spree_orders(:placed)
+      foreign = other.fees.create!(label: 'Theirs', kind: 'handling', amount: 1)
+
+      expect(apply({ kind: 'remove_fee', fee: foreign })).to be_failure
+      expect(apply({ kind: 'add_fee', label: 'Crate', amount: 1, fulfillment: other.fulfillments.first })).to be_failure
+      expect(foreign.reload).to be_persisted
+      expect(order.reload.fees).to be_empty
+    end
+
+    # An extension may require its own attribute, so it has to be there when the fee is saved.
+    it 'saves the fee with the attributes an extension adds' do
+      apply({ kind: 'add_fee', label: 'Crate', amount: 1, extension_attributes: { 'metadata' => { 'cost_center' => 'A1' } } })
+
+      expect(order.reload.fees.sole.metadata).to eq({ 'cost_center' => 'A1' })
+    end
+
+    it 'refuses a fee on both a line and a parcel' do
+      result = apply({ kind: 'add_fee', label: 'Crate', amount: 1, line_item: line_item, fulfillment: fulfillment })
+
+      expect(result.error.value.of_kind?(:fulfillment, :present)).to be(true)
+      expect(order.reload.fees).to be_empty
+    end
+
+    it 'refuses a fee on a line the same change removes' do
+      result = apply({ kind: 'remove_item', line_item: line_item },
+                     { kind: 'add_fee', label: 'Gift wrap', amount: 1, line_item: line_item })
+
+      expect(result.error.value).to eq(:order_change_fee_gone)
+      expect(order.reload.line_items).to include(line_item)
+    end
+
+    it 'refuses to change or remove a fee the same change has already removed' do
+      %w[update_fee remove_fee].each do |kind|
+        result = apply({ kind: 'remove_fee', fee: fee }, { kind: kind, fee: fee, amount: 1 })
+
+        expect(result.error.value).to eq(:order_change_fee_gone)
+        expect(order.reload.fees.sole.amount).to eq(5)
+        fee.reload
+      end
+    end
+
+    it 'names the fee a change of kind is about' do
+      result = apply({ kind: 'update_fee', fee: fee, fee_kind: 'duty' })
+
+      expect(result.value.actions.sole).to have_attributes(label: fee.label, amount: nil, fee_kind: 'duty')
+    end
+
+    it 'records a removed fee as an earlier action of the change left it' do
+      result = apply({ kind: 'update_fee', fee: fee, label: 'Rush', amount: 8 }, { kind: 'remove_fee', fee: fee })
+
+      expect(result.value.actions.find_by(kind: 'remove_fee')).to have_attributes(label: 'Rush', amount: 8, fee_kind: fee.kind)
+    end
+
+    it 'removes a fee whose kind is no longer registered' do
+      fee.update_column(:kind, 'retired')
+
+      expect(apply({ kind: 'remove_fee', fee: fee })).to be_success
+      expect(order.reload.fees).to be_empty
+    end
+
+    it 'refuses a waiting change whose fee is gone when it is confirmed' do
+      waiting = Spree::OrderChanges::Apply.call(order: order, confirm: false, actions: [{ kind: 'update_fee', fee: fee, amount: 1 }]).value
+      fee.destroy!
+
+      result = Spree::OrderChanges::Confirm.call(order_change: Spree::OrderChange.find(waiting.id))
+
+      expect(result.error.value).to eq(:order_change_fee_gone)
+      expect(waiting.reload).to be_requested
+    end
+
+    it 'refuses a negative fee, an unknown kind and an update that changes nothing' do
+      expect(apply({ kind: 'add_fee', label: 'Credit', amount: -1 })).to be_failure
+      expect(apply({ kind: 'add_fee', label: 'Mystery', amount: 1, fee_kind: 'nonsense' })).to be_failure
+      expect(apply({ kind: 'update_fee', fee: fee })).to be_failure
+      expect(order.reload.order_changes).to be_empty
+    end
+
+    it 'previews a fee without keeping it' do
+      result = Spree::OrderChanges::Preview.call(order: order, actions: [{ kind: 'add_fee', label: 'Rush', amount: 3 }])
+
+      expect(result.value.balance_delta).to eq(3)
+      expect(order.reload.fees).to be_empty
     end
   end
 

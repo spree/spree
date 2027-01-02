@@ -7,6 +7,8 @@ export interface LocaleDefaults {
   country?: CodeInput<CountryCode>
   /** Channel code (e.g., 'pos', 'wholesale') sent as X-Spree-Channel */
   channel?: string
+  /** Id of the company the customer buys for, sent as X-Spree-Company */
+  company?: string
 }
 
 // API Response types

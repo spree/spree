@@ -4,23 +4,35 @@ require 'spec_helper'
 # happened to span several sellers — and so became several orders — must not
 # spend a limited promotion two or three times over.
 RSpec.describe Spree::Promotion, 'usage counted across a split checkout' do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:promotion) { create(:promotion, :with_order_adjustment, store: store, usage_limit: 2) }
-  let(:action) { promotion.actions.first }
+  let(:promotion) { Spree::Promotion.create!(name: 'Promo', code: 'CODE-1', starts_at: 1.hour.ago, store: store, usage_limit: 2) }
+  let(:action) do
+    Spree::Promotion::Actions::CreateAdjustment.create!(
+      promotion: promotion, calculator: Spree::Calculator::FlatRate.new(preferred_amount: 10)
+    )
+  end
+  let(:placed_orders) { spree_orders(:placed, :other_placed, :third_placed) }
 
   # One placed checkout that produced `orders_count` orders, each carrying its
   # own discount row — which is what the split leaves behind.
   def redeem(orders_count)
-    group = orders_count > 1 ? create(:order_group, store: store) : nil
+    group = if orders_count > 1
+              Spree::OrderGroup.create!(
+                customer: spree_customers(:jane),
+                currency: 'USD',
+                email: 'buyer@example.com',
+                store: store
+              )
+            end
 
-    Array.new(orders_count) do
-      order = create(:order, store: store, order_group: group, total: 10, state: 'complete')
-      line_item = create(:line_item, order: order)
+    placed_orders.shift(orders_count).each do |order|
+      order.update!(order_group: group)
       Spree::Discount.create!(
-        order: order, line_item: line_item, promotion: promotion, promotion_action: action,
+        order: order, line_item: order.line_items.first, promotion: promotion, promotion_action: action,
         kind: 'promotion', amount: -1, label: promotion.name
       )
-      order
     end
   end
 
@@ -58,7 +70,7 @@ RSpec.describe Spree::Promotion, 'usage counted across a split checkout' do
   describe '#usage_limit_exceeded?' do
     it 'does not exhaust a two-use promotion on one split checkout' do
       redeem(3)
-      next_order = create(:order, store: store, total: 10)
+      next_order = spree_orders(:draft)
 
       expect(promotion.usage_limit_exceeded?(next_order)).to be(false)
     end
@@ -66,7 +78,7 @@ RSpec.describe Spree::Promotion, 'usage counted across a split checkout' do
     it 'still stops at the limit across distinct checkouts' do
       redeem(2)
       redeem(1)
-      next_order = create(:order, store: store, total: 10)
+      next_order = spree_orders(:draft)
 
       expect(promotion.usage_limit_exceeded?(next_order)).to be(true)
     end
@@ -81,7 +93,7 @@ RSpec.describe Spree::Promotion, 'usage counted across a split checkout' do
   end
 
   describe '#used_by?' do
-    let(:customer) { create(:user) }
+    let(:customer) { spree_customers(:sam) }
 
     def redeem_for(customer, orders_count)
       redeem(orders_count).each do |order|

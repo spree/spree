@@ -1,11 +1,13 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::ClaimReasonsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:reason) { create(:claim_reason, name: 'Arrived damaged') }
+  let!(:reason) { Spree::ClaimReason.create!(name: 'Arrived damaged') }
 
   before { request.headers.merge!(headers) }
 
@@ -31,7 +33,10 @@ RSpec.describe Spree::Api::V3::Admin::ClaimReasonsController, type: :controller 
   end
 
   it 'refuses to delete a reason in use' do
-    create(:claim, reason: reason)
+    Spree::Claim.create!(
+      order: spree_orders(:shipped), store: store, reason: reason,
+      claim_line_items_attributes: [{ line_item: spree_line_items(:shipped), quantity: 1 }]
+    )
 
     expect { delete :destroy, params: { id: reason.prefixed_id }, as: :json }.
       not_to change(Spree::ClaimReason, :count)

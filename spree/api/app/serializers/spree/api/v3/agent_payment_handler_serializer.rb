@@ -13,7 +13,8 @@ module Spree
                  spec: [:string, nullable: true, comment: "Address of the handler's specification"],
                  schema: [:string, nullable: true, comment: 'Address of the JSON Schema of config'],
                  config: ['Record<string, unknown>', comment: 'Public values the agent needs to issue a credential'],
-                 instruments: [:string, multi: true, comment: 'Instrument types the handler accepts, such as card']
+                 instruments: ['Array<{ type: string; config?: Record<string, unknown>; constraints?: Record<string, unknown> }>',
+                               comment: "The instruments the handler accepts, such as { type: 'card' }"]
 
         attributes :name, :id, :version, :spec, :schema, :config, :instruments
       end

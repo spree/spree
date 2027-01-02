@@ -42,6 +42,8 @@ module Spree
     # What caused a reversal. Nil on an earning, and the reversal's natural
     # key: one clawback per refund, enforced by a unique index.
     belongs_to :refund, class_name: 'Spree::Refund', optional: true
+    # The same for a refund given as store credit, which writes no refund row.
+    belongs_to :store_credit, class_name: 'Spree::StoreCredit', optional: true
     has_many :reversals, class_name: 'Spree::SellerTransfer', foreign_key: :reversed_from_id,
                          inverse_of: :reversed_from, dependent: :nullify
 
@@ -88,7 +90,10 @@ module Spree
     # Reversals are excluded for the same reason the job excludes them: their
     # amount is negative, and sending one as a transfer pays the seller the
     # money it exists to take back.
-    scope :awaiting_provider, -> { earnings.retryable.where(payout_id: nil) }
+    scope :awaiting_provider, -> { earnings.retryable.where(payout_id: nil, earlier_refunds_pending: false) }
+    # Earnings whose workflow stopped before taking back what was refunded
+    # earlier. Not sent to the provider until that is done.
+    scope :owing_earlier_refunds, -> { earnings.where(earlier_refunds_pending: true) }
     # Reversals still owing the provider a call: refused, or waiting for their
     # earning to reach the provider first. Kept apart from `awaiting_provider`
     # so a caller has to choose `reverse!` for these by name.
@@ -174,17 +179,27 @@ module Spree
     # be paid in full for goods that came back.
     #
     # Prorated from this earning's settled figure rather than converted at
-    # today's rate, so the money comes back at the rate it went out at.
+    # today's rate, so the money comes back at the rate it went out at. Each
+    # reversal settles what all the settled reversals so far are worth, less
+    # what the others recorded, so reversals rounded one by one settle to the
+    # same cent as one would, whatever order they settle in.
     #
     # @param part [BigDecimal] how much of this earning is reversed, positive
+    # @param reversal [Spree::SellerTransfer, nil] the reversal being settled,
+    #   when it is already written, so it does not count itself
     # @return [Hash] negative `settled_amount` and `settled_currency`
-    def reversal_settlement(part)
+    def reversal_settlement(part, reversal = nil)
       return {} if settled_amount.blank? || amount.zero?
 
-      share = settled_amount * (part / amount)
+      settled = reversals.where(settled_currency: settled_currency).where.not(settled_amount: nil)
+      settled = settled.where.not(id: reversal.id) if reversal&.persisted?
+      # One read, so both totals see the same rows.
+      reversed, recorded = settled.pick(self.class.arel_table[:amount].sum, self.class.arel_table[:settled_amount].sum)
+      precision = Spree::Money::Rounding.precision(settlement_currency)
+      worth = Spree::Money::Rounding.quantize(settled_amount * (part - reversed.to_d) / amount, precision)
 
       {
-        settled_amount: -Spree::Money::Rounding.quantize(share, Spree::Money::Rounding.precision(settlement_currency)),
+        settled_amount: -[worth + recorded.to_d, 0].max,
         settled_currency: settled_currency
       }
     end

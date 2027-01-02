@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::PrefixedId do
+  use_record_fixtures
+
   describe '.prefixed_id?' do
     it 'returns true for valid prefixed ID strings' do
       expect(described_class.prefixed_id?('prod_86Rf07xd4z')).to be true
@@ -43,7 +45,7 @@ RSpec.describe Spree::PrefixedId do
 
   describe '.prefixed_id_for' do
     it 'encodes a raw id without loading the row' do
-      cart = create(:cart)
+      cart = spree_carts(:empty)
 
       expect(Spree::Cart.prefixed_id_for(cart.id)).to eq(cart.prefixed_id)
       expect(Spree::Cart.prefixed_id_for(cart.id.to_s)).to eq(cart.prefixed_id)
@@ -63,12 +65,17 @@ RSpec.describe Spree::PrefixedId do
 
   describe '#prefixed_id' do
     it 'returns a prefixed ID for persisted records' do
-      product = create(:product)
+      product = spree_products(:shirt)
       expect(product.prefixed_id).to start_with('prod_')
     end
 
     it 'returns nil for unsaved records' do
-      product = build(:product)
+      product = Spree::Product.new(
+        name: 'Product 1',
+        sku: 'PRODUCT-1',
+        status: 'active',
+        prices: [{ currency: 'USD', amount: 19.99 }]
+      )
       expect(product.prefixed_id).to be_nil
     end
 
@@ -84,16 +91,16 @@ RSpec.describe Spree::PrefixedId do
 
   describe '#assign_attributes — prefixed ID resolution' do
     context 'with belongs_to foreign keys' do
-      let(:tax_category) { create(:tax_category) }
+      let(:tax_category) { Spree::TaxCategory.create!(name: 'Tax Category 1') }
 
       it 'resolves prefixed ID for a belongs_to association' do
-        product = create(:product)
+        product = spree_products(:shirt)
         product.assign_attributes(tax_category_id: tax_category.prefixed_id)
         expect(product.tax_category_id).to eq(tax_category.id)
       end
 
       it 'leaves integer IDs untouched' do
-        product = create(:product)
+        product = spree_products(:shirt)
         product.assign_attributes(tax_category_id: tax_category.id)
         expect(product.tax_category_id).to eq(tax_category.id)
       end
@@ -101,8 +108,14 @@ RSpec.describe Spree::PrefixedId do
 
     context 'with non-FK columns ending in _id' do
       it 'preserves string values that look like prefixed IDs' do
-        payment_method = create(:bogus_payment_method, store: Spree::Store.default)
-        session = build(:payment_setup_session, payment_method: payment_method)
+        payment_method = Spree::Gateway::Bogus.create!(name: 'Credit Card 1', store: Spree::Store.default)
+        session = Spree::PaymentSetupSession.new(
+          customer: spree_customers(:jane),
+          status: 'pending',
+          external_id: 'seti_test_1',
+          external_client_secret: 'seti_secret_1',
+          payment_method: payment_method
+        )
         session.assign_attributes(external_id: 'seti_123abc')
 
         expect(session.external_id).to eq('seti_123abc')
@@ -110,18 +123,24 @@ RSpec.describe Spree::PrefixedId do
     end
 
     context 'with has_many _ids setters' do
-      let(:category1) { create(:category) }
-      let(:category2) { create(:category) }
+      let(:category1) { Spree::Category.create!(name: 'Category 1') }
+      let(:category2) { Spree::Category.create!(name: 'Category 2') }
 
       it 'resolves prefixed IDs for has_many associations' do
-        product = create(:product)
+        product = spree_products(:shirt)
         product.assign_attributes(category_ids: [category1.prefixed_id, category2.prefixed_id])
         expect(product.category_ids).to contain_exactly(category1.id, category2.id)
       end
 
       it 'passes through values for non-existent associations' do
-        payment_method = create(:bogus_payment_method, store: Spree::Store.default)
-        session = build(:payment_setup_session, payment_method: payment_method)
+        payment_method = Spree::Gateway::Bogus.create!(name: 'Credit Card 2', store: Spree::Store.default)
+        session = Spree::PaymentSetupSession.new(
+          customer: spree_customers(:jane),
+          status: 'pending',
+          external_id: 'seti_test_2',
+          external_client_secret: 'seti_secret_2',
+          payment_method: payment_method
+        )
 
         # external_ids doesn't map to any association — values should pass through unchanged
         session.assign_attributes(external_id: 'seti_test456')
@@ -132,7 +151,7 @@ RSpec.describe Spree::PrefixedId do
 
   describe '.find_by_prefix_id!' do
     it 'finds a record by prefixed ID' do
-      product = create(:product)
+      product = spree_products(:shirt)
       found = Spree::Product.find_by_prefix_id!(product.prefixed_id)
       expect(found).to eq(product)
     end
@@ -168,7 +187,7 @@ RSpec.describe Spree::PrefixedId do
   end
 
   describe '.decode_prefixed_id (class-level)' do
-    let(:product) { create(:product) }
+    let(:product) { spree_products(:shirt) }
 
     it 'decodes its own prefixed ID' do
       expect(Spree::Product.decode_prefixed_id(product.prefixed_id)).to eq(product.id)
@@ -195,13 +214,13 @@ RSpec.describe Spree::PrefixedId do
 
   describe '.find_by_param' do
     it 'finds by prefixed ID' do
-      variant = create(:variant)
+      variant = spree_variants(:large_mug)
       found = Spree::Variant.find_by_param(variant.prefixed_id)
       expect(found).to eq(variant)
     end
 
     it 'falls back to integer ID' do
-      variant = create(:variant)
+      variant = spree_variants(:large_mug)
       found = Spree::Variant.find_by_param(variant.id.to_s)
       expect(found).to eq(variant)
     end

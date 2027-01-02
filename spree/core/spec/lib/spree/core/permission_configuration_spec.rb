@@ -2,6 +2,8 @@ require 'spec_helper'
 require 'cancan'
 
 RSpec.describe Spree::PermissionConfiguration do
+  use_record_fixtures
+
   subject(:configuration) { described_class.new }
 
   describe 'default catalog' do
@@ -258,12 +260,12 @@ RSpec.describe Spree::PermissionConfiguration do
 
   describe 'seller_earnings' do
     let(:store) { @default_store }
-    let(:seller) { create(:seller, store: store) }
-    let(:user) { create(:admin_user) }
+    let(:seller) { spree_sellers(:newcomer) }
+    let(:user) { spree_admin_users(:admin) }
 
     def ability_with(*permissions)
-      role = create(:role, name: 'seller', resource: seller, permissions: permissions)
-      create(:role_user, role: role, user: user)
+      role = Spree::Role.create!(name: 'seller', resource: seller, permissions: permissions)
+      Spree::RoleUser.create!(role: role, user: user)
 
       Spree::Ability.new(user, resource: seller)
     end
@@ -290,12 +292,12 @@ RSpec.describe Spree::PermissionConfiguration do
 
   describe 'seller_profile' do
     let(:store) { @default_store }
-    let(:seller) { create(:seller, store: store) }
-    let(:user) { create(:admin_user) }
+    let(:seller) { spree_sellers(:newcomer) }
+    let(:user) { spree_admin_users(:admin) }
 
     let(:seller_ability) do
-      role = create(:role, name: 'seller', resource: seller, permissions: %w[write_seller_profile])
-      create(:role_user, role: role, user: user)
+      role = Spree::Role.create!(name: 'seller', resource: seller, permissions: %w[write_seller_profile])
+      Spree::RoleUser.create!(role: role, user: user)
 
       Spree::Ability.new(user, resource: seller)
     end
@@ -325,7 +327,7 @@ RSpec.describe Spree::PermissionConfiguration do
     end
 
     it 'is born on a seller owner role' do
-      seller = create(:seller, store: @default_store)
+      seller = spree_sellers(:newcomer)
 
       expect(Spree::Role.default_admin_role(seller).permissions).to include('write_seller_team')
     end

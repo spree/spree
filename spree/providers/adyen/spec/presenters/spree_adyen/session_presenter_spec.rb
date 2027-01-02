@@ -1,9 +1,19 @@
 require 'spec_helper'
 
 RSpec.describe SpreeAdyen::SessionPresenter do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:gateway) { create(:adyen_gateway, store: store) }
-  let(:order) { create(:order_with_line_items, store: store) }
+  let(:gateway) do
+    SpreeAdyen::Gateway.create!(
+      name: 'Adyen 1',
+      preferences: { api_key: ENV.fetch('ADYEN_API_KEY', 'adyen_api_key_test'),
+                     merchant_account: ENV.fetch('ADYEN_MERCHANT_ACCOUNT', 'SpreeTestECOM'),
+                     test_mode: true },
+      store: store
+    )
+  end
+  let(:order) { spree_orders(:draft) }
   let(:amount) { order.total_minus_store_credits }
   let(:return_url) { 'https://shop.example.com/checkout/return' }
 
@@ -29,7 +39,13 @@ RSpec.describe SpreeAdyen::SessionPresenter do
     end
 
     it 'counts earlier sessions on the cart, deleted ones included' do
-      create(:adyen_payment_session, owner: order, payment_method: gateway).destroy
+      Spree::PaymentSessions::Adyen.create!(
+        order: order,
+        payment_method: gateway,
+        amount: order.total,
+        currency: order.currency,
+        external_id: 'CSEXISTING000001'
+      ).destroy
 
       expect(presenter.reference).to eq("#{order.prefixed_id}-2")
     end
@@ -94,7 +110,7 @@ RSpec.describe SpreeAdyen::SessionPresenter do
   end
 
   describe 'a setup session' do
-    let(:customer) { create(:customer) }
+    let(:customer) { spree_customers(:jane) }
 
     it "saves a card at zero in the store's default currency" do
       body = described_class.new(payment_method: gateway, customer: customer, return_url: return_url).to_h

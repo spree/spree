@@ -26,14 +26,31 @@ module Spree
             body.attribute :timezone, :time_zone, example: 'Europe/Berlin'
             body.attribute :weight_unit, :weight_unit
             body.attribute :unit_system, :string, choices: Spree::Store::UNIT_SYSTEMS
-            body.attribute :storefront_access, :string,
+            body.attribute(
+              :storefront_access, :string,
               choices: Spree::Channel::Gating::STOREFRONT_ACCESS,
-              description: "The store-wide default for what anonymous visitors can see. Channels fall back to it when they don't set their own."
+              description: 'The store-wide default for what visitors can see. Under company_required, signed-in buyers without an ' \
+                           "active company also get no prices or checkout. Channels fall back to it when they don't set their own."
+            )
             body.attribute :storefront_url, :string,
               nullable: true,
               description: "The storefront's public URL, the base for links in customer emails. Saving it also completes the storefront setup task."
             body.attribute :guest_checkout, :boolean,
               description: 'The store-wide default for guest checkout. Channels fall back to it.'
+            body.attribute :company_registration, :boolean,
+                           description: 'Whether customers can register a company on the storefront. Off by default. Companies staff ' \
+                                        'create and company invitations work either way.'
+            body.attribute :auto_approve_companies, :boolean,
+                           description: 'Whether a company a customer registers is active right away. When false, the default, it stays ' \
+                                        '`pending`, with no prices or orders of its own, until staff approve it.'
+            body.attribute :require_customer_email_confirmation, :boolean,
+                           description: 'Whether customers have to confirm their email address before they can sign in with a password. ' \
+                                        'Off by default. Accounts created before it was turned on are not asked. A company a customer ' \
+                                        'registers has no prices or orders until they confirm their address, whatever this says.'
+            body.attribute :seller_pages, :boolean,
+                           description: 'Whether the storefront shows sellers: a directory, seller profiles and "Sold by" links. Off by ' \
+                                        'default. It only decides what the storefront displays: sellers, their orders and payouts, and ' \
+                                        'the Store API seller endpoints work either way.'
             body.attribute :always_include_confirm_step, :boolean,
               description: 'Always show a confirmation step in checkout, even when no payment method requires one.'
             body.attribute :company_field_enabled, :boolean, description: 'Shows a company field on address forms.'

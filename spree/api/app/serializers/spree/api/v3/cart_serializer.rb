@@ -17,6 +17,10 @@ module Spree
                  freight_summary: [:FreightSummary, nullable: true],
                  shipping_eq_billing_address: :boolean,
                  agent_name: [:string, nullable: true, comment: 'The shopping agent that started this cart. Null when none did'],
+                 sign_in_required: [:boolean, comment: 'Whether the shopper must sign in before this cart can be completed'],
+                 payment_in_progress: [:boolean,
+                                       comment: 'Whether a payment provider has accepted a payment for this cart and the order is not placed yet. ' \
+                                                'The cart cannot be changed or paid again meanwhile'],
                  billing_address: { nullable: true }, shipping_address: { nullable: true },
                  gift_card: { nullable: true }, market: { nullable: true }
 
@@ -51,6 +55,8 @@ module Spree
           cart.po_document.blob&.byte_size if cart.po_document.attached?
         end
 
+        pricing_access_attribute
+
         # @deprecated `number` mirrors `id` (carts have no order-style
         #   number) — kept until 6.5 for 5.x clients.
         attributes :number, :token, :email, :customer_note, :po_number,
@@ -66,6 +72,9 @@ module Spree
         attribute(:warnings, &:warnings)
 
         attributes :coupon_code, :agent_name
+
+        attribute :sign_in_required, &:guest_checkout_disallowed?
+        attribute :payment_in_progress, &:payment_in_progress?
 
         # Nulled for gated (prices_hidden) guests so the cart can't leak the
         # prices that product/variant serializers already withhold.

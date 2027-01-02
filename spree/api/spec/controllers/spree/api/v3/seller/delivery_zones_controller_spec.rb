@@ -1,11 +1,13 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Seller::DeliveryZonesController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Seller'
 
-  let(:seller_role) { create(:role, name: 'Seller', resource: seller, permissions: %w[read_delivery_methods]) }
+  let(:seller_role) { Spree::Role.create!(name: 'Seller', resource: seller, permissions: %w[read_delivery_methods]) }
 
   let(:token) do
     Spree::Api::V3::TestingSupport.generate_jwt(
@@ -13,8 +15,8 @@ RSpec.describe Spree::Api::V3::Seller::DeliveryZonesController, type: :controlle
     )
   end
 
-  let(:profile) { create(:delivery_profile, store: store, name: 'Parcel') }
-  let!(:zone) { create(:delivery_zone, store: store, delivery_profile: profile, name: 'Domestic') }
+  let(:profile) { Spree::DeliveryProfiles::Shipping.create!(store: store, name: 'Parcel') }
+  let!(:zone) { Spree::DeliveryZone.create!(store: store, delivery_profile: profile, name: 'Domestic') }
 
   before do
     request.headers['Authorization'] = "Bearer #{token}"
@@ -30,7 +32,7 @@ RSpec.describe Spree::Api::V3::Seller::DeliveryZonesController, type: :controlle
     end
 
     it "leaves out another store's zones" do
-      elsewhere = create(:delivery_zone, store: create(:store), name: 'Elsewhere')
+      elsewhere = Spree::DeliveryZone.create!(store: spree_stores(:other), name: 'Elsewhere')
 
       get :index, as: :json
 
@@ -40,8 +42,8 @@ RSpec.describe Spree::Api::V3::Seller::DeliveryZonesController, type: :controlle
     # A zone only means something under its profile, so the picker asks for
     # one profile's zones.
     it 'narrows to one delivery profile when asked' do
-      other_profile = create(:delivery_profile, store: store, name: 'Pallet')
-      other_zone = create(:delivery_zone, store: store, delivery_profile: other_profile, name: 'Freight')
+      other_profile = Spree::DeliveryProfiles::Shipping.create!(store: store, name: 'Pallet')
+      other_zone = Spree::DeliveryZone.create!(store: store, delivery_profile: other_profile, name: 'Freight')
 
       get :index, params: { delivery_profile_id: profile.prefixed_id }, as: :json
 
@@ -54,8 +56,8 @@ RSpec.describe Spree::Api::V3::Seller::DeliveryZonesController, type: :controlle
     # wraps it into `q[...]` gets the unfiltered list back, which is what made
     # the panel's picker offer every zone in the store.
     it 'ignores a Ransack-wrapped profile filter rather than pretending to narrow' do
-      other_profile = create(:delivery_profile, store: store, name: 'Pallet')
-      other_zone = create(:delivery_zone, store: store, delivery_profile: other_profile, name: 'Freight')
+      other_profile = Spree::DeliveryProfiles::Shipping.create!(store: store, name: 'Pallet')
+      other_zone = Spree::DeliveryZone.create!(store: store, delivery_profile: other_profile, name: 'Freight')
 
       get :index, params: { q: { delivery_profile_id: profile.prefixed_id } }, as: :json
 
@@ -63,7 +65,7 @@ RSpec.describe Spree::Api::V3::Seller::DeliveryZonesController, type: :controlle
     end
 
     it "404s on another store's delivery profile" do
-      elsewhere = create(:delivery_profile, store: create(:store))
+      elsewhere = Spree::DeliveryProfiles::Shipping.create!(name: 'Delivery Profile 4', store: spree_stores(:other))
 
       get :index, params: { delivery_profile_id: elsewhere.prefixed_id }, as: :json
 
@@ -71,7 +73,7 @@ RSpec.describe Spree::Api::V3::Seller::DeliveryZonesController, type: :controlle
     end
 
     context 'without read_delivery_methods' do
-      let(:seller_role) { create(:role, name: 'Seller', resource: seller, permissions: %w[read_orders]) }
+      let(:seller_role) { Spree::Role.create!(name: 'Seller', resource: seller, permissions: %w[read_orders]) }
 
       it 'is forbidden' do
         get :index, as: :json

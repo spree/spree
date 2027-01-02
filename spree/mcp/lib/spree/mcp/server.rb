@@ -114,14 +114,16 @@ module Spree
         # @param conversation [String, nil] what tells the client's conversations apart
         # @param request_id [String, nil]
         # @param user_agent [String, nil]
+        # @param rate_limit [Spree::Mcp::RateLimit, nil] what the caller's tool calls count against
         # @return [MCP::Server]
-        def for(context, registry: Spree.admin_agent_tools, client: nil, conversation: nil, request_id: nil, user_agent: nil)
+        def for(context, registry: Spree.admin_agent_tools, client: nil, conversation: nil, request_id: nil, user_agent: nil,
+                rate_limit: nil)
           server = AdminServer.new(
             name: 'spree-admin',
             title: "#{context.store.name} (Spree admin)",
             version: Spree.version,
             instructions: INSTRUCTIONS,
-            tools: tools_for(context, registry: registry),
+            tools: tools_for(context, registry: registry, rate_limit: rate_limit),
             resource_templates: SOURCES.flat_map { |source| source.templates(context) },
             server_context: { store_id: context.store.id },
             configuration: Observability.new(context, client: client, conversation: conversation,
@@ -130,7 +132,7 @@ module Spree
 
           server.resolver = lambda do |name|
             tool = registry.find_for(name, context)
-            ToolAdapter.build(tool) if tool
+            ToolAdapter.build(tool, rate_limit: rate_limit) if tool
           end
           register_resources(server, context, SOURCES)
           server
@@ -184,9 +186,10 @@ module Spree
         #
         # @param context [Spree::AgentTools::Context]
         # @param registry [Spree::AgentTools::Registry]
+        # @param rate_limit [Spree::Mcp::RateLimit, nil]
         # @return [Array<Class<MCP::Tool>>]
-        def tools_for(context, registry:)
-          registry.available_for(context).map { |tool| ToolAdapter.build(tool) }
+        def tools_for(context, registry:, rate_limit: nil)
+          registry.available_for(context).map { |tool| ToolAdapter.build(tool, rate_limit: rate_limit) }
         end
       end
     end

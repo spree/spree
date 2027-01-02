@@ -193,6 +193,10 @@ ja:
           attributes:
             origin:
               must_be_origin_only: はパス、クエリ、フラグメントを含まないオリジン（スキームとホスト）である必要があります
+        spree/cart:
+          attributes:
+            company:
+              not_active: はまだ購入用に有効化されていません
         spree/gift_card:
           attributes:
             base:
@@ -410,6 +414,9 @@ ja:
         ignore_notice: パスワードの再設定をリクエストしていない場合は、このメールを無視して問題ありません。パスワードは変更されません。
         instructions: "%{store_name} の管理者アカウントのパスワード再設定リクエストを受け付けました。下のボタンをクリックして新しいパスワードを設定してください。"
         subject: パスワード再設定の手順
+    agent_payments:
+      amount_exceeds_owed: 支払い額がこのカートの未払い額を超えています。
+      purchase_not_payable: AIエージェントはこのカートの支払いを行えません。購入者はストアのチェックアウトで支払えます。
     all: 全て
     amount: 金額
     api_key_mailer:
@@ -442,23 +449,38 @@ ja:
       delivery_unavailable: "%{li_name} は選択された住所へお届けできません"
       discontinued: "%{li_name}は販売終了のため削除されました"
       out_of_stock: "%{li_name}は売り切れのため削除されました"
+    cart_total_changed: カートの合計金額が変わりました。お支払いの前にご確認ください。
     categories: カテゴリー
     category: カテゴリー
     channel: 販売チャネル
     channels: 販売チャネル
     checkout: レジに進む
     checkout_requirements:
+      company_activation_required: このストアで注文するには、有効な会社アカウントが必要です
+      company_selection_required: この注文の対象となる会社を選択してください
+      custom_field_invalid: "%{label}が無効です"
+      custom_field_required: "%{label}は必須です"
+      email_confirmation_required: 続けるにはメールアドレスを確認してください
       email_required: メールアドレスは必須です
       line_items_required: カートに少なくとも1つの商品を追加してください
       payment_required: 支払い方法を追加してください
       ship_address_required: 配送先住所は必須です
     city: 市区町村
     color_code: カラーコード
+    company_closed: この会社は、このストアで税務情報を変更できなくなりました。
+    company_invitation_accepted: この招待はすでに承諾されています。続行するには、アカウントにログインしてください。
     company_invitation_account_exists: はすでにアカウントに登録されています。この招待を承諾するには、そのアカウントにログインするか、パスワードを再設定してください
+    company_invitation_expired: この招待は有効期限が切れています。新しい招待を依頼してください。
+    company_invitation_revoked: この招待は取り消されました。
     company_member_already_member: はすでにこの会社のメンバーです
     company_member_last_manager: このメンバーは、会社のメンバーを管理できる最後の人です。先に別の人にその役割を割り当ててください。
     company_member_not_permitted: このメンバーを変更できなくなりました。
     company_member_tree_changed: この変更の保存中に会社が移動されました。もう一度お試しください。
+    company_not_legal_entity: 部門には独自の税務情報がありません。所属する会社の情報が適用されます。
+    company_registration:
+      already_registered: このストアにはすでに会社を登録しています
+      disabled: このストアでは会社の登録を受け付けていません
+      invalid_registration: 登録の回答は%{count}項目以内で、%{length}文字以内のテキスト、数値、またははい/いいえの値にしてください
     company_role_cannot_be_deleted: この役割はまだメンバーまたは招待に使用されているため、削除できません
     company_role_name_cannot_be_changed: は、すべての会社にある管理者と購入者の役割では変更できません
     company_role_not_grantable: 自分が持っていない権限を含む役割は割り当てられません
@@ -483,6 +505,8 @@ ja:
     default_stock_location_name: 店舗所在地
     default_wishlist_name: ウィッシュリスト
     delivery: 配送/お届け
+    delivery_option_changed: 配送オプション、その料金、または合計金額が変更されました。お支払いの前に新しい合計金額をご確認ください
+    delivery_rate_unavailable: この配送オプションは現在提供されていません。カートを再度読み込み、配送料金のいずれかを選択してください
     depth: 奥行き
     description: 説明
     destroy: 破壊する
@@ -499,6 +523,7 @@ ja:
         no_matching_market: このクーポンコードはお客様のマーケットではご利用いただけません。
         wrong_country: このクーポンコードはお住まいの国ではご利用いただけません
     email: Eメール
+    email_confirmation_required: 続けるにはメールアドレスを確認してください
     error: エラー
     error_user_destroy_with_orders: 注文に関連付けられたユーザーは削除できません
     error_user_does_not_have_any_store_credits: ユーザーには利用可能なストアクレジットがありません
@@ -510,6 +535,8 @@ ja:
         invalid_order_routing_strategy: は登録された注文ルーティング戦略ではありません
         store_association_can_not_be_changed: ストアの関連付けは変更できません
         store_is_already_set: ストアはすでに設定されています
+        text_filter_on_non_text: "%{filter}: %{predicate} はテキストを照合しますが、%{attribute} はテキストではありません。eq、not_eq、gt、gteq、lt、lteq、in のいずれかを使用してください。"
+        unknown_row_attribute: は %{type} タイプでは使用できません
     expired: 期限切れ
     export_mailer:
       export_done:
@@ -589,6 +616,8 @@ ja:
     options: オプション
     or: もしくは
     order: 注文
+    order_change_fee_gone: この変更が対象とする手数料、商品、または配送は、すでに注文にありません。変更をキャンセルして、もう一度作成してください。
+    order_change_update_fee_empty: 手数料の新しいラベル、金額、または種類を指定してください。
     order_routing:
       strategies:
         legacy: レガシー
@@ -724,6 +753,15 @@ ja:
     tags: タグ
     tax: 税金
     tax_category: 税金カテゴリー
+    tax_exemption_certificate_document_locked: は会社が送信したもののため変更できません。新しい証明書を追加してください
+    tax_exemption_certificate_limit_reached: この会社にはすでに確認待ちの証明書が%{limit}件あります。1件を取り下げるか、ストアの判断をお待ちください。
+    tax_exemption_certificate_not_withdrawable: この証明書はもう取り下げられません。
+    tax_identifier_kinds:
+      au_abn: オーストラリア事業者番号 (ABN)
+      ch_vat: スイス VAT
+      eu_vat: EU VAT
+      gb_vat: 英国 VAT
+      us_ein: 米国 EIN
     terms_of_service: 利用規約
     total: 合計
     tracking: トラッキング

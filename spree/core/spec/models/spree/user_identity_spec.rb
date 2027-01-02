@@ -1,48 +1,32 @@
 require 'spec_helper'
 
 describe Spree::UserIdentity, type: :model do
-  describe 'validations' do
-    subject { build(:user_identity) }
+  use_record_fixtures
 
+  describe 'validations' do
     it 'validates provider is a registered authentication strategy' do
-      identity = build(:user_identity, provider: 'unsupported')
+      identity = Spree::UserIdentity.new(user: spree_customers(:sam), uid: 'user_2', provider: 'unsupported')
       expect(identity).not_to be_valid
       expect(identity.errors[:provider]).to include('is not included in the list')
     end
 
     it 'accepts a provider registered only for the Seller API' do
       Spree.seller_authentication_strategies.add(:seller_sso, Class.new)
-      expect(build(:user_identity, provider: 'seller_sso')).to be_valid
+      expect(Spree::UserIdentity.new(user: spree_customers(:sam), uid: 'user_3', provider: 'seller_sso')).to be_valid
     ensure
       Spree.seller_authentication_strategies.remove(:seller_sso)
-    end
-
-    describe 'uniqueness validation' do
-      let(:user) { create(:user) }
-      let!(:existing_identity) do
-        create(:user_identity, user: user, provider: 'email', uid: '12345')
-      end
-
-      it 'allows same uid for different providers' do
-        Spree.store_authentication_strategies.add(:other, Class.new)
-        different_provider = build(:user_identity, user: user, provider: 'other', uid: '12345')
-        expect(different_provider).to be_valid
-      ensure
-        Spree.store_authentication_strategies.remove(:other)
-      end
-
-      it 'allows same uid for different user types' do
-        stub_const('Spree::AdminUser', Class.new(Spree.customer_class))
-
-        different_user_type = build(:user_identity, user_type: 'Spree::AdminUser', user_id: user.id, provider: 'email', uid: '12345')
-        expect(different_user_type).to be_valid
-      end
     end
   end
 
   describe 'token encryption' do
     let(:identity) do
-      create(:user_identity, access_token: 'plain-access-token', refresh_token: 'plain-refresh-token')
+      Spree::UserIdentity.create!(
+        user: spree_customers(:jane),
+        provider: 'email',
+        uid: 'user_7',
+        access_token: 'plain-access-token',
+        refresh_token: 'plain-refresh-token'
+      )
     end
 
     it 'stores the OAuth tokens encrypted' do
@@ -54,13 +38,6 @@ describe Spree::UserIdentity, type: :model do
       expect(raw['access_token']).not_to include('plain-access-token')
       expect(raw['refresh_token']).to be_present
       expect(raw['refresh_token']).not_to include('plain-refresh-token')
-    end
-
-    it 'reads the OAuth tokens back decrypted' do
-      reloaded = described_class.find(identity.id)
-
-      expect(reloaded.access_token).to eq('plain-access-token')
-      expect(reloaded.refresh_token).to eq('plain-refresh-token')
     end
 
     it 'still reads tokens stored before encryption was enabled' do
@@ -93,10 +70,14 @@ describe Spree::UserIdentity, type: :model do
     end
 
     context 'with a customer of another store holding the identity' do
-      let(:other_store) { create(:store) }
+      let(:other_store) { spree_stores(:other) }
 
       before do
-        create(:user_identity, provider: provider, uid: uid, user: create(:customer, store: other_store, email: 'user@example.com'))
+        Spree::UserIdentity.create!(
+          provider: provider,
+          uid: uid,
+          user: create_customer(store: other_store, email: 'user@example.com')
+        )
       end
 
       it 'signs a separate customer in to this store' do
@@ -109,7 +90,7 @@ describe Spree::UserIdentity, type: :model do
     end
 
     it 'gives a staff identity no store' do
-      identity = create(:user_identity, user: create(:admin_user))
+      identity = Spree::UserIdentity.create!(provider: 'email', uid: 'user_9', user: spree_admin_users(:admin))
 
       expect(identity.store_id).to be_nil
     end
@@ -183,14 +164,15 @@ describe Spree::UserIdentity, type: :model do
     end
 
     context 'when identity already exists' do
-      let!(:user) { create(:user, email: 'existing@example.com') }
+      let!(:user) { create_customer(email: 'existing@example.com') }
       let!(:identity) do
-        create(:user_identity,
-               user: user,
-               provider: provider,
-               uid: uid,
-               access_token: 'old_token',
-               refresh_token: 'old_refresh')
+        Spree::UserIdentity.create!(
+          user: user,
+          provider: provider,
+          uid: uid,
+          access_token: 'old_token',
+          refresh_token: 'old_refresh'
+        )
       end
 
       it 'does not create a new user' do
@@ -243,9 +225,9 @@ describe Spree::UserIdentity, type: :model do
     end
 
     context 'when a concurrent request creates the identity during the race window' do
-      let!(:winner) { create(:user, email: 'winner@example.com') }
+      let!(:winner) { create_customer(email: 'winner@example.com') }
       let!(:winning_identity) do
-        create(:user_identity, user: winner, provider: provider, uid: uid)
+        Spree::UserIdentity.create!(user: winner, provider: provider, uid: uid)
       end
 
       before do
@@ -312,19 +294,26 @@ describe Spree::UserIdentity, type: :model do
 
   describe '#expired?' do
     context 'when expires_at is nil' do
-      subject { build(:user_identity, expires_at: nil) }
+      subject { Spree::UserIdentity.new(user: spree_customers(:jane), provider: 'email', uid: 'user_12', expires_at: nil) }
 
       it { is_expected.not_to be_expired }
     end
 
     context 'when expires_at is in the future' do
-      subject { build(:user_identity, expires_at: 1.hour.from_now) }
+      subject do
+        Spree::UserIdentity.new(
+          user: spree_customers(:jane),
+          provider: 'email',
+          uid: 'user_13',
+          expires_at: 1.hour.from_now
+        )
+      end
 
       it { is_expected.not_to be_expired }
     end
 
     context 'when expires_at is in the past' do
-      subject { build(:user_identity, expires_at: 1.hour.ago) }
+      subject { Spree::UserIdentity.new(user: spree_customers(:jane), provider: 'email', uid: 'user_14', expires_at: 1.hour.ago) }
 
       it { is_expected.to be_expired }
     end

@@ -1,8 +1,8 @@
 store = Spree::Current.store
 
 # Find products created by the product import
-product_1 = store.products.find_by(name: 'Automatic Espresso Machine')
-product_2 = store.products.find_by(name: 'Drip Coffee Maker 1.5L')
+product_1 = store.products.find_by(name: 'Kiln Teapot')
+product_2 = store.products.find_by(name: 'Alder Washed Linen Duvet Cover')
 
 unless product_1 && product_2
   puts '  Skipping orders: required products not found'

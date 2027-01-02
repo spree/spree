@@ -29,6 +29,19 @@ module Spree
           # client is misconfigured.
           prepend_before_action :require_oauth_token!
 
+          # A signed-in request is not counted itself: Spree::Mcp::RateLimit
+          # counts each tool call against the token, and the Admin API counts
+          # any further calls the tool makes. Prepended after the refusal
+          # above so that it runs first: a request nobody signed in for still
+          # counts against its address.
+          self.api_wide_rate_limit = false
+          rate_limit to: Spree::Api::Config[:rate_limit_per_key], within: Spree::Api::Config[:rate_limit_window].seconds,
+                     store: Rails.cache,
+                     scope: RateLimitHeaders::RATE_LIMIT_SCOPE,
+                     with: -> { render_rate_limited(limit: Spree::Api::Config[:rate_limit_per_key]) },
+                     unless: :signed_in?,
+                     prepend: true
+
           # The body is a JSON-RPC envelope, not an Admin API payload, so a
           # key named `price` in it may be anything: the column an import
           # mapping reads prices from, say. Amounts are still checked where
@@ -74,6 +87,19 @@ module Spree
 
           private
 
+          def signed_in?
+            current_oauth_token.present? && oauth_resource_owner.present?
+          end
+
+          # An API key is no credential here, so it does not pick the bucket.
+          def known_secret_key_request?
+            false
+          end
+
+          def rate_limited_oauth_token
+            current_oauth_token
+          end
+
           # Split rather than matched: a regex with `\s+(.+)` backtracks on a
           # header of many spaces, and this one is attacker-supplied on an
           # unauthenticated request.
@@ -86,7 +112,8 @@ module Spree
 
           def server
             Spree::Mcp::Server.for(agent_context, client: current_oauth_token.application, conversation: conversation,
-                                                  request_id: request.request_id, user_agent: request.user_agent)
+                                                  request_id: request.request_id, user_agent: request.user_agent,
+                                                  rate_limit: Spree::Mcp::RateLimit.new(rate_limit_cache_key, limit: rate_limit_ceiling))
           end
 
           # The protocol has no conversation of its own once it is stateless,
@@ -112,8 +139,10 @@ module Spree
               # which the Admin API would take ahead of the token.
               request_headers: request.env.slice('HTTP_AUTHORIZATION', 'HTTP_HOST'),
               # The scheme this request arrived on, so an app that forces SSL
-              # runs each call rather than redirecting it to https.
-              rack_env: { 'rack.url_scheme' => request.scheme, 'HTTPS' => request.ssl? ? 'on' : 'off' }
+              # runs each call rather than redirecting it to https, and the
+              # address it came from, for whatever counts or records one.
+              rack_env: { 'rack.url_scheme' => request.scheme, 'HTTPS' => request.ssl? ? 'on' : 'off',
+                          'REMOTE_ADDR' => request.remote_ip }
             )
           end
 
@@ -148,7 +177,7 @@ module Spree
           # would be measured against the default store's resource identifier
           # and always fail its audience check.
           def resolve_admin_store
-            bearer_access_token&.application&.store || super
+            bearer_access_token ? bearer_access_token.store : super
           end
 
           # The token the bearer header names, before any check of whether it
@@ -175,7 +204,7 @@ module Spree
             return @current_oauth_token if defined?(@current_oauth_token)
 
             token = bearer_access_token
-            @current_oauth_token = token if token&.accessible? && admin_audience_matches?(token)
+            @current_oauth_token = token if token&.accessible? && token.store && admin_audience_matches?(token)
           end
 
           # This endpoint resolves its own caller rather than through

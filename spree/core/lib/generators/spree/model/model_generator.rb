@@ -115,23 +115,67 @@ module Spree
         "spree_#{super.delete_prefix('spree_')}"
       end
 
-      # Resolution: explicit class hint in attribute spec → Spree.customer_class
-      # for user-named columns → Spree.admin_user_class for admin-user-named
-      # columns → Spree::<CamelCasedName> default. The Rails attribute parser
-      # splits on `:` so explicit hints can only be unqualified names; users
-      # needing a namespace edit the generated belongs_to.
+      # Resolution: explicit class hint in attribute spec → the customer or admin
+      # user class for the columns named after them → Spree::<CamelCasedName>
+      # default. The Rails attribute parser splits on `:` so explicit hints can
+      # only be unqualified names; users needing a namespace edit the generated
+      # belongs_to.
       def belongs_to_class_name_expr(attribute)
-        explicit = attribute.attr_options.keys.find { |k| k.to_s.match?(/\A(::)?[A-Z]/) }
-        return "'#{explicit}'" if explicit
+        account_class = account_class_for(attribute)
+        return %("::\#{Spree.#{account_class}}") if account_class
 
-        case attribute.name
-        when 'user', 'user_id'
-          '"::#{Spree.customer_class}"'
-        when 'admin_user', 'admin_user_id', 'created_by', 'created_by_id',
-             'approver', 'approver_id', 'canceler', 'canceler_id'
-          '"::#{Spree.admin_user_class}"'
-        else
-          "'Spree::#{attribute.name.camelize}'"
+        "'#{class_hint(attribute) || "Spree::#{attribute.name.camelize}"}'"
+      end
+
+      # A generated reference is required, so its row goes with the record it
+      # points at. A polymorphic reference cannot have a constraint, and an app
+      # can use its own tables for customers and admin users.
+      def reference_options(attribute)
+        return 'foreign_key: false, polymorphic: true' if attribute.polymorphic?
+
+        class_names = referenced_class_names(attribute)
+        klass = class_names.filter_map(&:safe_constantize).first
+        key_type = referenced_key_type(klass)
+        type = "type: :#{key_type}, " if key_type && key_type != :integer
+        unless key_type
+          say_status :warning, "Could not read the table of #{class_names.last}. Check the type of #{attribute.name} in the migration.", :yellow
+        end
+        return "#{type}foreign_key: false" if account_class_for(attribute) || account_class?(klass)
+
+        table = klass.try(:table_name) || class_names.last.tableize.tr('/', '_')
+        "#{type}foreign_key: { to_table: #{table.to_sym.inspect}, on_delete: :cascade }"
+      end
+
+      # Nothing when the table is missing or the database cannot be reached.
+      def referenced_key_type(klass)
+        klass.columns_hash[klass.primary_key]&.type if klass.try(:table_exists?)
+      rescue ActiveRecord::ActiveRecordError
+        nil
+      end
+
+      def account_class?(klass)
+        klass.present? && [Spree.customer_class, Spree.admin_user_class].include?(klass)
+      end
+
+      # In the order the association looks them up from inside the Spree module.
+      def referenced_class_names(attribute)
+        account_class = account_class_for(attribute)
+        return [Spree.public_send(account_class).to_s] if account_class
+
+        hint = class_hint(attribute)
+        hint ? ["Spree::#{hint}", hint.to_s] : ["Spree::#{attribute.name.camelize}"]
+      end
+
+      def class_hint(attribute)
+        attribute.attr_options.keys.find { |key| key.to_s.match?(/\A(::)?[A-Z]/) }
+      end
+
+      def account_class_for(attribute)
+        return if class_hint(attribute)
+
+        case attribute.name.delete_suffix('_id')
+        when 'user', 'customer' then :customer_class
+        when 'admin_user', 'created_by', 'approver', 'canceler' then :admin_user_class
         end
       end
 

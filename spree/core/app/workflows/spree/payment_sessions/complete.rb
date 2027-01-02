@@ -43,7 +43,8 @@ module Spree
       def return_unapplied_payment
         returned = Spree.payment_session_return_payment_workflow.call(payment_session: payment_session)
         on_its_way = returned.success? && !payment_session.own_payment&.metadata.to_h.key?(Spree::Payment::REFUND_BY_HAND)
-        failure(payment_session, I18n.t(on_its_way ? 'spree.payment_returned' : 'spree.payment_return_pending'))
+        code = on_its_way ? 'payment_returned' : 'payment_return_pending'
+        failure(payment_session, code: code, message: I18n.t("spree.#{code}"))
       end
 
       def complete_at_gateway

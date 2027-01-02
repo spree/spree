@@ -200,6 +200,10 @@ zh-CN:
           attributes:
             origin:
               must_be_origin_only: 必须是源（协议和主机），不能包含路径、查询或片段
+        spree/cart:
+          attributes:
+            company:
+              not_active: 尚未激活，无法用于采购
         spree/classification:
           attributes:
             taxon_id:
@@ -431,6 +435,9 @@ zh-CN:
         ignore_notice: 如果您没有请求重置密码，可以放心忽略此邮件。您的密码不会被更改。
         instructions: 我们收到了重置您 %{store_name} 管理员账户密码的请求。请点击下方按钮设置新密码。
         subject: 密码重置说明
+    agent_payments:
+      amount_exceeds_owed: 付款金额超过此购物车尚欠的金额。
+      purchase_not_payable: AI 代理无法为此购物车付款。买家可以在商店的结账页面付款。
     all: 全部
     amount: 金额
     api_key_mailer:
@@ -467,12 +474,18 @@ zh-CN:
       delivery_unavailable: "%{li_name} 无法配送至所选地址"
       discontinued: "%{li_name} 因已停售而被移除"
       out_of_stock: "%{li_name} 因已售罄而被移除"
+    cart_total_changed: 您的购物车总额已变更。请在付款前确认。
     categories: 分类
     category: 分类
     channel: 销售渠道
     channels: 销售渠道
     checkout: 结账
     checkout_requirements:
+      company_activation_required: 在本商店下单需要有效的公司账户
+      company_selection_required: 请选择此订单所属的公司
+      custom_field_invalid: "%{label}无效"
+      custom_field_required: 需要填写%{label}
+      email_confirmation_required: 请确认您的电子邮箱地址以继续
       email_required: 需要填写电子邮箱地址
       line_items_required: 请至少向购物车中添加一件商品
       payment_required: 请添加支付方式
@@ -480,11 +493,20 @@ zh-CN:
     city: 城市
     color_code: 颜色代码
     company: 公司
+    company_closed: 该公司无法再在此商店更改其税务信息。
+    company_invitation_accepted: 此邀请已被接受。请登录您的账户以继续。
     company_invitation_account_exists: 已有账户。请登录该账户或重置其密码，以接受此邀请
+    company_invitation_expired: 此邀请已过期。请索取新的邀请。
+    company_invitation_revoked: 此邀请已被撤回。
     company_member_already_member: 已是该公司的成员
     company_member_last_manager: 该成员是最后一个可以管理公司成员的人。请先将该角色授予其他人。
     company_member_not_permitted: 您无法再更改该成员。
     company_member_tree_changed: 保存此更改时公司已被移动。请重试。
+    company_not_legal_entity: 部门没有自己的税务信息，适用其所属公司的信息。
+    company_registration:
+      already_registered: 您已在本商店注册过公司
+      disabled: 本商店不接受公司注册
+      invalid_registration: 注册回答最多 %{count} 个字段，内容可为不超过 %{length} 个字符的文本、数字或是/否值
     company_role_cannot_be_deleted: 仍有成员或邀请使用该角色，无法删除
     company_role_name_cannot_be_changed: 不能更改，因为管理员和采购员是每个公司都有的角色
     company_role_not_grantable: 您不能授予包含您所没有的权限的角色
@@ -516,6 +538,8 @@ zh-CN:
     default_stock_location_name: 店铺地点
     default_wishlist_name: 心愿单
     delivery: 配送
+    delivery_option_changed: 配送选项、其价格或总额已变更。付款前请核对新的总额
+    delivery_rate_unavailable: 此配送选项已不再提供。请重新读取购物车并选择其中一种配送费率
     depth: 长
     description: 描述
     destination: 目的地
@@ -534,6 +558,7 @@ zh-CN:
         no_matching_market: 此优惠码在您所在的市场不可用。
         wrong_country: 此优惠码不适用于您所在的国家/地区
     email: 电子邮件
+    email_confirmation_required: 请确认您的电子邮箱地址以继续
     error: 错误
     error_user_destroy_with_orders: 无法删除关联了订单的用户
     error_user_does_not_have_any_store_credits: 用户没有任何可用的店铺积分
@@ -545,6 +570,8 @@ zh-CN:
         invalid_order_routing_strategy: 不是已注册的订单路由策略
         store_association_can_not_be_changed: 店铺关联无法更改
         store_is_already_set: 店铺已设置
+        text_filter_on_non_text: "%{filter}：%{predicate} 用于匹配文本，而 %{attribute} 不是文本。请使用 eq、not_eq、gt、gteq、lt、lteq 或 in。"
+        unknown_row_attribute: 不被 %{type} 类型接受
     expired: 已过期
     export_mailer:
       export_done:
@@ -628,6 +655,8 @@ zh-CN:
     or: 或
     order: 订单
     order_canceled: 订单已取消
+    order_change_fee_gone: 此更改涉及的费用、商品或配送已不在订单中。请取消此更改并重新创建。
+    order_change_update_fee_empty: 请为费用设置新的标签、金额或类型。
     order_routing:
       strategies:
         legacy: 传统
@@ -781,6 +810,15 @@ zh-CN:
     tags: 标签
     tax: 税
     tax_category: 缴税分类
+    tax_exemption_certificate_document_locked: 由公司提交，无法更改。请添加新的证明
+    tax_exemption_certificate_limit_reached: 该公司已有 %{limit} 份证书等待审核。请撤回一份或等待商店的决定。
+    tax_exemption_certificate_not_withdrawable: 此证书已无法撤回。
+    tax_identifier_kinds:
+      au_abn: 澳大利亚商业号码 (ABN)
+      ch_vat: 瑞士增值税
+      eu_vat: 欧盟增值税
+      gb_vat: 英国增值税
+      us_ein: 美国 EIN
     terms_of_service: 服务条款
     total: 总计
     track_inventory: 追踪库存

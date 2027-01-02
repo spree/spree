@@ -2,11 +2,17 @@ require 'spec_helper'
 
 describe Spree::DataFeeds::GenerateJob, type: :job do
   let(:store) { @default_store }
-  let(:data_feed) { create(:google_data_feed, store: store) }
+  let(:data_feed) { Spree::DataFeed::Google.create!(name: 'test', active: true, store: store) }
   let(:default_market) { store.default_market }
   let!(:europe) do
-    create(:market, store: store, name: 'Europe', currency: 'EUR', countries: [Spree::Country.by_iso('DE')],
-                    default_locale: 'de', supported_locales: %w[de fr])
+    create_market(
+      store: store,
+      name: 'Europe',
+      currency: 'EUR',
+      countries: [Spree::Country.by_iso('DE')],
+      default_locale: 'de',
+      supported_locales: %w[de fr]
+    )
   end
 
   before { store.update!(preferred_storefront_url: 'https://shop.example.com') }
@@ -17,6 +23,28 @@ describe Spree::DataFeeds::GenerateJob, type: :job do
 
   it 'runs on the data feeds queue' do
     expect(described_class.new.queue_name).to eq(Spree.queues.data_feeds.to_s)
+  end
+
+  it 'leaves the translation fallbacks as they were' do
+    fallbacks = Mobility.store_based_fallbacks
+
+    described_class.perform_now(data_feed.id)
+
+    expect(Mobility.store_based_fallbacks).to equal(fallbacks)
+  end
+
+  it 'leaves the translation fallbacks as they were when the run fails' do
+    fallbacks = Mobility.store_based_fallbacks
+    during_run = nil
+    allow_any_instance_of(Spree::DataFeed::Google).to receive(:file_targets) do
+      during_run = Mobility.store_based_fallbacks
+      raise 'boom'
+    end
+
+    expect { described_class.new.perform(data_feed.id) }.to raise_error('boom')
+
+    expect(during_run).not_to equal(fallbacks)
+    expect(Mobility.store_based_fallbacks).to equal(fallbacks)
   end
 
   it 'writes a file for every market and every language it supports' do
@@ -142,7 +170,13 @@ describe Spree::DataFeeds::GenerateJob, type: :job do
     end
 
     it 'keeps the last good version of the failed file' do
-      previous = create(:data_feed_file, :generated, data_feed: data_feed, market: europe, locale: 'fr')
+      previous = data_feed.files.create!(
+        market: europe,
+        locale: 'fr',
+        generated_at: Time.current,
+        item_count: 1,
+        file: { io: StringIO.new('<rss version="2.0"></rss>'), filename: 'feed.xml', content_type: 'application/xml', identify: false }
+      )
       blob = previous.file.blob
 
       described_class.perform_now(data_feed.id)

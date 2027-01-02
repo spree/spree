@@ -3,9 +3,14 @@ import { INVALID_PARAMS, ProtocolError, Server } from '@modelcontextprotocol/ser
 import type { Json } from '../json'
 import { isObject } from '../json'
 import { VERSION } from '../version'
-import type { StoreOperations } from './store'
 import { defaultStoreTools } from './tools/define'
-import type { JsonSchema, StoreTool, StoreToolContext, StoreToolResult } from './tools/tool'
+import type {
+  JsonSchema,
+  StorefrontLinks,
+  StoreTool,
+  StoreToolContext,
+  StoreToolResult,
+} from './tools/tool'
 import { isSpreeError, refusalFor } from './tools/tool'
 
 const TOOL_FAILED = 'This tool failed on the store. Try again later, or carry on without it.'
@@ -13,7 +18,7 @@ const TOOL_FAILED = 'This tool failed on the store. Try again later, or carry on
 const BUILT_IN_TOOLS: ReadonlySet<StoreTool> = new Set(defaultStoreTools)
 
 /** What the model is told about this server at discovery. No feedback tool is offered: anyone could flood it. */
-export const INSTRUCTIONS = `This server is one store's catalog, read on behalf of a shopper. It
+export const INSTRUCTIONS = `This server is one store, used on behalf of a shopper. It
 speaks the Universal Commerce Protocol (UCP).
 
 search_catalog finds products by the shopper's words, categories, a
@@ -34,8 +39,27 @@ list_delivery_methods answer questions about the store, its returns,
 where it sells and how orders arrive. Their prices are decimal
 strings, as the store's own API gives them.
 
-This server only reads. It cannot add to a cart, place an order or
-see anyone's account, so send the shopper to the product's url to buy.
+To buy, put variant ids from the catalog tools in create_checkout, or in
+create_cart while the shopper is still choosing. The id in the answer is
+the only key to that cart: keep it for every later call, and never show it
+to anyone but the shopper. A cart and its checkout share one id. An update
+replaces the whole list of lines, so send every line to keep.
+
+A checkout also takes the buyer's email, the shipping address, discount
+codes and a delivery option for each group of items. While its status is
+incomplete, its messages say what is missing and where to put it. Ask the
+shopper for these details; never invent them.
+
+When the status is ready_for_complete, show the shopper the total and ask
+them to confirm. Then complete_checkout pays with one instrument from a
+handler in ucp.payment_handlers and places the order. Never send a card
+number. After complete_in_progress, read get_checkout; do not pay again.
+When the status is requires_escalation, give the shopper the
+checkout's continue_url: they finish on the store's own checkout, where
+what you saved is filled in. They can also go there earlier and enter the
+rest themselves. Once they continue there the checkout is theirs, and its
+id answers not_found here.
+This server cannot see anyone's account.
 `
 
 /** What the model is told when the host changed the tool list, which INSTRUCTIONS would describe wrongly. */
@@ -63,15 +87,32 @@ const READ_ONLY = {
   openWorldHint: false,
 }
 
-/** A protocol server for one request, offering the store tools over the given operations. */
+/** The hints for a tool that changes something. An update destroys too: it removes the lines it leaves out. */
+const EFFECTS = {
+  create: { ...READ_ONLY, readOnlyHint: false, idempotentHint: false },
+  update: { ...READ_ONLY, readOnlyHint: false, destructiveHint: true },
+  delete: { ...READ_ONLY, readOnlyHint: false, destructiveHint: true },
+}
+
+function annotationsFor(tool: StoreTool<never>): Tool['annotations'] {
+  if (tool.effect) return EFFECTS[tool.effect]
+  // A custom tool that states no effect may still write, through the host's own endpoints.
+  return BUILT_IN_TOOLS.has(tool as StoreTool) ? READ_ONLY : undefined
+}
+
+/**
+ * A protocol server for one request. `callFor` gives a tool call what depends
+ * on the `meta` it carries: its Store API operations and the agent's profile.
+ */
 export function buildServer<Context>(
-  store: StoreOperations,
+  callFor: (meta?: Json) => Pick<StoreToolContext, 'store' | 'agentProfile'>,
   storeName: string | undefined,
   tools: readonly StoreTool<Context>[],
   context: Context,
   signal: AbortSignal,
-  checkoutUrl: StoreToolContext['checkoutUrl'] = () => null,
+  links: StorefrontLinks,
 ): Server {
+  const canComplete = tools.some((tool) => tool.name === 'complete_checkout')
   const server = new Server(
     {
       name: 'spree-store',
@@ -88,8 +129,7 @@ export function buildServer<Context>(
         title: tool.title,
         description: tool.description,
         inputSchema: tool.inputSchema as Tool['inputSchema'],
-        // A custom tool may write, through the host's own endpoints.
-        ...(BUILT_IN_TOOLS.has(tool as StoreTool) ? { annotations: READ_ONLY } : {}),
+        annotations: annotationsFor(tool),
       }),
     ),
   }))
@@ -104,14 +144,16 @@ export function buildServer<Context>(
     const mismatch = argumentMismatch(tool.inputSchema, args)
     if (mismatch) return errorResult(mismatch)
 
+    const meta = isObject(args.meta) ? args.meta : undefined
     let answer: StoreToolResult
     try {
       answer = await tool.call(
-        { store, meta: isObject(args.meta) ? args.meta : undefined, context, signal, checkoutUrl },
+        { ...callFor(meta), meta, context, signal, canComplete, ...links },
         args,
       )
     } catch (caught) {
-      // Only a custom tool throws: the package's own turn every failure into an answer.
+      // Only the host's code throws, in a custom tool: the
+      // package's own tools turn every failure into an answer.
       if (isSpreeError(caught)) return errorResult(refusalFor(caught).message)
       console.error(`@spree/mcp: the tool ${tool.name} failed`, caught)
       return errorResult(TOOL_FAILED)

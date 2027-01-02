@@ -192,6 +192,10 @@ hu:
           attributes:
             origin:
               must_be_origin_only: origin értéknek kell lennie (séma és gazdagép) útvonal, lekérdezés vagy fragment nélkül
+        spree/cart:
+          attributes:
+            company:
+              not_active: még nincs aktiválva vásárláshoz
         spree/credit_card:
           attributes:
             base:
@@ -410,6 +414,9 @@ hu:
         excluding_tax: "%{name}%{amount}"
         including_tax: "%{name}%{amount} (Az árba foglalva)"
     adjustments_deleted: Korrekciók törölve
+    agent_payments:
+      amount_exceeds_owed: A fizetés összege nagyobb, mint amennyi ebből a kosárból még kifizetetlen.
+      purchase_not_payable: Az MI-ügynökök nem fizethetik ki ezt a kosarat. A vásárló az áruház pénztárában fizethet.
     all: Minden
     amount: Összeg
     api_key_mailer:
@@ -444,12 +451,18 @@ hu:
       delivery_unavailable: A(z) %{li_name} nem szállítható ki a kiválasztott címre
       discontinued: "%{li_name} eltávolításra került, mert kivonták a forgalomból"
       out_of_stock: "%{li_name} eltávolításra került, mert elfogyott"
+    cart_total_changed: A kosara végösszege megváltozott. Fizetés előtt ellenőrizze.
     categories: Kategóriák
     category: Kategória
     channel: Értékesítési csatorna
     channels: Értékesítési csatornák
     checkout: Vásárlás befejezése
     checkout_requirements:
+      company_activation_required: A rendeléshez ebben az áruházban aktív céges fiók szükséges
+      company_selection_required: Válassza ki, melyik cég részére szól ez a rendelés
+      custom_field_invalid: A(z) %{label} érvénytelen
+      custom_field_required: A(z) %{label} megadása kötelező
+      email_confirmation_required: A folytatáshoz erősítse meg az e-mail-címét
       email_required: Az e-mail-cím megadása kötelező
       line_items_required: Adjon legalább egy terméket a kosarához
       payment_required: Adjon meg egy fizetési módot
@@ -457,11 +470,20 @@ hu:
     city: Város / Város
     color_code: Színkód
     company: Cég
+    company_closed: Ez a cég már nem módosíthatja az adóadatait ebben az áruházban.
+    company_invitation_accepted: Ezt a meghívót már elfogadták. A folytatáshoz jelentkezzen be a fiókjába.
     company_invitation_account_exists: címhez már tartozik fiók. A meghívó elfogadásához jelentkezzen be, vagy állítsa vissza a fiók jelszavát
+    company_invitation_expired: Ez a meghívó lejárt. Kérjen újat.
+    company_invitation_revoked: Ezt a meghívót visszavonták.
     company_member_already_member: már tagja ennek a cégnek
     company_member_last_manager: Ez a tag az utolsó, aki kezelheti a cég tagjait. Előbb adja át ezt a szerepkört valaki másnak.
     company_member_not_permitted: Ezt a tagot már nem módosíthatja.
     company_member_tree_changed: A céget áthelyezték a módosítás mentése közben. Próbálja újra.
+    company_not_legal_entity: Egy részlegnek nincsenek saját adóadatai. Annak a cégnek az adatai érvényesek, amelyhez tartozik.
+    company_registration:
+      already_registered: Ebben az áruházban már regisztrált egy céget
+      disabled: Ez az áruház nem fogad cégregisztrációt
+      invalid_registration: A regisztrációs válaszok legfeljebb %{count} mezőt tartalmazhatnak, legfeljebb %{length} karakteres szöveggel, számmal vagy igen/nem értékkel
     company_role_cannot_be_deleted: Ezt a szerepkört még tagok vagy meghívók használják, ezért nem törölhető
     company_role_name_cannot_be_changed: nem módosítható a minden cégnél meglévő Adminisztrátor és Vásárló szerepkörnél
     company_role_not_grantable: Nem adhat olyan szerepkört, amelynek engedélyeivel Ön nem rendelkezik
@@ -494,6 +516,8 @@ hu:
     default_stock_location_name: Üzlet helye
     default_wishlist_name: Kívánságlista
     delivery: Delivery
+    delivery_option_changed: A szállítási lehetőség, annak ára vagy a végösszeg megváltozott. Fizetés előtt ellenőrizze az új végösszeget
+    delivery_rate_unavailable: Ez a szállítási lehetőség már nem elérhető. Olvassa be újra a kosarat, és válasszon egyet a szállítási díjai közül
     depth: Depth
     description: Leírás
     destination: Célállomás
@@ -511,6 +535,7 @@ hu:
         no_matching_market: Ez a kuponkód nem érvényes az Ön piacán.
         wrong_country: Ez a kuponkód nem érvényesíthető az Ön országában
     email: Email
+    email_confirmation_required: A folytatáshoz erősítse meg az e-mail-címét
     error: error
     error_user_destroy_with_orders: A rendelésekhez kapcsolódó felhasználó nem törölhető
     error_user_does_not_have_any_store_credits: A felhasználónak nincs elérhető áruházi jóváírása
@@ -522,6 +547,8 @@ hu:
         invalid_order_routing_strategy: nem regisztrált rendelésirányítási stratégia
         store_association_can_not_be_changed: Az áruház hozzárendelése nem módosítható
         store_is_already_set: Az áruház már be van állítva
+        text_filter_on_non_text: "%{filter}: a(z) %{predicate} szöveget keres, a(z) %{attribute} pedig nem szöveg. Használja az eq, not_eq, gt, gteq, lt, lteq vagy in feltételt."
+        unknown_row_attribute: a(z) %{type} típus nem fogadja el
     expired: Lejárt
     export_mailer:
       export_done:
@@ -603,6 +630,8 @@ hu:
     options: Options
     or: or
     order: Order
+    order_change_fee_gone: A módosításban megadott díj, tétel vagy szállítmány már nem szerepel a rendelésben. Vonja vissza a módosítást, és hozza létre újra.
+    order_change_update_fee_empty: Adjon meg új nevet, összeget vagy típust a díjhoz.
     order_routing:
       strategies:
         legacy: Örökölt
@@ -746,6 +775,15 @@ hu:
     tags: Címkék
     tax: Tax
     tax_category: Tax Category
+    tax_exemption_certificate_document_locked: a cég küldte, ezért nem módosítható. Adjon hozzá új igazolást
+    tax_exemption_certificate_limit_reached: Ennek a cégnek már %{limit} igazolása vár ellenőrzésre. Vonjon vissza egyet, vagy várja meg az üzlet döntését.
+    tax_exemption_certificate_not_withdrawable: Ez az igazolás már nem vonható vissza.
+    tax_identifier_kinds:
+      au_abn: Ausztrál cégszám (ABN)
+      ch_vat: Svájci áfa
+      eu_vat: Uniós áfa
+      gb_vat: Brit áfa
+      us_ein: USA EIN
     terms_of_service: Felhasználási feltételek
     there_are_no_items_for_this_order: There are no items for this order. Please add an item to the order to continue.
     total: Total

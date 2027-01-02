@@ -5,6 +5,8 @@ module Spree
     has_prefix_id :imp
 
     include Spree::NumberIdentifier
+    include Spree::HasResultsPage
+
     has_spree_number prefix: 'IM'
 
     # Where the downloadable example CSVs are served from — see `sample_csv_url`.
@@ -117,10 +119,6 @@ module Spree
     # the record, so it has to outlive the enqueue. Independent of `inline`: a
     # background import can still be silent, and an inline one observed.
     preference :skip_events, :boolean, default: false
-    # Absolute URL of the dashboard's imports view, captured at create and
-    # validated against the store's allowed origins — the import-done email
-    # links back to it. Blank for legacy-admin or app-created imports.
-    preference :results_url, :string, default: nil
 
     # Publicly downloadable example CSV for this import's type, or nil when the
     # type has no sample file. Resolved from the `type` column rather than the
@@ -246,33 +244,6 @@ module Spree
         end
       end
       @rows_status_counts
-    end
-
-    # Public API name for the +results_url+ preference (read/write symmetry).
-    # String preferences round-trip nil as "" — normalize blank to nil.
-    def results_url
-      preferred_results_url.presence
-    end
-
-    def results_url=(value)
-      self.preferred_results_url = value
-    end
-
-    # URL of the wizard/results view for this import — the caller-provided
-    # +results_url+ with the wizard's `?import=` param appended (a no-op for
-    # the legacy admin's show URL, whose path already identifies the import).
-    # Nil when the preference is absent; the mailer then renders no link.
-    # @return [String, nil]
-    def results_page_url
-      return if preferred_results_url.blank?
-
-      uri = URI.parse(preferred_results_url)
-      params = URI.decode_www_form(uri.query.to_s)
-      params << ['import', prefixed_id]
-      uri.query = URI.encode_www_form(params)
-      uri.to_s
-    rescue URI::InvalidURIError
-      nil
     end
 
     # First data row as { header => value }, reading a single line of the
@@ -533,6 +504,11 @@ module Spree
     end
 
     private
+
+    # The seller panel opens an import over its products list.
+    def default_results_url
+      "#{panel_root_url}#{seller ? '/products' : '/settings/imports'}"
+    end
 
     # Mirrors the machine's bang events: an illegal move raised.
     def run_pipeline_workflow(workflow)

@@ -73,7 +73,7 @@ The table definition (`defineTable('brands', ...)`) is declared at module scope 
 
 ### Slot context shape is typed by the slot, not the plugin
 
-`product.form_sidebar` slots receive `{ product, permissions, store, user }`. The plugin's `<ProductBrandCard>` types only the fields it reads (`{ product: { id, brand_id } }`); a slot author should never assume more than what's documented in the dashboard's slot catalogue. Slot names and their context shapes are documented per-page in `@spree/dashboard`.
+`product.form_sidebar` slots receive `{ product, mode }`, and `product` is `undefined` on the new product page. Permissions, the current store and the signed-in user aren't passed in; read them with `usePermissions()`, `useStore()` and `useAuth()`. The plugin's `<ProductBrandCard>` types only the fields it reads (`{ product?: { id, brand_id } }`); a slot author should never assume more than what's documented in the dashboard's slot catalogue. Slot names and their context shapes are documented per-page in `@spree/dashboard`.
 
 ### Translation collisions
 

@@ -169,6 +169,7 @@ export const FIXTURE_BULK_CHANNEL_NAME = 'E2E Bulk Channel'
  * screens have rows without a spec having to place and fulfil an order first.
  */
 export const FIXTURE_LEDGER_SELLER = 'E2E Ledger Seller'
+export const FIXTURE_LEDGER_STREET = '12 Ledger Lane'
 /** A product the ledger seller submitted, waiting on the operator's review. */
 export const FIXTURE_LEDGER_PRODUCT_IN_REVIEW = 'E2E Ledger Product In Review'
 /** The ledger seller's returns location, whose address the seller page shows. */

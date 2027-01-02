@@ -5,7 +5,7 @@ RSpec.describe Spree::Api::V3::Store::Companies::RolesController, type: :control
 
   include_context 'API v3 Store authenticated'
 
-  let(:company) { create(:company, store: store) }
+  let(:company) { Spree::Company.create!(name: 'Acme Corp 1', store: store) }
 
   before { request.headers.merge!(headers) }
 
@@ -14,12 +14,12 @@ RSpec.describe Spree::Api::V3::Store::Companies::RolesController, type: :control
 
     # An Admin may give both seeded roles.
     it_behaves_like 'a list without N+1 queries' do
-      let!(:records) { create(:company_membership, :admin, company: company, customer: user) }
+      let!(:records) { Spree::CompanyMembership.create!(company: company, customer: user, role: company.admin_role) }
     end
   end
 
   it 'lists the roles an Admin may give' do
-    create(:company_membership, :admin, company: company, customer: user)
+    Spree::CompanyMembership.create!(company: company, customer: user, role: company.admin_role)
 
     get :index, params: { company_id: company.prefixed_id }, as: :json
 
@@ -30,7 +30,7 @@ RSpec.describe Spree::Api::V3::Store::Companies::RolesController, type: :control
 
   it 'leaves out roles holding keys the caller lacks' do
     manager = company.roles.create!(name: 'member manager', permissions: %w[write_company_members])
-    create(:company_membership, company: company, customer: user, role: manager)
+    Spree::CompanyMembership.create!(company: company, customer: user, role: manager)
 
     get :index, params: { company_id: company.prefixed_id }, as: :json
 
@@ -38,7 +38,7 @@ RSpec.describe Spree::Api::V3::Store::Companies::RolesController, type: :control
   end
 
   it 'is forbidden to a Buyer' do
-    create(:company_membership, company: company, customer: user)
+    Spree::CompanyMembership.create!(company: company, customer: user)
 
     get :index, params: { company_id: company.prefixed_id }, as: :json
 

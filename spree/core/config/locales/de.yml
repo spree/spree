@@ -208,6 +208,10 @@ de:
           attributes:
             origin:
               must_be_origin_only: muss ein Ursprung (Schema und Host) ohne Pfad, Abfrage oder Fragment sein
+        spree/cart:
+          attributes:
+            company:
+              not_active: wurde noch nicht für Einkäufe aktiviert
         spree/classification:
           attributes:
             taxon_id:
@@ -447,6 +451,9 @@ de:
         ignore_notice: Falls Sie kein Zurücksetzen des Passworts angefordert haben, können Sie diese E-Mail bedenkenlos ignorieren. Ihr Passwort wird nicht geändert.
         instructions: Wir haben eine Anfrage zum Zurücksetzen des Passworts für Ihr %{store_name}-Administratorkonto erhalten. Klicken Sie auf die Schaltfläche unten, um ein neues Passwort zu wählen.
         subject: Anweisungen zum Zurücksetzen des Passworts
+    agent_payments:
+      amount_exceeds_owed: Die Zahlung ist höher als der noch offene Betrag dieses Warenkorbs.
+      purchase_not_payable: KI-Agenten können diesen Warenkorb nicht bezahlen. Der Käufer kann an der Kasse des Shops bezahlen.
     all: Alles
     amount: Summe
     api_key_mailer:
@@ -484,12 +491,18 @@ de:
       delivery_unavailable: "%{li_name} kann nicht an die ausgewählte Adresse geliefert werden"
       discontinued: "%{li_name} wurde entfernt, da der Artikel ausgelaufen ist"
       out_of_stock: "%{li_name} wurde entfernt, da der Artikel ausverkauft ist"
+    cart_total_changed: Der Gesamtbetrag Ihres Warenkorbs hat sich geändert. Prüfen Sie ihn vor dem Bezahlen.
     categories: Kategorien
     category: Kategorie
     channel: Kanal
     channels: Vertriebskanäle
     checkout: Zur Kasse
     checkout_requirements:
+      company_activation_required: Für Bestellungen in diesem Shop ist ein aktives Firmenkonto erforderlich
+      company_selection_required: Wählen Sie aus, für welches Unternehmen diese Bestellung ist
+      custom_field_invalid: "%{label} ist ungültig"
+      custom_field_required: "%{label} ist erforderlich"
+      email_confirmation_required: Bestätigen Sie Ihre E-Mail-Adresse, um fortzufahren
       email_required: E-Mail-Adresse ist erforderlich
       line_items_required: Fügen Sie mindestens einen Artikel zu Ihrem Warenkorb hinzu
       payment_required: Fügen Sie eine Zahlungsmethode hinzu
@@ -497,11 +510,20 @@ de:
     city: Ort
     color_code: Farbcode
     company: Firma
+    company_closed: Dieses Unternehmen kann seine Steuerangaben in diesem Shop nicht mehr ändern.
+    company_invitation_accepted: Diese Einladung wurde bereits angenommen. Melden Sie sich in Ihrem Konto an, um fortzufahren.
     company_invitation_account_exists: hat bereits ein Konto. Melden Sie sich damit an oder setzen Sie das Passwort zurück, um diese Einladung anzunehmen
+    company_invitation_expired: Diese Einladung ist abgelaufen. Bitten Sie um eine neue.
+    company_invitation_revoked: Diese Einladung wurde zurückgezogen.
     company_member_already_member: ist bereits Mitglied dieses Unternehmens
     company_member_last_manager: Dieses Mitglied ist das letzte, das die Mitglieder des Unternehmens verwalten kann. Geben Sie zuerst jemand anderem diese Rolle.
     company_member_not_permitted: Sie können dieses Mitglied nicht mehr ändern.
     company_member_tree_changed: Das Unternehmen wurde verschoben, während diese Änderung gespeichert wurde. Versuchen Sie es erneut.
+    company_not_legal_entity: Eine Abteilung hat keine eigenen Steuerangaben. Es gelten die des Unternehmens, zu dem sie gehört.
+    company_registration:
+      already_registered: Sie haben in diesem Shop bereits ein Unternehmen registriert
+      disabled: Dieser Shop nimmt keine Unternehmensregistrierungen an
+      invalid_registration: Registrierungsantworten dürfen höchstens %{count} Felder mit Text bis zu %{length} Zeichen, Zahlen oder Ja/Nein-Werten enthalten
     company_role_cannot_be_deleted: Diese Rolle wird noch von Mitgliedern oder Einladungen verwendet und kann nicht gelöscht werden
     company_role_name_cannot_be_changed: kann bei den Rollen Admin und Käufer, die jedes Unternehmen hat, nicht geändert werden
     company_role_not_grantable: Sie können keine Rolle mit Berechtigungen vergeben, die Sie selbst nicht haben
@@ -535,6 +557,8 @@ de:
     default_stock_location_name: Shop-Standort
     default_wishlist_name: Wunschliste
     delivery: Versand
+    delivery_option_changed: Die Lieferoption, ihr Preis oder der Gesamtbetrag hat sich geändert. Prüfen Sie vor dem Bezahlen den neuen Gesamtbetrag
+    delivery_rate_unavailable: Diese Lieferoption wird nicht mehr angeboten. Rufen Sie den Warenkorb erneut ab und wählen Sie einen seiner Liefertarife
     depth: Tiefe
     description: Beschreibung
     destination: Ziel
@@ -566,6 +590,7 @@ de:
         only_excluded_products: Dieser Gutscheincode gilt nicht für die Produkte in Ihrem Warenkorb.
         wrong_country: Dieser Gutscheincode ist in Ihrem Land nicht gültig
     email: E-Mail
+    email_confirmation_required: Bestätigen Sie Ihre E-Mail-Adresse, um fortzufahren
     error: Fehler
     error_user_destroy_with_orders: Fehler Benutzer gelöscht mit Bestellungen
     error_user_does_not_have_any_store_credits: Der Benutzer verfügt über kein verfügbares Guthaben
@@ -577,6 +602,8 @@ de:
         invalid_order_routing_strategy: ist keine registrierte Bestell-Routing-Strategie
         store_association_can_not_be_changed: Die Shop-Zuordnung kann nicht geändert werden
         store_is_already_set: Shop ist bereits festgelegt
+        text_filter_on_non_text: "%{filter}: %{predicate} vergleicht Text, und %{attribute} ist kein Text. Verwenden Sie eq, not_eq, gt, gteq, lt, lteq oder in."
+        unknown_row_attribute: wird vom Typ %{type} nicht akzeptiert
     expired: Abgelaufen
     export_mailer:
       export_done:
@@ -664,6 +691,8 @@ de:
     or: oder
     order: Bestellung
     order_canceled: Bestellung storniert
+    order_change_fee_gone: Die Gebühr, der Artikel oder die Lieferung dieser Änderung ist nicht mehr in der Bestellung. Brechen Sie die Änderung ab und erstellen Sie sie neu.
+    order_change_update_fee_empty: Geben Sie der Gebühr eine neue Bezeichnung, einen neuen Betrag oder eine neue Art.
     order_routing:
       strategies:
         legacy: Veraltet
@@ -827,6 +856,15 @@ de:
     tags: Tags
     tax: Steuer
     tax_category: Steuerkategorie
+    tax_exemption_certificate_document_locked: wurde von der Firma eingereicht und kann nicht geändert werden. Fügen Sie stattdessen eine neue Bescheinigung hinzu
+    tax_exemption_certificate_limit_reached: Für dieses Unternehmen warten bereits %{limit} Bescheinigungen auf Prüfung. Ziehen Sie eine zurück oder warten Sie auf die Entscheidung des Shops.
+    tax_exemption_certificate_not_withdrawable: Diese Bescheinigung kann nicht mehr zurückgezogen werden.
+    tax_identifier_kinds:
+      au_abn: Australische Unternehmensnummer (ABN)
+      ch_vat: Schweizer MWST
+      eu_vat: EU-USt-IdNr.
+      gb_vat: Britische USt-IdNr.
+      us_ein: US-EIN
     terms_of_service: Nutzungsbedingungen
     there_are_no_items_for_this_order: Die Bestellung enthält keine Artikel. Bitte fügen Sie der Bestellung Artikel hinzu um fortfahren zu können.
     tiered_flat_rate: Staffelungspauschale

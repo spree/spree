@@ -7,7 +7,7 @@ RSpec.describe 'Admin Commission Rates API', type: :request, swagger_doc: 'api-r
 
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
   let!(:commission_rate) do
-    create(:commission_rate, store: store, name: 'Standard', kind: 'percentage', value: 10)
+    Spree::CommissionRate.create!(store: store, name: 'Standard', kind: 'percentage', value: 10)
   end
 
   path '/api/v3/admin/commission_rates' do

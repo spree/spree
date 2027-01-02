@@ -14,6 +14,7 @@ import type {
   Delivery,
   DigitalAsset,
   DigitalLink,
+  EmailConfirmationRequestedEvent,
   Exchange,
   Export,
   Fulfillment,
@@ -59,6 +60,7 @@ import type {
   Store,
   StoreCredit,
   SupplierEvent,
+  TaxExemptionCertificate,
   TaxIdentifier,
   Variant,
   Wishlist,
@@ -105,8 +107,13 @@ export interface WebhookEventMap {
   'collection.published': Collection
   'collection.unpublished': Collection
   'collection.updated': Collection
+  'company.approved': Company
+  'company.closed': Company
   'company.created': Company
   'company.deleted': Company
+  'company.denied': Company
+  'company.registered': Company
+  'company.suspended': Company
   'company.updated': Company
   'company_invitation.accepted': CompanyInvitation
   'company_invitation.created': CompanyInvitation
@@ -118,6 +125,9 @@ export interface WebhookEventMap {
   'company_membership.updated': CompanyMembership
   'customer.anonymized': Customer
   'customer.email_changed': Customer
+  /** Carries a live credential: delivered only to endpoints that name this event. */
+  'customer.email_confirmation_requested': EmailConfirmationRequestedEvent
+  'customer.email_confirmed': Customer
   'customer.password_reset': Customer
   /** Carries a live credential: delivered only to endpoints that name this event. */
   'customer.password_reset_requested': PasswordResetRequestedEvent
@@ -384,7 +394,9 @@ export interface WebhookEventMap {
   'supplier.created': SupplierEvent
   'supplier.deleted': SupplierEvent
   'supplier.updated': SupplierEvent
-  'tax_exemption_certificate.verified': WebhookRecordReference
+  'tax_exemption_certificate.revoked': TaxExemptionCertificate
+  'tax_exemption_certificate.submitted': TaxExemptionCertificate
+  'tax_exemption_certificate.verified': TaxExemptionCertificate
   'tax_identifier.number_changed': TaxIdentifier
   'user.created': Customer
   'user.deleted': Customer

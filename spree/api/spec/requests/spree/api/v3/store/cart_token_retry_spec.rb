@@ -3,7 +3,7 @@ require 'spec_helper'
 RSpec.describe 'Retrying a cart token replacement', type: :request do
   include_context 'API v3 Store guest'
 
-  let(:cart) { create(:cart, store: store, user: nil, email: 'buyer@example.com') }
+  let(:cart) { Spree::Cart.create!(currency: 'USD', store: store, user: nil, email: 'buyer@example.com') }
   let(:old_token) { cart.token }
   let(:path) { "/api/v3/store/carts/#{cart.prefixed_id}/token" }
 
@@ -53,7 +53,7 @@ RSpec.describe 'Retrying a cart token replacement', type: :request do
   end
 
   it 'refuses the old token from another publishable key, even with the same Idempotency-Key' do
-    other_key = create(:api_key, :publishable, store: store)
+    other_key = create_api_key(name: 'API key 1', key_type: 'publishable', store: store)
 
     replace_token(token: old_token, key: 'continue-1', api_key_token: other_key.token)
 

@@ -2,6 +2,24 @@
 en:
   spree:
     company_mailer:
+      approved_email:
+        action: Start shopping
+        heading: Your company is approved
+        instructions: "%{company} can now order on %{store}. Sign in to see your prices and place an order."
+        subject: "%{company} is approved on %{store}"
+      certificate_revoked_email:
+        heading: Your exemption certificate does not apply
+        instructions: "%{store} does not accept the exemption certificate %{number} of %{company}, so it exempts no new orders. Contact the store if you have questions."
+        subject: 'Your exemption certificate does not apply: %{company}'
+      certificate_submitted_email:
+        action: Review certificate
+        heading: New exemption certificate to review
+        instructions: "%{company} sent the exemption certificate %{number} on %{store}. It exempts nothing until you accept it."
+        subject: 'New exemption certificate to review: %{company}'
+      certificate_verified_email:
+        heading: Your exemption certificate is accepted
+        instructions: "%{store} accepted the exemption certificate %{number} of %{company}. Orders it covers are no longer taxed."
+        subject: 'Exemption certificate accepted: %{company}'
       invitation_email:
         action: Accept invitation
         expiry_notice: This invitation link will expire in 30 days.
@@ -10,6 +28,13 @@ en:
         instructions: You have been invited to join %{company} on %{store}. Accept the invitation to start purchasing on the company's behalf.
         subject: invitation to join %{company}
         title: Join %{company}
+      store_owner_notification_email:
+        action: Review company
+        answers: Registration answers
+        heading: New company to review
+        instructions: "%{company} registered on %{store} and is waiting for your approval."
+        registered_by: Registered by
+        subject: 'New company to review: %{company}'
     customer_mailer:
       data_export_email:
         action: Download Your Data
@@ -29,6 +54,12 @@ en:
         expiry_notice: This link expires on %{date}.
         greeting: Hello,
         ignore_notice: If you did not make this request, you can ignore this email and nothing will happen.
+      email_confirmation_email:
+        action: Confirm Email Address
+        expiry_notice: This link expires on %{date}.
+        ignore_notice: If you didn't sign up, ignore this email and don't press the button.
+        instructions: Thanks for signing up at our store. Confirm that this is your email address to finish your registration.
+        subject: Confirm Your Email Address
       password_reset_email:
         action: Reset Password
         expiry_notice: This password reset link will expire shortly. If you did not request this, no action is needed.

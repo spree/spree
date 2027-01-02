@@ -16,6 +16,8 @@ module Spree
                  customer_support_email: [:string, nullable: true],
                  storefront_url: [:string, nullable: true,
                                            comment: 'Where shoppers buy from this store, as the merchant set it. Null when it is not set.'],
+                 company_registration: [:boolean, comment: 'Whether customers can register a company with this store.'],
+                 seller_pages: [:boolean, comment: 'Whether the storefront shows sellers: a directory, profiles and "Sold by" links.'],
                  server_side_key: [:boolean, optional: true,
                                              comment: 'Whether the request\'s publishable key is a server-side one, which may report ' \
                                                       'the shopper\'s address in X-Spree-Buyer-IP. Only on GET /store.']
@@ -33,6 +35,19 @@ module Spree
         attribute :storefront_url do |store|
           store.preferred_storefront_url.presence
         end
+
+        attribute :company_registration, &:preferred_company_registration
+
+        attribute :seller_pages, &:preferred_seller_pages
+
+        # The public half of the store's signing key, which `@spree/mcp`
+        # publishes in the store's profile. The first read creates the key, so
+        # only the store endpoint renders it.
+        typelize({ kty: :string, crv: :string, x: :string, y: :string, kid: :string, use: :string, alg: :string },
+                 nullable: true, optional: true,
+                 comment: "The public key agents check this store's signed requests with, as a JSON Web Key. " \
+                          'Null when the store cannot sign. Only on GET /store.')
+        attribute :signing_jwk, if: proc { params.key?(:server_side_key) }, &:published_signing_jwk
 
         # Describes the request's key, so only the store endpoint renders it,
         # never a webhook payload.

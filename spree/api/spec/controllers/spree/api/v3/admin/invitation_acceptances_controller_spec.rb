@@ -1,12 +1,14 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::InvitationAcceptancesController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin'
 
   let(:role) { Spree::Role.default_admin_role }
-  let!(:inviter) { create(:admin_user) }
+  let!(:inviter) { spree_admin_users(:admin) }
   let(:invitation_email) { 'invitee@example.com' }
 
   # The "set_invitee_from_email" before_validation callback only runs on
@@ -14,7 +16,7 @@ RSpec.describe Spree::Api::V3::Admin::InvitationAcceptancesController, type: :co
   # itself at accept-time. `inviter` is `let!` so its row already exists
   # before any `expect { ... }.to change(AdminUser, :count)` block runs.
   let!(:invitation) do
-    create(:invitation, email: invitation_email, resource: store, role: role, inviter: inviter)
+    Spree::Invitation.create!(email: invitation_email, resource: store, role: role, inviter: inviter)
   end
 
   describe 'GET #lookup' do
@@ -31,7 +33,7 @@ RSpec.describe Spree::Api::V3::Admin::InvitationAcceptancesController, type: :co
       end
 
       it 'reports invitee_exists when an admin user with that email already exists' do
-        create(:admin_user, :without_admin_role, email: invitation_email)
+        Spree.admin_user_class.create!(email: invitation_email, password: 'secret123')
         get :lookup, params: { id: invitation.prefixed_id, token: invitation.token }
 
         expect(json_response['invitee_exists']).to eq(true)
@@ -63,8 +65,7 @@ RSpec.describe Spree::Api::V3::Admin::InvitationAcceptancesController, type: :co
   describe 'POST #accept' do
     context 'when the invitee already has an account' do
       let!(:existing) do
-        create(:admin_user, :without_admin_role, email: invitation_email,
-                            password: 'password123', password_confirmation: 'password123')
+        Spree.admin_user_class.create!(email: invitation_email, password: 'password123')
       end
 
       it 'verifies the password, accepts, and issues a JWT' do

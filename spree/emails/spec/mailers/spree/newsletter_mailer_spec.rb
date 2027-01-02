@@ -2,15 +2,19 @@ require 'spec_helper'
 
 describe Spree::NewsletterMailer, type: :mailer do
   let(:store) { @default_store }
-  let(:subscriber) { create(:newsletter_subscriber, :unverified, email: 'guest@example.com', store: store) }
+  let(:subscriber) { Spree::NewsletterSubscriber.create!(email: 'guest@example.com', store: store) }
 
   describe '#email_confirmation' do
     context 'for a subscriber of a non-default store' do
       let(:other_store) do
-        create(:store, name: 'Second Store', mail_from_address: 'hello@second.example.com',
-                       url: 'second.example.com')
+        create_store(
+          code: 'other-1',
+          name: 'Second Store',
+          mail_from_address: 'hello@second.example.com',
+          url: 'second.example.com'
+        )
       end
-      let(:subscriber) { create(:newsletter_subscriber, :unverified, email: 'guest@example.com', store: other_store) }
+      let(:subscriber) { Spree::NewsletterSubscriber.create!(email: 'guest@example.com', store: other_store) }
 
       # Regression: the shared header/footer and from address read
       # current_store, which used to fall back to the default store when

@@ -16,6 +16,8 @@ end
 def recorded_rate_or_default = recorded_rates.first
 
 RSpec.describe SpreeEasyPost::FulfillmentProvider do
+  use_record_fixtures
+
   let(:store) { @default_store }
   let!(:integration) do
     SpreeEasyPost::Integration.create!(
@@ -23,7 +25,7 @@ RSpec.describe SpreeEasyPost::FulfillmentProvider do
       preferences: { api_key: ENV.fetch('EASYPOST_TEST_API_KEY', 'EZTK-recorded') }
     ).tap { |record| record.update_columns(active: true) }
   end
-  let(:order) { create(:order_with_line_items, store: store) }
+  let(:order) { spree_orders(:draft) }
   let(:fulfillment) { order.fulfillments.first }
 
   subject(:provider) { described_class.new }
@@ -193,8 +195,20 @@ RSpec.describe SpreeEasyPost::FulfillmentProvider do
     end
 
     describe 'for a return' do
-      let(:shipped) { create(:shipped_order, store: store) }
-      let(:return_record) { create(:return, order: shipped) }
+      let(:shipped) { spree_orders(:shipped) }
+      let(:return_record) do
+        Spree::Return.create!(
+          order: shipped,
+          store: store,
+          stock_location: spree_stock_locations(:warehouse),
+          return_line_items: [Spree::ReturnLineItem.new(
+            fulfillment_item: spree_fulfillment_items(:shipped),
+            line_item: spree_line_items(:shipped),
+            variant: spree_variants(:shipped_goods),
+            quantity: 1
+          )]
+        )
+      end
       let(:return_shipment) do
         double(
           id: 'shp_return1',
@@ -236,7 +250,21 @@ RSpec.describe SpreeEasyPost::FulfillmentProvider do
   describe '#refund_label' do
     let(:shipment_service) { double }
     let(:client) { instance_double(EasyPost::Client, shipment: shipment_service) }
-    let(:shipping_label) { create(:shipping_label, owner: fulfillment, store: store, external_id: 'shp_recorded1') }
+    let(:shipping_label) do
+      Spree::ShippingLabel.create!(
+        source: 'purchased',
+        status: 'purchased',
+        carrier: 'ups',
+        service: 'Ground',
+        tracking_number: '1Z879E93034681',
+        cost: 7.25,
+        currency: 'USD',
+        format: 'pdf',
+        owner: fulfillment,
+        store: store,
+        external_id: 'shp_recorded1'
+      )
+    end
 
     before { allow_any_instance_of(SpreeEasyPost::Integration).to receive(:client).and_return(client) }
 
@@ -271,8 +299,27 @@ RSpec.describe SpreeEasyPost::FulfillmentProvider do
 
   describe '#tracking_url' do
     it 'answers the tracker page recorded on the delivery label' do
-      label = create(:shipping_label, :with_delivery, owner: fulfillment, store: store,
-                                                      metadata: { 'easypost_tracker_url' => 'https://track.easypost.com/abc' })
+      label = Spree::ShippingLabel.create!(
+        source: 'purchased',
+        status: 'purchased',
+        carrier: 'ups',
+        service: 'Ground',
+        tracking_number: '1Z879E93034683',
+        external_id: 'shp_1',
+        cost: 7.25,
+        currency: 'USD',
+        format: 'pdf',
+        owner: fulfillment,
+        store: store,
+        metadata: { 'easypost_tracker_url' => 'https://track.easypost.com/abc' }
+      )
+      Spree::Delivery.create!(
+        owner: fulfillment,
+        store: store,
+        shipping_label: label,
+        tracking_number: label.tracking_number,
+        carrier: label.carrier
+      )
 
       expect(provider.tracking_url(label.delivery)).to eq('https://track.easypost.com/abc')
     end
@@ -282,9 +329,19 @@ RSpec.describe SpreeEasyPost::FulfillmentProvider do
     # The label is a Spree::ShippingLabel; only the paperwork beside it is
     # reported here.
     it 'lists customs forms and never the label' do
-      create(
-        :shipping_label, owner: fulfillment, store: store,
-                         metadata: { 'easypost_forms' => [{ 'form_type' => 'commercial_invoice', 'url' => 'https://forms.example/ci.pdf' }] }
+      Spree::ShippingLabel.create!(
+        source: 'purchased',
+        status: 'purchased',
+        carrier: 'ups',
+        service: 'Ground',
+        tracking_number: '1Z879E93034682',
+        external_id: 'shp_2',
+        cost: 7.25,
+        currency: 'USD',
+        format: 'pdf',
+        owner: fulfillment,
+        store: store,
+        metadata: { 'easypost_forms' => [{ 'form_type' => 'commercial_invoice', 'url' => 'https://forms.example/ci.pdf' }] }
       )
 
       documents = provider.documents(fulfillment)
@@ -328,8 +385,18 @@ RSpec.describe SpreeEasyPost::FulfillmentProvider do
     end
 
     it 'refunds end to end' do
-      shipping_label = create(
-        :shipping_label, owner: fulfillment, store: store, external_id: recorded_rate['shipment_id']
+      shipping_label = Spree::ShippingLabel.create!(
+        source: 'purchased',
+        status: 'purchased',
+        carrier: 'ups',
+        service: 'Ground',
+        tracking_number: '1Z879E93034683',
+        cost: 7.25,
+        currency: 'USD',
+        format: 'pdf',
+        owner: fulfillment,
+        store: store,
+        external_id: recorded_rate['shipment_id']
       )
 
       VCR.use_cassette('refund_shipment') do

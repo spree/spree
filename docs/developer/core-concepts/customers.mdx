@@ -83,6 +83,8 @@ curl -X POST 'https://api.mystore.com/api/v3/store/customers' \
 
 </CodeGroup>
 
+To register the customer's company with the account, add [`company`](/developer/core-concepts/companies#registering-a-company).
+
 <Note>
 The Store API flow above is **customer self-registration** — the customer sets a password and gets a JWT back. To [create a customer record from the back office](/developer/sdk/admin/resources) (importers, CRM sync, phone orders), use the [Admin SDK](/developer/sdk/admin/quickstart) instead. No password is set, so it's a managed record rather than a sign-up:
 
@@ -102,6 +104,42 @@ const customer = await client.customers.create({
 })
 ```
 </Note>
+
+## Confirming the email address
+
+By default a new customer is signed in at once, whether or not the address is theirs. To let in only people who own their address, turn on `require_customer_email_confirmation` on the store, or **Settings → Storefront & checkout → Require customers to confirm their email** in the dashboard.
+
+With the setting on:
+
+1. Signing up creates the account but signs nobody in: `token` and `refresh_token` are `null`. Show a "check your email" page instead of starting a session.
+2. Spree emails the customer a link to `/account/confirm-email?token=…` on your storefront. The link works once, for 24 hours, and stops working if they change their email.
+3. Your page confirms the address when they press a button. Don't confirm on page load: mail scanners open links.
+4. The customer signs in. Until they have confirmed, signing in with the right password fails with `403` and the code `email_confirmation_required`. Offer to send the link again.
+
+```typescript Store SDK
+const { token } = await client.customers.create({ email, password, password_confirmation: password })
+if (token === null) {
+  // Not signed in yet: ask them to open the link in their email
+}
+
+// On /account/confirm-email, when they press the button
+await client.emailConfirmations.confirm(tokenFromTheLink)
+
+// Send the email again
+await client.emailConfirmations.create({ email })
+```
+
+`confirm` signs nobody in. It fails with `email_confirmation_token_invalid` when the link was used, has expired or belongs to an earlier address. `create` gives the same answer for every address, so it never tells who has an account, and sends at most five emails an hour to one address. `email_confirmed` on the customer says whether the address is confirmed.
+
+<Warning>
+  Turn the setting on only once your storefront handles a sign-up without a session and has the confirmation page. If you turned off `send_consumer_transactional_emails`, or send customer emails [from your storefront](/developer/deployment/emails), Spree doesn't send the link: handle the `customer.email_confirmation_requested` webhook event and send it yourself. Otherwise new customers can't sign in.
+</Warning>
+
+An address is also confirmed when the customer resets their password with the emailed link, or accepts a [company invitation](/developer/core-concepts/companies#adding-people) sent to it. Changing the email clears it. The customer stays signed in, but has to confirm the new address before they next sign in with their password.
+
+The setting applies to accounts created after you turn it on. Earlier customers keep signing in as before, and turning it off and on again starts from the new date. Guest checkout is not affected. Customers who sign in through [your own identity provider](/developer/how-to/custom-api-authentication) are not asked, because the provider decides whom it lets in.
+
+Whatever the setting, a customer who registers a company [has to confirm their email](/developer/core-concepts/companies#confirming-the-email-address) before that company can order. They use the same link and page.
 
 ## Login
 
@@ -211,7 +249,7 @@ curl -X PATCH 'https://api.mystore.com/api/v3/store/password_resets/RESET_TOKEN'
 
 </CodeGroup>
 
-On success, the user is automatically logged in and a JWT token is returned. The reset token expires after 15 minutes (configurable via `Spree::Config.customer_password_reset_expires_in`) and is single-use (changing the password invalidates it).
+On success, the user is automatically logged in and a JWT token is returned. The reset token expires after 15 minutes (configurable via `Spree::Config.customer_password_reset_expires_in`) and is single-use (changing the password or the email invalidates it). Resetting the password also [confirms the email address](#confirming-the-email-address), because the link was sent to it.
 
 ## Newsletter Subscriptions
 

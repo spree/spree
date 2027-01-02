@@ -28,11 +28,14 @@ module Spree
       # other count/unit pair is accepted through LAST_N_RANGE.
       RELATIVE_PRESETS = %w[last_7_days last_30_days last_4_weeks last_90_days last_12_months].freeze
 
-      attr_reader :store, :registry, :currency, :metrics, :dimensions, :filters,
+      attr_reader :store, :seller, :registry, :currency, :metrics, :dimensions, :filters,
                   :metric_filters, :time_range, :compare, :sort, :limit
 
-      def initialize(store:, params:, registry: Spree.reporting)
+      # @param seller [Spree::Seller, nil] limits every figure to this seller's own
+      #   orders. A metric that cannot be limited that way is refused.
+      def initialize(store:, params:, registry: Spree.reporting, seller: nil)
         @store = store
+        @seller = seller
         @registry = registry
         raise InvalidQuery, 'query must be an object' unless params.respond_to?(:to_h)
 
@@ -51,9 +54,14 @@ module Spree
         validate_include_empty_filters!
         validate_bucket_count!
         validate_lifetime_metrics!
+        validate_seller_bases!
       end
 
       def execute(adapter: Spree::Dependencies.reporting_adapter.constantize.new)
+        # An adapter that does not know about sellers would answer with the
+        # whole store's figures.
+        raise InvalidQuery, "#{adapter.class.name} cannot report on one seller" if seller && !adapter.try(:supports_seller?)
+
         resolve_filter_values!
         adapter.execute(self)
       end
@@ -273,7 +281,7 @@ module Spree
           value = filter[:value]
           raise InvalidQuery, "metric filter on #{metric.name} requires a numeric value" unless numeric?(value)
 
-          { metric: metric, op: op.to_sym, value: BigDecimal(value.to_s) }
+          { metric: metric, op: op.to_sym, value: Spree::RansackDecimalLimit.cap(BigDecimal(value.to_s)) }
         end
       end
 
@@ -419,6 +427,16 @@ module Spree
 
         offenders = metrics.reject { |m| incompatible.all? { |d| registry.compatible?(m, d) } }
         raise InvalidQuery, incompatible_base_message(offenders, incompatible)
+      end
+
+      def validate_seller_bases!
+        return if seller.nil?
+
+        # A per-group metric reads a customer's whole history, whoever sold to them.
+        shared = aggregated_metrics.select { |metric| metric.per_group? || registry.base!(metric.base).seller_column.nil? }
+        return if shared.empty?
+
+        raise InvalidQuery, "#{shared.map(&:name).join(', ')} cannot be reported for one seller"
       end
 
       def incompatible_base_message(offenders, dimensions)

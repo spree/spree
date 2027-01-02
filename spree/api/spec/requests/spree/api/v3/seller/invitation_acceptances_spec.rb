@@ -5,9 +5,9 @@ RSpec.describe 'Accepting a seller invitation on the Seller API', type: :request
 
   let(:password) { 'password123' }
   # Staff of another seller, invited to this one.
-  let(:invitee) { create(:admin_user, :without_admin_role, password: password, password_confirmation: password) }
+  let(:invitee) { Spree.admin_user_class.create!(email: 'invitee@example.com', password: password) }
   let!(:invitation) do
-    create(:invitation, resource: seller, inviter: seller_user, email: invitee.email, role: seller.default_user_role)
+    Spree::Invitation.create!(resource: seller, inviter: seller_user, email: invitee.email, role: seller.default_user_role)
   end
 
   def accept(params = {}, headers: {})

@@ -1,0 +1,6 @@
+<% ['Terms of Service', 'Privacy Policy', 'Returns Policy', 'Shipping Policy'].each do |name| %>
+other_<%= name.parameterize(separator: '_') %>:
+  owner: other (Spree::Store)
+  name: <%= name %>
+  slug: <%= name.parameterize %>
+<% end %>

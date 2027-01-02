@@ -68,4 +68,14 @@ export type UpdateCartParams = {
    * with the code under `discount_code`; the rest still apply.
    */
   discount_codes?: string[]
+  /**
+   * Delivery choices, saved together: each fulfillment of the cart with the delivery rate to
+   * select. Fulfillments not listed keep their rate. Changing the items or the address in the same
+   * request gives fulfillments new ids; the choice is kept unless the cart now ships to another
+   * address. A fulfillment or rate the cart no longer has refuses the whole request.
+   */
+  fulfillments?: {
+    id: string
+    selected_delivery_rate_id: string
+  }[]
 }

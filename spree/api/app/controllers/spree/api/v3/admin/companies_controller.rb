@@ -9,8 +9,13 @@ module Spree
         # `?q[parent_id_eq]=` a node's children. Deleting a node destroys its
         # subtree. Re-parenting is an ordinary update — the model revalidates
         # depth, cycle and store.
+        #
+        # `status` is not writable: each change is its own action, which runs a
+        # workflow and publishes an event.
         class CompaniesController < ResourceController
           scoped_resource :customers
+
+          before_action :set_resource, only: [:show, :update, :destroy, :approve, :deny, :suspend, :close]
 
           request_params :company do |body|
             body.external_references
@@ -28,6 +33,26 @@ module Spree
             body.attribute :metadata, :hash
           end
 
+          # PATCH /api/v3/admin/companies/:id/approve
+          def approve
+            render_result(Spree.company_approve_workflow.call(company: @resource))
+          end
+
+          # PATCH /api/v3/admin/companies/:id/deny
+          def deny
+            render_result(Spree.company_deny_workflow.call(company: @resource))
+          end
+
+          # PATCH /api/v3/admin/companies/:id/suspend
+          def suspend
+            render_result(Spree.company_suspend_workflow.call(company: @resource))
+          end
+
+          # PATCH /api/v3/admin/companies/:id/close
+          def close
+            render_result(Spree.company_close_workflow.call(company: @resource))
+          end
+
           protected
 
           def model_class
@@ -39,7 +64,7 @@ module Spree
           end
 
           def collection_includes
-            [:children, { memberships: :role }, :external_references]
+            [:children, { memberships: :role, registrant_membership: :customer }, :external_references]
           end
 
           def permitted_params

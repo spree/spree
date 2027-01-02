@@ -57,6 +57,10 @@ module Spree
       #   tool calls, when an adapter does
       attr_accessor :call_log
 
+      # @return [Boolean] whether the next Admin API call {ApiDispatch} makes
+      #   is already counted against the caller's rate limit
+      attr_accessor :next_dispatch_counted
+
       def initialize(store:, user: nil, api_key: nil, ability: nil, granted_scopes: nil,
                      request_headers: {}, rack_env: {})
         raise ArgumentError, 'Spree::AgentTools::Context needs a user or an api_key' if user.nil? && api_key.nil?

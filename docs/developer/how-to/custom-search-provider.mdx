@@ -196,7 +196,7 @@ Spree.search_provider = 'MyApp::SearchProvider::Typesense'
 Then reindex:
 
 ```bash
-rake spree:search:reindex
+spree task search:reindex
 ```
 
 ## Provider Contract Reference
@@ -210,7 +210,7 @@ rake spree:search:reindex
 | `remove_by_id(prefixed_id)` | Yes | Remove by prefixed product ID (product may already be deleted). |
 | `reindex(scope)` | Yes | Bulk reindex with `ensure_index_settings!` + batch indexing. |
 | `index_batch(documents)` | Yes | Index a batch of pre-serialized documents. |
-| `ensure_index_settings!` | No | Configure index schema. Called by `reindex` and rake task. |
+| `ensure_index_settings!` | No | Configure index schema. Called by `reindex` and `spree task search:reindex`. |
 
 ### SearchResult
 
@@ -246,7 +246,7 @@ The `Spree::SearchIndexable` concern on Product provides:
 | `product.add_to_search_index` | Index synchronously (inline) |
 | `product.remove_from_search_index` | Remove synchronously (inline) |
 | `product.search_presentation` | Preview the documents that would be indexed |
-| `rake spree:search:reindex` | Bulk reindex all products |
+| `spree task search:reindex` | Bulk reindex all products |
 
 Background jobs (`IndexJob`, `RemoveJob`) fire on `after_commit` when `indexing_required?` is `true`.
 
@@ -256,7 +256,7 @@ Always use prefixed IDs (`ctg_abc`, `prod_xyz`, `optval_abc`) when indexing. Nev
 
 ### Custom Field search schema
 
-Product custom fields marked `searchable` / `sortable` on `CustomFieldDefinition` are projected through `Spree::SearchProvider::CustomFieldSchema` — shared by providers and `ProductPresenter`. Toggle participation with definition flags; run `rake spree:search:reindex` after changes when using Meilisearch.
+Product custom fields marked `searchable` / `sortable` on `CustomFieldDefinition` are projected through `Spree::SearchProvider::CustomFieldSchema` — shared by providers and `ProductPresenter`. Toggle participation with definition flags; run `spree task search:reindex` after changes when using Meilisearch.
 
 Document shaping for `cf_*` fields stays on `search_product_presenter` — the only search-related dependency.
 

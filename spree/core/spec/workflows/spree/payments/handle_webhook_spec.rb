@@ -1,12 +1,24 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Payments::HandleWebhook do
+  use_record_fixtures
+
   subject { described_class }
 
   let(:store) { @default_store }
-  let(:order) { create(:order_with_line_items, store: store) }
-  let(:payment_method) { create(:bogus_payment_method) }
-  let(:payment_session) { create(:bogus_payment_session, order: order, payment_method: payment_method, amount: order.total) }
+  let(:order) { spree_orders(:draft) }
+  let(:payment_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 1') }
+  let(:payment_session) do
+    Spree::PaymentSessions::Bogus.create!(
+      external_id: 'bogus_1',
+      external_data: { 'client_secret' => 'bogus_secret_1' },
+      status: 'pending',
+      currency: 'USD',
+      order: order,
+      payment_method: payment_method,
+      amount: order.total
+    )
+  end
 
   before do
     order.shipments.each { |s| s.update_column(:state, 'ready') }
@@ -75,60 +87,35 @@ RSpec.describe Spree::Payments::HandleWebhook do
         )
       end
 
-      it 'creates a payment record' do
+      it 'completes the session, its payment and the paid order', :aggregate_failures do
+        result = nil
+
         expect {
-          subject.call(payment_method: payment_method, action: :captured, payment_session: payment_session)
+          result = subject.call(payment_method: payment_method, action: :captured, payment_session: payment_session)
         }.to change { order.payments.count }.by(1)
-      end
-
-      it 'completes the payment session' do
-        subject.call(payment_method: payment_method, action: :captured, payment_session: payment_session)
-
-        expect(payment_session.reload.status).to eq('completed')
-      end
-
-      it 'completes the payment' do
-        subject.call(payment_method: payment_method, action: :captured, payment_session: payment_session)
-
-        expect(order.reload.payments.first.status).to eq('completed')
-      end
-
-      it 'completes the order with payment_state=paid' do
-        subject.call(payment_method: payment_method, action: :captured, payment_session: payment_session)
-
-        order.reload
-        expect(order.completed_at).to be_present
-        expect(order.payment_state).to eq('paid')
-      end
-
-      it 'returns success' do
-        result = subject.call(payment_method: payment_method, action: :captured, payment_session: payment_session)
 
         expect(result).to be_success
+        expect(payment_session.reload.status).to eq('completed')
+
+        order.reload
+        expect(order.payments.first.status).to eq('completed')
+        expect(order.completed_at).to be_present
+        expect(order.payment_state).to eq('paid')
       end
     end
 
     context 'with :authorized action and a manual-capture payment method' do
-      let(:payment_method) { create(:bogus_payment_method, capture_method: 'manual') }
+      let(:payment_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 2', capture_method: 'manual') }
 
-      it 'creates a payment record in pending state' do
+      it 'completes the session and the order with the funds on hold, not captured', :aggregate_failures do
         result = subject.call(payment_method: payment_method, action: :authorized, payment_session: payment_session)
 
         expect(result).to be_success
-        expect(order.reload.payments.count).to eq(1)
-        expect(order.payments.first.status).to eq('pending')
-      end
-
-      it 'completes the payment session' do
-        subject.call(payment_method: payment_method, action: :authorized, payment_session: payment_session)
-
         expect(payment_session.reload.status).to eq('completed')
-      end
-
-      it 'completes the order but leaves payment_state as balance_due (funds on hold, not captured)' do
-        subject.call(payment_method: payment_method, action: :authorized, payment_session: payment_session)
 
         order.reload
+        expect(order.payments.count).to eq(1)
+        expect(order.payments.first.status).to eq('pending')
         expect(order.completed_at).to be_present
         # 6.0 payment_status domain: an uncaptured hold reports 'authorized'
         expect(order.payment_state).to eq('authorized')
@@ -207,9 +194,17 @@ RSpec.describe Spree::Payments::HandleWebhook do
     # same session again with another card. The decline stays on record as a
     # failed payment while the retry places the order.
     context 'when a declined session is paid on a retry' do
-      let(:cart) { create(:cart_ready_for_delivery, store: store) }
+      let(:cart) { spree_carts(:ready_for_delivery) }
       let(:cart_session) do
-        create(:bogus_payment_session, cart: cart, payment_method: payment_method, amount: cart.total)
+        Spree::PaymentSessions::Bogus.create!(
+          external_id: 'bogus_2',
+          external_data: { 'client_secret' => 'bogus_secret_2' },
+          status: 'pending',
+          currency: 'USD',
+          cart: cart,
+          payment_method: payment_method,
+          amount: cart.total
+        )
       end
 
       before do
@@ -229,6 +224,8 @@ RSpec.describe Spree::Payments::HandleWebhook do
       end
 
       it 'counts the decline in the failed payments report' do
+        # The fixture orders were paid for as well.
+        Spree::Payment.where(payment_method: spree_payment_methods(:credit_card)).delete_all
         subject.call(payment_method: payment_method, action: :captured, payment_session: cart_session.reload)
 
         result = Spree::Reporting::Query.new(
@@ -305,15 +302,10 @@ RSpec.describe Spree::Payments::HandleWebhook do
         subject.call(payment_method: payment_method, action: :refused, payment_session: payment_session, metadata: refused)
       end
 
-      it 'records the failure kind the provider gave, or a decline' do
+      it 'records the failure kind the provider gave' do
         refused['failure_kind'] = 'source_invalid'
         refuse
         expect(order.payments.reload.last.failure_kind).to eq('source_invalid')
-      end
-
-      it 'records a decline when the provider gave no failure kind' do
-        refuse
-        expect(order.payments.reload.last.failure_kind).to eq('declined')
       end
 
       it "records the provider's reason on the payment" do
@@ -324,10 +316,13 @@ RSpec.describe Spree::Payments::HandleWebhook do
         expect(order.payments.reload.last.gateway_processing_error_messages).to eq(['FRAUD'])
       end
 
-      it 'fails the payment, so the order no longer counts it, and leaves the session as it was' do
+      it 'fails the payment as declined, so the order no longer counts it, and leaves the session as it was', :aggregate_failures do
         expect(refuse).to be_success
         expect(payment_session).to have_received(:refused_payment?).with(order.payments.last, refused)
+
+        # The provider gave no failure kind.
         expect(order.payments.reload.last).to be_failed
+        expect(order.payments.last.failure_kind).to eq('declined')
         expect(order.reload.payment_state).to eq('none')
         expect(payment_session.reload).to be_completed
       end
@@ -586,9 +581,17 @@ RSpec.describe Spree::Payments::HandleWebhook do
     # The webhook could never place the order, retried a failure that could
     # not change, and the buyer stayed charged without one.
     context 'when the shopper edits the cart after the gateway took the money' do
-      let(:cart) { create(:cart_ready_for_delivery, store: store) }
+      let(:cart) { spree_carts(:ready_for_delivery) }
       let(:cart_session) do
-        create(:bogus_payment_session, cart: cart, payment_method: payment_method, amount: cart.total)
+        Spree::PaymentSessions::Bogus.create!(
+          external_id: 'bogus_3',
+          external_data: { 'client_secret' => 'bogus_secret_3' },
+          status: 'pending',
+          currency: 'USD',
+          cart: cart,
+          payment_method: payment_method,
+          amount: cart.total
+        )
       end
       let!(:line_item) { cart.line_items.first }
 
@@ -623,9 +626,17 @@ RSpec.describe Spree::Payments::HandleWebhook do
     # whatever the retry, so the settled payment must stay recorded on the
     # cart instead of rolling back with the failed completion.
     context 'when the cart cannot complete after the gateway took the money' do
-      let(:cart) { create(:cart_ready_for_delivery, store: store) }
+      let(:cart) { spree_carts(:ready_for_delivery) }
       let(:cart_session) do
-        create(:bogus_payment_session, cart: cart, payment_method: payment_method, amount: cart.total)
+        Spree::PaymentSessions::Bogus.create!(
+          external_id: 'bogus_4',
+          external_data: { 'client_secret' => 'bogus_secret_4' },
+          status: 'pending',
+          currency: 'USD',
+          cart: cart,
+          payment_method: payment_method,
+          amount: cart.total
+        )
       end
 
       before { cart.update_column(:email, nil) }
@@ -663,9 +674,29 @@ RSpec.describe Spree::Payments::HandleWebhook do
     # order was placed with the first. Its payment used to fail validation,
     # so nothing in Spree recorded the charge.
     context 'when a session pays an order already paid through another' do
-      let(:cart) { create(:cart_ready_for_delivery, store: store) }
-      let(:first) { create(:bogus_payment_session, cart: cart, payment_method: payment_method, amount: cart.total) }
-      let!(:second) { create(:bogus_payment_session, cart: cart, payment_method: payment_method, amount: cart.total) }
+      let(:cart) { spree_carts(:ready_for_delivery) }
+      let(:first) do
+        Spree::PaymentSessions::Bogus.create!(
+          external_id: 'bogus_5',
+          external_data: { 'client_secret' => 'bogus_secret_5' },
+          status: 'pending',
+          currency: 'USD',
+          cart: cart,
+          payment_method: payment_method,
+          amount: cart.total
+        )
+      end
+      let!(:second) do
+        Spree::PaymentSessions::Bogus.create!(
+          external_id: 'bogus_6',
+          external_data: { 'client_secret' => 'bogus_secret_6' },
+          status: 'pending',
+          currency: 'USD',
+          cart: cart,
+          payment_method: payment_method,
+          amount: cart.total
+        )
+      end
       let(:placed) { cart.reload.order }
 
       before do
@@ -701,9 +732,17 @@ RSpec.describe Spree::Payments::HandleWebhook do
     # An item removed after the buyer pressed Pay: the gateway took more than
     # the cart now owes.
     context 'when a session pays more than its cart owes' do
-      let(:cart) { create(:cart_ready_for_delivery, store: store) }
+      let(:cart) { spree_carts(:ready_for_delivery) }
       let(:cart_session) do
-        create(:bogus_payment_session, cart: cart, payment_method: payment_method, amount: cart.total + 10)
+        Spree::PaymentSessions::Bogus.create!(
+          external_id: 'bogus_7',
+          external_data: { 'client_secret' => 'bogus_secret_7' },
+          status: 'pending',
+          currency: 'USD',
+          cart: cart,
+          payment_method: payment_method,
+          amount: cart.total + 10
+        )
       end
 
       before { allow(Rails.error).to receive(:report) }
@@ -725,12 +764,20 @@ RSpec.describe Spree::Payments::HandleWebhook do
     # Placing the order would keep the company's terms, so the settlement is
     # kept on the fenced cart and the failure reaches staff.
     context 'when the buyer leaves the company the cart names before the payment settles' do
-      let(:customer) { create(:customer) }
-      let(:company) { create(:company, store: store) }
-      let!(:membership) { create(:company_membership, company: company, customer: customer) }
-      let(:cart) { create(:cart_ready_for_delivery, store: store, customer: customer) }
+      let(:customer) { spree_customers(:jane) }
+      let(:company) { Spree::Company.create!(name: 'Acme Corp 1', store: store) }
+      let!(:membership) { Spree::CompanyMembership.create!(company: company, customer: customer) }
+      let(:cart) { spree_carts(:ready_for_delivery).tap { |cart| cart.update!(customer: customer) } }
       let(:cart_session) do
-        create(:bogus_payment_session, cart: cart, payment_method: payment_method, amount: cart.total)
+        Spree::PaymentSessions::Bogus.create!(
+          external_id: 'bogus_8',
+          external_data: { 'client_secret' => 'bogus_secret_8' },
+          status: 'pending',
+          currency: 'USD',
+          cart: cart,
+          payment_method: payment_method,
+          amount: cart.total
+        )
       end
 
       before do

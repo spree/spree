@@ -2,8 +2,8 @@ require 'spec_helper'
 
 RSpec.describe Spree::Categories::Create do
   let(:store) { @default_store }
-  let!(:pos) { create(:channel, store: store, name: 'POS', code: 'pos') }
-  let!(:retired) { create(:channel, store: store, name: 'Retired', code: 'retired', active: false) }
+  let!(:pos) { Spree::Channel.create!(store: store, name: 'POS', code: 'pos') }
+  let!(:retired) { Spree::Channel.create!(store: store, name: 'Retired', code: 'retired', active: false) }
 
   subject(:result) { described_class.call(store: store, attributes: attributes) }
 
@@ -26,7 +26,7 @@ RSpec.describe Spree::Categories::Create do
   end
 
   context 'with a parent' do
-    let(:parent) { create(:category, store: store) }
+    let(:parent) { Spree::Category.create!(name: 'Category 1', store: store) }
     let(:attributes) { { name: 'Shirts', parent: parent } }
 
     it 'publishes the child on every active channel too' do

@@ -13,6 +13,8 @@ module Spree
           class ReturnsController < Store::ResourceController
             include Spree::Api::V3::StreamsShippingLabel
 
+            renders_receipts!
+
             # Re-declaring the filter replaces the inherited options, so the
             # standard actions are listed alongside the label download.
             before_action :set_resource, only: [:show, :update, :destroy, :label]

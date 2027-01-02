@@ -1,9 +1,11 @@
 require 'spec_helper'
 
 RSpec.describe 'Store cart attributes added by extensions', type: :request do
+  use_record_fixtures
+
   include_context 'API v3 Store guest'
 
-  let(:cart) { create(:cart, store: store) }
+  let(:cart) { spree_carts(:empty).tap { |cart| cart.update!(accept_marketing: false) } }
 
   around do |example|
     original = Spree::Cart.additional_permitted_attributes

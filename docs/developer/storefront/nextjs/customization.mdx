@@ -5,6 +5,8 @@ description: Customize and extend the Spree Next.js Storefront
 
 The storefront is yours to modify — the code ships in your project so you can restyle it, swap components, and change the data layer directly. Scaffold a project with [`create-spree-app`](/developer/storefront/nextjs/quickstart#installation), then edit the storefront under `apps/storefront/`.
 
+To build something new, with its own data and endpoint, follow [Add a Custom Feature](/developer/storefront/nextjs/custom-feature).
+
 ## Tracking Upstream Updates
 
 The storefront evolves upstream. To keep pulling improvements while you customize, own the code in your own Git repository (a fork of [spree/storefront](https://github.com/spree/storefront), or your own repo with the storefront as an upstream remote):
@@ -62,8 +64,10 @@ Stripe's card form and Adyen's card fields run in the payment provider's iframe,
 | File | What it styles |
 |------|----------------|
 | `src/components/checkout/payment-theme.ts` | The storefront's colors as hex, which the iframes need (they don't accept `oklch`), and the font and text size of Adyen's card fields. Keep the colors in step with `:root`. |
-| `src/components/checkout/stripe-appearance.ts` | The Stripe Elements [appearance](https://docs.stripe.com/elements/appearance-api) (inputs, labels, tabs) and the font Stripe loads into its iframe, set by name and Google Fonts URL. |
+| `src/lib/payments/stripe/appearance.ts` | The Stripe Elements [appearance](https://docs.stripe.com/elements/appearance-api) (inputs, labels, tabs) and the font Stripe loads into its iframe, set by name and Google Fonts URL. |
 | `.adyen-theme` in `src/app/globals.css` | Adyen Drop-in's own CSS variables, for the parts of the form Adyen renders in the page. |
+
+Each provider's form has its own folder in `src/lib/payments/`. To add a provider, see [Build a Custom Payment Gateway](/developer/how-to/custom-payment-method#step-4-show-the-payment-form-in-your-storefront).
 
 ## Components
 
@@ -73,7 +77,7 @@ All components live in `src/components/` and can be customized or replaced:
 src/components/
 ├── account/         # AccountShell, AuthShell, account skeletons
 ├── cart/            # CartDrawer, CartOrderSummary, CartQuantitySelector
-├── checkout/        # AddressSection, DeliveryMethodSection, PaymentSection, StripePaymentForm, AdyenPaymentForm
+├── checkout/        # AddressSection, DeliveryMethodSection, PaymentSection
 ├── home/            # HeroSection, CollectionCarouselsSection, FeaturedCategoriesSection
 ├── layout/          # Header, Footer, RegionPreferences, NewsletterSignup, StoreLogo
 ├── navigation/      # Breadcrumbs
@@ -113,6 +117,10 @@ To customize API behavior, modify the server actions in `src/lib/data/`. Each fi
 | `utils.ts` | Shared helpers (error handling, fallbacks) |
 
 These server actions call `@spree/sdk` directly, using helpers in `src/lib/spree/` for auth cookies and locale resolution. You can add custom logic, caching strategies, or additional transformations as needed.
+
+## Checkout
+
+Order [custom fields](/developer/core-concepts/custom-fields#fields-shoppers-fill-in) that shoppers can write show up at checkout on their own, under **Order details**. To add a section of your own, or to require something only for some carts, follow [Add a checkout step or requirement](/developer/how-to/custom-checkout-requirement).
 
 ## Adding New Pages
 

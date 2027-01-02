@@ -3,23 +3,52 @@
 require 'swagger_helper'
 
 RSpec.describe 'Seller Claims API', type: :request, swagger_doc: 'api-reference/seller.yaml' do
+  use_record_fixtures
+
   include_context 'API v3 Seller'
 
-  let(:seller_user) do
-    create(:admin_user, :without_admin_role).tap { |user| seller.add_user(user) }
-  end
+  let(:seller_role) { seller.default_user_role }
 
-  let!(:order) { create(:shipped_order, store: store, seller: seller, line_items_count: 1) }
+  let!(:order) { spree_orders(:shipped).tap { |order| order.update!(seller: seller) } }
   let(:line_item) { order.line_items.first }
 
   let(:claim) do
     Spree::Claims::Create.call(order: order, items: [{ line_item: line_item, quantity: 1 }]).value
   end
 
+  path '/api/v3/seller/claims' do
+    get 'List claims' do
+      tags 'Claims'
+      produces 'application/json'
+      security [bearer_auth: []]
+      description 'Problems reported across all of this seller\'s orders. Each one is acted on from the order it belongs to.'
+
+      seller_sdk_example 'claims/list'
+
+      parameter name: 'X-Spree-Seller-Id', in: :header, type: :string, required: true
+      pagination_parameters
+      filter_parameters_for
+
+      response '200', 'claims listed' do
+        let(:Authorization) { "Bearer #{seller_jwt_token}" }
+        let(:'X-Spree-Seller-Id') { seller.prefixed_id }
+
+        before { claim }
+
+        schema SwaggerSchemaHelpers.paginated('Claim')
+
+        run_test! do |response|
+          row = JSON.parse(response.body)['data'].sole
+          expect(row).to include('id' => claim.prefixed_id, 'order_number' => order.number, 'currency' => 'USD')
+        end
+      end
+    end
+  end
+
   path '/api/v3/seller/orders/{order_id}/claims' do
     parameter name: :order_id, in: :path, type: :string, description: 'Prefixed order ID'
 
-    get 'List claims' do
+    get 'List order claims' do
       tags 'Claims'
       produces 'application/json'
       security [bearer_auth: []]
@@ -259,7 +288,7 @@ RSpec.describe 'Seller Claims API', type: :request, swagger_doc: 'api-reference/
         let(:Authorization) { "Bearer #{seller_jwt_token}" }
         let(:'X-Spree-Seller-Id') { seller.prefixed_id }
 
-        before { create(:claim_reason, store: store, name: 'Arrived damaged') }
+        before { Spree::ClaimReason.create!(store: store, name: 'Arrived damaged') }
 
         schema type: :object,
                properties: {

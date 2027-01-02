@@ -1,22 +1,16 @@
 import type { DigitalLink, Order } from '@spree/admin-sdk'
-import { formatStoreDateTime, useStore } from '@spree/dashboard-core'
+import { formatStoreDateTime, RecordItem, RecordItems, useStore } from '@spree/dashboard-core'
 import {
   Button,
   Card,
-  CardAction,
-  CardContent,
-  CardHeader,
-  CardTitle,
+  Section,
+  SectionActions,
+  SectionHeader,
+  SectionTitle,
   StatusBadge,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
   useConfirm,
 } from '@spree/dashboard-ui'
-import { MailIcon, RotateCcwIcon } from '@spree/dashboard-ui/icons'
+import { DownloadIcon, MailIcon, RotateCcwIcon } from '@spree/dashboard-ui/icons'
 import { useTranslation } from 'react-i18next'
 import { useResendDigitalLinks, useResetDigitalLink } from '../../hooks/use-digital-assets'
 
@@ -55,10 +49,13 @@ export function OrderDigitalLinksCard({ order }: { order: Order }) {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t('admin.digital_links.title')}</CardTitle>
-        <CardAction>
+    <Section>
+      <SectionHeader>
+        <SectionTitle>
+          <DownloadIcon className="size-4" />
+          {t('admin.digital_links.title')}
+        </SectionTitle>
+        <SectionActions>
           <Button
             type="button"
             variant="outline"
@@ -76,59 +73,46 @@ export function OrderDigitalLinksCard({ order }: { order: Order }) {
               }
             }}
           >
-            <MailIcon className="mr-2 size-4" />
+            <MailIcon className="size-4" />
             {t('admin.digital_links.resend_email')}
           </Button>
-        </CardAction>
-      </CardHeader>
-      <CardContent>
-        <div className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t('admin.digital_links.columns.file')}</TableHead>
-                <TableHead>{t('admin.digital_links.columns.item')}</TableHead>
-                <TableHead>{t('admin.digital_links.columns.downloads')}</TableHead>
-                <TableHead>{t('admin.digital_links.columns.expires')}</TableHead>
-                <TableHead>{t('admin.digital_links.columns.status')}</TableHead>
-                <TableHead />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map((row) => (
-                <TableRow key={row.link.id}>
-                  <TableCell className="font-medium">{row.link.filename}</TableCell>
-                  <TableCell className="text-muted-foreground">{row.itemName}</TableCell>
-                  <TableCell className="tabular-nums">{row.link.access_counter}</TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {row.link.expires_at
-                      ? formatStoreDateTime(row.link.expires_at, timezone)
-                      : t('admin.digital_links.never_expires')}
-                  </TableCell>
-                  <TableCell>
-                    <StatusBadge
-                      status={statusFor(row.link)}
-                      label={t(`admin.digital_links.status.${statusFor(row.link)}`)}
-                    />
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      disabled={resetLink.isPending}
-                      onClick={() => handleReset(row)}
-                    >
-                      <RotateCcwIcon className="mr-2 size-4" />
-                      {t('admin.digital_links.reset')}
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-      </CardContent>
-    </Card>
+        </SectionActions>
+      </SectionHeader>
+      <Card>
+        <RecordItems>
+          {rows.map((row) => (
+            <RecordItem
+              key={row.link.id}
+              title={row.link.filename}
+              status={
+                <StatusBadge
+                  status={statusFor(row.link)}
+                  label={t(`admin.digital_links.status.${statusFor(row.link)}`)}
+                />
+              }
+              details={[
+                row.itemName,
+                `${t('admin.digital_links.columns.downloads')}: ${row.link.access_counter}`,
+                row.link.expires_at
+                  ? `${t('admin.digital_links.columns.expires')}: ${formatStoreDateTime(row.link.expires_at, timezone)}`
+                  : t('admin.digital_links.never_expires'),
+              ]}
+              actions={
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={resetLink.isPending}
+                  onClick={() => handleReset(row)}
+                >
+                  <RotateCcwIcon className="size-4" />
+                  {t('admin.digital_links.reset')}
+                </Button>
+              }
+            />
+          ))}
+        </RecordItems>
+      </Card>
+    </Section>
   )
 }

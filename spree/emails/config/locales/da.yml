@@ -1,7 +1,39 @@
 ---
 da:
   spree:
+    company_mailer:
+      approved_email:
+        action: Begynd at handle
+        heading: Din virksomhed er godkendt
+        instructions: "%{company} kan nu bestille hos %{store}. Log ind for at se dine priser og afgive en ordre."
+        subject: "%{company} er godkendt hos %{store}"
+      certificate_revoked_email:
+        heading: Dit fritagelsescertifikat gælder ikke
+        instructions: "%{store} godkender ikke fritagelsescertifikatet %{number} for %{company}, så det fritager ingen nye ordrer. Kontakt butikken, hvis du har spørgsmål."
+        subject: 'Dit fritagelsescertifikat gælder ikke: %{company}'
+      certificate_submitted_email:
+        action: Gennemgå certifikat
+        heading: Nyt fritagelsescertifikat til gennemgang
+        instructions: "%{company} har sendt fritagelsescertifikatet %{number} hos %{store}. Det fritager ikke for noget, før du godkender det."
+        subject: 'Nyt fritagelsescertifikat til gennemgang: %{company}'
+      certificate_verified_email:
+        heading: Dit fritagelsescertifikat er godkendt
+        instructions: "%{store} har godkendt fritagelsescertifikatet %{number} for %{company}. De ordrer, det dækker, pålægges ikke længere afgift."
+        subject: 'Fritagelsescertifikat godkendt: %{company}'
+      store_owner_notification_email:
+        action: Gennemgå virksomheden
+        answers: Svar fra registreringen
+        heading: Ny virksomhed til gennemgang
+        instructions: "%{company} har registreret sig hos %{store} og venter på din godkendelse."
+        registered_by: Registreret af
+        subject: 'Ny virksomhed til gennemgang: %{company}'
     customer_mailer:
+      email_confirmation_email:
+        action: Bekræft e-mailadresse
+        expiry_notice: Dette link udløber den %{date}.
+        ignore_notice: Hvis du ikke har oprettet dig, skal du ignorere denne e-mail og ikke trykke på knappen.
+        instructions: Tak, fordi du har oprettet dig i vores butik. Bekræft, at dette er din e-mailadresse, for at fuldføre din registrering.
+        subject: Bekræft din e-mailadresse
       password_reset_email:
         action: Nulstil adgangskode
         expiry_notice: Dette link til nulstilling af adgangskode udløber snart. Hvis du ikke har anmodet om dette, behøver du ikke at foretage dig noget.

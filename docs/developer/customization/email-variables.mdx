@@ -21,10 +21,14 @@ These are the emails your customers receive. Every one of their templates receiv
 | `spree/digital_asset_mailer/files_ready_email` | `order`, `downloads`, `resend` |
 | `spree/gift_card_mailer/issued_email` | `gift_card`, `recipient_name`, `message`, `sender_name` |
 | `spree/customer_mailer/password_reset_email` | `customer`, `reset_url` |
+| `spree/customer_mailer/email_confirmation_email` | `confirmation_url`, `expires_at` |
 | `spree/customer_mailer/data_export_email` | `download_url`, `expires_at` |
 | `spree/customer_mailer/data_request_confirmation_email` | `kind`, `confirmation_url`, `expires_at` |
 | `spree/newsletter_mailer/email_confirmation` | `confirmation_url` |
 | `spree/company_mailer/invitation_email` | `company`, `accept_url` |
+| `spree/company_mailer/approved_email` | `company` |
+| `spree/company_mailer/certificate_verified_email` | `company`, `certificate` |
+| `spree/company_mailer/certificate_revoked_email` | `company`, `certificate` |
 
 ## Values
 
@@ -52,6 +56,10 @@ Each object's fields, and the fields of the objects nested in it. Format an amou
 
 - `store`: `id`, `name`, `address`, `mail_from_address`, `default_currency`, `default_locale`, `url`, `support_email`, `logo_url`, `logo_width`, `branding`
 - `store.branding`: `background_color`, `card_color`, `text_color`, `heading_color`, `accent_color` (empty unless the merchant set one), `link_color`, `button_color`, `button_text_color`, `button_border`, `font`, `font_family`, `heading_font_family`, `font_url` (a web font's stylesheet, empty for email-safe fonts)
+
+### `certificate`
+
+- `certificate`: `id`, `certificate_number`, `status`, `active`, `lapsed`, `withdrawable`, `submitted_by_customer`, `company_id`, `tax_exemption_reason_id`, `tax_exemption_reason_name`, `country_code`, `state_code`, `issuing_authority`, `issued_at`, `expires_at`, `document_filename`, `document_url`
 
 ### `order`
 
@@ -142,7 +150,7 @@ Each object's fields, and the fields of the objects nested in it. Format an amou
 
 ### `company`
 
-- `company`: `id`, `name`, `kind`, `po_number_required`, `parent_id`, `ancestors`
+- `company`: `id`, `name`, `kind`, `status`, `po_number_required`, `parent_id`, `ancestors`
 
 ## Custom fields
 

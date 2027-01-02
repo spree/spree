@@ -6,9 +6,9 @@ RSpec.describe 'Admin Stock Levels API', type: :request, swagger_doc: 'api-refer
   include_context 'API v3 Admin'
 
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
-  let(:product) { create(:product, store: store) }
-  let!(:variant) { create(:variant, product: product) }
-  let!(:stock_location) { create(:stock_location, store: store) }
+  let(:product) { create_product(name: 'Denim Shirt', sku: 'DENIM-SHIRT') }
+  let!(:variant) { create_variant(sku: 'DENIM-SHIRT-L', product: product) }
+  let!(:stock_location) { create_stock_location(name: 'Brooklyn warehouse', store: store) }
 
   path '/api/v3/admin/stock_levels' do
     get 'List stock levels' do
@@ -41,7 +41,7 @@ RSpec.describe 'Admin Stock Levels API', type: :request, swagger_doc: 'api-refer
       response '200', 'stock levels found' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let!(:stock_level) do
-          create(:stock_level, variant: variant, stock_location: stock_location, adjust_count_on_hand: false).tap do |level|
+          Spree::StockLevel.create!(variant: variant, stock_location: stock_location, backorderable: true).tap do |level|
             level.update_columns(count_on_hand: 40, allocated_count: 3, reserved_count: 2, incoming_count: 20)
           end
         end
@@ -119,7 +119,7 @@ RSpec.describe 'Admin Stock Levels API', type: :request, swagger_doc: 'api-refer
 
   path '/api/v3/admin/stock_levels/{id}' do
     let(:stock_level) do
-      create(:stock_level, variant: variant, stock_location: stock_location, adjust_count_on_hand: false).tap do |level|
+      Spree::StockLevel.create!(variant: variant, stock_location: stock_location, backorderable: true).tap do |level|
         level.update_columns(count_on_hand: 10)
       end
     end

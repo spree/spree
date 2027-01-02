@@ -1,39 +1,41 @@
 ---
-title: "Promotion Actions"
-description: "Learn how to use promotion actions in Spree Commerce."
+title: "Discount Types"
+description: "Learn what customers can get from a promotion in Spree Commerce."
 ---
 
-Promotion actions define what happens when a promotion is applied. Once a promotion’s rules are met (if any), its actions are either triggered automatically at checkout or when applying the coupon code on checkout.
+The **What customers get** card on a promotion decides what a qualifying order receives: money off, free shipping or a free product. Pick a discount type and its settings appear right below it.
 
-Actions can apply discounts, add items to the cart, or make shipping free - and each action can be customized further using various calculators.
+If the promotion has [<u>rules</u>](/user/promotions/promotion-rules), the discount applies only once they are met.
 
-## Available Promotion Actions
+## Choosing What the Discount Applies To
 
-Here are the actions you can apply to a promotion in Spree:
+**Percentage off**, **Amount off** and **Amount per item** ask what they apply to:
 
-### Create Whole-Order Adjustment
+- **The whole order** - Taken off once, from the order's items. Best for sitewide sales and offers based on the cart's value.
+- **Each eligible item** - Taken off every line the rules allow. Best for discounting only certain products, together with a rule for products, categories, collections, product tags or product options.
 
-Applies a discount to the entire order total.
+## The Main Discount Types
 
-This is ideal for:
+### Percentage Off
 
-- Sitewide sales (e.g., 10% off everything)
-- Cart value promotions (e.g., \$20 off orders over \$100)
+Takes a percentage off, for example 20%.
 
-### Create Per-Line-Item Adjustment
+### Amount Off
 
-Applies a discount individually to eligible line items in the order.
+Takes a fixed amount off, for example \$10, in the currency you choose.
 
-This is best used when:
+### Free Shipping
 
-- You want to discount only certain products or product groups
-- You’re combining with Product, Taxon, or Option Value rules
+Makes delivery free for the whole order. There is nothing else to set.
 
-Each qualifying item will receive a proportional discount based on the calculator settings.
+Best used when:
 
-### Create Line Items
+- Offering free shipping above a certain spend, with an **Item total** rule
+- Running promotional periods with free delivery
 
-Automatically adds products to the customer’s cart, free of charge, when the promotion applies. The free product does not count toward spend thresholds or toward the amount a percentage-off discount is taken from, including this promotion's own threshold: with "Spend \$100, get a free tote", the tote is removed once the paid items drop to \$100 or less.
+### Free Item
+
+Adds one or more products to the customer’s cart, free of charge. Search for the products and set how many of each to add. At least one is needed before you can save.
 
 Common uses:
 
@@ -41,51 +43,48 @@ Common uses:
 - Gift-with-purchase offers
 - Sample distribution
 
-You’ll be able to:
+The free product does not count toward spend thresholds or toward the amount a percentage-off discount is taken from, including this promotion's own threshold: with "Spend \$100, get a free tote", the tote is removed once the paid items drop to \$100 or less.
 
-- Select the variant(s) to add
-- Set the quantity
+The gift costs the customer nothing on its own, so do not add a second discount to pay for it: an amount off set to the gift's price would discount it a second time. If a customer already has the gift in their cart, theirs becomes free instead of a duplicate being added.
 
-The gift costs the customer nothing on its own, so do not add a second action to pay for it — an order discount set to the gift price would discount it a second time. If a customer already has the gift in their cart, theirs becomes free instead of a duplicate being added.
+With **Each eligible item**, you can also turn on **Only on full-priced items** to leave out products that are already on sale.
 
-### Free Shipping
+## More Discount Types
 
-Makes all shipments in the order free.
+Click **More discount types** to show these.
 
-Best used when:
+### Tiered Percentage
 
-- Offering free shipping above a certain threshold
-- Running promotional periods with free delivery
+The percentage depends on the order total, for example 5% off orders over \$50 and 10% off orders over \$100. It is taken off the whole order.
 
-This action zeroes out the shipping cost - no calculator needed.
+### Tiered Amount
 
-## Configuring Actions with Calculators
+The amount depends on the order total, for example \$5 off orders over \$50 and \$10 off orders over \$100. It is taken off the whole order.
 
-Most actions (except Free Shipping) support the use of calculators to control how the discount is applied.
+For both, set the discount for orders below the first tier, then click **Add tier** for each step.
 
-The available calculators are as follows:
+### Amount per Item
 
-- **Flat Rate** - Apply a fixed discount amount (e.g., \$10 off)
-- **Flat Percent** - Apply a percentage discount (e.g., 15% off)
-- **Flexible Rate** - Apply a base discount + per-item amount
-- **Tiered Flat Rate** - Different flat discounts based on order value or item count
-- **Tiered Percent** - Varying percentage discounts based on thresholds
+Takes one amount off for the first item and another for each one after it:
 
-Example: A tiered flat rate could apply \$5 off orders over \$50, and \$10 off orders over \$100.
+- **First item** - What comes off for the first item.
+- **Each additional item** - What comes off for each one after it.
+- **Maximum items** - How many items the discount counts. Leave it at 0 for no limit.
 
-You'll choose a calculator when you add the action. The fields shown will depend on the calculator type selected.
+<Note>Your developer can add discount types of your own. They appear under **More discount types** too.</Note>
 
-## Notes on Behavior
+## Giving More Than One Thing
 
-- You can add multiple actions to the same promotion (e.g., discount + free shipping).
-- Changes to actions are saved immediately after adding or updating them.
-- Actions apply only after all rules (if any) are satisfied.
+A promotion can give several things at once, such as a discount and free shipping. Click **Add discount** and choose the next one.
+
+Each discount is then a row on the card. Click a row to edit it, or use the bin icon to remove it. Changes are saved with the rest of the promotion.
 
 ## Example Use Cases
 
-| **Goal**                            | **Action(s)**                             | **Calculator**                              |
-| :---------------------------------- | :---------------------------------------- | :------------------------------------------ |
-| \$10 off entire order               | Whole-order adjustment                    | Flat Rate                                   |
-| 20% off selected products           | Per-line-item adjustment                  | Flat Percent                                |
-| Add a free tote bag on orders \$50+ | Create line items                         | –                                           |
-| Free shipping on all orders         | Free shipping                             | –                                           |
+| **Goal** | **Discount type** | **Applies to** |
+| :-- | :-- | :-- |
+| \$10 off the entire order | Amount off | The whole order |
+| 20% off selected products | Percentage off, with a **Products** rule | Each eligible item |
+| Spend more, save more | Tiered percentage or Tiered amount | The whole order |
+| A free tote bag on orders over \$50 | Free item, with an **Item total** rule | – |
+| Free shipping on all orders | Free shipping | – |

@@ -578,6 +578,8 @@
       }
     },
     "companies": {
+      "approve_before_confirmation": "Sie können es trotzdem genehmigen.",
+      "awaiting_email_confirmation": "Dieses Unternehmen sieht noch keine Preise und kann noch nicht bestellen, weil der Kunde, der es registriert hat, seine E-Mail-Adresse nicht bestätigt hat.",
       "add_cta": "Unternehmen hinzufügen",
       "add_sheet_title": "Neues Unternehmen",
       "autocomplete": {
@@ -607,7 +609,8 @@
       "messages": {
         "created": "Unternehmen erstellt",
         "deleted": "Unternehmen gelöscht",
-        "updated": "Unternehmen aktualisiert"
+        "updated": "Unternehmen aktualisiert",
+        "status_updated": "Unternehmensstatus aktualisiert"
       },
       "search_placeholder": "Unternehmen suchen",
       "sub_units": {
@@ -616,6 +619,32 @@
         "add_title": "Neue Untereinheit von {{name}}",
         "empty": "Noch keine Untereinheiten",
         "title": "Untereinheiten"
+      },
+      "status": {
+        "pending": "Offen",
+        "active": "Aktiv",
+        "suspended": "Gesperrt",
+        "denied": "Abgelehnt",
+        "closed": "Geschlossen"
+      },
+      "actions": {
+        "approve": "Freigeben",
+        "reactivate": "Reaktivieren",
+        "deny": "Ablehnen",
+        "suspend": "Sperren",
+        "close": "Schließen"
+      },
+      "deny_confirm": {
+        "title": "Unternehmen ablehnen?",
+        "message": "{{name}} erhält keine Firmenpreise und kann nicht bestellen. Sie können das Unternehmen später freigeben."
+      },
+      "suspend_confirm": {
+        "title": "Unternehmen sperren?",
+        "message": "{{name}} und die Untereinheiten sehen keine Firmenpreise mehr und können nicht bestellen. Aufgegebene Bestellungen bleiben unverändert, und Sie können das Unternehmen später reaktivieren."
+      },
+      "close_confirm": {
+        "title": "Unternehmen schließen?",
+        "message": "{{name}} und die Untereinheiten können nicht mehr bestellen. Datensatz und Bestellungen bleiben erhalten, und Sie können das Unternehmen später reaktivieren."
       }
     },
     "company_addresses": {
@@ -652,7 +681,7 @@
     "company_memberships": {
       "add_cta": "Mitglied hinzufügen",
       "add_title": "Mitglied hinzufügen",
-      "dialog_description": "Mitglieder können für diesen Knoten und alles darunter einkaufen. Eine E-Mail ohne Konto wird zur Einladung.",
+      "dialog_description": "Mitglieder können für diese Einheit und alles darunter einkaufen. Eine E-Mail-Adresse ohne Konto oder eine im Konto nicht bestätigte Adresse wird zur Einladung. Ein ausgewählter Kunde wird sofort hinzugefügt.",
       "empty": "Noch keine Mitglieder",
       "messages": {
         "added": "Mitglied hinzugefügt",
@@ -700,16 +729,7 @@
         "api_key": "API-Schlüssel",
         "unnamed": "Ohne Namen"
       },
-      "adjustment_action_editor": {
-        "calculator_label": "Kalkulator",
-        "loading_calculators": "Kalkulatoren werden geladen…",
-        "no_extra_settings": "Dieser Kalkulator hat keine zusätzlichen Einstellungen.",
-        "select_calculator": "Kalkulator auswählen",
-        "settings_label": "Kalkulator-Einstellungen"
-      },
       "create_line_items_action_editor": {
-        "description": "Wenn die Promotion greift, werden diese Artikel dem Warenkorb kostenlos hinzugefügt.",
-        "empty": "Noch keine Varianten. Suchen Sie unten, um eine hinzuzufügen.",
         "search_placeholder": "Varianten nach Name oder SKU suchen…",
         "variant_label": "Variante hinzufügen"
       },
@@ -940,7 +960,7 @@
       }
     },
     "data_feeds": {
-      "description": "Ihr Katalog als Dateien, die Shopping-Dienste wie das Google Merchant Center lesen, eine pro Markt und Sprache.",
+      "description": "Ihr Katalog als Dateien, die Shopping-Dienste wie das Google Merchant Center und ChatGPT lesen.",
       "details_title": "Details",
       "edit_title": "Produkt-Feed bearbeiten",
       "enable": "Aktivieren",
@@ -949,6 +969,7 @@
         "empty": "Noch keine Dateien",
         "empty_generating": "Dateien werden erzeugt. Das kann einige Minuten dauern.",
         "empty_inactive": "Dieser Feed ist deaktiviert und hat daher keine Dateien.",
+        "empty_no_market": "Wählen Sie einen Markt für diesen Feed, um seine Datei zu erhalten.",
         "generated_at": "Zuletzt erzeugt",
         "items": "Artikel",
         "market": "Markt und Sprache",
@@ -1170,11 +1191,8 @@
     },
     "digital_links": {
       "columns": {
-        "file": "Datei",
-        "item": "Position",
         "downloads": "Genutzte Downloads",
-        "expires": "Läuft ab",
-        "status": "Status"
+        "expires": "Läuft ab"
       },
       "never_expires": "Kein Ablauf",
       "resend_email": "E-Mail erneut senden",
@@ -1273,7 +1291,7 @@
         "company_onboarding": {
           "benefits": {
             "agreement": {
-              "description": "Mit der Freigabe erhält die Firma ihren Katalog und ihre Preise. Sie können ein Konto später sperren und wiederherstellen.",
+              "description": "Mit der Freigabe erhält die Firma in einem Schritt ihren Katalog und ihre Preise.",
               "title": "Mit Konditionen freigeben"
             },
             "checklist": {
@@ -1285,7 +1303,7 @@
               "title": "Weitere Angaben anfordern"
             }
           },
-          "intro": "Wenn sich eine Firma in Ihrem Onlineshop registriert, hält Spree Enterprise ihr Konto zur Prüfung zurück. Die Firma kann Ihren Katalog ohne Preise durchsuchen, während Ihr Team ihre Angaben prüft, Fehlendes anfordert und sie freigibt.",
+          "intro": "Sie können jede Firma, die sich in Ihrem Onlineshop registriert, freigeben oder ablehnen. Spree Enterprise ergänzt die Prüfung vor dieser Entscheidung: Die Firma arbeitet Ihre Checkliste ab, während Ihr Team ihre Angaben prüft und Fehlendes anfordert.",
           "nav": "Onboarding",
           "steps": {
             "approve": {
@@ -1305,7 +1323,7 @@
               "title": "Angaben machen"
             }
           },
-          "subtitle": "Prüfen Sie Registrierungen von Firmen, bevor sie bestellen können.",
+          "subtitle": "Prüfen Sie Registrierungen von Firmen anhand Ihrer eigenen Anforderungen.",
           "title": "Prüfung neuer Firmen"
         },
         "lots": {
@@ -1608,6 +1626,7 @@
           "inherit": "Vom Store übernehmen",
           "label": "Storefront-Zugriff",
           "options": {
+            "company_required": "Nur Firmenmitglieder — Preise und Checkout nur für Mitglieder eines aktiven Unternehmens",
             "login_required": "Anmeldung erforderlich – Besucher müssen sich anmelden, um zu stöbern",
             "prices_hidden": "Preise verborgen – Besucher müssen sich anmelden, um Preise zu sehen",
             "public": "Öffentlich – alle können stöbern und Preise sehen"
@@ -1791,6 +1810,7 @@
           "label": "Im Storefront sichtbar"
         },
         "storefront_writable": {
+          "help_company": "Wird abgefragt, wenn ein Kunde ein Unternehmen registriert, und im Unternehmensprofil. Das Feld muss im Storefront sichtbar sein.",
           "help_customer": "Wird bei der Registrierung und im Kundenkonto abgefragt. Das Feld muss im Storefront sichtbar sein.",
           "help_order": "Wird beim Checkout abgefragt und mit der Bestellung gespeichert. Das Feld muss im Storefront sichtbar sein.",
           "label": "Von Kunden ausgefüllt",
@@ -1865,6 +1885,10 @@
       "data_feed": {
         "active": {
           "help": "Wenn Sie einen Feed deaktivieren, werden seine Dateien gelöscht."
+        },
+        "market_id": {
+          "help": "Der Feed enthält die Produkte und Preise dieses Marktes. Wenn Sie ihn ändern, registrieren Sie die neue Adresse beim Shopping-Dienst.",
+          "label": "Markt"
         },
         "slug": {
           "help": "Der letzte Teil der Adresse jeder Datei. Wenn Sie ihn ändern, registrieren Sie die neuen Adressen beim Shopping-Dienst."
@@ -2010,6 +2034,12 @@
         "name": {
           "placeholder": "z. B. Europa"
         },
+        "return_window_days": {
+          "help": "Wie viele Tage nach der Bestellung Kunden eine Rückgabe oder einen Umtausch anfordern können. Leer lassen für keine Begrenzung.",
+          "label": "Rückgabefrist",
+          "placeholder": "Unbegrenzt",
+          "suffix": "Tage"
+        },
         "supported_locales": {
           "help": "Weitere Sprachen, zu denen Käufer wechseln können. Die Standardsprache ist immer enthalten.",
           "label": "Unterstützte Sprachen"
@@ -2021,6 +2051,12 @@
         "tax_provider": {
           "help": "Womit die Steuer für Bestellungen in diesem Markt berechnet wird.",
           "label": "Steuerberechnung"
+        },
+        "withdrawal_period_days": {
+          "help": "Wie viele Tage nach der Lieferung Kunden den Kauf widerrufen können. Das EU-Recht verlangt mindestens 14. Leer lassen, wenn in diesem Markt kein Widerrufsrecht besteht.",
+          "label": "Widerrufsfrist",
+          "placeholder": "Keine",
+          "suffix": "Tage"
         }
       },
       "match_policy": {
@@ -2364,7 +2400,7 @@
           "placeholder": "VIP"
         },
         "description": {
-          "placeholder": "Interne Beschreibung (optional)"
+          "placeholder": "Optional. Ihr Shop kann dies Kunden anzeigen."
         },
         "expires_at": {
           "placeholder": "Kein Ablauf"
@@ -2582,7 +2618,7 @@
           "label": "Store-Name"
         },
         "new_order_notifications_email": {
-          "help": "Empfänger von Benachrichtigungen über „neue Bestellung aufgegeben“. Leer lassen, um zu deaktivieren.",
+          "help": "Empfänger von Benachrichtigungen über „neue Bestellung aufgegeben“ und über neue Unternehmen, die auf Ihre Freigabe warten. Leer lassen, um zu deaktivieren.",
           "label": "Benachrichtigungen über neue Bestellungen",
           "placeholder": "ops@yourstore.com"
         },
@@ -2634,6 +2670,7 @@
           "help": "Store-weite Vorgabe dafür, was anonyme Besucher sehen. Vertriebskanäle können dies überschreiben. Wenn Preise verborgen sind, müssen Gäste sich zum Bezahlen anmelden.",
           "label": "Storefront-Zugriff",
           "options": {
+            "company_required": "Nur Firmenmitglieder — Preise und Checkout nur für Mitglieder eines aktiven Unternehmens",
             "login_required": "Anmeldung erforderlich – Besucher müssen sich anmelden, um zu stöbern",
             "prices_hidden": "Preise verborgen – Besucher müssen sich anmelden, um Preise zu sehen",
             "public": "Öffentlich – alle können stöbern und Preise sehen"
@@ -2805,6 +2842,22 @@
             "values": "Werte zu bestehenden Optionstypen",
             "types_and_values": "Optionstypen und Werte"
           }
+        },
+        "company_registration": {
+          "label": "Unternehmensregistrierung",
+          "help": "Angemeldete Kunden können in Ihrem Shop ein Unternehmen registrieren. Sie können Unternehmen weiterhin selbst anlegen, und Unternehmen können weiterhin Personen einladen. Ein von ihnen registriertes Unternehmen kann erst bestellen, wenn sie ihre E-Mail-Adresse bestätigt haben. Ihr Storefront braucht daher eine Seite zur Bestätigung der E-Mail-Adresse, und Kunden-E-Mails müssen aktiviert sein."
+        },
+        "auto_approve_companies": {
+          "label": "Neue Unternehmen automatisch freigeben",
+          "help": "Wenn eingeschaltet, ist ein Unternehmen, das ein Kunde in Ihrem Shop registriert, sofort aktiv. Wenn ausgeschaltet, wartet es auf Ihre Freigabe."
+        },
+        "require_customer_email_confirmation": {
+          "label": "Bestätigte E-Mail-Adresse von Kunden verlangen",
+          "help": "Wenn aktiviert, können sich neue Kunden erst mit Passwort anmelden, wenn sie ihre E-Mail-Adresse bestätigt haben. Spree sendet ihnen den Link. Bestehende Konten sind nicht betroffen. Ihr Storefront braucht eine Seite zur Bestätigung der E-Mail-Adresse, und Kunden-E-Mails müssen aktiviert sein."
+        },
+        "seller_pages": {
+          "label": "Verkäuferseiten",
+          "help": "Zeigt Käufern, wer ein Produkt verkauft: ein Verkäuferverzeichnis, ein Profil für jeden Verkäufer und „Verkauft von“ auf Produktseiten. Aktivieren Sie dies, wenn Sie einen Marktplatz betreiben. Es ändert nur die Anzeige in Ihrem Storefront: Verkäufer, ihre Bestellungen und ihre Auszahlungen funktionieren in beiden Fällen."
         }
       },
       "store_credit": {
@@ -2840,9 +2893,6 @@
           "empty": "Keine passenden Codes",
           "typed": "Diesen Code verwenden"
         }
-      },
-      "tax_category_id": {
-        "label": "Steuerkategorie"
       },
       "tax_exemption_certificate": {
         "country_code": {
@@ -3445,11 +3495,6 @@
           "add_fee": "Gebühr hinzufügen",
           "add_fee_description": "Erstellt eine Gebühr wie Zuschlag, Bearbeitung oder Geschenkverpackung.",
           "amount_field": "Betrag",
-          "column_amount": "Betrag",
-          "column_code": "Code",
-          "column_kind": "Art",
-          "column_label": "Beschreibung",
-          "column_source": "Quelle",
           "delete_discount_message": "Rabatt \"{{label}}\" aus dieser Bestellung entfernen? Die Summen werden neu berechnet.",
           "delete_discount_title": "Rabatt löschen",
           "delete_fee_message": "Gebühr \"{{label}}\" aus dieser Bestellung entfernen? Die Summen werden neu berechnet.",
@@ -3507,10 +3552,7 @@
         },
         "commission_lines": {
           "column_fee": "Provision",
-          "column_rate": "Satz",
-          "column_subject": "Artikel",
           "column_tax": "Steuer",
-          "column_total": "Summe",
           "delivery": "Lieferung",
           "empty": "Für diese Bestellung wurde keine Provision berechnet.",
           "line_item_fallback": "Position",
@@ -3521,7 +3563,6 @@
           "title": "Provision",
           "total": "Summe"
         },
-        "completed_prefix": "Abgeschlossen",
         "confirm": {
           "approve_message": "Diesen Auftrag genehmigen?",
           "authorize_message": "Diese Zahlung auf der gespeicherten Karte autorisieren? Der Betrag wird auf der Karte reserviert, bis er eingezogen wird.",
@@ -3555,7 +3596,6 @@
           "cancel_shipment": "Lieferung stornieren",
           "complete_order": "Auftrag abschließen",
           "edit_quantity": "Menge bearbeiten",
-          "preview_order": "Auftrag in der Vorschau anzeigen",
           "resend_confirmation": "Bestätigung erneut senden",
           "void_payment": "Zahlung stornieren"
         },
@@ -3686,9 +3726,8 @@
           "voided": "Zahlung storniert"
         },
         "no_customer": "Keine Kundeninformationen",
-        "order_group_help": "Diese Bestellung wurde zusammen mit anderen in einem Checkout aufgegeben.",
         "order_group_part_of": "Teil eines größeren Einkaufs",
-        "order_group_view_all": "Alle Bestellungen dieses Einkaufs anzeigen",
+        "order_group_view_all": "Alle Bestellungen anzeigen",
         "order_changes": {
           "unknown_item": "Ein Artikel, der nicht mehr im Katalog ist",
           "actions": {
@@ -3701,7 +3740,15 @@
             "update_discount": "Rabatt in „{{label}}“, {{amount}} geändert",
             "update_discount_label": "Rabatt in „{{label}}“ umbenannt",
             "update_discount_amount": "Rabatt auf {{amount}} geändert",
-            "remove_discount": "Rabatt „{{label}}“ entfernt"
+            "remove_discount": "Rabatt „{{label}}“ entfernt",
+            "remove_discount_amount": "Rabatt „{{label}}“ ({{amount}}) entfernt",
+            "add_fee": "Gebühr „{{label}}“ ({{amount}}) hinzugefügt",
+            "update_fee": "Gebühr in „{{label}}“, {{amount}} geändert",
+            "update_fee_label": "Gebühr in „{{label}}“ umbenannt",
+            "update_fee_amount": "Gebühr auf {{amount}} geändert",
+            "update_fee_kind": "Art einer Gebühr in {{fee_kind}} geändert",
+            "update_fee_kind_named": "Gebühr in „{{label}}“, {{fee_kind}} geändert",
+            "remove_fee": "Gebühr „{{label}}“ ({{amount}}) entfernt"
           }
         },
         "timeline": {
@@ -3751,22 +3798,12 @@
         },
         "section_customer_note": "Besondere Anweisungen",
         "section_internal_note": "Interne Notiz",
-        "section_seller": "Verkäufer",
         "summary": {
-          "adjustments": "Anpassungen",
           "approved_by": "Genehmigt von",
           "cancel_note": "Stornierungsnotiz",
           "cancel_reason": "Stornierungsgrund",
           "canceled_at": "Storniert am",
-          "canceler": "Storniert von",
-          "commission_fee": "Marktplatzgebühr",
-          "commission_tax": "Steuer auf Marktplatzgebühr",
-          "commission_total": "Marktplatzgebühr gesamt",
-          "outstanding_balance": "Offener Saldo",
-          "payment_total": "Zahlungssumme",
-          "promotions": "Aktionen",
-          "tax_additional": "Steuer (zusätzlich)",
-          "tax_included": "Steuer (inklusive)"
+          "canceler": "Storniert von"
         },
         "tracking": {
           "fulfilled_prefix": "Erfüllt",
@@ -3890,10 +3927,7 @@
           "title": "Ausgestellte Geschenkkarten",
           "never_expires": "Nie",
           "columns": {
-            "code": "Code",
-            "amount": "Betrag",
-            "expires": "Läuft ab",
-            "recipient": "Empfänger"
+            "expires": "Läuft ab"
           }
         },
         "refund_form": {
@@ -3916,7 +3950,21 @@
           "verified_help": "Der Agent hat den Aufruf signiert, mit dem dieser Warenkorb begann, und die Signatur ist gültig.",
           "unverified_help": "Der Aufruf des Agenten, der diesen Warenkorb gestartet hat, war nicht signiert oder die Signatur konnte nicht geprüft werden. Sein Name ist also seine eigene Angabe.",
           "handed_off": "Der Käufer hat diesen Warenkorb über den Checkout-Link des Agenten übernommen."
-        }
+        },
+        "title": "Bestellung {{number}}",
+        "placed_prefix": "Bestellt",
+        "details": {
+          "title": "Bestelldetails"
+        },
+        "extras": {
+          "title": "Zu dieser Bestellung hinzufügen",
+          "customer_note": "Besondere Anweisungen",
+          "internal_note": "Interne Notiz",
+          "tags": "Tags"
+        },
+        "guest_customer": "Gast",
+        "customer_orders_one": "{{count}} Bestellung",
+        "customer_orders_other": "{{count}} Bestellungen"
       },
       "edit": {
         "action_label": "Bestellung bearbeiten",
@@ -3947,6 +3995,7 @@
           "unit_price": "Einzelpreis"
         },
         "empty": "Diese Bestellung enthält keine Artikel.",
+        "fulfillments_hidden": "Zum Bearbeiten der Artikel einer aufgegebenen Bestellung benötigen Sie die Berechtigung, Fulfillments anzusehen.",
         "fully_fulfilled": "Diese Bestellung ist vollständig abgewickelt und kann nicht mehr bearbeitet werden.",
         "items_title": "Artikel",
         "saved_not_reloaded": "Gespeichert, aber die Bestellung konnte nicht neu geladen werden. Aktualisiere die Seite, um die aktuellen Summen zu sehen.",
@@ -4254,61 +4303,6 @@
         "title": "Dashboard",
         "top_products": "Top-Produkte",
         "top_products_description": "Meistverkaufte Produkte in Ihrem Shop.",
-        "legend": {
-          "current": "Dieser Zeitraum",
-          "previous": "Vorheriger Zeitraum"
-        },
-        "growth": {
-          "vs_previous": "vs. vorheriger Zeitraum"
-        },
-        "operations": {
-          "title": "Aufgaben",
-          "subtitle": "Was gerade Ihre Aufmerksamkeit braucht.",
-          "failed": "Diese Zahlen konnten nicht geladen werden.",
-          "empty": "Für Ihre Rolle gibt es hier nichts zu sehen.",
-          "counters": {
-            "low_stock_items": {
-              "label": "Niedriger Bestand",
-              "description_zero": "Deaktiviert. Legen Sie in den Shop-Einstellungen eine Schwelle fest.",
-              "description_one": "Höchstens 1 Einheit an allen Standorten zusammen verkäuflich.",
-              "description_other": "Höchstens {{count}} Einheiten an allen Standorten zusammen verkäuflich.",
-              "hint_zero": "Aus",
-              "hint_one": "≤ {{count}}",
-              "hint_other": "≤ {{count}}"
-            },
-            "open_claims": {
-              "label": "Offene Reklamationen",
-              "description": "Reklamationen, die noch nicht abgeschlossen sind."
-            },
-            "open_exchanges": {
-              "label": "Offener Umtausch",
-              "description": "Umtausch, der noch nicht abgewickelt wurde."
-            },
-            "open_returns": {
-              "label": "Offene Retouren",
-              "description": "Retouren, die noch nicht erstattet wurden."
-            },
-            "orders_to_fulfill": {
-              "label": "Zu versendende Bestellungen",
-              "description": "Aufgegebene Bestellungen, von denen noch nichts versandt wurde."
-            },
-            "out_of_stock_items": {
-              "label": "Nicht vorrätig",
-              "description": "An keinem Standort ist noch etwas verkäuflich."
-            },
-            "payments_to_collect": {
-              "label": "Ausstehende Zahlungen",
-              "description": "Aufgegebene Bestellungen, die noch nicht bezahlt sind."
-            }
-          },
-          "all_clear": "Alles erledigt.",
-          "groups": {
-            "orders": "Bestellungen",
-            "post_sale": "Rücksendungen und Reklamationen",
-            "inventory": "Lagerbestand",
-            "other": "Sonstiges"
-          }
-        },
         "rankings": {
           "title": "Rangliste",
           "subtitle": "Top-Performer im ausgewählten Zeitraum.",
@@ -4334,11 +4328,7 @@
         "unavailable": {
           "title": "Berichte sind für Ihre Rolle nicht verfügbar",
           "description": "Bitten Sie einen Administrator um die Berechtigung „Berichte“ (mit Zugriff auf Bestellungen), um hier Verkaufszahlen zu sehen."
-        },
-        "currency": {
-          "search": "Währungen suchen"
-        },
-        "chart_sparse": "Noch nicht genug Daten für einen Trend"
+        }
       },
       "orders": {
         "detail": {
@@ -4455,6 +4445,7 @@
           "section_exchanges": "Umtausch",
           "section_fulfillments": "Fulfillments",
           "section_history": "Verlauf",
+          "section_items": "Artikel",
           "section_internal_note": "Interne Notiz",
           "section_payments": "Zahlungen",
           "section_returns": "Retouren",
@@ -5358,6 +5349,8 @@
           "title": "Anwendung autorisieren",
           "subtitle": "Prüfen Sie, was diese Anwendung anfordert, bevor Sie sie zulassen.",
           "intro": "{{client}} möchte in Ihrem Namen auf diesen Shop zugreifen. Die Anwendung kann nur das tun, was Sie unten zulassen, und niemals mehr als Ihre eigenen Berechtigungen erlauben.",
+          "client_host": "Adresse der Anwendung",
+          "resource_host": "Adresse des Shops",
           "permissions_heading": "Berechtigungen",
           "revoke_hint": "Sie können dies jederzeit unter Einstellungen → Verbundene Apps widerrufen.",
           "approve": "Zugriff erlauben",
@@ -5365,6 +5358,10 @@
           "invalid_request": "Diese Autorisierungsanfrage ist ungültig. Beginnen Sie erneut in der Anwendung, die Sie hierher geschickt hat.",
           "decision_failed": "Die Entscheidung konnte nicht gespeichert werden. Versuchen Sie es erneut.",
           "withheld": "Nicht angeboten, da Ihre eigene Rolle Folgendes nicht umfasst: {{permissions}}"
+        },
+        "connect": {
+          "title": "Shop auswählen",
+          "subtitle": "Diese Verbindung gewährt nur Zugriff auf den Shop, den Sie auswählen."
         }
       }
     },
@@ -5534,6 +5531,7 @@
     "preferences": {
       "additional_item": "Kosten für jeden weiteren Artikel",
       "amount": "Betrag",
+      "restricted_key": "Eingeschränkter Schlüssel",
       "api_key": "API-Schlüssel",
       "api_key_description": "In Ihrem EasyPost-Dashboard zu finden. Test- und Live-Schlüssel verhalten sich unterschiedlich — der Schlüssel bestimmt den Modus.",
       "merchant_account": "Händlerkonto",
@@ -5626,7 +5624,8 @@
       "amount_min": "Mindestwarenwert",
       "amount_min_description": "Der Warenwert der Bestellung muss diesen Betrag erreichen, damit die Bestellung berechtigt ist.",
       "amount_max": "Höchstwarenwert",
-      "amount_max_description": "Optionale Obergrenze. Leer lassen, wenn es kein Maximum gibt."
+      "amount_max_description": "Optionale Obergrenze. Leer lassen, wenn es kein Maximum gibt.",
+      "apply_only_on_full_priced_items": "Nur auf Artikel zum vollen Preis"
     },
     "product_types": {
       "add_cta": "Produkttyp hinzufügen",
@@ -5855,23 +5854,18 @@
     },
     "promotions": {
       "action_edit": {
-        "description": "Konfigurieren Sie die Parameter der Aktion.",
-        "no_options": "Diese Aktion hat keine konfigurierbaren Optionen."
-      },
-      "action_picker": {
-        "description": "Wählen Sie, was passieren soll, wenn die Aktion zutrifft.",
-        "title": "Aktion hinzufügen"
-      },
-      "action_summary": {
-        "variant_count": "{{count}} Varianten"
+        "description": "Legen Sie fest, was Kunden erhalten.",
+        "title": "Rabatt bearbeiten"
       },
       "actions_card": {
-        "add_action": "Aktion hinzufügen",
-        "description": "Was passiert, wenn die Aktion zutrifft.",
-        "empty": "Noch keine Aktionen. Eine Aktion ohne Aktionen bewirkt nichts, wenn sie angewendet wird."
+        "add_action": "Rabatt hinzufügen",
+        "title": "Was Kunden erhalten",
+        "more_options": "Weitere Rabattarten",
+        "remove": "Rabatt entfernen"
       },
       "basics_card": {
-        "title": "Grundlagen"
+        "title": "Grundlagen",
+        "name_help": "Kunden sehen diesen Namen neben dem Rabatt."
       },
       "code": {
         "automatic": "Automatisch",
@@ -5926,28 +5920,43 @@
       },
       "remove_action_confirm": {
         "message": "Wird entfernt, sobald Sie die Aktion speichern.",
-        "title": "Aktion entfernen?"
+        "title": "Diesen Rabatt entfernen?"
       },
       "remove_rule_confirm": {
         "message": "Wird entfernt, sobald Sie die Aktion speichern.",
         "title": "Regel entfernen?"
       },
       "rule_edit": {
-        "description": "Passen Sie die Parameter der Regel an.",
-        "no_options": "Diese Regel hat keine konfigurierbaren Optionen – allein ihr Vorhandensein wendet die Einschränkung an."
+        "description": "Legen Sie fest, für wen oder was diese Regel gilt.",
+        "no_options": "Für diese Regel gibt es nichts einzustellen."
       },
       "rule_picker": {
-        "description": "Wählen Sie einen Regeltyp zur Konfiguration.",
-        "title": "Regel hinzufügen"
+        "description": "Wählen Sie, wovon die Aktion abhängt.",
+        "title": "Regel hinzufügen",
+        "groups": {
+          "customers": "Kunden",
+          "products": "Produkte",
+          "order": "Bestellung",
+          "location": "Wo sie kaufen",
+          "other": "Sonstige"
+        }
       },
       "rule_summary": {
-        "category_count": "{{count}} Kategorien",
-        "collection_count": "{{count}} Kollektionen",
-        "customer_count": "{{count}} Kunden",
-        "product_count": "{{count}} Produkte"
+        "category_count_one": "{{count}} Kategorie",
+        "category_count_other": "{{count}} Kategorien",
+        "collection_count_one": "{{count}} Kollektion",
+        "collection_count_other": "{{count}} Kollektionen",
+        "customer_count_one": "{{count}} Kunde",
+        "customer_count_other": "{{count}} Kunden",
+        "product_count_one": "{{count}} Produkt",
+        "product_count_other": "{{count}} Produkte",
+        "total_over": "Über {{amount}}",
+        "total_from": "{{amount}} oder mehr",
+        "total_under": "Unter {{amount}}",
+        "total_up_to": "Bis zu {{amount}}"
       },
       "rule_types_all_used": "Jeder verfügbare Regeltyp ist dieser Aktion bereits zugeordnet.",
-      "rule_types_empty": "Keine Regeltypen registriert.",
+      "rule_types_empty": "Keine Regeln verfügbar.",
       "rules": {
         "category": {
           "empty": "Keine passenden Kategorien",
@@ -6053,12 +6062,11 @@
       },
       "rules_card": {
         "add_rule": "Regel hinzufügen",
-        "description": "Bedingungen, die festlegen, ob die Aktion angewendet wird.",
-        "empty": "Keine Regeln. Ohne Regeln gilt die Aktion immer (vorbehaltlich Zeitplan und Nutzungslimit).",
+        "empty": "Alle, bei jeder Bestellung. Fügen Sie eine Regel hinzu, um nach Kunde, Produkt, Bestellwert oder Vertriebskanal einzuschränken.",
         "title": "Regeln"
       },
       "schedule_card": {
-        "title": "Zeitplan & Limits"
+        "title": "Wann es gilt"
       },
       "table": {
         "empty": "Noch keine Aktionen",
@@ -6066,10 +6074,10 @@
         "search_placeholder": "Nach Namen suchen…"
       },
       "trigger_card": {
-        "title": "Auslöser"
+        "title": "Wie sie es erhalten"
       },
       "trigger_summary": {
-        "locked_help": "Auslöser-Einstellungen können nach der Erstellung nicht geändert werden. Erstellen Sie eine neue Aktion, um sie zu ändern.",
+        "locked_help": "Dies kann nach dem Erstellen nicht geändert werden. Erstellen Sie dafür eine neue Aktion.",
         "multi_code": "Gutschein mit mehreren Codes ({{count}} Codes)",
         "multi_code_with_prefix": "Gutschein mit mehreren Codes ({{count}} Codes mit Präfix „{{prefix}}“)",
         "show_codes": "Codes anzeigen",
@@ -6079,7 +6087,79 @@
         "code_required": "Code ist erforderlich (oder klicken Sie auf „Generieren“)",
         "expiry_after_start": "Das Ablaufdatum muss nach dem Startdatum liegen",
         "number_of_codes_required": "Wählen Sie aus, wie viele Codes generiert werden sollen",
-        "prefix_required": "Präfix ist für Stapel mit mehreren Codes erforderlich"
+        "prefix_required": "Präfix ist für Stapel mit mehreren Codes erforderlich",
+        "offer_value_required": "Geben Sie ein, wie viel abgezogen wird.",
+        "offer_items_required": "Wählen Sie mindestens einen Artikel aus."
+      },
+      "kind_help": {
+        "coupon_code": "Kunden geben einen Code ein.",
+        "automatic": "Wird angewendet, wenn eine Bestellung die Bedingungen erfüllt."
+      },
+      "offer_card": {
+        "applies_to": "Gilt für",
+        "set_up": "Einrichten",
+        "tiers": "Staffeln: {{number}}",
+        "items": "Artikel: {{number}}",
+        "first_item": "Erster Artikel",
+        "additional_item": "Jeder weitere Artikel",
+        "max_items": "Maximale Artikelanzahl"
+      },
+      "offer_kinds": {
+        "percent": {
+          "label": "Prozentualer Rabatt",
+          "description": "Zum Beispiel 20 % Rabatt."
+        },
+        "amount": {
+          "label": "Fester Rabattbetrag",
+          "description": "Ein fester Betrag wird abgezogen."
+        },
+        "free_shipping": {
+          "label": "Kostenloser Versand",
+          "description": "Keine Versandkosten für die Bestellung."
+        },
+        "free_item": {
+          "label": "Gratisartikel",
+          "description": "Legt ein Produkt kostenlos in den Warenkorb."
+        },
+        "tiered_percent": {
+          "label": "Gestaffelter Prozentsatz",
+          "description": "Der Prozentsatz hängt vom Bestellwert ab."
+        },
+        "tiered_amount": {
+          "label": "Gestaffelter Betrag",
+          "description": "Der Betrag hängt vom Bestellwert ab."
+        },
+        "by_quantity": {
+          "label": "Betrag pro Artikel",
+          "description": "Ein Betrag für den ersten Artikel, ein anderer für jeden weiteren."
+        }
+      },
+      "offer_scopes": {
+        "order": {
+          "label": "Die gesamte Bestellung",
+          "description": "Einmal von den Artikeln der Bestellung abgezogen."
+        },
+        "item": {
+          "label": "Jeder berechtigte Artikel",
+          "description": "Von jeder Position abgezogen, die die Regeln zulassen."
+        }
+      },
+      "summary_card": {
+        "title": "Zusammenfassung",
+        "no_offer": "Wählen Sie, was Kunden erhalten.",
+        "off_order": "{{value}} Rabatt auf die gesamte Bestellung",
+        "off_item": "{{value}} Rabatt auf jeden berechtigten Artikel",
+        "automatic": "Wird automatisch angewendet",
+        "with_code": "Mit dem Code {{code}}",
+        "with_any_code": "Mit einem Gutscheincode",
+        "unique_codes": "Mit einmalig verwendbaren Codes",
+        "everyone": "Alle, bei jeder Bestellung",
+        "starts_now": "Beginnt sofort",
+        "starts": "Beginnt am {{date}}",
+        "no_end": "Kein Enddatum",
+        "ends": "Endet am {{date}}",
+        "no_usage_limit": "Keine Nutzungsgrenze",
+        "usage_limit": "Nutzungsgrenze: {{limit}}"
       }
     },
     "reasons": {
@@ -6905,6 +6985,13 @@
       }
     },
     "tax_exemption_certificates": {
+      "sent_by_customer": "Vom Kunden eingereicht",
+      "to_review_count": "{{count}} zu prüfen",
+      "to_review": {
+        "label": "Bescheinigungen zu prüfen",
+        "true": "Warten auf Prüfung",
+        "false": "Keine offen"
+      },
       "add_cta": "Bescheinigung hinzufügen",
       "add_title": "Freistellungsbescheinigung hinzufügen",
       "delete_confirm": {
@@ -6950,6 +7037,7 @@
       "add_cta": "Nummer hinzufügen",
       "add_title": "Steuernummer hinzufügen",
       "checked_prefix": "Geprüft",
+      "customer_changed_prefix": "Vom Kunden angegeben",
       "delete_confirm": {
         "message": "{{value}} wird entfernt. Bereits abgeschlossene Bestellungen behalten die Nummer, mit der sie abgerechnet wurden.",
         "title": "Diese Nummer löschen?"
@@ -7604,9 +7692,13 @@
         "return_mailer_refunded_email": "Rücksendung erstattet",
         "digital_asset_mailer_files_ready_email": "Downloads bereit",
         "customer_mailer_password_reset_email": "Passwort zurücksetzen",
+        "customer_mailer_email_confirmation_email": "E-Mail-Adresse bestätigen",
         "customer_mailer_data_export_email": "Export persönlicher Daten bereit",
         "customer_mailer_data_request_confirmation_email": "Bestätigung der Datenanfrage",
         "newsletter_mailer_email_confirmation": "Newsletter-Bestätigung",
+        "company_mailer_approved_email": "Unternehmen freigegeben",
+        "company_mailer_certificate_verified_email": "Bescheinigung angenommen",
+        "company_mailer_certificate_revoked_email": "Bescheinigung abgelehnt oder widerrufen",
         "company_mailer_invitation_email": "Firmeneinladung",
         "spree_base_mailer": "E-Mail-Layout",
         "shared_line_item": "Artikel",
@@ -7697,6 +7789,7 @@
         "overwrite": "Meine Version darüber speichern"
       },
       "variables": {
+        "certificate": "Die Befreiungsbescheinigung, um die es geht",
         "title": "Variablen",
         "description": "Daten, die diese E-Mail anzeigen kann. Beginnen Sie im Code eine Variable zu tippen, um alle ihre Felder zu sehen.",
         "order": "Die Bestellung mit Artikeln, Adressen und Summen.",
@@ -7710,9 +7803,9 @@
         "reset_url": "Der Link zum Festlegen eines neuen Passworts.",
         "download_url": "Der Link zum Herunterladen des Exports.",
         "expires_at": "Wann der Link nicht mehr funktioniert.",
-        "confirmation_url": "Der Link, der das Abonnement oder die Datenanfrage bestätigt.",
+        "confirmation_url": "Der Link, der das Abonnement, die Datenanfrage oder die E-Mail-Adresse bestätigt.",
         "kind": "Ob die Datenanfrage eine Kopie (access) oder die Löschung (erasure) verlangt.",
-        "company": "Die Firma, zu der der Kunde eingeladen ist.",
+        "company": "Das Unternehmen, um das es in der E-Mail geht.",
         "accept_url": "Der Link, der die Einladung annimmt.",
         "store": "Ihr Shop: Name, Links, Logo und Branding.",
         "locale": "Die Sprache, in der die E-Mail gesendet wird.",

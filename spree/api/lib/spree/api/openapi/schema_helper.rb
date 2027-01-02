@@ -152,6 +152,27 @@ module Spree
             Rails.logger.warn "Failed to load Typelizer schemas: #{e.message}"
           end
 
+          schemas[:CustomerRegistration] = {
+            description: 'A new customer, signed in. Both tokens are null while the store waits for them to confirm their email address.',
+            type: :object,
+            properties: {
+              token: { type: :string, nullable: true, description: 'JWT access token' },
+              refresh_token: { type: :string, nullable: true, description: 'Refresh token for obtaining new access tokens' },
+              user: { '$ref' => '#/components/schemas/Customer' },
+              company: { allOf: [{ '$ref' => '#/components/schemas/Company' }], description: 'The company registered with the account' }
+            },
+            required: %w[token refresh_token user]
+          }
+
+          # The session is there only for a person who has just registered.
+          schemas[:AcceptedCompanyInvitation] = {
+            description: 'The membership an accepted invitation became, with a session when accepting registered the customer',
+            allOf: [
+              { '$ref' => '#/components/schemas/CompanyMembership' },
+              { type: :object, properties: schemas[:AuthResponse][:properties] }
+            ]
+          }
+
           schemas
         end
 

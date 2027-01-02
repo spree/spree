@@ -2,34 +2,28 @@ require 'spec_helper'
 
 module Spree
   RSpec.describe SearchProvider::Database do
+    use_record_fixtures
+
     let(:store) { @default_store }
     let(:provider) { described_class.new(store) }
 
-    let!(:product_1) { create(:product, name: 'Blue Shirt', price: 30) }
-    let!(:product_2) { create(:product, name: 'Red Pants', price: 10) }
-    let!(:product_3) { create(:product, name: 'Blue Jacket', price: 20) }
+    let!(:product_1) { spree_products(:shirt).tap { |product| product.update!(name: 'Blue Shirt', prices: [{ currency: 'USD', amount: 30 }]) } }
+    let!(:product_2) { spree_products(:cap).tap { |product| product.update!(name: 'Red Pants', prices: [{ currency: 'USD', amount: 10 }]) } }
+    let!(:product_3) { spree_products(:belt).tap { |product| product.update!(name: 'Blue Jacket', prices: [{ currency: 'USD', amount: 20 }]) } }
 
     describe '#search_and_filter' do
-      let(:scope) { store.products }
+      let(:scope) { store.products.where(id: [product_1, product_2, product_3]) }
 
       context 'with text search' do
         subject(:result) { provider.search_and_filter(scope: scope, query: 'blue') }
 
-        it 'returns matching products' do
+        it 'returns the matching products and their count, without filter facets', :aggregate_failures do
+          expect(result).to be_a(SearchProvider::SearchResult)
+          expect(result).not_to respond_to(:filters)
+
           expect(result.products).to include(product_1, product_3)
           expect(result.products).not_to include(product_2)
-        end
-
-        it 'returns a SearchResult' do
-          expect(result).to be_a(SearchProvider::SearchResult)
-        end
-
-        it 'returns total count' do
           expect(result.total_count).to eq(2)
-        end
-
-        it 'does not include filter facets' do
-          expect(result).not_to respond_to(:filters)
         end
       end
 
@@ -73,6 +67,28 @@ module Spree
         end
       end
 
+      # PostgreSQL moves a row when it is written, so without a last sort key a
+      # product saved between two requests turns up on both pages.
+      context 'when a product is saved between two pages' do
+        def ids_across_pages(sort)
+          first = provider.search_and_filter(scope: scope, sort: sort, page: 1, limit: 2).products.map(&:id)
+          product_1.update_columns(updated_at: 1.minute.from_now)
+          first + provider.search_and_filter(scope: scope, sort: sort, page: 2, limit: 2).products.map(&:id)
+        end
+
+        let(:in_order) { [product_1, product_2, product_3].map(&:id).sort }
+
+        before { Spree::Price.where(variant_id: [product_1, product_2, product_3].map(&:default_variant_id)).update_all(amount: 10) }
+
+        it 'lists each product once with no sort' do
+          expect(ids_across_pages(nil)).to eq(in_order)
+        end
+
+        it 'lists each product once when they tie on the sort' do
+          expect(ids_across_pages('price')).to eq(in_order)
+        end
+      end
+
       context 'with sorting' do
         subject(:result) { provider.search_and_filter(scope: scope, sort: 'name') }
 
@@ -92,10 +108,10 @@ module Spree
       end
 
       context 'with a name sort in a non-default locale' do
-        let(:category) { create(:category, name: 'Clothing') }
+        let(:category) { Spree::Category.create!(name: 'Clothing') }
 
         before do
-          create(:product_translation, translated_model: product_2, locale: 'de', name: 'Anzug')
+          product_2.translations.create!(locale: 'de', name: 'Anzug')
           [product_1, product_2, product_3].each { |product| product.categories << category }
         end
 
@@ -140,12 +156,77 @@ module Spree
         end
 
         it 'sorts a filtered, distinct scope' do
-          category = create(:category)
+          category = Spree::Category.create!(name: 'Category 2')
           [product_1, product_2, product_3].each { |product| product.categories << category }
 
           products = provider.search_and_filter(scope: scope, filters: { 'in_category' => category.prefixed_id }, sort: '-available_on').products.to_a
           expect(products).to eq([product_2, product_3, product_1])
         end
+      end
+
+      # PostgreSQL refuses a distinct list ordered by a column it does not select.
+      it 'sorts a filtered list by a joined column without DISTINCT' do
+        product_1.default_variant.update!(sku: 'B')
+        product_2.default_variant.update!(sku: 'C')
+        product_3.default_variant.update!(sku: 'A')
+
+        products = described_class.new(store, audience: nil).
+                   search_and_filter(scope: scope, filters: { 'price_gte' => 5 }, sort: 'default_variant_sku').products
+
+        expect(products.to_a).to eq([product_3, product_1, product_2])
+        expect(products.distinct_value).to be_falsey
+      end
+
+      it 'lists a product once when sorted by a column with many values per product' do
+        2.times { create_variant(product: product_1) }
+
+        %w[variants_sku variants_unknown default_variant_product_variants_sku].each do |sort|
+          products = described_class.new(store, audience: nil).
+                     search_and_filter(scope: scope, filters: { 'price_gte' => 0 }, sort: sort).products
+
+          expect(products.to_a).to contain_exactly(product_1, product_2, product_3)
+        end
+      end
+
+      it 'applies only the first sorts of a very long list' do
+        allow(Spree::Product).to receive(:ransack).and_call_original
+        sort = ['name', *Array.new(50) { |index| "unknown_#{index}" }].join(',')
+
+        products = described_class.new(store, audience: nil).
+                   search_and_filter(scope: scope, filters: { 'price_gte' => 0 }, sort: sort).products
+
+        expect(products.map(&:name)).to eq(products.map(&:name).sort)
+        expect(Spree::Product).to have_received(:ransack).at_most(15).times
+      end
+
+      it 'keeps a sort a store adds as a scope or an alias' do
+        product_1.update!(name: 'B')
+        product_2.update!(name: 'C')
+        product_3.update!(name: 'A')
+        %i[sort_by_popularity_desc sort_by_seller_rating_desc].each do |name|
+          allow(Spree::Product).to receive(name) { Spree::Product.order(name: :desc) }
+        end
+        allow(Spree::Product).to receive(:_ransack_aliases).and_return('title' => 'name')
+
+        sorted = %w[-popularity -seller_rating -title].map do |sort|
+          described_class.new(store, audience: nil).
+            search_and_filter(scope: scope, filters: { 'price_gte' => 0 }, sort: sort).products.to_a
+        end
+
+        expect(sorted).to all(eq([product_2, product_1, product_3]))
+      end
+
+      it 'lists a product once when filtered by any SKU and sorted by the default one' do
+        product_1.default_variant.update!(sku: 'B')
+        create_variant(product: product_1).update!(sku: 'A')
+        create_variant(product: product_1).update!(sku: 'Z')
+        product_2.default_variant.update!(sku: 'C')
+        product_3.default_variant.update!(sku: 'AA')
+
+        products = described_class.new(store, audience: nil).
+                   search_and_filter(scope: scope, filters: { 'variants_sku_present' => '1' }, sort: 'default_variant_sku').products
+
+        expect(products.to_a).to eq([product_3, product_1, product_2])
       end
 
       context 'with custom price sort' do
@@ -165,6 +246,55 @@ module Spree
         end
       end
 
+      # Both price sorts are ransackable scopes, so a caller can send one as a
+      # filter. They add `spree_products.*` to the select list, which the
+      # count used to choke on.
+      context 'with a price sort sent as a filter' do
+        it 'counts and sorts by price ascending', :aggregate_failures do
+          result = provider.search_and_filter(scope: scope, filters: { 'ascend_by_price' => '1' })
+
+          expect(result.total_count).to eq(3)
+          expect(result.products.to_a).to eq([product_2, product_3, product_1])
+        end
+
+        it 'counts and sorts by price descending', :aggregate_failures do
+          result = provider.search_and_filter(scope: scope, filters: { 'descend_by_price' => '1' })
+
+          expect(result.total_count).to eq(3)
+          expect(result.products.to_a).to eq([product_1, product_3, product_2])
+        end
+
+        it 'keeps an explicit sort over the filter' do
+          result = provider.search_and_filter(scope: scope, sort: '-price', filters: { 'ascend_by_price' => '1' })
+
+          expect(result.products.to_a).to eq([product_1, product_3, product_2])
+        end
+
+        it 'does not sort when the flag is off' do
+          result = provider.search_and_filter(scope: scope, filters: { 'ascend_by_price' => '0' })
+
+          expect(result.products.to_a).to eq([product_1, product_2, product_3].sort_by(&:id))
+        end
+
+        it 'does not sort when the flag is sent as a list' do
+          result = provider.search_and_filter(scope: scope, filters: { 'ascend_by_price' => ['false'] })
+
+          expect(result.total_count).to eq(3)
+          expect(result.products.to_a).to eq([product_1, product_2, product_3].sort_by(&:id))
+        end
+
+        it 'gives no sort to a shopper who may not see prices' do
+          allow(Spree::Current).to receive(:prices_hidden).and_return(true)
+
+          expect(provider.filter_sort('ascend_by_price' => '1')).to be_nil
+          expect(described_class.new(store, audience: nil).filter_sort('ascend_by_price' => '1')).to eq('price')
+        end
+
+        it 'counts the filters for a listing that sorts by price' do
+          expect(provider.filters(scope: scope, filters: { 'ascend_by_price' => '1' }).total_count).to eq(3)
+        end
+      end
+
       context 'with search and filters combined' do
         subject(:result) { provider.search_and_filter(scope: scope, query: 'blue', filters: { 'name_cont' => 'Shirt' }) }
 
@@ -175,8 +305,8 @@ module Spree
       end
 
       context 'with in_category filter' do
-        let(:parent_category) { create(:category, name: 'Clothing') }
-        let(:child_category) { create(:category, parent: parent_category, name: 'Shirts') }
+        let(:parent_category) { Spree::Category.create!(name: 'Clothing') }
+        let(:child_category) { Spree::Category.create!(parent: parent_category, name: 'Shirts') }
 
         before do
           product_1.categories << child_category
@@ -203,8 +333,8 @@ module Spree
       end
 
       context 'with in_categories filter (multiple, OR logic)' do
-        let(:shirts_taxon) { create(:category, name: 'Shirts') }
-        let(:pants_taxon) { create(:category, name: 'Pants') }
+        let(:shirts_taxon) { Spree::Category.create!(name: 'Shirts') }
+        let(:pants_taxon) { Spree::Category.create!(name: 'Pants') }
 
         before do
           product_1.categories << shirts_taxon
@@ -219,17 +349,17 @@ module Spree
       end
 
       context 'with_option_value_ids disjunctive filtering' do
-        let(:color) { create(:option_type, name: 'color', label: 'Color', filterable: true) }
-        let(:size) { create(:option_type, name: 'size', label: 'Size', filterable: true) }
-        let(:blue) { create(:option_value, option_type: color, name: 'blue', label: 'Blue') }
-        let(:red) { create(:option_value, option_type: color, name: 'red', label: 'Red') }
-        let(:small) { create(:option_value, option_type: size, name: 's', label: 'S') }
-        let(:large) { create(:option_value, option_type: size, name: 'l', label: 'L') }
+        let(:color) { Spree::OptionType.create!(name: 'color', label: 'Color', filterable: true) }
+        let(:size) { Spree::OptionType.create!(name: 'size', label: 'Size', filterable: true) }
+        let(:blue) { Spree::OptionValue.create!(option_type: color, name: 'blue', label: 'Blue') }
+        let(:red) { Spree::OptionValue.create!(option_type: color, name: 'red', label: 'Red') }
+        let(:small) { Spree::OptionValue.create!(option_type: size, name: 's', label: 'S') }
+        let(:large) { Spree::OptionValue.create!(option_type: size, name: 'l', label: 'L') }
 
         before do
-          create(:variant, product: product_1, option_values: [blue, small])  # product_1: Blue + S
-          create(:variant, product: product_2, option_values: [red, small])   # product_2: Red + S
-          create(:variant, product: product_3, option_values: [blue, large])  # product_3: Blue + L
+          create_variant(sku: 'SKU-1', product: product_1, option_values: [blue, small]) # product_1: Blue + S
+          create_variant(sku: 'SKU-2', product: product_2, option_values: [red, small]) # product_2: Red + S
+          create_variant(sku: 'SKU-3', product: product_3, option_values: [blue, large]) # product_3: Blue + L
         end
 
         it 'ORs within same option type: Blue OR Red returns all 3 products' do
@@ -270,7 +400,7 @@ module Spree
         context 'when the shopper asks for stock' do
           let(:filters) { { 'with_option_value_ids' => [blue.prefixed_id], 'in_stock' => '1' } }
           # product_1 stays in stock through this red variant; its blue one is sold out.
-          let!(:product_1_red) { create(:variant, product: product_1, option_values: [red, large]) }
+          let!(:product_1_red) { create_variant(sku: 'SKU-4', product: product_1, option_values: [red, large]) }
 
           before do
             Spree::StockLevel.update_all(count_on_hand: 0, backorderable: false)
@@ -288,17 +418,17 @@ module Spree
       end
 
       context "with 'manual' sort by category" do
-        let(:parent_category) { create(:category, name: 'Clothing') }
-        let(:child_category) { create(:category, parent: parent_category, name: 'Shirts') }
+        let(:parent_category) { Spree::Category.create!(name: 'Clothing') }
+        let(:child_category) { Spree::Category.create!(parent: parent_category, name: 'Shirts') }
 
         before do
           # Positions deliberately differ from id/creation order so the assertion
           # proves position ordering (not incidental default order). Positions span
           # the parent AND its descendant — manual sort collapses the subtree by MIN.
           #
-          # Built directly rather than through :product_category: the factory sets
-          # a position, which makes acts_as_list renumber siblings on each insert
-          # and overwrite the explicit values below.
+          # Written with update_column: a position given on create makes
+          # acts_as_list renumber siblings on each insert and overwrite the
+          # explicit values below.
           Spree::ProductCategory.create!(category: parent_category, product: product_2).update_column(:position, 1)
           Spree::ProductCategory.create!(category: child_category,  product: product_1).update_column(:position, 2)
           Spree::ProductCategory.create!(category: parent_category, product: product_3).update_column(:position, 3)
@@ -311,7 +441,7 @@ module Spree
       end
 
       context "with 'manual' sort by collection" do
-        let(:collection) { create(:collection, store: store) }
+        let(:collection) { Spree::Collection.create!(name: 'Collection 1', store: store) }
 
         before do
           Spree::ProductCollection.create!(collection: collection, product: product_3, source: 'manual').update_column(:position, 1)
@@ -326,7 +456,7 @@ module Spree
       end
 
       context 'with no sort param on a category page' do
-        let(:category) { create(:category, name: 'Clothing') }
+        let(:category) { Spree::Category.create!(name: 'Clothing') }
 
         before do
           Spree::ProductCategory.create!(category: category, product: product_2).update_column(:position, 1)
@@ -350,10 +480,7 @@ module Spree
       end
 
       context 'with searchable custom_fields' do
-        let!(:definition) do
-          create(:custom_field_definition, :short_text_field, :searchable,
-                 namespace: 'custom', key: 'label')
-        end
+        let!(:definition) { create_custom_field_definition(label: 'Title', searchable: true, key: 'label') }
 
         before do
           product_2.set_custom_field(definition, 'wool-blend')
@@ -370,14 +497,25 @@ module Spree
       # be able to read it back through search, a sort or a range filter.
       context 'with admin-only custom_fields' do
         let!(:definition) do
-          create(:custom_field_definition, :number_field, :admin_only, :sortable,
-                 namespace: 'internal', key: 'margin')
+          create_custom_field_definition(
+            field_type: 'Spree::CustomFields::Number',
+            label: 'Priority',
+            storefront_visible: false,
+            sortable: true,
+            namespace: 'internal',
+            key: 'margin'
+          )
         end
         # Text, so the search probe cannot collide with a generated SKU the
         # way a short number can.
         let!(:note) do
-          create(:custom_field_definition, :short_text_field, :admin_only, :searchable,
-                 namespace: 'internal', key: 'note')
+          create_custom_field_definition(
+            label: 'Title',
+            storefront_visible: false,
+            searchable: true,
+            namespace: 'internal',
+            key: 'note'
+          )
         end
 
         before do
@@ -402,10 +540,7 @@ module Spree
       end
 
       context 'with sortable custom_fields' do
-        let!(:definition) do
-          create(:custom_field_definition, :short_text_field, :sortable,
-                 namespace: 'custom', key: 'label')
-        end
+        let!(:definition) { create_custom_field_definition(label: 'Title', sortable: true, key: 'label') }
 
         before do
           product_1.set_custom_field(definition, 'charlie')
@@ -450,13 +585,14 @@ module Spree
       end
 
       context 'with custom_field filters' do
-        let!(:material) do
-          create(:custom_field_definition, :short_text_field, :searchable,
-                 namespace: 'custom', key: 'material')
-        end
+        let!(:material) { create_custom_field_definition(label: 'Title', searchable: true, key: 'material') }
         let!(:weight) do
-          create(:custom_field_definition, :number_field, :sortable,
-                 namespace: 'custom', key: 'weight')
+          create_custom_field_definition(
+            field_type: 'Spree::CustomFields::Number',
+            label: 'Priority',
+            sortable: true,
+            key: 'weight'
+          )
         end
 
         before do
@@ -552,8 +688,12 @@ module Spree
 
       context 'with sortable number custom_fields' do
         let!(:definition) do
-          create(:custom_field_definition, :number_field, :sortable,
-                 namespace: 'custom', key: 'weight')
+          create_custom_field_definition(
+            field_type: 'Spree::CustomFields::Number',
+            label: 'Priority',
+            sortable: true,
+            key: 'weight'
+          )
         end
 
         before do
@@ -575,7 +715,7 @@ module Spree
     end
 
     describe '#filters' do
-      let(:scope) { store.products }
+      let(:scope) { store.products.where(id: [product_1, product_2, product_3]) }
 
       subject(:result) { provider.filters(scope: scope) }
 
@@ -590,10 +730,7 @@ module Spree
       end
 
       context 'with sortable custom_field definitions' do
-        let!(:definition) do
-          create(:custom_field_definition, :short_text_field, :sortable,
-                 namespace: 'custom', key: 'label', label: 'Material')
-        end
+        let!(:definition) { create_custom_field_definition(sortable: true, key: 'label', label: 'Material') }
 
         it 'includes custom_field sort options' do
           ids = result.sort_options.map { |o| o[:id] }

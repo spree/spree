@@ -1,0 +1,211 @@
+# @spree/server
+
+Server-side TypeScript for [Spree](https://spreecommerce.org). `@spree/server/db` reads a Spree database directly, through typed [Drizzle](https://orm.drizzle.team) models and a read-only connection. Use it in scripts and handlers that run next to your Spree server and would otherwise make many Admin API calls.
+
+> **Unstable.** The models follow the database schema of the Spree release they ship with, and may change in a minor release. Keep `@spree/server` on the same version as your Spree gems; `spree upgrade` moves both in a project's root and its dashboards. If a script has a `package.json` of its own, update it yourself.
+
+It runs on Node.js 20.19 or later (22.12 or later on version 22), with PostgreSQL. Never import it in code that runs in a browser.
+
+## Install
+
+```bash
+npm install @spree/server drizzle-orm@1.0.0-rc.6
+```
+
+Drizzle 1.0 is a release candidate, so the version is exact.
+
+## Read records
+
+```ts
+import { createReadOnlyDb, orderFilters, type OrderId } from '@spree/server/db'
+
+const db = createReadOnlyDb()
+
+async function loadOrder(id: OrderId) {
+  const order = await db.query.orders.findFirst({
+    where: { id, ...orderFilters.complete },
+    with: { lineItems: { with: { variant: true } }, customer: true },
+  })
+
+  order?.completedAt // a Date
+  order?.total // '129.9900', a string
+  order?.storeId // 'store_…', the id the API shows
+}
+
+// A script closes the connection when it is done.
+await db.$client.end()
+```
+
+The connection uses the variables your Spree server uses: `DATABASE_URL`, or `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_USERNAME` and `DATABASE_NAME`. It opens two connections at most; pass `max` to change that.
+
+The Node.js driver does not try an encrypted connection by itself, as Rails does. If your database requires one, add `?sslmode=require` to `DATABASE_URL`; Rails accepts it too. `sslmode=prefer` works like `require` here, and `sslmode=allow` connects without encryption. As in Rails, none of the three checks the server's certificate; across a network you do not control, use `sslmode=verify-full`.
+
+Connect to PostgreSQL directly. A connection pooler such as PgBouncer does not pass on the read-only setting, so a connection through one is refused.
+
+Things to know:
+
+- **It only reads.** A write fails, so you cannot change data by mistake. Code that sets out to can still turn this off; to rule that out, connect as a PostgreSQL user that may only read. Create and change records through the Admin API, which runs Spree's validations and workflows.
+- **It checks no permissions.** A query returns any row that matches, staff notes included, whoever asked for it. Check what a person may see before you show them a record.
+- **Names are camelCase.** The API and event payloads say `completed_at`; the model says `completedAt`.
+- **IDs are prefixed strings,** such as `or_UkLWZg9DAJ`, in results and in filters. An ID from an event or the API goes straight into a query.
+- **Amounts are strings.** Never turn one into a number to calculate with it.
+- **Type names follow Spree's own classes.** If your app replaces the customer class (`Spree.customer_class`), pass it to the connection; see [Use your own customers table](#use-your-own-customers-table). If it replaces the staff class (`Spree.admin_user_class`), columns such as `createdByType` hold the name of your class, where the API still says `admin_user`.
+- **Related records come in no particular order,** even where Rails sorts them. Sort in the query: `with: { variants: { orderBy: { position: 'asc' } } }`.
+- **Statuses are typed with the ones Spree ships.** A status your app or an extension adds is returned, but its type does not name it.
+- **Times have milliseconds, the database has microseconds.** A record's `updatedAt` is therefore slightly earlier than the stored value: filtering for exactly that time finds nothing, and filtering for later times returns the same record again. A script that remembers where it stopped must accept a record twice.
+- **A query can return deleted records.** Relations leave them out the way Spree does, but a query that starts from products, variants or addresses does not. Add `notDeleted`:
+
+  ```ts
+  import { notDeleted } from '@spree/server/db'
+
+  await db.query.variants.findMany({ where: { ...notDeleted, trackInventory: true } })
+  ```
+
+- **`viewableId`, `ownerId` and other keys that can point at several tables need their type.** Select `viewableType` as well, and `viewableId` is the whole ID, such as `prod_UkLWZg9DAJ`. Alone it has no prefix. In a filter, give both: `{ viewableType: 'product', viewableId: productId }`. The relations that load the record (`viewableProduct`, `ownerCustomer`) also return a deleted one.
+
+## Custom fields
+
+```ts
+import { customFieldValue } from '@spree/server/db'
+
+const product = await db.query.products.findFirst({
+  where: { id },
+  with: { customFields: { with: { customFieldDefinition: true } } },
+})
+
+for (const field of product?.customFields ?? []) {
+  const { namespace, key } = field.customFieldDefinition!
+  console.log(`${namespace}.${key}`, customFieldValue(field))
+}
+```
+
+`field.value` is the stored text. `customFieldValue()` gives it the form the API returns: a boolean, the parsed JSON, or a list for a choice field that takes several. A number stays text, like an amount.
+
+This returns every field, including the ones only staff can see. To load the ones shoppers see, add `where: { customFieldDefinition: { storefrontVisible: true } }`. To find records by a field, filter through the relation:
+
+```ts
+await db.query.products.findMany({
+  where: {
+    customFields: { value: 'Oak', customFieldDefinition: { namespace: 'specs', key: 'material' } },
+  },
+})
+```
+
+## IDs in other systems
+
+An external reference holds the ID a record has in your ERP or another system. Find the record by it, or load the references with the record:
+
+```ts
+await db.query.products.findFirst({
+  where: { externalReferences: { system: 'erp', externalId: 'MAT-100' } },
+  with: { externalReferences: true },
+})
+```
+
+## Metadata
+
+`metadata` is the JSON your own code stored, with its keys unchanged, and `null` when there is none. Filter on it with SQL:
+
+```ts
+import { sql } from 'drizzle-orm'
+
+await db.query.orders.findMany({
+  where: { RAW: ({ metadata }) => sql`${metadata} ->> 'batch' = ${batch}` },
+})
+```
+
+## Translations
+
+A record holds its text in the store's default language. `translated()` returns the record in another one, and keeps the default text where a translation is missing:
+
+```ts
+import { translated } from '@spree/server/db'
+
+const product = await db.query.products.findFirst({ where: { id }, with: { translations: true } })
+
+product && translated(product, 'pl').name
+```
+
+It works for every record with `translations`, custom fields included. Call it only for languages other than the default one.
+
+If your Spree server sets `SPREE_ALWAYS_USE_TRANSLATIONS`, a product keeps its default text in `translations` too, and `product.name` may be out of date. Apply the default language first, then the other one: `translated(translated(product, 'en'), 'pl')`.
+
+## Files
+
+Media, customers, carts and orders have `files`, in the words of the files API:
+
+```ts
+const image = await db.query.media.findFirst({ where: { id }, with: { files: true } })
+// files: [{ slot: 'attachment', filename: 'lamp.png', contentType: 'image/png', byteSize: 48213, visibility: 'public', … }]
+```
+
+`slot` says which file it is: `attachment` or `poster` of a media, `avatar` of a customer, `po_document` of a cart or an order. To load one of them, add `where: { slot: 'poster' }`.
+
+There is no URL and no way to read the contents: get the URL from the Admin API, for example `client.products.media.list(productId)`. How Spree stores files will change in the next major version. `files` hides that, so do not query the storage tables yourself.
+
+## What is covered
+
+`addresses`, `carts`, `customers`, `customFields`, `customFieldDefinitions`, `customFieldChoices`, `externalReferences`, `files`, `lineItems`, `media`, `orders`, `products`, `variantMedia` and `variants`, the translations of products and custom fields, and the relations between them. Credentials, counters and columns that only matter to Spree's Ruby code are left out.
+
+## Encrypted columns
+
+If your app adds `encrypts` to a Spree model, the values are decrypted for you, in `varchar` and `text` columns read through a model. Set the variables your Spree server has: `ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY`, `ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY` and `ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT`. If your app still uses SHA-1 for encryption, set `SPREE_ENCRYPTION_HASH_DIGEST=SHA1`.
+
+A value that cannot be decrypted is `null`, with one warning per column. The types do not show this: `customer.email` stays a `string` even if your app encrypts it, so check it yourself. Keys kept in `config/credentials.yml.enc` cannot be read from Node.js. A filter compares with the encrypted value, so you cannot search an encrypted column.
+
+## Add your own tables and relations
+
+```ts
+import { createReadOnlyDb, ID_PREFIXES, prefixedId, schema, timestamps } from '@spree/server/db'
+import { defineRelationsPart } from 'drizzle-orm'
+import { integer, snakeCase, text } from 'drizzle-orm/pg-core'
+
+const reviews = snakeCase.table('reviews', {
+  id: prefixedId('review').primaryKey(),
+  productId: prefixedId(ID_PREFIXES.product).notNull(),
+  rating: integer().notNull(),
+  body: text(),
+  ...timestamps,
+})
+
+const relations = defineRelationsPart({ ...schema, reviews }, (r) => ({
+  products: {
+    reviews: r.many.reviews({ from: r.products.id, to: r.reviews.productId }),
+  },
+}))
+
+const db = createReadOnlyDb({ schema: { reviews }, relations: [relations] })
+
+await db.query.products.findFirst({ with: { reviews: true, variants: true } })
+```
+
+A key that can point at several tables uses `polymorphicId()`, with the Spree types it can point at, then your own with their ID prefixes: `subjectId: polymorphicId(['product'], { review: 'review' })`, next to `subjectType`. A column that stores a class name uses `typeName()`. List your classes outside `Spree`, so that a filter finds them: `typeName({ verified_review: 'Reviews::VerifiedReview' })`.
+
+Your relations are added to Spree's. A name Spree already uses is refused when the connection is created.
+
+## Use your own customers table
+
+If your app keeps its customers in a table of its own, with `Spree.customer_class` set to your class, describe the table and pass it with the name of the class:
+
+```ts
+const users = snakeCase.table('users', {
+  id: prefixedId(ID_PREFIXES.customer).primaryKey(),
+  storeId: prefixedId(ID_PREFIXES.store),
+  billAddressId: prefixedId(ID_PREFIXES.address),
+  shipAddressId: prefixedId(ID_PREFIXES.address),
+  email: varchar('email_address').notNull(),
+  loyaltyTier: varchar(),
+})
+
+const db = createReadOnlyDb({ customers: { table: users, className: 'User' } })
+
+const order = await db.query.orders.findFirst({ where: { id }, with: { customer: true } })
+order?.customer?.loyaltyTier
+```
+
+- The first four fields are required, under these names; the columns can have other ones, as `email` does here. Add the rest as you need them.
+- `className` is the class as Rails stores it in columns such as `owner_type`. It reads as `customer`, like in the API.
+- The table must be in the same PostgreSQL database as Spree's, with integer IDs.
+- In `defineRelationsPart` and in joins, use your table in place of Spree's: `{ ...schema, customers: users }`.
+
+If your accounts are in another database or service, let customers [sign in through it](https://spreecommerce.org/docs/developer/how-to/custom-api-authentication) instead. Spree then creates a customer on the first login.

@@ -48,6 +48,8 @@ module Spree
           order.company&.name
         end
 
+        include Spree::Api::V3::PurchaseBuyer
+
         # The buyer's own purchase-order reference, carried from the cart. Their
         # accounting reconciles against it, so it stays on the order forever.
         attribute :po_document_filename do |order|
@@ -57,6 +59,8 @@ module Spree
         attribute :po_document_byte_size do |order|
           order.po_document.blob&.byte_size if order.po_document.attached?
         end
+
+        pricing_access_attribute
 
         attributes :number, :email, :customer_note, :po_number,
                    :currency, :locale, :total_quantity, :coupon_code,

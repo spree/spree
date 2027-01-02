@@ -4,6 +4,7 @@ import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
+import { AuthHeading, AuthShell } from '../components/auth-shell'
 
 interface LoginValues {
   email: string
@@ -41,54 +42,58 @@ export function LoginPage() {
   const { errors, isSubmitting } = form.formState
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-6">
-      <div className="w-full max-w-sm">
-        <h1 className="font-medium text-xl">{t('login.title')}</h1>
-        <p className="mt-1 mb-6 text-muted-foreground text-base">{t('login.subtitle')}</p>
+    <AuthShell>
+      <AuthHeading title={t('login.title')} subtitle={t('login.subtitle')} />
 
-        <form onSubmit={form.handleSubmit(onSubmit)}>
-          <FieldGroup>
-            {error && (
-              <p className="text-destructive text-base" role="alert">
-                {error}
-              </p>
-            )}
+      <form onSubmit={form.handleSubmit(onSubmit)}>
+        <FieldGroup>
+          {error && (
+            <p className="text-destructive text-base" role="alert">
+              {error}
+            </p>
+          )}
 
-            <Field>
-              <FieldLabel htmlFor="email">{t('login.email')}</FieldLabel>
-              <Input
-                id="email"
-                type="email"
-                autoComplete="email"
-                autoFocus
-                aria-invalid={!!errors.email || undefined}
-                {...form.register('email', { required: true })}
-              />
-              <FieldError errors={[errors.email]} />
-            </Field>
+          <Field>
+            <FieldLabel htmlFor="email">{t('login.email')}</FieldLabel>
+            <Input
+              id="email"
+              type="email"
+              autoComplete="email"
+              placeholder={t('login.email_placeholder')}
+              autoFocus
+              aria-invalid={!!errors.email || undefined}
+              {...form.register('email', { required: true })}
+            />
+            <FieldError errors={[errors.email]} />
+          </Field>
 
-            <Field>
-              <FieldLabel htmlFor="password">{t('login.password')}</FieldLabel>
-              <Input
-                id="password"
-                type="password"
-                autoComplete="current-password"
-                aria-invalid={!!errors.password || undefined}
-                {...form.register('password', { required: true })}
-              />
-              <FieldError errors={[errors.password]} />
-            </Field>
-
-            <Button type="submit" disabled={isSubmitting}>
+          {/* The link sits beside the password's label but comes last in the
+              source, so tabbing runs email, password, sign in. */}
+          <div className="grid grid-cols-2 gap-x-2 gap-y-2">
+            <FieldLabel htmlFor="password" className="col-start-1 row-start-1 self-center">
+              {t('login.password')}
+            </FieldLabel>
+            <Input
+              id="password"
+              type="password"
+              autoComplete="current-password"
+              className="col-span-2 row-start-2"
+              aria-invalid={!!errors.password || undefined}
+              {...form.register('password', { required: true })}
+            />
+            <FieldError className="col-span-2" errors={[errors.password]} />
+            <Button type="submit" className="col-span-2 mt-2 w-full" disabled={isSubmitting}>
               {isSubmitting ? t('login.submitting') : t('login.submit')}
             </Button>
-
-            <Link to="/forgot-password" className="link text-base">
+            <Link
+              to="/forgot-password"
+              className="link col-start-2 row-start-1 self-center justify-self-end text-base"
+            >
               {t('login.forgot_password')}
             </Link>
-          </FieldGroup>
-        </form>
-      </div>
-    </div>
+          </div>
+        </FieldGroup>
+      </form>
+    </AuthShell>
   )
 }

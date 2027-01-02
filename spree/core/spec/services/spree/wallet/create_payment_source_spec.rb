@@ -2,6 +2,8 @@ require 'spec_helper'
 
 module Spree
   describe Wallet::CreatePaymentSource do
+    use_record_fixtures
+
     subject { described_class }
 
     let(:store) { @default_store }
@@ -21,7 +23,7 @@ module Spree
       }
     end
 
-    let!(:payment_method) { create(:credit_card_payment_method) }
+    let!(:payment_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 1') }
     let(:payment_source) { payment_method.payment_source_class.last }
 
     context 'valid attributes' do
@@ -45,7 +47,7 @@ module Spree
         include_context 'creates a payment source'
 
         context 'with user' do
-          let(:user) { create(:user) }
+          let(:user) { spree_customers(:jane) }
           let(:execute) { subject.call(payment_method: payment_method, params: params, user: user) }
 
           include_context 'creates a payment source'

@@ -1,18 +1,23 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::PaymentSessionSerializer do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:order) { create(:order, store: store) }
-  let(:payment_method) { create(:bogus_payment_method) }
+  let(:order) { spree_orders(:empty) }
+  let(:payment_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 1') }
   let(:payment_session) do
-    create(:bogus_payment_session,
-           order: order,
-           payment_method: payment_method,
-           amount: 99.99,
-           currency: 'USD',
-           external_data: { 'client_secret' => 'secret_123', 'channel' => 'Web' },
-           expires_at: 24.hours.from_now,
-           customer_external_id: 'cus_abc123')
+    Spree::PaymentSessions::Bogus.create!(
+      external_id: 'bogus_1',
+      status: 'pending',
+      order: order,
+      payment_method: payment_method,
+      amount: 99.99,
+      currency: 'USD',
+      external_data: { 'client_secret' => 'secret_123', 'channel' => 'Web' },
+      expires_at: 24.hours.from_now,
+      customer_external_id: 'cus_abc123'
+    )
   end
   let(:base_params) { { store: store, currency: 'USD' } }
 

@@ -775,11 +775,12 @@ steps:
     notes: |
       Only runs when spree_adyen is installed; skipped otherwise.
 
-      In 6.0 an Adyen payment keeps its PSP reference in its metadata, where
-      captures, cancels, refunds and the dashboard link read it. This copies it
-      there for payments from the 5.x legacy checkout, moves the capture and
-      cancellation references 5.x kept in custom fields, and marks payments
-      left in 5.x's capture_pending or void_pending as captured or void.
+      An Adyen payment keeps its PSP reference as its `adyen` external
+      reference, where captures, cancels, refunds and the dashboard link read
+      it. This records it for payments from the 5.x legacy checkout, moves the
+      capture and cancellation references 5.x kept in custom fields, and marks
+      payments left in 5.x's capture_pending or void_pending as captured or
+      void. Payments whose order no longer exists are counted as without_owner.
       Payment-session payments 5.x never gave a PSP reference cannot be
       recovered: they are counted and logged by id, to handle in Adyen, as are
       the payments it marks done.

@@ -1,14 +1,15 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Products::RefreshMetricsJob, type: :job do
+  use_record_fixtures
+
   describe '#perform' do
-    let(:store) { @default_store }
-    let(:product) { create(:product, store: store) }
+    let(:product) { spree_products(:shirt) }
 
     subject { described_class.perform_now(product.id) }
 
     context 'when the product has completed orders' do
-      let!(:order) { create(:completed_order_with_totals, line_items_price: 50, store: store, variants: [product.default_variant]) }
+      let(:product) { spree_products(:placed_goods) }
 
       it 'sets +units_sold_count+ and +revenue+ on the product from completed line items' do
         subject

@@ -20,6 +20,8 @@ module Spree
 
         prefixed_id_attributes :product
 
+        pricing_access_attribute
+
         attribute :gift_card, &:gift_card?
 
         attributes :sku, :barcode, :options_text, :track_inventory, :media_count
@@ -140,6 +142,18 @@ module Spree
                   if: proc { expand?('prior_price') } do |variant|
           record = price_in(variant)&.prior_price
           price_history_serializer.new(record, params: params).to_h if record
+        end
+
+        typelize price_breaks: ['PriceBreak', multi: true, nullable: true,
+                                              comment: 'What this buyer pays per unit for larger quantities, smallest quantity first. ' \
+                                                       'Empty when there are none to show: the price does not change with quantity, or the ' \
+                                                       'pricing provider does not say where it does. Null when the caller may not ' \
+                                                       'see price breaks: only a signed-in customer who buys for an active company may, their ' \
+                                                       'only one or the one the request names, and only while prices are not hidden.']
+
+        attribute :price_breaks,
+                  if: proc { expand?('price_breaks') } do |variant|
+          price_breaks_for(variant)&.map { |price_break| Spree.api.price_break_serializer.new(price_break, params: params).to_h }
         end
       end
     end

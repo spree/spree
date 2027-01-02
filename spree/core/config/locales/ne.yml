@@ -208,6 +208,10 @@ ne:
           attributes:
             origin:
               must_be_origin_only: पथ, क्वेरी वा फ्र्यागमेन्ट बिनाको एक अरिजिन (स्किम र होस्ट) हुनुपर्छ
+        spree/cart:
+          attributes:
+            company:
+              not_active: खरिदका लागि अझै सक्रिय गरिएको छैन
         spree/classification:
           attributes:
             taxon_id:
@@ -439,6 +443,9 @@ ne:
         excluding_tax: "%{name}%{amount}"
         including_tax: "%{name}%{amount} (मूल्यमा समावेश)"
     adjustments_deleted: समायोजनहरू मेटाइयो
+    agent_payments:
+      amount_exceeds_owed: भुक्तानी रकम यो कार्टको तिर्न बाँकी रकमभन्दा बढी छ।
+      purchase_not_payable: AI एजेन्टहरूले यो कार्टको भुक्तानी गर्न सक्दैनन्। खरिदकर्ताले स्टोरको चेकआउटमा भुक्तानी गर्न सक्नुहुन्छ।
     all: सबै
     amount: रकम
     api_key_mailer:
@@ -476,12 +483,18 @@ ne:
       delivery_unavailable: "%{li_name} छानिएको ठेगानामा डेलिभर गर्न सकिँदैन"
       discontinued: "%{li_name} बन्द गरिएकोले हटाइयो"
       out_of_stock: "%{li_name} बिक्री भइसकेकोले हटाइयो"
+    cart_total_changed: तपाईंको कार्टको जम्मा रकम परिवर्तन भयो। भुक्तानी गर्नुअघि जाँच गर्नुहोस्।
     categories: कोटिहरू
     category: कोटि
     channel: बिक्री च्यानल
     channels: बिक्री च्यानलहरू
     checkout: चेकआउट
     checkout_requirements:
+      company_activation_required: यस स्टोरमा अर्डर गर्न सक्रिय कम्पनी खाता आवश्यक छ
+      company_selection_required: यो अर्डर कुन कम्पनीका लागि हो छान्नुहोस्
+      custom_field_invalid: "%{label} अमान्य छ"
+      custom_field_required: "%{label} आवश्यक छ"
+      email_confirmation_required: जारी राख्न आफ्नो इमेल ठेगाना पुष्टि गर्नुहोस्
       email_required: इमेल ठेगाना आवश्यक छ
       line_items_required: आफ्नो कार्टमा कम्तीमा एउटा वस्तु थप्नुहोस्
       payment_required: भुक्तानी विधि थप्नुहोस्
@@ -489,11 +502,20 @@ ne:
     city: शहर / नगर
     color_code: रङ कोड
     company: कम्पनी
+    company_closed: यो कम्पनीले यस पसलमा आफ्नो कर विवरण अब परिवर्तन गर्न सक्दैन।
+    company_invitation_accepted: यो निमन्त्रणा पहिले नै स्वीकार गरिसकिएको छ। जारी राख्न आफ्नो खातामा लग इन गर्नुहोस्।
     company_invitation_account_exists: को खाता पहिले नै छ। यो निमन्त्रणा स्वीकार गर्न त्यसमा लग इन गर्नुहोस् वा यसको पासवर्ड रिसेट गर्नुहोस्
+    company_invitation_expired: यो निमन्त्रणाको म्याद सकिएको छ। नयाँ निमन्त्रणा माग्नुहोस्।
+    company_invitation_revoked: यो निमन्त्रणा फिर्ता लिइएको छ।
     company_member_already_member: पहिले नै यस कम्पनीको सदस्य हो
     company_member_last_manager: यो सदस्य कम्पनीका सदस्यहरू व्यवस्थापन गर्न सक्ने अन्तिम व्यक्ति हो। पहिले त्यो भूमिका अरू कसैलाई दिनुहोस्।
     company_member_not_permitted: तपाईं अब यो सदस्यलाई परिवर्तन गर्न सक्नुहुन्न।
     company_member_tree_changed: यो परिवर्तन सुरक्षित गर्दा कम्पनी सारियो। फेरि प्रयास गर्नुहोस्।
+    company_not_legal_entity: विभागको आफ्नै कर विवरण हुँदैन। यो जुन कम्पनीमा पर्छ त्यसैको विवरण लागू हुन्छ।
+    company_registration:
+      already_registered: तपाईंले यस स्टोरमा पहिले नै एउटा कम्पनी दर्ता गर्नुभएको छ
+      disabled: यस स्टोरले कम्पनी दर्ता स्वीकार गर्दैन
+      invalid_registration: दर्ताका जवाफहरू बढीमा %{count} फिल्ड हुनुपर्छ, जसमा %{length} अक्षरसम्मको पाठ, संख्या वा हो/होइन मान हुन सक्छ
     company_role_cannot_be_deleted: यो भूमिका अझै सदस्य वा निमन्त्रणाहरूमा प्रयोग भइरहेको छ र मेटाउन सकिँदैन
     company_role_name_cannot_be_changed: प्रत्येक कम्पनीमा हुने प्रशासक र खरिदकर्ता भूमिकाहरूमा परिवर्तन गर्न सकिँदैन
     company_role_not_grantable: तपाईं आफूसँग नभएका अनुमतिहरू भएको भूमिका दिन सक्नुहुन्न
@@ -527,6 +549,8 @@ ne:
     default_stock_location_name: पसल स्थान
     default_wishlist_name: विशलिस्ट
     delivery: डेलिभरी
+    delivery_option_changed: डेलिभरी विकल्प, यसको मूल्य वा जम्मा रकम परिवर्तन भयो। भुक्तानी गर्नुअघि नयाँ जम्मा रकम जाँच्नुहोस्
+    delivery_rate_unavailable: यो डेलिभरी विकल्प अब उपलब्ध छैन। कार्ट फेरि पढ्नुहोस् र यसको डेलिभरी दरहरूमध्ये एउटा छान्नुहोस्
     depth: गहिराई
     description: वर्णन
     destination: गन्तव्य
@@ -554,6 +578,7 @@ ne:
         only_excluded_products: यो कुपन कोड तपाईंको कार्टमा भएका उत्पादनहरूमा लागू हुँदैन।
         wrong_country: यो कुपन कोड तपाईंको देशमा योग्य छैन
     email: ईमेल
+    email_confirmation_required: जारी राख्न आफ्नो इमेल ठेगाना पुष्टि गर्नुहोस्
     error: त्रुटि
     error_user_destroy_with_orders: अर्डरहरूसँग सम्बन्धित प्रयोगकर्ता मेटाउन सकिँदैन
     error_user_does_not_have_any_store_credits: प्रयोगकर्तासँग कुनै पनि स्टोर क्रेडिट उपलब्ध छैन
@@ -565,6 +590,8 @@ ne:
         invalid_order_routing_strategy: दर्ता गरिएको अर्डर राउटिङ रणनीति होइन
         store_association_can_not_be_changed: स्टोर सम्बन्ध परिवर्तन गर्न सकिँदैन
         store_is_already_set: स्टोर पहिले नै सेट गरिएको छ
+        text_filter_on_non_text: "%{filter}: %{predicate} ले पाठ मिलाउँछ, तर %{attribute} पाठ होइन। eq, not_eq, gt, gteq, lt, lteq वा in प्रयोग गर्नुहोस्।"
+        unknown_row_attribute: "%{type} प्रकारले यसलाई स्वीकार गर्दैन"
     expired: म्याद सकिएको
     export_mailer:
       export_done:
@@ -652,6 +679,8 @@ ne:
     or: वा
     order: अर्डर
     order_canceled: अर्डर रद्द गरियो
+    order_change_fee_gone: यो परिवर्तनले उल्लेख गरेको शुल्क, वस्तु वा डेलिभरी अब अर्डरमा छैन। परिवर्तन रद्द गरेर फेरि बनाउनुहोस्।
+    order_change_update_fee_empty: शुल्कलाई नयाँ लेबल, रकम वा प्रकार दिनुहोस्।
     order_routing:
       strategies:
         legacy: लिगेसी
@@ -815,6 +844,15 @@ ne:
     tags: ट्यागहरू
     tax: कर
     tax_category: कर कोटि
+    tax_exemption_certificate_document_locked: कम्पनीले पठाएको हो र परिवर्तन गर्न सकिँदैन। नयाँ प्रमाणपत्र थप्नुहोस्
+    tax_exemption_certificate_limit_reached: यस कम्पनीका %{limit} वटा प्रमाणपत्र पहिले नै समीक्षाको प्रतीक्षामा छन्। एउटा फिर्ता लिनुहोस् वा पसलको निर्णय पर्खनुहोस्।
+    tax_exemption_certificate_not_withdrawable: यो प्रमाणपत्र अब फिर्ता लिन सकिँदैन।
+    tax_identifier_kinds:
+      au_abn: अस्ट्रेलियाली व्यवसाय नम्बर (ABN)
+      ch_vat: स्विस VAT
+      eu_vat: EU VAT
+      gb_vat: बेलायती VAT
+      us_ein: अमेरिकी EIN
     terms_of_service: सेवाका सर्तहरू
     there_are_no_items_for_this_order: यस अर्डरको लागि त्यहाँ कुनै आईटमहरू छैनन्। आदेश जारी गर्न एक वस्तु जोड्नुहोस्।
     tiered_flat_rate: टायर्ड फ्लाट रेट

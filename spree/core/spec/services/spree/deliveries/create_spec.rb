@@ -1,10 +1,12 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Deliveries::Create do
+  use_record_fixtures
+
   subject(:service) { described_class.new }
 
   let(:store) { @default_store }
-  let(:order) { create(:order_ready_to_ship, store: store) }
+  let(:order) { spree_orders(:ready_to_ship) }
   let(:fulfillment) { order.fulfillments.first }
 
   it 'records a consignment on the owner, in the owner store, starting pending' do
@@ -35,7 +37,13 @@ RSpec.describe Spree::Deliveries::Create do
   end
 
   it 'works for a return owner' do
-    return_record = create(:return, order: create(:shipped_order, store: store))
+    item = spree_fulfillment_items(:shipped)
+    return_record = Spree::Return.create!(
+      order: item.order,
+      store: store,
+      stock_location: spree_stock_locations(:warehouse),
+      return_line_items: [Spree::ReturnLineItem.new(fulfillment_item: item, line_item: item.line_item, variant: item.variant, quantity: 1)]
+    )
 
     result = service.call(owner: return_record, tracking_number: 'RET-1', carrier: 'Maersk')
 

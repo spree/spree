@@ -186,6 +186,17 @@ module Spree
         base.where(customer_id: user.id)
       end
 
+      # The documents on a company's order the caller may read there. What a
+      # buyer uploaded themselves is theirs alone: `read_company_orders` shows
+      # a colleague the order, not the buyer's own paperwork.
+      #
+      # @param order [Spree::Order] one the caller may read
+      # @param base [ActiveRecord::Relation] the order's customer-visible documents
+      # @return [ActiveRecord::Relation]
+      def company_order_documents_scope(order, base)
+        owned?(order) ? base : base.where(uploaded_by_customer: false)
+      end
+
       protected
 
       # --- carts and orders: token semantics ---

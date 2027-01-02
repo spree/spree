@@ -1,14 +1,24 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::PurchaseOrders::StockReceiptsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
   let(:store) { Spree::Store.default }
-  let!(:supplier) { create(:supplier, store: store) }
-  let!(:destination_location) { create(:stock_location, store: store) }
-  let(:variant) { create(:variant) }
+  let!(:supplier) do
+    Spree::Supplier.create!(
+      name: 'Supplier 1',
+      contact_name: 'Dana Okafor',
+      email: 'supplier1@example.com',
+      phone: '555-0100',
+      store: store
+    )
+  end
+  let!(:destination_location) { create_stock_location(name: 'Location 1', store: store) }
+  let(:variant) { spree_variants(:large_mug) }
 
   let!(:purchase_order) do
     Spree::PurchaseOrders::Create.call(
@@ -58,7 +68,7 @@ RSpec.describe Spree::Api::V3::Admin::PurchaseOrders::StockReceiptsController, t
     end
 
     it 'stops counting a short line as incoming when an over-shipment on another line closes the order' do
-      short_variant = create(:variant)
+      short_variant = spree_variants(:large_hoodie)
       order = Spree::PurchaseOrders::Create.call(
         store: store, supplier: supplier, destination_location: destination_location,
         items: [{ variant: variant, quantity_ordered: 10, unit_cost: 5 }, { variant: short_variant, quantity_ordered: 10, unit_cost: 5 }]
@@ -100,7 +110,10 @@ RSpec.describe Spree::Api::V3::Admin::PurchaseOrders::StockReceiptsController, t
 
     it 'returns 404 for a line belonging to another order' do
       place
-      foreign_item = create(:purchase_order, store: store).items.sole
+      foreign_item = Spree::PurchaseOrder.create!(
+        store: store, supplier: supplier, destination_location: destination_location,
+        items_attributes: [{ variant: variant, quantity_ordered: 10, unit_cost: 12.5 }]
+      ).items.sole
 
       post :create, params: {
         purchase_order_id: purchase_order.prefixed_id, items: [{ id: foreign_item.prefixed_id, quantity_accepted: 1 }]
@@ -110,11 +123,21 @@ RSpec.describe Spree::Api::V3::Admin::PurchaseOrders::StockReceiptsController, t
     end
 
     it "returns 404 for another store's order" do
-      other_store = create(:store)
+      other_store = spree_stores(:other)
       foreign = Spree::PurchaseOrders::Create.call(
-        store: other_store, supplier: create(:supplier, store: other_store),
-        destination_location: create(:stock_location, store: other_store),
-        items: [{ variant: create(:product, store: other_store).default_variant, quantity_ordered: 1, unit_cost: 1 }]
+        store: other_store, supplier: Spree::Supplier.create!(
+          name: 'Supplier 2',
+          contact_name: 'Dana Okafor',
+          email: 'supplier2@example.com',
+          phone: '555-0100',
+          store: other_store
+        ),
+        destination_location: create_stock_location(name: 'Location 2', store: other_store),
+        items: [{ variant: create_product(
+          name: 'Product 1',
+          sku: 'PRODUCT-1',
+          store: other_store
+        ).default_variant, quantity_ordered: 1, unit_cost: 1 }]
       ).value
 
       post :create, params: { purchase_order_id: foreign.prefixed_id }, as: :json

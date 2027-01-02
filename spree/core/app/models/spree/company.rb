@@ -22,8 +22,13 @@ module Spree
     include Spree::HasCustomFields
     include Spree::Metadata
     include Spree::HasExternalReferences
+    include Spree::HasStatus
 
     publishes_lifecycle_events
+    # Registered from the storefront rather than created by staff.
+    publishes_event :registered
+    publishes_events :approved, :denied, :suspended, :closed
+    self.event_payload_expands = %w[custom_fields]
 
     KINDS = %w[company division].freeze
     MAX_DEPTH = 5
@@ -33,8 +38,16 @@ module Spree
 
     attribute :kind, :string, default: 'company'
 
+    # Moved by the Spree::Companies workflows. A node's own status: whether it
+    # may trade also depends on the nodes above it, so ask
+    # Spree.company_activation_policy rather than +active?+.
+    has_status :pending, :active, :suspended, :denied, :closed, default: :active
+
     belongs_to :store, class_name: 'Spree::Store', inverse_of: :companies
     belongs_to :parent, class_name: 'Spree::Company', optional: true, inverse_of: :children
+    # The customer who registered the company from the storefront. Nil for a
+    # company staff created.
+    belongs_to :registered_by, class_name: Spree.customer_class.to_s, optional: true
     has_many :children, class_name: 'Spree::Company', foreign_key: :parent_id,
                         inverse_of: :parent, dependent: :destroy
 
@@ -50,6 +63,11 @@ module Spree
     has_many :memberships, class_name: 'Spree::CompanyMembership', dependent: :destroy,
                            inverse_of: :company
     has_many :customers, through: :memberships, class_name: Spree.customer_class.to_s
+    # The membership of the customer who registered the company, while they are
+    # still a member. One of +memberships+, which removes it. Never saved from
+    # here, or giving the company another registrant would hand them this one.
+    has_one :registrant_membership, class_name: 'Spree::CompanyMembership', dependent: nil, inverse_of: false, autosave: false,
+                                    primary_key: [:id, :registered_by_id], foreign_key: [:company_id, :customer_id]
     has_many :invitations, class_name: 'Spree::CompanyInvitation', dependent: :destroy,
                            inverse_of: :company
     # Declared after memberships and invitations, which go first, and deleted
@@ -85,6 +103,19 @@ module Spree
 
     scope :roots, -> { where(parent_id: nil) }
 
+    # Companies with an exemption certificate members sent and staff have not
+    # decided on. Two-state scope: see Spree::Base.ransack_flag for why the cast
+    # is done inside the scope.
+    scope :with_certificates_awaiting_review, lambda { |*values|
+      waiting = Spree::TaxExemptionCertificate.awaiting_review.select(:company_id)
+
+      case Spree::Base.ransack_flag(*values)
+      when true then where(id: waiting)
+      when false then where.not(id: waiting)
+      else all
+      end
+    }
+
     # The subtree rooted at the given node(s) — the node itself plus every
     # descendant. A recursive CTE, bounded in practice by MAX_DEPTH, that works
     # on PostgreSQL, MySQL 8 and SQLite.
@@ -111,9 +142,25 @@ module Spree
       where("#{table_name}.id IN (#{subtree_sql})")
     }
 
-    self.whitelisted_ransackable_attributes = %w[name kind parent_id po_number_required]
+    self.whitelisted_ransackable_attributes = %w[name kind status parent_id po_number_required]
     search_by :name
     self.whitelisted_ransackable_associations = %w[parent children memberships external_references]
+    self.whitelisted_ransackable_scopes = %w[with_certificates_awaiting_review]
+    self.ransackable_scope_types = { 'with_certificates_awaiting_review' => 'boolean' }
+    self.private_ransackable_scopes = { store: %w[with_certificates_awaiting_review] }
+
+    def self.ransackable_scopes_skip_sanitize_args
+      super | %w[with_certificates_awaiting_review]
+    end
+
+    # A registration reports what is wrong with a tax number under its place in
+    # the request (`tax_identifiers[0].value`), which is no attribute.
+    TAX_IDENTIFIER_ERROR = /\Atax_identifiers\[\d+\]\.(?<attribute>\w+)\z/
+
+    def self.human_attribute_name(attribute, options = {})
+      match = TAX_IDENTIFIER_ERROR.match(attribute.to_s)
+      match ? Spree::TaxIdentifier.human_attribute_name(match[:attribute], options) : super
+    end
 
     # The node a buyer browses and buys as when they name none: the single
     # node they hold a membership on. Nil when they hold none, or several —
@@ -130,28 +177,51 @@ module Spree
     # Scoped to the store: a membership at a company in another store must
     # never resolve to that business here, and its agreement decide this sale.
     #
+    # Only companies the activation policy answers active for count: a buyer
+    # whose second membership is on a company not yet active is still
+    # unambiguous, and an inactive company must not price or exempt a sale
+    # (docs/plans/6.2-b2b-company-self-registration.md).
+    #
     # @param store [Spree::Store, nil]
     # @param customer [Object, nil]
     # @return [Spree::Company, nil]
     def self.sole_standing_for(store:, customer:)
-      return nil if store.nil?
+      policy = Spree.company_activation_policy
+      # Lazy, so a policy that reads the database is asked about no more
+      # companies than "exactly one, or not" needs.
+      active_companies = purchasable_for(store: store, customer: customer).lazy.select { |company| policy.active?(company) }.first(2)
+
+      active_companies.one? ? active_companies.first : nil
+    end
+
+    # The companies the customer holds a membership on and may buy for,
+    # whether or not the activation policy lets them trade.
+    #
+    # @param store [Spree::Store, nil]
+    # @param customer [Object, nil]
+    # @return [Array<Spree::Company>]
+    def self.purchasable_for(store:, customer:)
+      return [] if store.nil?
       # Matching a bare id would resolve a company for anything answering
       # #id — an admin user sharing an id with a customer, a value object off
       # a request — so the type is checked rather than assumed. Standing is a
       # customer's fact about a business, and nothing else has it.
-      return nil unless customer.is_a?(Spree.customer_class)
+      return [] unless customer.is_a?(Spree.customer_class)
 
-      # Only the companies the customer may buy for, counting keys inherited
-      # from a membership higher up: a member who may not buy browses and buys
-      # as an individual. A customer holds a handful of memberships at most,
-      # so the keys are read in Ruby, where write implies read.
-      companies = Spree::CompanyMembership.
-                  eager_load(:company).
-                  where(customer_id: customer.id, table_name => { store_id: store.id }).
-                  map(&:company).uniq.
-                  select { |company| company.permission_keys_for(customer).include?(BUY_KEY) }
+      # Counting keys inherited from a membership higher up: a member who may
+      # not buy browses and buys as an individual. A customer holds a handful
+      # of memberships at most, so the keys are read in Ruby, where write
+      # implies read, and from one load, as every priced request on a
+      # +company_required+ channel asks this.
+      memberships = Spree::CompanyMembership.
+                    eager_load(:company, :role).
+                    where(customer_id: customer.id, table_name => { store_id: store.id }).to_a
+      buying_node_ids = memberships.select { |membership| membership.granted_keys.include?(BUY_KEY) }.map(&:company_id)
+      return [] if buying_node_ids.empty?
 
-      companies.one? ? companies.first : nil
+      memberships.map(&:company).uniq.select do |company|
+        company.id.in?(buying_node_ids) || company.ancestors.any? { |node| node.id.in?(buying_node_ids) }
+      end
     end
 
     # @return [Array<Spree::Company>] parent chain, nearest first (leaf → root)
@@ -175,6 +245,34 @@ module Spree
     # @return [Spree::Company] the top of this node's tree
     def root
       self_and_ancestors.last
+    end
+
+    # Whether the company can't trade yet because the customer who registered
+    # it hasn't confirmed their email address. Every store asks for this. A
+    # registrant who has left the company no longer holds it back: whoever is
+    # in it now was added by staff or invited by someone who had confirmed.
+    #
+    # @return [Boolean]
+    def awaiting_email_confirmation?
+      return false if registered_by_id.nil?
+
+      registrant = registrant_membership&.customer
+      registrant.present? && !registrant.email_confirmed?
+    end
+
+    # Whether this customer is the one whose unconfirmed email address holds
+    # the company back, through a company above it included: the tree rule of
+    # {Spree::Companies::ActivationPolicy}. Not once any of them was denied,
+    # suspended or closed: confirming would not bring the company back.
+    #
+    # @param customer [Object, nil]
+    # @return [Boolean]
+    def awaiting_email_confirmation_from?(customer)
+      return false if customer.nil? || customer.email_confirmed?
+
+      nodes = self_and_ancestors
+      nodes.all? { |node| node.active? || node.pending? } &&
+        nodes.any? { |node| node.registered_by_id == customer.id && node.awaiting_email_confirmation? }
     end
 
     # @return [ActiveRecord::Relation] this node and everything below it
@@ -246,6 +344,25 @@ module Spree
       kind == 'company'
     end
 
+    # Whether members may change the company's tax details from the storefront.
+    # One waiting for approval may, since staff review them, and so may a
+    # suspended one, which may have to correct them. A denied or closed one has
+    # no more business with the store.
+    #
+    # @return [Boolean]
+    def tax_details_open_to_members?
+      !denied? && !closed?
+    end
+
+    # Why members may not change this node's tax details, if they may not.
+    #
+    # @return [Symbol, nil] `:company_not_legal_entity`, `:company_closed` or nil
+    def tax_details_refusal
+      return :company_not_legal_entity unless legal_entity?
+
+      :company_closed unless tax_details_open_to_members?
+    end
+
     # @return [Boolean] whether this node is an organizational unit
     def division?
       kind == 'division'
@@ -266,6 +383,10 @@ module Spree
     # @return [Boolean]
     def can_be_deleted?
       !store.orders.where(company_id: self_and_descendants.select(:id)).exists?
+    end
+
+    def read_attribute_for_validation(attribute)
+      TAX_IDENTIFIER_ERROR.match?(attribute.to_s) ? nil : super
     end
 
     # Creates the Admin and Buyer roles this company lacks. Run on create, and
@@ -314,6 +435,18 @@ module Spree
     # @return [Boolean] whether the customer may buy for this node
     def purchasable_by?(customer)
       permission_keys_for(customer).include?(BUY_KEY)
+    end
+
+    # Why the customer may not buy for this node now, or nil when they may.
+    # The one rule for naming a company, on a cart or on a catalog read.
+    # `:not_active` is only told to someone who may buy for it.
+    #
+    # @param customer [Object, nil]
+    # @return [Symbol, nil] `:invalid`, `:not_active` or nil
+    def purchase_refusal_for(customer)
+      return :invalid unless purchasable_by?(customer)
+
+      :not_active unless Spree.company_activation_policy.active?(self)
     end
 
     # Whether someone could still manage this company's members after a

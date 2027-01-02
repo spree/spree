@@ -1,7 +1,39 @@
 ---
 fi:
   spree:
+    company_mailer:
+      approved_email:
+        action: Aloita ostokset
+        heading: Yrityksesi on hyväksytty
+        instructions: "%{company} voi nyt tilata kaupasta %{store}. Kirjaudu sisään, niin näet hintasi ja voit tehdä tilauksen."
+        subject: "%{company} on hyväksytty kaupassa %{store}"
+      certificate_revoked_email:
+        heading: Verovapaustodistuksesi ei ole voimassa
+        instructions: "%{store} ei hyväksy yrityksen %{company} verovapaustodistusta %{number}, joten se ei vapauta uusia tilauksia verosta. Ota yhteyttä kauppaan, jos sinulla on kysyttävää."
+        subject: 'Verovapaustodistuksesi ei ole voimassa: %{company}'
+      certificate_submitted_email:
+        action: Tarkista todistus
+        heading: Uusi verovapaustodistus tarkistettavaksi
+        instructions: "%{company} lähetti verovapaustodistuksen %{number} kaupassa %{store}. Se ei vapauta verosta ennen kuin hyväksyt sen."
+        subject: 'Uusi verovapaustodistus tarkistettavaksi: %{company}'
+      certificate_verified_email:
+        heading: Verovapaustodistuksesi on hyväksytty
+        instructions: "%{store} hyväksyi yrityksen %{company} verovapaustodistuksen %{number}. Sen kattamia tilauksia ei enää veroteta."
+        subject: 'Verovapaustodistus hyväksytty: %{company}'
+      store_owner_notification_email:
+        action: Tarkista yritys
+        answers: Rekisteröinnin vastaukset
+        heading: Uusi yritys tarkistettavana
+        instructions: "%{company} rekisteröityi kauppaan %{store} ja odottaa hyväksyntääsi."
+        registered_by: Rekisteröijä
+        subject: 'Uusi yritys tarkistettavana: %{company}'
     customer_mailer:
+      email_confirmation_email:
+        action: Vahvista sähköpostiosoite
+        expiry_notice: Tämä linkki vanhenee %{date}.
+        ignore_notice: Jos et rekisteröitynyt, jätä tämä sähköposti huomiotta äläkä paina painiketta.
+        instructions: Kiitos rekisteröitymisestä kauppaamme. Vahvista, että tämä on sähköpostiosoitteesi, jotta rekisteröitymisesi valmistuu.
+        subject: Vahvista sähköpostiosoitteesi
       password_reset_email:
         action: Nollaa salasana
         expiry_notice: Tämä salasanan nollauslinkki vanhenee pian. Jos et pyytänyt tätä, mitään ei tarvitse tehdä.

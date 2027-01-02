@@ -2,8 +2,10 @@ require 'spec_helper'
 
 module Spree
   describe Tags::BulkRemove do
+    use_record_fixtures :catalog
+
     let(:tag_names) { ['tag1', 'tag2', 'tag3'] }
-    let(:products) { create_list(:product, 3) }
+    let(:products) { [spree_products(:shirt), spree_products(:cap), spree_products(:belt)] }
     let(:context) { 'tags' }
 
     describe '#call' do

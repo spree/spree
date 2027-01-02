@@ -2,16 +2,18 @@ require 'spec_helper'
 
 module Spree
   RSpec.describe SearchProvider::Base do
+    use_record_fixtures :catalog
+
     let(:store) { @default_store }
     let(:provider) { described_class.new(store) }
 
     describe '#narrowing_catalogs' do
-      let(:company) { create(:company, store: store) }
-      let(:buyer) { create(:user).tap { |user| create(:company_membership, company: company, customer: user) } }
+      let(:company) { Spree::Company.create!(name: 'Acme Corp 1', store: store) }
+      let(:buyer) { spree_customers(:jane).tap { |user| Spree::CompanyMembership.create!(company: company, customer: user) } }
       let!(:catalog) do
-        create(:catalog, store: store).tap do |catalog|
-          create(:catalog_assignment, catalog: catalog, assignable: company)
-          catalog.add_products([create(:product, store: store).id])
+        Spree::Catalog.create!(name: 'Wholesale Catalog 1', active: true, store: store).tap do |catalog|
+          Spree::CatalogAssignment.create!(catalog: catalog, assignable: company)
+          catalog.add_products([spree_products(:shirt).id])
         end
       end
 

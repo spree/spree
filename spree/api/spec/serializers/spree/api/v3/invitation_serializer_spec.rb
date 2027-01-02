@@ -3,8 +3,16 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::InvitationSerializer do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:invitation) { create(:invitation) }
+  let(:invitation) do
+    Spree::Invitation.create!(
+      role: Spree::Role.create!(name: 'Role 1', resource: @default_store),
+      email: 'invitee1@example.com',
+      inviter: spree_admin_users(:admin)
+    )
+  end
   let(:base_params) { { store: store, currency: 'USD' } }
 
   subject { described_class.new(invitation, params: base_params).to_h }

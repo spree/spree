@@ -1,15 +1,31 @@
 import type { Client } from '@spree/sdk'
 import { createClient } from '@spree/sdk'
+import type { StoreMcpHandlerOptions } from '../src/store'
 import { createStoreMcpHandler } from '../src/store'
 
 export const AGENT_IP = '203.0.113.7'
 export const STORE_RECORD = { id: 'store_1', name: 'Test Store', server_side_key: true }
+
+/** A handler as the Store API lists it on a payment method. */
+export const HANDLER = {
+  name: 'com.example.payments',
+  id: 'example_pm_1',
+  version: '2026-08-25',
+  spec: 'https://example.test/spec',
+  schema: 'https://example.test/schema.json',
+  config: { merchant: 'acct_1' },
+  instruments: [{ type: 'card' }, { type: 'wallet', config: { merchant: 'w_1' } }],
+}
+const { name: _, instruments, ...declared } = HANDLER
+/** The same handler as an agent is offered it. */
+export const OFFERED_HANDLER = { ...declared, available_instruments: instruments }
 
 export interface Call {
   method: string
   path: string
   query: URLSearchParams
   headers: Headers
+  body?: any
 }
 
 type Reply = unknown | Response | ((call: Call) => unknown | Response)
@@ -21,7 +37,11 @@ type Reply = unknown | Response | ((call: Call) => unknown | Response)
  */
 export function stubApi(routes: Record<string, Reply> = {}) {
   const calls: Call[] = []
-  const table: Record<string, Reply> = { 'GET /store': STORE_RECORD, ...routes }
+  const table: Record<string, Reply> = {
+    'GET /store': STORE_RECORD,
+    'GET /agent_payment_methods': { data: [] },
+    ...routes,
+  }
 
   const fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const url = new URL(
@@ -33,6 +53,7 @@ export function stubApi(routes: Record<string, Reply> = {}) {
       path,
       query: url.searchParams,
       headers: new Headers(init?.headers),
+      body: typeof init?.body === 'string' ? JSON.parse(init.body) : undefined,
     }
     calls.push(call)
     if (init?.signal?.aborted) throw init.signal.reason
@@ -64,7 +85,10 @@ export function page(data: unknown[], meta: Record<string, unknown> = {}) {
   return { data, meta: { page: 1, limit: 25, count: data.length, pages: 1, next: null, ...meta } }
 }
 
-export function handlerFor(client: Client, options: { channel?: string } = {}) {
+export function handlerFor(
+  client: Client,
+  options: Partial<Omit<StoreMcpHandlerOptions, 'client'>> = {},
+) {
   return createStoreMcpHandler({ client, getCallerAddress: () => AGENT_IP, ...options })
 }
 
@@ -87,8 +111,9 @@ export async function callTool(
   handler: (request: Request) => Promise<Response>,
   name: string,
   args: Record<string, unknown> = {},
+  headers: HeadersInit = {},
 ) {
-  const response = await handler(rpc('tools/call', { name, arguments: args }))
+  const response = await handler(rpc('tools/call', { name, arguments: args }, headers))
   const body = (await response.json()) as {
     result?: {
       content: Array<{ type: string; text: string }>

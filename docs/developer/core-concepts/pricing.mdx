@@ -213,6 +213,54 @@ Applies based on quantity purchased. Supports `min_quantity` and `max_quantity` 
 | Bulk Tier 1 | 10–49 | $8.50 |
 | Bulk Tier 2 | 50+ | $7.00 |
 
+### Showing price breaks
+
+A company buyer can see that a bigger order costs less per piece before adding to the cart. Expand `price_breaks` on a variant:
+
+<CodeGroup>
+
+```typescript Store SDK
+const product = await client.products.get('spree-tote', {
+  expand: ['variants.price_breaks'],
+})
+
+product.variants?.[0].price_breaks
+// [
+//   { min_quantity: 24, amount: '18.00', currency: 'USD' },
+//   { min_quantity: 48, amount: '16.00', currency: 'USD' },
+// ]
+```
+
+```bash cURL
+curl 'https://api.mystore.com/api/v3/store/products/spree-tote?expand=variants.price_breaks' \
+  -H 'X-Spree-API-Key: pk_xxx' \
+  -H 'Authorization: Bearer <customer token>'
+```
+
+</CodeGroup>
+
+Each break gives the price of one unit from `min_quantity` up. The amounts are what the cart charges that buyer for a line of that quantity, whether the break comes from a fixed price, a percentage by quantity or a Volume Rule. `price` is resolved without a quantity, so it does not include a Volume Rule, even one that starts at 1.
+
+| Value | Meaning |
+|---|---|
+| A list | The breaks, smallest quantity first |
+| `[]` | This buyer may see breaks, and there are none to show: the price does not change with quantity, or the store's pricing provider does not say where it changes |
+| `null` | This caller may not see breaks |
+
+Only a signed-in customer who buys for an active company sees breaks: the company [the request names](/developer/core-concepts/companies#browsing-for-a-company), else the only one they have. The API answers `null` to:
+
+- guests, and customers without a company
+- customers who can buy for several companies, when the request does not name one
+- members whose company is not active, or whose role may not buy
+- anyone from whom the channel hides prices
+
+Two details matter when you show them:
+
+- **A quantity is one cart line's quantity.** Two lines of the same variant do not add up to a break.
+- **A break can cost more than the one before it**, when a price list applies only up to a maximum quantity.
+
+Breaks do not take the buyer's `minimum_order_quantity` into account, so a break can start below it.
+
 ### Custom rules
 
 A rule of your own is a subclass of `Spree::PriceRule` that answers `applicable?` for a pricing context. The context carries the `variant`, `currency`, `store`, `market`, `channel`, `user`, `company`, `quantity`, `order` and `date` being priced. This rule gives a price list to customers whose `loyalty.tier` [custom field](/developer/core-concepts/custom-fields) is `gold`:
@@ -229,7 +277,31 @@ module MyApp
 end
 ```
 
-Register it so price lists can use it:
+A rule that reads the `quantity` also answers `break_quantities` with the quantities at which its answer changes. Without it, the rule still prices the cart, but its steps are missing from `price_breaks`. Return `true` from `self.contextual?` as well, so the rule also works on a price list a catalog owns:
+
+```ruby server/app/models/my_app/price_rules/pallet_rule.rb
+module MyApp
+  module PriceRules
+    class PalletRule < Spree::PriceRule
+      PALLET_QUANTITY = 480
+
+      def applicable?(context)
+        context.quantity.to_i >= PALLET_QUANTITY
+      end
+
+      def break_quantities
+        [PALLET_QUANTITY]
+      end
+
+      def self.contextual?
+        true
+      end
+    end
+  end
+end
+```
+
+Register your rules so price lists can use them:
 
 ```ruby server/config/initializers/spree.rb
 Rails.application.config.after_initialize do
@@ -247,13 +319,14 @@ When resolving prices, Spree considers the full context of the request:
 | Market | Customer's country | The [Market](/developer/core-concepts/markets) for market-based rules |
 | Channel | The API credential in use | The [Channel](/developer/core-concepts/channels) for channel-based rules |
 | Customer | Authentication | The signed-in customer, for resolving their [Catalogs](/developer/core-concepts/catalogs) |
+| Company | `X-Spree-Company`, the cart, or the customer's only company | The [company](/developer/core-concepts/companies#browsing-for-a-company) whose catalogs apply |
 | Quantity | Cart line item | The quantity for volume-based rules |
 | Date | Current time | For time-based Price List scheduling |
 
 The Store API automatically builds this context from the [request headers](/api-reference/store-api/localization) (`X-Spree-Currency`, `X-Spree-Country`) and authentication state. You don't need to construct it manually — just make API requests and the correct price is resolved.
 
 <Info>
-Price resolution runs per request — there is no in-process caching of resolved prices. The Store API instead relies on HTTP/CDN caching, with `Vary` headers keyed on every request header that changes the price — `X-Spree-Country` (market), `X-Spree-Currency`, `X-Spree-Locale`, `X-Spree-Channel`, the publishable key and `Authorization` — so each combination is cached separately at the edge. See [HTTP caching](/developer/deployment/caching#http-caching-of-store-api-responses).
+Price resolution runs per request — there is no in-process caching of resolved prices. The Store API instead relies on HTTP/CDN caching, with `Vary` headers keyed on every request header that changes the price — `X-Spree-Country` (market), `X-Spree-Currency`, `X-Spree-Locale`, `X-Spree-Channel`, `X-Spree-Company`, the publishable key and `Authorization` — so each combination is cached separately at the edge. See [HTTP caching](/developer/deployment/caching#http-caching-of-store-api-responses).
 </Info>
 
 ## Time-Based Pricing
@@ -343,35 +416,19 @@ curl -X PATCH 'https://api.mystore.com/api/v3/admin/store' \
 
 </CodeGroup>
 
-Retention defaults to 30 days, set per store with the `price_history_retention_days` preference. A Rake task prunes anything older:
+Retention defaults to 30 days, set per store with the `price_history_retention_days` preference. Prune anything older with:
 
-<CodeGroup>
-
-```bash Spree CLI (Docker)
+```bash
 spree task price_history:prune
 ```
-
-```bash Without Spree CLI
-bundle exec rake spree:price_history:prune
-```
-
-</CodeGroup>
 
 ### Seeding Existing Prices
 
 After enabling price history on an existing store, seed the current prices as a baseline:
 
-<CodeGroup>
-
-```bash Spree CLI (Docker)
+```bash
 spree task price_history:seed
 ```
-
-```bash Without Spree CLI
-bundle exec rake spree:price_history:seed
-```
-
-</CodeGroup>
 
 ## Related Documentation
 

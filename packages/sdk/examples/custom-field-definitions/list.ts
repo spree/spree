@@ -18,6 +18,11 @@ const accountFields = await client.customFieldDefinitions.list({
   resource_type_eq: 'customer',
 })
 
+// The fields to ask for when a customer registers a company.
+const companyFields = await client.customFieldDefinitions.list({
+  resource_type_eq: 'company',
+})
+
 // endregion:example
 
-export { accountFields, checkoutFields }
+export { accountFields, checkoutFields, companyFields }

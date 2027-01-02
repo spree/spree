@@ -55,8 +55,14 @@ end
 
 ## Migrations
 
+- A migration, association or value list that changes a table `@spree/server/db` covers (`TypescriptModels::Schema::MODELS`) updates its TypeScript model in the same pull request, and a new model with `has_prefix_id` adds its prefix to `ID_PREFIXES` in `packages/core/src/id-prefixes.ts`. Refresh the facts with `UPDATE_TYPESCRIPT_MODELS=1 pnpm test:rspec core spec/typescript_models/schema_spec.rb`, then change `packages/server/src` until `pnpm --filter @spree/server test` passes (`docs/plans/6.2-typescript-models.md`).
 - New migrations target `ActiveRecord::Migration[8.1]`; existing ones keep `[7.2]`. **Never edit a migration that has shipped.**
-- No foreign key constraints. `null: false` on required columns.
+- `null: false` on required columns.
+- **A new table has a foreign key constraint on every reference it can**, with its `on_delete` chosen: `t.references :product, null: false, foreign_key: { to_table: :spree_products, on_delete: :cascade }`. Existing columns stay without one.
+  - `:cascade` for a row that means nothing without its parent, `:nullify` for an optional link, and no `on_delete`, which refuses the delete, for history such as payments.
+  - The database cascades without callbacks or events. Where those matter, `dependent: :destroy` on the parent removes the rows first. `dependent: :destroy_async` runs after the parent is gone, so it cannot be combined with a constraint that refuses the delete.
+  - No constraint on a polymorphic reference, or on one to a customer or an admin user: an app can use its own tables for those (`Spree.customer_class`, `Spree.admin_user_class`).
+  - A soft delete only updates the row, so no `on_delete` runs.
 - No defaults on string or status columns (the creating workflow sets them); integer, decimal and boolean columns do carry defaults.
 - Must run on PostgreSQL, MySQL and SQLite: guard JSON with `t.respond_to?(:jsonb) ? t.jsonb(...) : t.json(...)`. One `metadata` JSON column per table; `preferences` columns are JSON, secrets are `:password` preferences in an encrypted `secret_preferences` text column (`docs/plans/6.0-json-preferences.md`).
 - Data transformations go in rake tasks, never migrations. Soft delete is `paranoia` plus a `deleted_at` column.
@@ -97,6 +103,7 @@ Admin serializers extend Store serializers; every serializer an Admin one refere
 - Value lists: **closed** lists use `enum:` + `enum_type_name:` and are added to `Typelizer::OpenEnums::CLOSED_LIST_NAMES`; **open** lists (`has_status`, kinds extensions can add) use `enum_type_name:` alone; registry-driven `type` attributes stay `:string` with a `comment:` listing the built-ins. Both named kinds are generated into `@spree/core`.
 - Deprecated fields are marked (`deprecated: 'Use X. Removed in 6.5.'`), not just described.
 - After a serializer change run the type pipeline: `cd spree/api && bundle exec rake typelizer:generate`, then `pnpm generate:zod` from the root (the Lefthook pre-commit hook does both), then integration specs and `bundle exec rake rswag:specs:swaggerize`. Restart Rails — Alba caches definitions at boot.
+- Value lists, webhook events and preference types take two steps: Ruby exports JSON to `packages/sdk-core/schemas/`, and `scripts/sdk-types/` writes the TypeScript from it. `typelizer:generate` runs both. After changing only the TypeScript side, run `pnpm generate:sdk-types`.
 
 ## Events and webhooks
 
@@ -143,7 +150,7 @@ See `docs/plans/6.0-liquid-mjml-emails.md` and `docs/developer/customization/ema
 - Never serialize a token: build reset, invitation and download URLs in the mailer.
 - Whether to send a customer email is `store.sends_customer_email?(template_key)`, never a direct read of `send_consumer_transactional_emails`, because an active integration may take the email over. An email whose link carries a token Spree must later redeem is never taken over.
 - Colors and fonts come from `store.branding`.
-- A new or changed customer email updates `docs/developer/customization/email-variables.mdx`, `spree/emails/spec/mailers/spree/rendered_emails_spec.rb` and gets a mailer preview. A new customer email is registered in `Spree.editable_email_templates` with a sample builder; staff and seller emails never are.
+- A new or changed customer email updates `docs/developer/customization/email-variables.mdx` and `spree/emails/spec/mailers/spree/rendered_emails_spec.rb`. A new customer email is registered in `Spree.editable_email_templates` with a sample builder; staff and seller emails never are.
 
 ## Money, time and translations
 
@@ -151,8 +158,9 @@ See `docs/plans/6.0-liquid-mjml-emails.md` and `docs/developer/customization/ema
 - Money: `BigDecimal` only — no `.to_f`, `Float()` or float literals on amounts. Use `Spree::Money::Rounding`: `to_currency` to round (only when persisting, serializing or calling a gateway), `to_minor_units` / `from_minor_units`, `parse_canonical` for request input (canonical decimal strings, no locale parsing), `format` for output. A third party that needs a JSON number gets `.to_f` once, with a comment.
 - A payment whose gateway answered `requested?` waits in `requested` for the provider's webhook (`docs/plans/6.0-adyen-payment-provider.md`). Code that moves money refuses it, settlement leaves it alone, and code that sums money counts it as authorized. Captured and refunded money counts completed capture events and refunds only (an empty, not yet backfilled status counts as completed); balance checks subtract every refund that has not failed.
 - New gateway code never assumes a buyer is present in `authorize` or `purchase`. A gateway says it can charge a saved source unattended with `unattended_payments_supported?`; never branch on a gateway's class to find out. One that answers true charges with `initiator: :merchant` and answers a `failure_kind` when a charge fails. No provider gem uses its provider's own subscription or billing product: Spree owns recurring payments (`docs/plans/6.2-subscriptions.md`).
+- Stripe Tax is not part of `spree_stripe`. It is a tax provider gem (`docs/plans/6.1-stripe-tax.md`): its own restricted key, calculation only. Do not read a payment method's secret key to price tax, and do not call Stripe's Tax Transactions API from the payment gem.
 - Store dates use the store's zone: `Time.find_zone(store.preferred_timezone) || Time.zone`. Never `Time.zone.parse` operator input meant as a fixed instant — use `iso8601`.
-- `I18n.t('spree.<key>')` with the full key (`Spree.t` is deprecated). Keys live in the gem's `config/locales/`, and a new or reworded key is translated in **every** language file there in the same pull request, not only `en.yml`; the specs check only that English is complete. Sort them with `cd spree/core && bundle exec i18n-tasks normalize`. Before removing a key `i18n-tasks unused` reports, check it isn't built dynamically.
+- `I18n.t('spree.<key>')` with the full key (`Spree.t` is deprecated). Keys live in the gem's `config/locales/`, and a new or reworded key is translated in **every** language file there in the same pull request, not only `en.yml`; CI checks only that English is complete (`scripts/lint/translations`). Sort them with `cd spree/core && bundle exec i18n-tasks normalize`. Before removing a key `i18n-tasks unused` reports, check it isn't built dynamically.
 
 ## Third-party APIs
 
@@ -160,7 +168,7 @@ Use the official gem when one exists, record tests with VCR (filter secrets), an
 
 ## Tests
 
-- RSpec + FactoryBot (factories in `lib/spree/testing_support/factories/`)
+- RSpec with fixtures, no factories. `use_record_fixtures` in the outermost `describe` loads the shared records of `core/lib/spree/testing_support/record_fixtures/` once per file: `spree_products(:shirt)`, `spree_orders(:placed)`. Take products, orders, carts and stores from there and `update!` what the test is about; create cheap or test-specific records with `create!`, or with a helper of `record_helpers.rb` next to it (`create_payment`, `create_address`, `create_stock_location`), which fills in what the test is not about: state every value the test checks. Add a helper only for a record many specs create. `use_record_fixtures :catalog` loads no orders or carts, `without_record_fixtures` empties the tables for a nested group. The factories in `lib/spree/testing_support/factories/` are deprecated and kept for extensions only.
 - No tests for standard Rails validations, associations, etc
 - Fold new cases into existing `describe` blocks.
 - Controller specs (`render_views`) cover edge cases; rswag integration specs cover only the happy path and simple 422s that feed the OpenAPI examples.
@@ -168,4 +176,4 @@ Use the official gem when one exists, record tests with VCR (filter secrets), an
 - Never update or save the shared `@default_store`; stub what the code reads or build another store. Registries and hooks a spec changes must be restored afterwards.
 - A response block needs no `schema` when the action renders its controller's serializer: `run_test!` documents it as that schema (`index` as the paginated list) and checks the response against it. Declare `schema` only for a response of another shape — in every response block of that status. `spec/lib/spree/api/testing_support/response_schema_spec.rb` fails on a JSON response the reference publishes without one.
 - Every operation in core's OpenAPI files gets an `operationId` from its path and controller action (`orders_cancel`, `products_list`) unless its spec declares one. Only a declared one names an agent tool, so never declare the generated id.
-- OpenAPI files in `docs/api-reference/` are generated (`bundle exec rake rswag:specs:swaggerize`) and deterministic: the clock is frozen, so a factory whose record must already be active needs a start in the past. Never edit them by hand; a diff means the API changed. Generate them on the default SQLite test app, which the checked-in files come from: PostgreSQL gives the same ids, but orders the keys of JSON columns and a few unordered lists differently.
+- OpenAPI files in `docs/api-reference/` are generated (`pnpm generate:openapi`, or `pnpm generate` for them and every SDK file built from them) and deterministic: the clock is frozen, so a record that must already be active needs a start in the past. Never edit them by hand; a diff means the API changed. Generate them on the default SQLite test app, which the checked-in files come from: PostgreSQL gives the same ids, but orders the keys of JSON columns and a few unordered lists differently.

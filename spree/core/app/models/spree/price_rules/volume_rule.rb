@@ -13,6 +13,11 @@ module Spree
         true
       end
 
+      # The first quantity the rule accepts, and the first past its maximum.
+      def break_quantities
+        [preferred_min_quantity, preferred_max_quantity&.next].compact
+      end
+
       def self.description
         'Apply pricing based on quantity purchased'
       end

@@ -133,6 +133,26 @@ test.describe('custom field definitions', () => {
     await expect(page.getByRole('switch', { name: /customers fill this in/i })).toBeChecked()
   })
 
+  test('lets customers fill in a company field when they register a company', async ({ page }) => {
+    const creds = await login(page)
+    await gotoIndex(page, PATH(creds.store_id), CTA)
+
+    const suffix = Date.now()
+    const label = `E2E Company Field ${suffix}`
+
+    await page.getByRole('button', { name: CTA }).click()
+    await page.locator('#cfd-resource-type').click()
+    await page.getByRole('option', { name: /^companies$/i }).click()
+    await expect(page.getByText(/asked when a customer registers a company/i)).toBeVisible()
+
+    await page.getByRole('switch', { name: /visible on storefront/i }).click()
+    await page.getByRole('switch', { name: /customers fill this in/i }).click()
+    await page.getByLabel(/^label$/i).fill(label)
+    await page.getByLabel(/^key$/i).fill(`company_${suffix}`)
+    await page.getByRole('button', { name: /create custom field/i }).click()
+    await expect(rowButton(page, label)).toBeVisible({ timeout: 15_000 })
+  })
+
   test('deletes a definition', async ({ page }) => {
     const creds = await login(page)
     await gotoIndex(page, PATH(creds.store_id), CTA)

@@ -2,7 +2,14 @@ require 'spec_helper'
 
 RSpec.describe Spree::MaintenanceTasks::Upgrade::StaffWithoutRole do
   let(:store) { @default_store }
-  let(:staff) { create(:admin_user, email: 'second-store@example.com') }
+  let(:staff) do
+    Spree.admin_user_class.create!(
+      password: 'secret123',
+      first_name: 'Ada',
+      last_name: 'Admin',
+      email: 'second-store@example.com'
+    ).tap { |admin| Spree::RoleUser.create!(user: admin, role: Spree::Role.default_admin_role) }
+  end
   let!(:role_less) do
     staff.role_users.first.tap { |role_user| role_user.update_columns(role_id: nil) }
   end
@@ -26,7 +33,12 @@ RSpec.describe Spree::MaintenanceTasks::Upgrade::StaffWithoutRole do
   end
 
   it 'leaves staff who hold a role out of the list' do
-    create(:admin_user, email: 'first-store@example.com')
+    Spree.admin_user_class.create!(
+      password: 'secret123',
+      first_name: 'Ada',
+      last_name: 'Admin',
+      email: 'first-store@example.com'
+    ).tap { |admin| Spree::RoleUser.create!(user: admin, role: Spree::Role.default_admin_role) }
 
     expect { run_task }.not_to output(/first-store@example\.com/).to_stdout
   end

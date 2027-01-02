@@ -279,6 +279,7 @@ describe('spree generate on a project on the prebuilt image', () => {
     expect(dockerComposeExecOrRun).toHaveBeenCalledWith(
       ['bin/rails', 'generate', 'spree:model', '--help'],
       '/proj',
+      {},
     )
   })
 

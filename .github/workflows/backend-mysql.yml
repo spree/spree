@@ -77,7 +77,8 @@ jobs:
       - name: Install all project dependencies
         if: steps.gems.outputs.cache-hit != 'true'
         run: |
-          for project in core api emails providers/adyen providers/avalara providers/easypost providers/klaviyo providers/meilisearch providers/paypal providers/stripe dashboard mcp opentelemetry; do
+          projects=$(cd spree && dirname */*.gemspec providers/*/*.gemspec)
+          for project in $projects; do
             echo "--- Installing gems for $project ---"
             cd spree/$project
             bundle config set --local path ${{ github.workspace }}/vendor/bundle
@@ -104,22 +105,10 @@ jobs:
           # providers: 1 runner × 2 procs — every provider gem shares a lane.
           # No Meilisearch service here, so spree_meilisearch's integration spec
           # skips itself; its unit specs still run against MySQL.
-          - {
-              project: providers,
-              dirs: 'providers/adyen providers/avalara providers/easypost providers/klaviyo providers/meilisearch providers/paypal providers/stripe',
-              shard: 1,
-              total_shards: 1,
-              procs: 2,
-            }
+          - { project: providers, shard: 1, total_shards: 1, procs: 2 }
           # optional-gems: 1 runner × 2 procs — emails, dashboard, mcp and
           # opentelemetry share a lane.
-          - {
-              project: optional-gems,
-              dirs: 'emails dashboard mcp opentelemetry',
-              shard: 1,
-              total_shards: 1,
-              procs: 2,
-            }
+          - { project: optional-gems, shard: 1, total_shards: 1, procs: 2 }
     services:
       mysql:
         image: mysql:8.0
@@ -166,9 +155,21 @@ jobs:
           packages: libvips42t64 libmysqlclient-dev
           version: 1
 
-      - name: Install dependencies
+      # Every folder with a gemspec is a gem, so a new one is tested without
+      # being listed anywhere. core and api have lanes of their own.
+      - name: Find the gems in this lane
+        working-directory: spree
         env:
-          SUITE_DIRS: ${{ matrix.dirs || matrix.project }}
+          LANE: ${{ matrix.project }}
+        run: |
+          case "$LANE" in
+            providers) suite_dirs=$(dirname providers/*/*.gemspec) ;;
+            optional-gems) suite_dirs=$(dirname */*.gemspec | grep -vxE 'core|api') ;;
+            *) suite_dirs=$LANE ;;
+          esac
+          echo "SUITE_DIRS=$(echo $suite_dirs)" | tee -a "$GITHUB_ENV"
+
+      - name: Install dependencies
         run: |
           cd spree
           bundle config set --local path ${{ github.workspace }}/vendor/bundle
@@ -184,8 +185,6 @@ jobs:
       # runner's four cores busy, so in turn they took longer than the specs.
       - name: Setup test apps and parallel databases
         working-directory: spree
-        env:
-          SUITE_DIRS: ${{ matrix.dirs || matrix.project }}
         run: |
           # Output streams as it happens, each line prefixed with its suite.
           pids=()
@@ -221,7 +220,6 @@ jobs:
           SHARD: ${{ matrix.shard }}
           TOTAL_SHARDS: ${{ matrix.total_shards }}
           PROCS: ${{ matrix.procs }}
-          SUITE_DIRS: ${{ matrix.dirs || matrix.project }}
         run: |
           mkdir -p ${{ github.workspace }}/tmp/test-results/rspec
           # Run every suite in a shared lane even when an earlier one fails.

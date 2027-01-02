@@ -1,5 +1,5 @@
 import { defineTable } from '@spree/dashboard-core'
-import { RelativeTime, ResourceNameCell } from '@spree/dashboard-ui'
+import { RelativeTime, ResourceNameCell, TruncatedText } from '@spree/dashboard-ui'
 import { ScrollTextIcon } from '@spree/dashboard-ui/icons'
 import type { Policy } from '@spree/seller-sdk'
 import i18n from 'i18next'
@@ -25,6 +25,18 @@ defineTable<Policy>('seller-policies', {
           secondary={policy.slug}
         />
       ),
+    },
+    {
+      key: 'body',
+      label: i18n.t('policies.fields.body'),
+      default: true,
+      // An empty legal page is what a seller most needs to spot.
+      render: (policy) =>
+        policy.body?.trim() ? (
+          <TruncatedText>{policy.body}</TruncatedText>
+        ) : (
+          <span className="text-muted-foreground">{i18n.t('policies.no_content')}</span>
+        ),
     },
     {
       key: 'updated_at',

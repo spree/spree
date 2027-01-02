@@ -20,6 +20,11 @@ function card(page: Page, title: RegExp) {
     .first()
 }
 
+/** What the order offers while it has no return, exchange or claim. */
+function postSaleActions(page: Page) {
+  return page.getByTestId('order-post-sale-actions')
+}
+
 /** Picks an action from a return or claim's own menu. */
 async function recordAction(page: Page, section: RegExp, action: RegExp) {
   await card(page, section)
@@ -39,8 +44,9 @@ test.describe('post-sale', () => {
     await page.goto(`/${creds.store_id}/orders/${order.id}`)
 
     const returns = card(page, /^returns/i)
-    await expect(returns.getByText(/no returns for this order/i)).toBeVisible({ timeout: 15_000 })
-    await returns.getByRole('button', { name: /new return/i }).click()
+    await postSaleActions(page)
+      .getByRole('button', { name: /new return/i })
+      .click({ timeout: 15_000 })
 
     const dialog = page.getByRole('dialog')
     await expect(dialog.getByRole('heading', { name: /new return/i })).toBeVisible()
@@ -91,7 +97,9 @@ test.describe('post-sale', () => {
     await page.goto(`/${creds.store_id}/orders/${order.id}`)
 
     const returns = card(page, /^returns/i)
-    await returns.getByRole('button', { name: /new return/i }).click({ timeout: 15_000 })
+    await postSaleActions(page)
+      .getByRole('button', { name: /new return/i })
+      .click({ timeout: 15_000 })
     const createDialog = page.getByRole('dialog')
     await createDialog
       .getByRole('spinbutton', { name: new RegExp(FIXTURE_PROMO_PRODUCT) })
@@ -132,7 +140,9 @@ test.describe('post-sale', () => {
     await page.goto(`/${creds.store_id}/orders/${order.id}`)
 
     const claims = card(page, /^claims/i)
-    await claims.getByRole('button', { name: /new claim/i }).click({ timeout: 15_000 })
+    await postSaleActions(page)
+      .getByRole('button', { name: /new claim/i })
+      .click({ timeout: 15_000 })
 
     const dialog = page.getByRole('dialog')
     await expect(dialog.getByRole('heading', { name: /new claim/i })).toBeVisible()
@@ -162,7 +172,9 @@ test.describe('post-sale', () => {
     await page.goto(`/${creds.store_id}/orders/${order.id}`)
 
     const claims = card(page, /^claims/i)
-    await claims.getByRole('button', { name: /new claim/i }).click({ timeout: 15_000 })
+    await postSaleActions(page)
+      .getByRole('button', { name: /new claim/i })
+      .click({ timeout: 15_000 })
     const dialog = page.getByRole('dialog')
     await dialog.getByRole('spinbutton', { name: new RegExp(FIXTURE_PROMO_PRODUCT) }).fill('1')
     await dialog.locator('#reason-claim-reasons').click()
@@ -226,11 +238,9 @@ test.describe('post-sale', () => {
     })
 
     await page.goto(`/${creds.store_id}/orders/${order.id}`)
-    const exchanges = card(page, /^exchanges/i)
-    await expect(exchanges.getByText(/no exchanges for this order/i)).toBeVisible({
-      timeout: 15_000,
-    })
-    await exchanges.getByRole('button', { name: /new exchange/i }).click()
+    await postSaleActions(page)
+      .getByRole('button', { name: /new exchange/i })
+      .click({ timeout: 15_000 })
 
     const dialog = page.getByRole('dialog')
     await expect(dialog.getByRole('heading', { name: /new exchange/i })).toBeVisible()
@@ -244,9 +254,10 @@ test.describe('post-sale', () => {
       timeout: 15_000,
     })
     await page.reload()
-    await expect(card(page, /^exchanges/i).getByText(/no exchanges for this order/i)).toBeVisible({
+    await expect(postSaleActions(page).getByRole('button', { name: /new exchange/i })).toBeVisible({
       timeout: 15_000,
     })
+    await expect(card(page, /^exchanges/i)).toHaveCount(0)
   })
 
   // Returns, claims and exchanges have no page of their own, so their custom

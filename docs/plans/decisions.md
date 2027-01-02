@@ -1,3 +1,321 @@
+## 2026-12-31: Buyers send exemption certificates, staff decide
+
+**Context:** Only staff could add a company's exemption certificates, so buyers sent them by email. The 6.0 plan left this for later because staff had no way to find the certificates waiting for them.
+
+**Decision:** Members with `write_company_profile` send a certificate, with an optional document, to their legal entity. It is always `pending`. They withdraw it while it waits, which removes it, and never edit one. Everyone with `read_company_profile` sees the list. Downloading the document needs `write_company_profile`, and works only under the certificate's own company, so a role on a division alone doesn't open it. Members never see a file staff attached, and staff can't replace a file a member sent. A company may have five waiting and send ten an hour. Signed-in customers read the store's active reasons by name, without the code. Staff filter the companies list by certificates to review, see them first on the company page and get an email about each. Whoever sent one hears when it is accepted or revoked. Verifying, revoking and withdrawing decide under the certificate's lock.
+
+**Why:** Ordinary buyers hold `read_company_profile`, and the scanned form carries signatures and sometimes a tax ID of a person. Staff attached their files believing only staff see them. A certificate that can be edited after review would no longer be what staff accepted. The limits exist because each one is an email to staff.
+
+**Rejected:** A `withdrawn` status, which would keep files nobody relied on. A new permission key for certificates, because the people who keep the company's legal details are the same. A queue page for all waiting certificates, since the filter leads staff to the company, where they decide with the rest of its details in view. Applying the buyer's file type rules to staff, who can attach any file today.
+
+**Consequences:** Accepting or revoking a certificate changes the tax of the company's open carts, which are recalculated when payment starts. The webhook payload of `tax_exemption_certificate.verified` grows from the ID to the whole certificate. A certificate records who sent it until that customer is erased; that the company sent it stays on record.
+
+**Plan amended:** `6.0-b2b-companies-and-catalogs.md` (Store API).
+
+## 2026-12-31: Companies manage their own tax numbers, and a paid cart keeps the number it was paid with
+
+**Context:** A company's tax numbers could only be entered by staff. Buyers put them in registration answers or custom fields, where they never reached tax or the invoice. Nothing recalculated a colleague's open cart when a number changed, and completing a cart read the number live, so tax could move after payment.
+
+**Decision:** Members read a company's tax numbers with `read_company_profile` and change them with `write_company_profile`, one per kind, in the shape of the customer's endpoints. Registering a company takes them too. Only legal entities hold them: a division shows those of its company and refuses changes. A company that is pending or suspended may change them; a denied or closed one only reads them. `GET /store/tax_identifier_kinds` names the kinds a form can offer. `customer_changed_at` on a number tells staff that a member changed it. Asking for payment on a company's cart recalculates it first and answers `cart_changed` if the total moved. The payment session records the number used, and a paid cart keeps it.
+
+**Why:** The buyer knows the number and staff only copy it. The permissions already cover the company's legal details, so a new key would separate nothing. Staff review a pending company, so they need its numbers then. The buyer must not pay a total they have not seen, or be charged tax that differs from what they paid.
+
+**Rejected:** Recalculating every open cart of a company when its number changes, which is slow for a large company and calls an external tax service for carts nobody will complete. Sending the kinds with the store record, which would add a list to every store read. Holding the kinds in each client, which hides those an extension adds. A log of every change to a number, because a full record of who did what is not part of the open source edition.
+
+**Consequences:** Removing a number leaves nothing for staff to see. A payment taken without a payment session records no number, and completing such a cart still compares totals under its lock. The kinds Spree names are listed once in `Spree::TaxIdentifier::KINDS`; the dashboard keeps its own list for now, because it also accepts kinds typed by hand.
+
+**Plan amended:** `6.0-b2b-companies-and-catalogs.md` (Store API).
+
+## 2026-12-31: The store decides whether the storefront shows sellers
+
+**Context:** The Next.js storefront showed its seller directory, profiles and "Sold by" links where its environment had `SPREE_MARKETPLACE_ENABLED=true`. A merchant could not change it, and it took a deployment.
+
+**Decision:** A store setting `seller_pages`, off by default, in Settings → Storefront & checkout. The Store API returns it on the store. It only decides what a storefront displays: sellers, their orders and payouts, and the Store API's seller endpoints work either way. The storefront reads no variable for it.
+
+**Why:** Whether a store presents itself as a marketplace is the merchant's decision, like `company_registration`. Most stores sell only their own products, so it is off.
+
+**Rejected:** Showing sellers as soon as a store has one: some marketplaces keep them private, and a first test seller would open public pages. Closing the seller endpoints while it is off, which would break clients that use them today. Turning it on in the upgrade for stores with sellers: Spree can't know what their storefront showed, and a storefront deployed earlier ignores the setting. The upgrade guide says to turn it on.
+
+**Consequences:** A marketplace turns the setting on before it deploys a storefront that reads it, or its seller pages answer with a 404.
+
+## 2026-12-31: Guests can read what they need to sign up, also where a sign-in is required
+
+**Context:** A channel with `login_required` access refused guests the store's policies and the definitions of custom fields. Nobody could read the terms they were asked to accept, and where a customer field was required nobody could sign up.
+
+**Decision:** Policies are open to guests on every channel. So are custom field definitions, but a guest of a `login_required` channel gets only the fields shoppers fill in on a customer, and on a company where the store takes company registrations.
+
+**Why:** Policies are legal texts meant for the public. A form that must send a field has to know the field.
+
+**Rejected:** Opening every definition shoppers fill in, which would show how the store sells before anyone signs in. Sending the definitions with the store record, which would add a second place to read them from.
+
+**Consequences:** A session that ran out gets a `401` for the definitions, not the guest's list, so a client renews it instead of missing the order fields. The values of custom fields stay closed to those guests. A new form that guests fill in before they sign in adds its resource to `Spree::CustomFieldDefinition.asked_at_sign_up`.
+
+**Plans amended:** `6.0-channels-catalogs-b2b.md`, `6.0-6.1-custom-fields-roadmap.md`.
+
+## 2026-12-30: One request registers the account and the company
+
+**Context:** The account and the company were two requests, and the second needs a signed-in customer. A store that requires a confirmed email signs nobody in at sign-up, so a business could not register its company there until it had confirmed and signed in. The storefront had to keep what was entered in a cookie in the meantime.
+
+**Decision:** `POST /store/customers` takes an optional `company` and creates both or neither. `Customers::Create` runs `Companies::Register` as the last step of its transaction, and `Companies::Register` publishes its event and asks for the confirmation email once the transaction has committed. Errors about the company are reported under `company.`. `POST /store/companies` is unchanged.
+
+**Why:** A company already waits for its registrant's confirmed email, so nothing is gained by refusing to record it before then. One transaction leaves no account behind without its company.
+
+**Rejected:** A token that lets someone without a session register a company, which is one more credential to protect. A separate endpoint, which would repeat everything registration does.
+
+**Consequences:** The `customers.create` transaction holds both `companies.register` hooks when a company is sent, so a handler must not make slow requests there, and one that refuses undoes the account too.
+
+**Plan amended:** `6.2-b2b-company-self-registration.md`.
+
+## 2026-12-30: Company buyers see their price breaks on the Store API
+
+**Context:** Merchants can set lower prices for larger quantities and the cart charges them, but the Store API did not send them, so a buyer found out only by changing the quantity. The volume pricing plan had left showing them for later.
+
+**Decision:** A Store API variant has `price_breaks`, behind `expand`. Only signed-in customers associated with a company receive them. Everyone else gets `null`, and the API decides this, not the storefront. Each amount comes from the same price resolution the cart uses. A customer who can buy for several companies, whose company is not active or whose role may not buy also gets `null`.
+
+**Why:** Negotiated prices are not for the public. Amounts from a second calculation could differ from the bill. A product read does not say which of several companies the customer buys for, and showing the wrong company's prices is worse than showing none.
+
+**Rejected:** Letting the storefront hide them, which would still send them to everyone. Reading the ladder the Admin API shows, which knows one catalog and no buyer. Asking an external pricing provider for guessed quantities, which would call it many times for each product page.
+
+**Consequences:** An external pricing provider and a custom price rule that reads the quantity show breaks only once they implement `break_quantities`. When product reads can name a company, customers with several will see breaks too.
+
+**Plan amended:** `6.0-volume-pricing.md` (Price breaks on the Store API, Constraints on Current Work).
+
+## 2026-12-30: Fees on a placed order are order change actions
+
+**Context:** A fee added, changed or removed on a placed order was written straight through `orders/:id/fees`. The order's total moved, but its timeline and change history said nothing. The 2026-11-04 entry made discounts order changes and named fees as next.
+
+**Decision:** `add_fee`, `update_fee` and `remove_fee` are order change kinds, applied through the existing fee services after item edits and discounts. The order fees endpoints apply a one-action change set on a placed order and keep their responses; drafts keep writing rows directly. A removed fee's label, amount and kind are kept on the action, and a removed discount's amount now is too. An update of either records the row's name and what changed.
+
+**Why:** One record of what changed on an order, with the same rules for every edit, and a preview that covers fees.
+
+**Rejected:** Publishing events for fees and recording them on the timeline directly, which would leave a second kind of record beside order changes. Recording the balance fee of an exchange as a change, because the exchange is already on the timeline. Making up records for fees written before this.
+
+**Consequences:** A fee is refused while another change to the order is open, and on a canceled order. A fee sends `order_change.requested` and `order_change.confirmed`, and an order Spree invoiced is credited and invoiced again when a fee moves its total. The edit screen does not yet stage fees with item edits.
+
+**Plan amended:** `6.1-order-change-substrate.md` (Key Decisions, kinds, Phase 4c).
+
+## 2026-12-30: A registered company always needs a confirmed email, and the setting is about signing in only
+
+**Context:** With one setting for customers and companies, off by default, a customer with a made-up address could register a company and have the store email invitations to strangers before staff had looked at it. With automatic approval they also saw prices at once.
+
+**Decision:** Every store holds a registered company back until its registrant has confirmed their email. There is no setting for it. `require_customer_email_confirmation` stays off by default and decides only whether new customers confirm before they sign in with a password. An approval given before the confirmation emails the registrant once they confirm.
+
+**Why:** No store that sells to businesses wants companies from unproven addresses, so a setting would only be a way to get it wrong. A consumer store may well want to sign customers in at once.
+
+**Rejected:** A second setting for companies. Blocking invitations until staff approve, which leaves stores with automatic approval open.
+
+**Consequences:** A store has to have the confirmation page on its storefront, and send the email, before it turns `company_registration` on. No released version recorded who registered a company, so no company that trades today is stopped.
+
+**Plans amended:** `6.2-b2b-company-self-registration.md`. Supersedes the part about companies in the next entry.
+
+## 2026-12-30: One setting requires a confirmed email, for signing in and for companies
+
+**Context:** The store setting `require_company_email_confirmation` covered only companies registered on the storefront. A consumer store that wants only customers with a working address had nothing, and a second setting for them would have overlapped with the first.
+
+**Decision:** `require_customer_email_confirmation`, off by default, replaces it before release. When on, a sign-up emails the link and returns no session, a password sign-in is refused with `email_confirmation_required`, and a registered company waits as before. It applies to accounts and companies created since it was turned on, which the store records.
+
+**Why:** Owning a mailbox is a fact about the person, so one rule about the person covers both. Counting from the moment it was turned on means it never locks out customers who already sign in, nor stops a company that already trades.
+
+**Rejected:** Two settings. Asking every existing customer to confirm, which would refuse nearly all of them on the day it is turned on. Asking customers who sign in through another identity provider, whose strategy already decides whom it lets in.
+
+**Consequences:** By default a registered company no longer waits for a confirmed email, only for staff. A storefront has to handle a sign-up without a session before the merchant turns the setting on.
+
+**Plans amended:** `6.2-b2b-company-self-registration.md`.
+
+## 2026-12-29: A registered company trades only once its registrant has confirmed their email
+
+**Context:** Anyone can sign up with an address they don't own and is signed in at once. That suits consumer stores. For a registered company it means staff review an application without knowing whether the applicant owns the address, and a store with automatic approval shows them prices immediately.
+
+**Decision:** Customers record when they confirmed their current email. The activation policy holds a registered company back until its registrant has, whatever its status, and `pricing_access` answers `email_confirmation_required`. The emailed link, an accepted invitation and a password reset confirm an address. The store setting `require_company_email_confirmation`, on by default, turns the rule off. The email about a company to review waits for the confirmation. Staff who type the email of an unconfirmed account send an invitation. Ordinary signups are untouched.
+
+**Why:** Owning a mailbox is a fact about the person, so it lives on the customer, and one policy already decides whether a company may trade. Confirming comes before approval in the code a buyer sees because it is the step they can take themselves. The registrant counts only while they are a member, so someone who left cannot stop the company by changing their email.
+
+**Rejected:** Using the company status `pending`, which means waiting for staff. Confirming on a `GET`, because mail scanners open links. Signing the person in on confirmation, because someone else may have created the account. Marking existing customers as confirmed, which nobody has proved. Emailing a new address by itself after a change, which would let an account send mail to strangers.
+
+**Consequences:** Password reset tokens now carry the address, so links sent before the upgrade stop working. An existing customer added by typed email gets an invitation until they have confirmed. A company registered while the setting was on, and never confirmed, sends staff no email after it is turned off; it is in the list as pending.
+
+**Plans amended:** `6.2-b2b-company-self-registration.md`.
+
+## 2026-12-29: Customers can register a company only where the merchant turned it on
+
+**Context:** `POST /store/companies` let any signed-in customer register a company, and no setting turned it off. Most Spree stores sell to consumers. The storefront is getting a "Register your company" prompt, which must not appear in those stores.
+
+**Decision:** A store setting `company_registration`, off by default, decides whether customers can register a company. The Store API returns it on the store; `auto_approve_companies` stays out of it. While it is off, `Companies::Register` refuses with `company_registration_disabled`, answered as 403. Staff creating a company and people accepting an invitation are not affected.
+
+**Why:** Whether a store sells to businesses is the merchant's decision, so it is a setting and not an environment variable of the storefront. The workflow is the one path a customer founds a company through, and already reads `auto_approve_companies`, so a host app calling it from its own endpoint follows the setting too. 403 says the store does not offer this, as `channel_inactive` does; a 422 would tell a client to correct what it sent.
+
+**Rejected:** One setting with three values (closed, reviewed, automatic): two of them would change what `auto_approve_companies`, already in the API, means. Checking only in the controller, which leaves the workflow open to other callers. Hiding the prompt in the storefront alone, which leaves the endpoint open.
+
+**Consequences:** Amends the entry of 2026-12-26 that opened registration to any signed-in customer: that now holds only where the setting is on. Registration is unreleased, so no upgrade step is needed. On a `company_required` channel, `company_required` no longer implies that a buyer can register: a storefront reads the setting before it offers that.
+
+**Plans amended:** `6.2-b2b-company-self-registration.md`.
+
+## 2026-12-29: A registered company waits for approval by default, and Spree emails both sides
+
+**Context:** The entry "Company status and basic approval are open source" of the same day left `auto_approve_companies` on by default and sent no mail. Any signed-in customer could register a company and see prices on a `company_required` channel until the merchant found the setting. A merchant who turned it off learned of a waiting company only by looking at the list, and the buyer never heard they were approved.
+
+**Decision:** `auto_approve_companies` is off by default, so a company registered on the storefront starts as `pending`. Companies staff create stay `active`. `spree_emails` sends two emails. The store's `new_order_notifications_email` hears about a company to review, with who registered it and their answers. The customer in `registered_by` hears that it is approved, under the `sends_customer_email?` rule.
+
+**Why:** Showing prices to a business nobody checked is the mistake a merchant cannot take back; a company that waits is one click away. Waiting works only if both sides are told.
+
+**Rejected:** A separate address for company notifications, a second setting for what one inbox does today. Adding the previous status to `company.approved` to word a return differently: "can now order" is true for a first approval and for a company brought back.
+
+**Consequences:** Supersedes the default and "Core sends no mail on a status change" in that entry. The setting is unreleased, so no upgrade step is needed. A company approved under a parent that cannot trade sends no email, then or when the parent is approved. Denying, suspending or closing a company still sends nothing.
+
+**Plans amended:** `6.2-b2b-company-self-registration.md`.
+
+## 2026-12-29: Accepting a company invitation is a full registration, and a dead link says why
+
+**Context:** `POST /store/company_invitations/:token/accept` registered a person with less than `POST /store/customers`: it skipped the store's required customer fields without a word, recorded no consent and returned no session. The account was committed before the membership, so a refusal in between left an account that had joined nothing. An expired, withdrawn or used token read as an unknown one. The storefront worked around this with two requests.
+
+**Decision:** Accepting while signed out takes everything registration takes except the email, through the same request fields, arguments and session code, and has registration's rate limit. The account and the membership are one transaction. The response stays the membership, with `token`, `refresh_token` and `user` added only for an account the request created. A signed-in customer keeps the session they have. A token whose invitation is accepted, withdrawn or expired still answers 404, on lookup and accept, with `company_invitation_accepted`, `company_invitation_revoked` or `company_invitation_expired`. Only the code is returned, not the company or the email.
+
+**Why:** The emailed token proves who the invitation was sent to, which is enough to create that person's account but not to open one that exists. The locks are taken before the customer registers, so nothing can change in between, and two submissions of one form make one account. Keeping 404 means a client written for 6.1 still treats such a link as dead.
+
+**Rejected:** Answering the lookup with 200 and a `status`, because a 6.1 client would show the acceptance form for a dead invitation. Answering 410, for the same compatibility. Returning the company or the email for a dead token: a page needs neither to say "sign in" or "ask for a new one", and an old link may have been forwarded.
+
+**Consequences:** The 2026-11-27 decision that invitation acceptance skips required customer fields is superseded; the checkout account box still skips them. The hooks of `customers.create` run inside a transaction, holding the lock on the company's tree, when the customer registers by accepting an invitation.
+
+**Plans amended:** `6.2-company-member-roles.md`, `6.0-6.1-custom-fields-roadmap.md` (Shopper writes), `6.0-b2b-companies-and-catalogs.md`.
+
+## 2026-12-28: An Admin API filter may reach what an expand may show
+
+**Context:** `Admin::EmbedPermissions` drops an `expand` path to records the caller's permissions do not cover. Filters and sorts were not checked, so a caller who could list one resource could filter it by the attributes of another and learn them from which rows came back.
+
+**Decision:** The Admin API hands Ransack an auth object that answers `may_filter?(model)` from the same `EXPANSION_PERMISSIONS` table, looked up by the model an association leads to. `Spree::RansackableAttributes` offers such a caller no attribute or association of a model it may not read, and leaves an association to one off the parent too. A condition or sort that reaches it is ignored. The model an endpoint lists is always filterable. An export is refused instead, because its filter runs later in a job.
+
+**Why:** One table decides both, so a record kind guarded for `expand` is guarded for filters without a second list. Deciding by the target model and not by the association's name covers an association under another name, such as a gift card's `users`.
+
+**Rejected:** Reading the association names out of the `q` keys in the controller, which has to re-implement Ransack's parsing of combined attributes, groupings and sorts. Guarding every model the permission catalog names, which would stop a key with `read_orders` filtering orders by address, fulfillment or channel, and would differ from what `expand` allows.
+
+**Consequences:** A key or role with few permissions gets a wider list where it used to filter through another resource; the upgrade guide says so. The filter tables the API publishes still list every filter, whoever asks.
+
+**Plans amended:** none.
+
+## 2026-12-29: Company status and basic approval are open source
+
+**Context:** Under the 2026-12-26 decision registration was open source but approval was Enterprise. An account needs no confirmed email and a registered company was active at once, so a merchant without a developer had no way to choose who sees prices on a `company_required` channel.
+
+**Decision:** `spree_companies` gets a `status`: `pending`, `active`, `suspended`, `denied` or `closed`. Staff change it with approve, deny, suspend and close, each a workflow with its own Admin API action and event. The store setting `auto_approve_companies`, on by default, decides whether a registered company starts active or pending. The default activation policy reads the status of the company and every company above it, and answers `approval_pending` for a buyer whose company waits.
+
+**Why:** The setting is a decision a merchant makes, not a developer. One status on the company is what every rule already asks the policy about.
+
+**Rejected:** A `pending` flag without the other statuses, which leaves no way to stop a company that already trades.
+
+**Consequences:** Supersedes "no status column on `spree_companies`" (2026-08-30) and the part of 2026-12-26 that kept approval in Enterprise. Requirements per country or region, the review queue and requests for more information stay Enterprise, and move companies through these workflows. The migration marks existing companies active. Core sends no mail on a status change.
+
+**Plans amended:** `6.2-b2b-company-self-registration.md`.
+
+## 2026-12-29: A payment provider's id for a payment is an External Reference
+
+**Context:** Adyen kept its PSP reference in payment metadata, so a webhook found its payment by loading the waiting payments and comparing their JSON in Ruby.
+
+**Decision:** `Spree::Payment` includes `Spree::HasExternalReferences`, and the Adyen provider records the PSP reference under `adyen`. The Admin API returns a payment's references but never accepts them, and a create that names one does not update the payment holding it.
+
+**Why:** An external reference is another system's key for a record, unique per store and indexed, which is what a webhook looks up. A capture or refund is sent to the payment the reference names, so only the provider writes it.
+
+**Rejected:** Moving Adyen's cancellation references too: a payment can have several, and a record has one reference per system.
+
+**Consequences:** 6.2 copies earlier references with `record_adyen_psp_references` and reads the metadata, with a warning, until 6.5. Stripe and PayPal still keep their ids in metadata.
+
+**Plans amended:** `6.0-adyen-payment-provider.md` (Key Decisions 6 and 28, Design Details, Constraints).
+
+## 2026-12-28: A refund given as store credit takes back the seller's earning
+
+**Context:** A return, claim or exchange can give the money back as store credit. That writes a `Spree::StoreCredit` naming the order and no `Spree::Refund`. `SellerTransferReversalSubscriber` heard refunds only, so the seller kept the earning for goods the marketplace had given the money back for. The 2026-09-22 entry on store credit left this open.
+
+**Decision:** The subscriber also hears `store_credit.created` and reverses for a credit that names an order of a seller. `spree_seller_transfers` gets a `store_credit_id` with its own unique index, next to `refund_id`, so a credit reverses once however often its event is delivered. `SellerTransfers::Reverse` takes `store_credit:` and reads the refunded lines from the return, claim or exchange the credit was issued for.
+
+**Why:** The marketplace owes the customer the credit whichever seller it is spent with, so the seller whose goods it was given for carries it, as with a refund to the payment.
+
+**Rejected:** Writing a `Spree::Refund` row for store credit, which would make a refund mean two things again (see the 2026-09-22 entry). A polymorphic cause on the transfer, which would need a migration of `refund_id`, a column the Admin API exposes.
+
+**Consequences:** No backfill. Credit given before the upgrade for an order that already has its earning is not reversed, and the upgrade guide says how to find it. The Admin and Seller APIs do not expose `store_credit_id`; a credit-keyed reversal reads `refund_id: null`.
+
+A reversal is a ledger row that is never rewritten, so the credit it names is fixed too: the Admin API refuses to change its amount or delete it (`store_credit_taken_from_seller`). Both sides take the credit's row lock, the API from its check to its write and the reversal while it reads the amount, so a reversal is never written for an amount an edit then replaces, nor for a credit deleted first. The alternative, a second ledger row for every later change of the credit, would make an admin's correction of a typo move a seller's money.
+
+A reversal needs an earning to reverse. Money given back before the earning is written (a return on the first of two parcels, or an event handled before the earning's job ran) is taken back by `SellerTransfers::Create` once it has written the earning: every store credit that names the order, and every refund of a return, claim or exchange. Only an earning this workflow wrote owes the step, and its row says so (`earlier_refunds_pending`) until the step has finished. An earning written before 6.2 has the column false and is never scanned, which is where the line between old and new credit falls. A run that stops part-way is finished by the next delivery of the fulfillment event or by `SellerTransfers::ExecutePendingJob`, and the earning is not sent to the payout provider before then. Any other refund made that early names nothing it was for. One that settled an order edit is already out of the order's total, which the earning is worked out from, so taking it again would charge the seller twice; a goodwill refund made before the goods went out is therefore still not taken from the seller (open).
+
+**Plans amended:** `6.0-multi-vendor-marketplace.md` (settlement rules).
+
+## 2026-12-28: A delivery price is never below zero
+
+**Context:** Nothing checked the amounts a delivery calculator works from. A method priced below zero was quoted as the cheapest rate, selected by default and taken off the order's goods. In a checkout split across sellers the payment was then shared out by totals of which one was negative.
+
+**Decision:** Every calculator that inherits from `Spree::ShippingCalculator` refuses a `:money` or `:decimal` setting below zero, on the model and with a pointer in the API. `Stock::Estimator` quotes a price that still works out negative as zero. `OrderGroups::AllocatePayments` gives an order that needs nothing no share of a payment.
+
+**Why:** Delivery is a charge. Money off an order is a promotion, which is recorded as a discount and reported as one. The check sits on the calculator base class so that an operator's method and a calculator from an extension get it too.
+
+**Rejected:** Validating only in the Seller API, which would leave the Admin API, nested attributes and custom calculators open.
+
+**Consequences:** A method saved earlier with a negative amount is offered as free. Its other settings can still be edited, and its next price has to be zero or more.
+
+**Plans amended:** none.
+
+## 2026-12-25: The storefront is the authorization server for customer sign-in
+
+**Context:** Staff and customers signed in through one authorization server, on the API's address. A shopping agent starts at the storefront's `/mcp`, but was then sent to the API's `/oauth/authorize`, which had to work out which store was meant and send the browser back to the storefront. A request that mixed staff and customer scopes had no clear destination.
+
+**Decision:** The storefront is its own authorization server. Its server metadata names the storefront as the issuer, `/account/authorize` as the authorization endpoint, and `/oauth/token` and `/oauth/revoke` on the storefront. The storefront passes token and revocation requests on to `POST /api/v3/store/oauth/token` and `/revoke` with its publishable key. Rails still issues, stores and checks every token. The API's own `/oauth/authorize` and `/oauth/token` serve staff alone and refuse customer requests. Built in step 6, build step 4.
+
+**Why:** Agents then meet only the storefront, as they already do for `/mcp`, so the API's address can stay private and the merchant's own firewall covers sign-in. The publishable key names the store everywhere, so nothing guesses it. Agents remember the issuer, so changing it after agents had connected would have made every one connect again.
+
+**Rejected:** Keeping one shared entry address and sending mixed requests to staff sign-in.
+
+**Consequences:** The storefront serves three more routes, and `@spree/mcp` exports them for custom storefronts. The storefront must name the agent's address in `X-Spree-Buyer-IP`, or all agents share one rate limit.
+
+**Plans amended:** `6.2-store-mcp-and-ucp.md` (Summary, Key Decisions, Customer sign-in, step 6).
+
+## 2026-12-25: The storefront's publishable key picks the store for customer sign-in discovery
+
+**Context:** `GET /api/v3/oauth/protected-resource/store` names the storefront's `/mcp` address. The request carries nothing that says which store it is for, so it could only name the default store's storefront. That is right for an installation with one store, and wrong for a host app that serves several from one API address.
+
+**Decision:** The storefront sends its publishable key when it reads the document, and the key picks the store. A request without a valid key is refused with `401`, and nothing in customer sign-in falls back to the default store. Built with the store resource (step 6, build step 2).
+
+**Why:** The key already picks the store on every Store API call, the storefront already holds it, and only the storefront reads this document.
+
+**Consequences:** The key covers every endpoint of customer sign-in, which the storefront calls for the agent (see the entry above).
+
+**Plans amended:** `6.2-store-mcp-and-ucp.md`.
+
+## 2026-12-24: An agent payment handler lists its instruments as objects
+
+**Context:** The store MCP plan's contract made `Spree::AgentPayments::Handler#instruments` a list of type names. Stripe's handler schema requires a `config` on two of its three instruments: the business profile for Link and the merchant identifiers for Apple Pay.
+
+**Decision:** Each instrument is an object with a `type`, and `config` or `constraints` when the handler's schema asks for them, as the Universal Commerce Protocol lists `available_instruments`. The Store and Admin APIs return the same objects.
+
+**Why:** `@spree/mcp` can pass a provider's instruments on as they are, with no knowledge of any one provider.
+
+**Rejected:** type names with the values kept in the handler's own `config`, which would make `@spree/mcp` rebuild Stripe's shape.
+
+**Consequences:** The field was in no release, so nothing is deprecated. A provider gem written against the unreleased contract returns objects instead of strings.
+
+**Plans amended:** `6.2-store-mcp-and-ucp.md`, in V-3935.
+
+## 2026-12-26: Storefront company registration returns to open source
+
+**Context:** On 2026-11-02 registration moved to Enterprise, because instant registration lets anyone with an email address reach prices on a `company_required` channel. The company member roles plan meanwhile assumed registration endpoints in core 6.2.
+
+**Decision:** `POST /store/companies`, the `Companies::Register` workflow and the `company.registered` event ship in open source in 6.2, as designed on 2026-08-30 with the answer limits of 2026-11-01. The person who registers gets the company's Admin role, and the company records them as `registered_by`. Verification requirements, the review queue and approval stay Enterprise.
+
+**Consequences:** Supersedes 2026-11-02. Under the default policy, `company_required` shows prices to any customer who registers a company, and the docs say so. A store that vets businesses replaces the activation policy or refuses registrations in the `companies.register.validate` hook.
+
+**Plans amended:** `6.2-b2b-company-self-registration.md` (renamed from `6.1-b2b-company-activation.md`, retargeted to 6.2), `6.2-company-member-roles.md`, `6.0-6.1-custom-fields-roadmap.md`.
+
+## 2026-12-24: OpenAI fetches the ChatGPT feed from the storefront; Spree does not upload it
+
+**Context:** The product feeds plan (2026-12-21) had an upload job send the ChatGPT feed to OpenAI. OpenAI's docs on submitting feeds, not read then, offer three ways: a manual upload, a hosted URL or SFTP, chosen by the merchant in its merchant portal.
+
+**Decision:** The storefront serves the `openai` feed at its own address, `/{country}/{locale}/feeds/{slug}.jsonl`, as it serves Google's, and the merchant enters that address in OpenAI's portal. The feed covers one market per store, by default the one that sells to the United States.
+
+**Why:** Both services then work the same way for the merchant. Spree stores no OpenAI credential and has no second way to deliver a file.
+
+**Rejected:** an SFTP upload job.
+
+**Consequences:** OpenAI decides when it fetches the file, and Spree cannot show whether it was accepted. A storefront that already serves feeds must accept `.jsonl` addresses.
+
+**Plans amended:** `6.2-product-feeds.md`.
+
 ## 2026-12-22: The 5.6 upgrade moves images inline, gives 5.x delivery methods a profile, and lists staff left without a role
 
 **Context:** Upgrading a 5.6.1 store with `db:migrate` and `spree:upgrade` (V-3931) failed in five places. The roles migration copied a role for each further store while the global unique index on the role's name was still in place. `INSERT … ON CONFLICT DO NOTHING` dropped every copy, so the staff and invitations it re-pointed got `role_id` NULL, and the migration failed on the invitations' NOT NULL. A store with no pending invitation completed the migration and lost those staff without an error. `migrate_master_images_to_product_media` only enqueued jobs, and `remove_master_variant` ran two steps later, deleting every image a worker had not moved yet. Deleting a master that still had media or media links raised `cannot update a destroyed record` from the variant's thumbnail refresh, after the delete had committed and before `variant_count` was recounted. `migrate_delivery_profiles` matched methods by `store_id` while every 5.x method's store was still NULL, and folded categories moved only their products, so no 5.x method had a profile and checkout quoted no rates. `backfill_delivery_and_stock_store_ids` skipped soft-deleted methods.
@@ -137,6 +455,18 @@ Rejected: an `id_in` search for lookup, and reading slugs or variants from the m
 **Consequences:** A lookup costs up to 10 Store API calls, none of them counted against the agent's rate limit. A store must create its Agentic key before agents can discover it.
 
 **Plans amended:** none.
+
+## 2026-12-25: A client known from its metadata document belongs to no store
+
+**Context:** A client ID metadata document (CIMD) client got one row for the whole installation, stamped with the store that opened its consent screen first. The client's address means the same client to everyone, so tying it to one store is wrong wherever a database holds more than one, and the host a request arrives on does not always say which store is meant.
+
+**Decision:** Such a client has no store. The grant records the store its approver was in, and the token and its refreshes copy it, so an OAuth token names its store itself. The authorization endpoint sends a CIMD request to the dashboard's `/connect`, where the person chooses the store. Registered clients still belong to one store and name it.
+
+Rejected: a row per store and client id, because the token request carries only the client id, so the server could not tell which row it means; resolving the store from the hostname.
+
+**Consequences:** `Spree::OauthApplication#store` can be nil. An application with its own Doorkeeper configuration must copy `store_id` to tokens to accept CIMD clients. Step 4's customer consent records the store the same way.
+
+**Plans amended:** `6.2-store-mcp-and-ucp.md`.
 
 ## 2026-12-18: Shoppers sign in to their agents on the storefront, and the Store API enforces UCP's scopes
 
@@ -816,6 +1146,26 @@ Cards are issued on `order.placed` as well as `order.paid`, whichever finds the 
 **Consequences:** Every shopper-facing read filters `storefront_visible: true`. API writes resolve existing definitions and never auto-create them. Required checkout input is a checkout requirement, never only a completion hook. No update path (API, import, configurator) may change a definition's type. See `6.0-6.1-custom-fields-roadmap.md`.
 
 **Plans amended:** `5.4-metafield-translations.md` (6.1, superseded on mechanism), `5.5-6.0-resource-translations-api.md` (custom-field phase moves to 6.1), `5.4-search-provider.md` (faceting dropped, filterable-attribute constraint superseded), `6.0-extendable-validations.md` (validation designed here; checkout requirement, not hook), `6.0-seller-order-management.md` (sellers see shopper-writable order fields), `6.0-payment-gateways-monorepo.md` (Adyen references in metadata), `6.0-admin-spa.md` (6.1 kinds), `6.0-cli-configurator.md` (section order, no type updates). Amends decisions.md "`storefront_visible` boolean (default: true)" for custom field definitions only.
+
+## 2026-11-02: Storefront company registration moves to Enterprise
+
+**Context:** With instant registration in open source, the `company_required` posture protected nothing: anyone with an email address could create an account, register a company and see prices in two calls. Adding a simple approve or reject step to open source was considered and rejected. Merchants who want approval almost always want checks as well, such as tax ID validation, documents or rules that differ by country, so a simple step is the part every merchant outgrows first, and it would leave two versions of one flow to maintain.
+
+**Decision:** `POST /store/companies`, the `Companies::Register` workflow and the `company.registered` event leave open source before release. Business registration ships as one Enterprise product: application, verification requirements, review and approval. Open source keeps the mechanisms both tiers and host apps need: the activation policy, the `company_required` posture, the `pricing_access` codes and the two checkout requirement codes. In open source, companies are created by staff and joined through invitations, so `company_required` means "only businesses the merchant set up". Company requirements stay separate from seller requirements, in their own tables, rather than sharing one STI hierarchy.
+
+**Consequences:** Supersedes the registration half of 2026-08-30 and the registration answer limits of 2026-11-01. Nothing shipped, so nothing is deprecated. A host app that wants its own front door builds it on the activation policy and the company models. The plan is renamed `6.1-b2b-company-activation.md`.
+
+**Plans amended:** `6.1-b2b-company-activation.md` (renamed from `6.1-b2b-company-self-registration.md`).
+
+## 2026-11-01: The members-only posture is `company_required`, and `pricing_access` is a Store API field
+
+**Context:** Reviewing company self-registration before its 6.1 release raised two problems with the posture's name. Under the open-source default policy every company is active, so a merchant choosing `approval_required` got "company members only" with nothing approved. And `approval_required` is already the documented Enterprise order-approval checkout response, so one string would have named both approval concepts this log keeps apart. The same review found `pricing_access` rendered always-null on admin, seller, email and event payloads, and registration answers stored with no limits.
+
+**Decision:** The posture is `company_required`, matching the `pricing_access` code the default policy returns; an approval flow still shows "awaiting approval" through its own code. Nothing shipped under the old name, so there is no deprecation bridge. `pricing_access` renders only when the Store API's gating params supply it, is dropped by the back-office and email serializers, and is typed as the open list `PricingAccess`. `Companies::Register` refuses registration answers that are not a flat form: at most 50 answers, keys up to 100 characters, and scalar values with text up to 1,000 characters.
+
+**Consequences:** The price check still runs once per request on `company_required` channels for signed-in buyers. Making it lazy would mean a lazy value inside the serializer params, and any code path copying that hash would silently show prices, so it stays eager and the lookup reads memberships in small batches instead of loading them all.
+
+**Plans amended:** `6.1-b2b-company-activation.md` (posture, `pricing_access`, registration answers).
 
 ## 2026-10-27: PayPal becomes a provider gem in a 6.0 patch release
 
@@ -4997,7 +5347,11 @@ serves payments and Stripe Tax" only holds single-entity. Under multiple
 merchants of record, tax liability follows the charging entity per
 market — a Stripe Tax provider must resolve credentials consistently
 with the market's selected payment entity, not via a store-singleton
-Integration lookup.
+Integration lookup. Narrowed for the calculation-only gem (2026-12-14,
+`6.1-stripe-tax.md`): that version uses one Integration per store,
+because orders not paid with Stripe have no payment method to read.
+Two Stripe accounts remain unbuilt, and this paragraph still governs
+that case.
 
 ## 2026-07-30 — Reference providers: Stripe (payments), Avalara (tax), EasyPost-or-Shippo (delivery)
 
@@ -5012,6 +5366,10 @@ stays the OSS default), and the **EasyPost-or-Shippo** multi-carrier
 gem for delivery rates (pick still pending; Integration + provider
 pair). Stripe Tax remains buildable by third parties but is not the
 reference — and carries the merchant-of-record caveat recorded above.
+Narrowed 2026-12-14 (`6.1-stripe-tax.md`, entry below): Stripe Tax is
+first-party and calculation-only. Avalara stays the reference. One
+Integration per store in that version; two Stripe accounts are still
+unbuilt.
 
 ## 2026-07-30 — Service workflows: one step DSL, Carts::Complete as the stress test
 
@@ -6067,18 +6425,15 @@ Deliberately 6.1: every piece is additive, nothing needs the 6.0 breaking
 window, and 6.0 work must not build interim approval primitives in the
 meantime.
 
-**Enterprise** (`ee/docs/plans/b2b-company-onboarding.md`)
+**Enterprise** (the company onboarding plan in the Enterprise repository)
 registers the policy and owns the flow: an application record (FK → the
 OSS company; `spree_companies` stays status-free — this supersedes the
 same-day draft that put five statuses on Company), the seller-onboarding
 shape reused deliberately — requirements + submissions + evaluated-on-read
 statuses + exactly two enforcement points, reopen-with-note as the
 request-more-information move — plus the review queue, mails, and
-`approval_pending` pricing codes. Rationale: no modern platform ships
-registration approval in open source and everyone who has it charges for
-it, while the OSS side keeps a real free feature (instant self-registration
-— open-starter parity) and the funnel shape holds: registration works free,
-verification is the upgrade trigger. Two approval concepts stay distinct
+`approval_pending` pricing codes. The OSS side keeps a real free feature:
+instant self-registration with a members-only posture. Two approval concepts stay distinct
 forever: account verification (merchant ↔ company, this split) vs order
 approvals/spend limits (company-internal governance, the existing
 Enterprise plan).
@@ -7554,6 +7909,29 @@ the 5.x line's 1.8.2, the newest stable release on RubyGems. A gem a project
 already lists is reported as installed rather than ejecting the project to
 re-add it.
 
+## 2026-10-27 — Company self-registration retargets to 6.1 and is built on released 6.0
+
+6.0 shipped stable without the B2B front door. The mechanisms
+(`6.1-b2b-company-activation.md`, renamed from 6.0) are additive and
+need no breaking window, so they land in the next minor rather than a patch
+release. The August pull-forward to 6.0 GA is spent; Enterprise onboarding
+builds on 6.1.
+
+Implementation choices, settled while porting the work onto released 6.0:
+the one-root guard refuses a second founding (`already_registered`) in a store
+where the customer already holds a root membership; `pricing_access` rides every
+payload that nulls a price rather than the channel, and admin and event
+payloads carry it always-null as an additive constant; receipts (completed
+orders, order history, own balances) opt out of the posture through a
+`renders_receipts!` macro, because the posture protects catalog prices and
+not the record of money already taken; an explicitly named inactive company
+keeps the sale's attribution and loses only its agreements and exemptions,
+with a placed order exempt from the question entirely; and completion
+distinguishes `company_selection_required` from `company_activation_required`
+so a multi-company buyer is asked to choose rather than to register.
+
+Plans amended: `6.1-b2b-company-activation.md` (retargeted, In
+development).
 ## 2026-11-02 — Dashboard packages are tree-shakeable; registration at import time lives only in the bootstrap modules
 
 The dashboard and seller panel ship as one JavaScript file because the four
@@ -7830,6 +8208,16 @@ Customers are the second subject, recording their creation, their orders placed 
 
 **Plans:** `6.1-order-timeline.md` (new), `6.1-order-change-substrate.md` (Key Decision "A change set records who closed it and what it did to the total").
 
+## 2026-12-14 — Stripe Tax is a first-party calculation-only provider
+
+**Context:** Stripe Tax was removed from `spree_stripe` when that gem moved into the monorepo (2026-08-09) and left as third-party (2026-07-30), with a caveat that its credentials follow the market's merchant of record rather than a store Integration. The payments doc and the root README still describe the Spree 5 calculator. A store that files its own returns, and takes orders that are not paid with Stripe, needs a quote and nothing recorded.
+
+**Decision:** `spree_stripe_tax` ships in this repo, beside Avalara, not inside the payment gem. The release is not set. Which engine runs is the market's existing `tax_provider`; connecting the gem does not turn Stripe Tax on for every market. `estimate` calls Stripe's Tax Calculations API and writes `TaxLine` rows. `commit`, `void`, `refund` and `commit_replacement` stay no-ops — there is no recording preference, and the gem does not call the Tax Transactions API. The credential is one restricted key on `SpreeStripeTax::Integration`. Refunds give back the tax already charged (`RecordedShare`). Avalara stays the reference tax provider.
+
+**Consequences:** Do not put Stripe Tax back into `spree_stripe`, and do not read a payment method's secret key to price tax. A store with two Stripe merchant-of-record accounts is not served; the 2026-07-30 credential rule still governs that case. Quotes are cached, because each uncached call is billed. The stale calculator docs come out with the gem.
+
+**Plan:** `6.1-stripe-tax.md`. Narrows the 2026-07-30 reference-provider entry and the merchant-of-record paragraph above. `6.0-payment-gateways-monorepo.md` points here for the revisit.
+
 ## 2026-12-20 — Company members get two roles in core, held by a company role model
 
 **Context:** Since 2026-08-25 open source has trusted every company member: anyone with standing could see the whole company's orders, manage members and addresses, and edit the company. Roles were left to Enterprise. The wholesale storefront package needs a company portal where ordinary buyers cannot manage members or see colleagues' orders, and it must work on open source.
@@ -7843,3 +8231,82 @@ Rejected: keeping roles Enterprise-only (the open-source portal could not restra
 **Consequences:** The 2026-08-25 "OSS trusts every member" decision, the companies plan's "never by role" and "no governance fields" constraints (for roles), and the admin RBAC plan's "company roles share nothing with the catalog" are superseded. New company permissions are catalog scopes for the `company` audience, never a second registry. `Spree::Role`, `Spree::Ability` and `RoleGrantGuard` are untouched. Enterprise's `b2b-companies.md` must drop its own `Spree::CompanyRole`, join table and vocabulary and build on core's model.
 
 **Plans:** `6.2-company-member-roles.md` (new), `6.0-b2b-companies-and-catalogs.md` and `6.0-admin-rbac.md` (superseding notes).
+## 2026-12-16 — TypeScript models decrypt encrypted values with the keys Rails uses
+
+**Context:** `6.2-typescript-models.md` left every encrypted column out of the generated models, so ciphertext would never reach a handler. Two things undo that reasoning. The subscribers worker runs in the same container as Rails and inherits its environment, encryption keys included, so keeping the keys from it protects nothing. And the generator, which runs when Spree is released, cannot see the `encrypts :email` a project adds to a covered model: that column would reach handlers as ciphertext under an ordinary field name.
+
+**Decision:** `@spree/server/db` decrypts values in Rails' Active Record Encryption format, reading the `ACTIVE_RECORD_ENCRYPTION_*` variables the starter sets. It recognises an encrypted value by its envelope when reading, so it needs no list of encrypted columns. It supports AES-256-GCM with PBKDF2 key derivation (SHA-256, or SHA-1 through `SPREE_ENCRYPTION_HASH_DIGEST`), deterministic values, compression and columns that mix plain and encrypted rows, with one key per variable as the starter sets them. Spree's credential columns (seven attributes: secret preferences, OAuth tokens, webhook signing keys, gateway customer profile ids, IP addresses) stay out of the models. A value that cannot be decrypted (no key, keys only in Rails credentials, a rotated-out key, key references) reads as `null` with a warning.
+
+**Consequences:** Rails' encryption format is reimplemented in TypeScript; fixtures encrypted by Ruby in every supported mode keep the two in step in CI. A handler never receives ciphertext and never fails because of encryption. A new Spree credential column is added to the generator's exclusions.
+
+**Plans:** `6.2-typescript-models.md` (Key Decisions, new "Encrypted values" section), `6.2-typescript-subscribers.md` (Reading the database).
+
+## 2026-12-17 — TypeScript models are generated once, then maintained by hand and tested
+
+**Context:** `6.2-typescript-models.md` regenerated the Drizzle models from the Rails models on every change, and rejected hand-written models because nothing would notice them falling behind a migration. The models are also meant to be the starting point of the TypeScript-native next major, which needs a reviewed, tested set of models it can take over, not output overwritten on every release.
+
+**Decision:** The models are written by hand and from then on maintained by hand (revised the same day, see the next entry: no scaffold). CI checks every covered table against the Rails schema: each column is in the model with matching type and nullability or on a list of columns left out with a reason, and the same holds for associations, enum and state-machine values (typed as unions), id prefixes and the class-name map. A spec builds records with Spree's factories and the package's tests read them through the models and compare with what Rails returned. Associations follow Rails: `belongs_to`, `has_one`, `has_many` and `has_many :through` a join table become Drizzle 1.0 relations under their camelCase Rails names; polymorphic associations, soft-deleted targets and simple scoped associations become relations with a predefined filter; chained `:through` and scopes with Ruby logic are left out and listed. Rails scopes subscribers use are exported as typed filter objects.
+
+**Consequences:** A migration that changes a covered table, an association, an enum or a state machine updates the TypeScript model in the same pull request. Each model ships with a test. In the next major the scaffold and the schema check against Rails are retired and the models become the schema's source.
+
+**Plans:** `6.2-typescript-models.md` (Key Decisions, new "How the models are written", "Associations", "Scopes" and "Testing the models" sections; open questions on custom fields and status unions closed), `6.2-typescript-subscribers.md` (wording).
+
+## 2026-12-17 — TypeScript models are written TypeScript first, without a generator
+
+**Context:** A preview of the product model, written as the planned scaffold would, read as a copy of the Rails model: integer ids decoded at every call site, counter caches, Rails scopes, no exported types. The models are meant to be the base of the TypeScript-native next major, so they should read as idiomatic Drizzle.
+
+**Decision:** No generator. `Customer`, `Cart`, `Order` and `Product` are written by hand first and become the reference; AI agents draft the remaining models against them and a written model style, and every model is reviewed. The style follows Drizzle's documented conventions: one file per table, `snakeCase.table`, exported inferred types, `enum` unions, shared column helpers, indexes as the database has them, named filters rather than scopes, Rails internals (counter caches, deprecated columns, credentials) left out. Ids are prefixed strings in TypeScript through a column type, replacing `decodeId` at call sites. `customers` always maps to `spree_customers`; the TypeScript models do not follow `Spree.customer_class`.
+
+**Consequences:** The schema check and the fixture tests are the only automated safety net, so neither is optional. The prefixed-id column type depends on Drizzle applying custom types to filters and relations; the prototype confirms it, and if it fails ids fall back to numbers with `decodeId`. An app that swapped the customer class declares its own Drizzle table to read it. A project or extension adds tables and relations, including new relations on Spree's models, through a Drizzle relations part that `@spree/server/db` merges one table at a time, since Drizzle's own spread would replace Spree's relations on that table.
+
+**Plans:** `6.2-typescript-models.md` (Key Decisions, new "Model style" section, "How the models are written", "Associations", "Filters", Migration Path), `6.2-typescript-subscribers.md` (handler example).
+
+## 2026-12-28 — TypeScript models: deleted rows, polymorphic keys and how the work is split
+
+**Context:** Building the first part of `6.2-typescript-models.md` settled its open question about soft-deleted rows, and raised one the plan had not seen: a polymorphic key (`viewable_id`) has no fixed id prefix.
+
+**Decision:** A top-level query through `@spree/server/db` returns soft-deleted rows, and a handler adds the exported `notDeleted` filter; relations keep leaving them out as Rails does. A polymorphic key reads as the full prefixed id when the query also selects its type, and as the encoded id alone otherwise; a filter takes both. An association that can point at many kinds of record (custom fields, external references) is only read from the record's side. The central models are written by an agent and reviewed line by line by a person, instead of written by a person. The first pull request holds the package, the checks, the central models and the modules many models share (custom fields, external references, files, metadata, translations); a second adds the remaining models. Active Storage tables are never exported, because the next major moves away from them: a `files` relation gives the facts of a file in the words of the files API, and a handler reads its URL from the API.
+
+**Consequences:** Code that queries a table with `deletedAt` adds `notDeleted` or means to read deleted rows. The polymorphic side of an association (`viewableProduct`) returns a deleted target, unlike in Rails. Drizzle stays pinned to an exact version until 1.0 is final.
+
+**Plans:** `6.2-typescript-models.md` (Key Decisions, "Testing the models", "Keeping the models in step with Rails", Migration Path), `6.2-typescript-subscribers.md` (soft deletes).
+
+## 2026-12-29 — TypeScript models: an app's own customer and staff tables
+
+**Context:** The entry of 2026-12-17 fixed `customers` to `spree_customers`. Stores that move to Spree with a large existing system keep their own accounts table through `Spree.customer_class` or `Spree.admin_user_class`, and the TypeScript models would show them no customers, or the wrong ones.
+
+**Decision:** `createReadOnlyDb` takes the app's table and the name of its Ruby class. Every relation to a customer then reads that table, and type columns read and filter the class as `customer`. Both are given together. The option covers customers first and staff with the staff model. The part of the 2026-12-17 entry about `Spree.customer_class` is superseded.
+
+**Consequences:** An area's relations are a function of the tables. The app's table must be in Spree's database, have integer ids and use Spree's names for the fields Spree joins on. CI cannot check it. A relations part that was defined with Spree's own customers is refused when the app replaced them.
+
+**Plans:** `6.2-typescript-models.md` (Key Decisions, Constraints on Current Work).
+
+## 2026-12-29 — New tables have foreign key constraints
+
+**Context:** Spree's migrations add no foreign key constraints, by rule; only a few translation tables and payment sources have them. Rails alone keeps the links between records right, so a bulk delete or a write from outside Rails can leave rows that point at nothing. A TypeScript application on the same tables would not have Rails' `dependent:` to rely on.
+
+**Decision:** A new table has a constraint on every reference that can have one, with its `on_delete` chosen for each link. Polymorphic references cannot have one, and references to customers and admin users do not, since an app can use its own tables for both.
+
+**Consequences:** Existing columns stay without constraints: adding them needs rows that point at nothing cleaned up first. A cascade in the database runs no callbacks and sends no events, so a model that needs either keeps `dependent: :destroy`. The schema check compares the constraints of the covered tables with the TypeScript models.
+
+**Plans:** `6.2-typescript-models.md` ("Keeping the models in step with Rails"). Earlier plans that say a reference has no foreign key keep that decision.
+
+## 2026-12-30 — An open cart reports items its buyer cannot order
+
+**Context:** A cart switched to another company can hold items outside that company's catalogs, or in quantities its terms refuse. The 2026-10-01 decision reported both only at completion, to keep reading a cart cheap, so the cart looked fine until the buyer tried to place the order.
+
+**Decision:** `not_orderable` and `quantity_rule_violated` are advisory requirements, reported on every cart read with their `line_item_id`, as `not_available_in_market` is. The item stays in the cart, because switching back makes it orderable again and a quantity can be corrected. Only an item with no price for the new buyer is removed, with a `line_item_removed` warning, because no correct total can be shown for it.
+
+**Consequences:** A cart read costs one query for the catalogs and one for the quantity terms, whatever the number of items. This replaces the completion-only part of "A buyer can buy only what their catalogs show them" (2026-10-01).
+
+**Plans amended:** `6.0-b2b-companies-and-catalogs.md`, `6.0-b2b-quantity-rules.md`.
+
+## 2026-12-31 — A catalog read names the company in a header, and a cart ignores it
+
+**Context:** A buyer who belongs to several companies chose one in the cart, but product reads could not name it. Listings, search and product pages showed general prices and products, without price breaks or quantity rules, and the price changed once the item was in the cart.
+
+**Decision:** Store API catalog reads take `X-Spree-Company`, resolved once per request after the channel and before any record is looked up. It is a header, like the channel, because it applies to every catalog read and is not part of what is asked for. `Spree::Current` keeps the company as the customer's standing one, so visibility, search, prices, price breaks and quantity rules follow it without each caller passing it on. Naming a company follows the cart's rule (`Company#purchase_refusal_for`). A refusal is an error, never other prices, and an unknown company gets the same answer as someone else's. Controllers opt in with `resolves_buying_company!`; cart, order and account endpoints ignore the header, so it can neither reprice a cart nor block a customer from signing out or leaving a company they lost.
+
+**Consequences:** A client sends the same company as the cart's `company_id`, or its browsing and cart prices differ. A custom Store API controller that shows prices declares the opt-in. A guest request with the header is refused, and `Vary` lists it, so no shared cache answers one with a guest response.
+
+**Plans amended:** `6.0-b2b-companies-and-catalogs.md`, `6.0-b2b-storefront-purchasing.md`, `6.0-volume-pricing.md`.

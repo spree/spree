@@ -1,11 +1,13 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Store'
 
-  let!(:product) { create(:product, status: 'active') }
+  let!(:product) { spree_products(:shirt).tap { |product| product.update!(status: 'active') } }
 
   before do
     request.headers['X-Spree-Api-Key'] = api_key.token
@@ -22,12 +24,13 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
         allow(store).to receive(:default_locale).and_return('en')
       end
 
-      it 'sets locale from x-spree-locale header' do
+      it 'sets locale from x-spree-locale header', :aggregate_failures do
         request.headers['x-spree-locale'] = 'fr'
         get :index
 
         expect(response).to have_http_status(:ok)
         expect(I18n.locale).to eq(:fr)
+        expect(controller.send(:current_locale)).to eq('fr')
       end
 
       it 'sets locale from params' do
@@ -58,13 +61,6 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
 
         expect(response).to have_http_status(:ok)
         expect(I18n.locale).to eq(:en)
-      end
-
-      it 'resolves current_locale correctly' do
-        request.headers['x-spree-locale'] = 'fr'
-        get :index
-
-        expect(controller.send(:current_locale)).to eq('fr')
       end
     end
 
@@ -109,8 +105,10 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
     end
 
     describe 'market-aware locale resolution' do
-      let!(:germany) { create(:country, iso: 'DE', name: 'Germany') }
-      let!(:eu_market) { create(:market, store: store, name: 'Europe', default_locale: 'de', currency: 'EUR', countries: [germany]) }
+      let!(:germany) { Spree::Country.by_iso('DE') }
+      let!(:eu_market) do
+        create_market(store: store, name: 'Europe', default_locale: 'de', currency: 'EUR', countries: [germany])
+      end
 
       before do
         allow(store).to receive(:supported_locales_list).and_return(%w[en de fr])

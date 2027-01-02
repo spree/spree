@@ -516,12 +516,23 @@ failed request when a merchant is editing.
 | `companies.add_member` | `after_add` | lifecycle | After the membership or invitation is saved (in transaction) |
 | `companies.change_member_role` | `validate` | validate | Before a member is given another of their company's roles |
 | `companies.change_member_role` | `after_change` | lifecycle | After the new role is saved (in transaction) |
+| `companies.register` | `validate` | validate | After a customer's company is built, before it is saved. The place to screen registrations, such as those from a blocked email domain. `workflow.company` is the company being registered. Doesn't run when someone joins through an invitation. Runs in a transaction when the customer is registering with the company, so keep slow requests out of it |
+| `companies.register` | `after_register` | lifecycle | After the company and the customer's membership are saved and `company.registered` is published. `workflow.membership` is the new membership. For a customer registering with the company this is in the transaction, before the event, and refusing undoes both, so leave outside effects to a [subscriber](/developer/customization/subscribers) |
+| `companies.approve` | `validate` | validate | Before staff make a company active |
+| `companies.approve` | `after_approve` | lifecycle | After the status is saved and `company.approved` is published |
+| `companies.deny` | `validate` | validate | Before staff deny a pending company |
+| `companies.deny` | `after_deny` | lifecycle | After the status is saved and `company.denied` is published |
+| `companies.suspend` | `validate` | validate | Before staff suspend an active company |
+| `companies.suspend` | `after_suspend` | lifecycle | After the status is saved and `company.suspended` is published |
+| `companies.close` | `validate` | validate | Before staff close an active or suspended company |
+| `companies.close` | `after_close` | lifecycle | After the status is saved and `company.closed` is published |
 | `companies.remove_member` | `validate` | validate | Before a member is removed from a company |
 | `companies.remove_member` | `after_remove` | lifecycle | After the membership is deleted (in transaction) |
-| `company_invitations.accept` | `validate` | validate | After the invitation is checked as still pending, before a new customer is registered or any membership is created |
+| `company_invitations.accept` | `validate` | validate | After the invitation is checked as still pending, before a new customer is registered or any membership is created. A new customer then goes through `customers.create`, its hooks included |
 | `company_invitations.accept` | `after_accept` | lifecycle | After the membership is created and the invitation marked accepted (in transaction). `workflow.membership` is the new membership |
-| `customers.create` | `validate` | validate | After the customer is built, before it is saved — the registration-policy veto (bot screening, B2B approval) |
-| `customers.create` | `after_create` | lifecycle | After the customer is created and the newsletter subscriber linked |
+| `customers.confirm_email` | `after_confirm` | lifecycle | After a customer's email address is confirmed and `customer.email_confirmed` is published. Doesn't run when it was confirmed before |
+| `customers.create` | `validate` | validate | After the customer is built, before it is saved — the registration-policy veto (bot screening, B2B approval). Runs in a transaction when the customer registers by accepting a company invitation, so keep slow requests out of it. A company sent with the account is in `workflow.company` |
+| `customers.create` | `after_create` | lifecycle | After the customer is created and the newsletter subscriber linked. For a customer registering by accepting a company invitation this is in the transaction, and undone if joining is refused, so leave outside effects to a [subscriber](/developer/customization/subscribers) |
 | `customers.anonymize` | `validate` | validate | Before a customer's personal data is erased — reject for an open dispute, a fraud investigation or a legal hold |
 | `customers.anonymize` | `after_anonymize` | lifecycle | After the data is erased |
 | `data_requests.fulfill` | `before_fulfill` | lifecycle | After the request is marked processing, before the export is built or the erasure runs |
@@ -529,8 +540,14 @@ failed request when a merchant is editing.
 | `data_requests.fulfill` | `after_fulfill` | lifecycle | After the request is completed |
 | `invitations.accept` | `validate` | validate | After the expiry and invitee checks pass, before any access is granted |
 | `invitations.accept` | `after_accept` | lifecycle | After the role is granted and the invitation marked accepted (in transaction) |
+| `tax_exemption_certificates.revoke` | `validate` | validate | Before staff revoke a certificate or turn one down |
+| `tax_exemption_certificates.revoke` | `after_revoke` | lifecycle | After it is revoked |
+| `tax_exemption_certificates.submit` | `validate` | validate | Before a certificate a member sent is saved |
+| `tax_exemption_certificates.submit` | `after_submit` | lifecycle | After it is saved and waits for review |
 | `tax_exemption_certificates.verify` | `validate` | validate | Before a certificate is accepted as evidence |
 | `tax_exemption_certificates.verify` | `after_verify` | lifecycle | After it is verified |
+| `tax_exemption_certificates.withdraw` | `validate` | validate | Before a member takes back a waiting certificate |
+| `tax_exemption_certificates.withdraw` | `after_withdraw` | lifecycle | After it is removed |
 
 ### Invoices
 
@@ -631,7 +648,7 @@ failed request when a merchant is editing.
 | `imports.retry_failed_rows` | `validate` | validate | Before failed rows are queued again |
 | `imports.retry_failed_rows` | `after_retry` | lifecycle | After the import returns to processing, before re-dispatch (in transaction) |
 
-Inspect what's available from a Rails console:
+Inspect what's available from the console:
 
 ```ruby
 Spree.hooks.workflows              # => { 'carts.add_item' => 'Spree::Carts::AddItem', ... }

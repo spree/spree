@@ -165,10 +165,10 @@ A size guide on its own is a list. Adding a `size_guide_id` to products is what 
 spree generate migration AddSizeGuideToSpreeProducts size_guide:belongs_to
 ```
 
-The generated migration makes the reference required, so every existing product would fail it, and points its foreign key at a table called `size_guides`, which does not exist: Spree's tables carry the `spree_` prefix. Change the line to an optional reference with an index and no database foreign key, the convention the Spree generators follow:
+The generated migration makes the reference required, so every existing product would fail it, and points its foreign key at a table called `size_guides`, which does not exist: Spree's tables carry the `spree_` prefix. Change the line to an optional reference that points at `spree_size_guides`. `on_delete: :nullify` makes the database clear the reference when a size guide is deleted:
 
 ```ruby server/db/migrate/XXXXXXXXXXXXXX_add_size_guide_to_spree_products.rb
-add_reference :spree_products, :size_guide, foreign_key: false
+add_reference :spree_products, :size_guide, foreign_key: { to_table: :spree_size_guides, on_delete: :nullify }
 ```
 
 Then apply it:

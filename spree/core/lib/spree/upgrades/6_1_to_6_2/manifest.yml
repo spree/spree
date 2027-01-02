@@ -37,12 +37,14 @@ steps:
       Idempotent: it queues one generation per active feed.
 
   - id: schedule_data_feeds
-    name: "Schedule the regeneration of product feeds"
+    name: "Schedule the jobs added in Spree 6.2"
     task: "spree:install:recurring_jobs"
     notes: |
       Spree 6.2 adds Spree::DataFeeds::RegenerateAllJob, which regenerates
       every active product feed every four hours. Its class comes with the gem,
       but the schedule is config/recurring.yml, a file of your application.
+      Spree::Oauth::PurgeUnusedClientsJob is new too: once a day it deletes AI
+      assistants that asked to connect and that nobody approved.
 
       In development this step adds every Spree job the file lacks: review the
       change and commit it. Anywhere else it changes nothing and fails, naming
@@ -55,3 +57,83 @@ steps:
       server fails until that schedule mentions them.
 
       Idempotent: a job the schedule mentions, even in a comment, is left alone.
+
+  - id: revoke_oauth_tokens_for_unknown_addresses
+    name: "Disconnect AI assistants connected at an unlisted address"
+    task_class: "Spree::MaintenanceTasks::Upgrade::RevokeOauthTokensForUnknownAddresses"
+    notes: |
+      Spree 6.2 accepts an AI assistant only at SPREE_HOST and the addresses
+      in SPREE_OAUTH_ADDITIONAL_ORIGINS. Set both before this step. It revokes
+      the access of assistants connected at any other address, so they ask to
+      sign in again instead of failing on every call.
+
+      Does nothing when SPREE_HOST is not set. Idempotent, and supports a dry
+      run.
+
+  - id: add_stripe_refund_webhook_events
+    name: "Subscribe Stripe webhooks to refund events"
+    task_class: "SpreeStripe::MaintenanceTasks::AddRefundWebhookEvents"
+    optional: true
+    notes: |
+      Only runs when spree_stripe is installed; skipped otherwise.
+
+      Spree 6.2 keeps a refund Stripe answers as pending as requested, and
+      completes or fails it when Stripe reports the outcome. Webhook endpoints
+      registered before 6.2 do not receive those reports, so until this runs
+      such a refund stays requested. Run it straight after deploying. The
+      endpoint and its signing secret stay as they are.
+
+      It then asks Stripe about every refund still requested and queues a job
+      that settles each one Stripe has finished, counted as
+      refund_outcome_queued. Run it again after going back to 6.1 for a
+      while, which misses those reports.
+
+      A payment method whose key Stripe refuses is logged and counted as
+      failed: fix its key and run this step again. An endpoint at another
+      address than your store's gets no refund events and is counted as
+      endpoint_url_differs: correct its address in the Stripe dashboard and run
+      this step again. One disabled in Stripe is counted as endpoint_disabled:
+      Spree receives nothing from it until you enable it there. Idempotent, and
+      supports a dry run.
+
+  - id: report_unsettled_stripe_refunds
+    name: "List completed Stripe refunds that Stripe did not complete"
+    task_class: "SpreeStripe::MaintenanceTasks::ReportUnsettledCompletedRefunds"
+    optional: true
+    notes: |
+      Only runs when spree_stripe is installed; skipped otherwise.
+
+      Before 6.2, Spree saved a refund Stripe answered as pending as
+      completed, and it stayed completed when Stripe later failed or canceled
+      it. This step lists Stripe's refunds since the oldest completed one and
+      names each refund completed in Spree that Stripe reports as failed,
+      canceled, still pending or waiting for action: its id, order number,
+      Stripe refund id and amount. Counts are stripe_failed, stripe_canceled,
+      stripe_pending and stripe_requires_action. A completed refund Stripe
+      does not list, for example one made with another Stripe account, is
+      counted as not_found_at_stripe.
+
+      It changes nothing, in Spree or in Stripe: decide what to do with each
+      refund it names. Run from the command line, it prints the list; run
+      from the dashboard, it shows the counts and writes the list to the
+      application log. A payment method whose key Stripe refuses is logged and
+      counted as failed_to_check. Safe to run again.
+
+  - id: record_adyen_psp_references
+    name: "Record Adyen payments' PSP references as external references"
+    task_class: "SpreeAdyen::MaintenanceTasks::RecordPspReferences"
+    optional: true
+    notes: |
+      Only runs when spree_adyen is installed; skipped otherwise.
+
+      Spree 6.2 keeps the PSP reference of an Adyen payment as its `adyen`
+      external reference instead of in its metadata, so a webhook finds its
+      payment with an indexed lookup. This copies the references of payments
+      taken on 6.0 and 6.1. Until it runs they are read from the metadata,
+      with a deprecation warning; Spree 6.5 stops reading them there.
+
+      The metadata stays as it is. Payments that have no reference in it are
+      counted as without_reference, and those whose order no longer exists as
+      without_owner. One whose reference another payment of the
+      store already carries is logged and counted as refused. Idempotent, and
+      supports a dry run.

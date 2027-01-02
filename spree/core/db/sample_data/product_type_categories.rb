@@ -7,20 +7,16 @@
 # changes nothing about the imported catalog.
 store = Spree::Current.store
 
-categories_by_type = {
-  'Kitchen Appliance' => 'Kitchen',
-  'Air Treatment' => 'Air & Climate',
-  'Garment Care' => 'Garment Care',
-  'Vacuum Cleaner' => 'Floor Care',
-  'Hair Styling' => 'Personal Care',
-  'Grooming' => 'Personal Care'
-}
-
-categories_by_type.each do |product_type_name, category_name|
-  product_type = store.product_types.find_by(name: product_type_name)
+# Each type is named after the department its products live in.
+%w[Bedroom Bath Kitchen Decor Lighting Furniture Fragrance Kids].each do |name|
+  product_type = store.product_types.find_by(name: name)
   next if product_type.nil?
 
-  category = store.categories.find_by(name: category_name)
+  # Found by name, then permalink, in the store's language, as the import does.
+  category = I18n.with_locale(store.default_locale) do
+    departments = store.categories.where(parent: nil)
+    departments.with_matching_name(name).first || departments.find_by(permalink: name.to_url)
+  end
   next if category.nil? || product_type.categories.include?(category)
 
   product_type.categories << category

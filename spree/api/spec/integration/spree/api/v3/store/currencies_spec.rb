@@ -13,7 +13,9 @@ RSpec.describe 'Currencies API', type: :request, swagger_doc: 'api-reference/sto
       market.update!(name: 'North America', currency: 'USD', default_locale: 'en')
     end
   end
-  let!(:eu_market) { create(:market, name: 'Europe', store: store, countries: [germany], currency: 'EUR', default_locale: 'de') }
+  let!(:eu_market) do
+    create_market(name: 'Europe', store: store, countries: [germany], currency: 'EUR', default_locale: 'de')
+  end
 
   path '/api/v3/store/currencies' do
     get 'List supported currencies' do

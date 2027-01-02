@@ -7,6 +7,8 @@ import i18n from 'i18next'
 
 defineTable<Product>('seller-products', {
   title: i18n.t('products.title'),
+  description: i18n.t('products.subtitle'),
+  docsPath: 'sellers/seller-panel#products',
   searchParam: 'search',
   searchPlaceholder: i18n.t('products.search_placeholder'),
   defaultSort: { field: 'created_at', direction: 'desc' },
@@ -15,7 +17,7 @@ defineTable<Product>('seller-products', {
   columns: [
     {
       key: 'name',
-      label: i18n.t('products.columns.name'),
+      label: i18n.t('admin.fields.name.label'),
       sortable: true,
       default: true,
       render: (product) => (
@@ -54,7 +56,11 @@ defineTable<Product>('seller-products', {
     {
       key: 'price',
       label: i18n.t('products.columns.price'),
+      sortable: true,
+      filterable: true,
+      filterType: 'number',
       default: true,
+      className: 'text-right tabular-nums whitespace-nowrap',
       render: (product) => formatPrice(product.price ?? null),
     },
   ],

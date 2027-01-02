@@ -163,6 +163,10 @@ fa:
           attributes:
             origin:
               must_be_origin_only: باید یک مبدأ (طرح و میزبان) بدون مسیر، پرس‌وجو یا قطعه باشد
+        spree/cart:
+          attributes:
+            company:
+              not_active: هنوز برای خرید فعال نشده است
         spree/credit_card:
           attributes:
             base:
@@ -374,6 +378,9 @@ fa:
         excluding_tax: "%{name}%{amount}"
         including_tax: "%{name}%{amount} (در قیمت لحاظ شده)"
     adjustments_deleted: تعدیل‌ها حذف شدند
+    agent_payments:
+      amount_exceeds_owed: مبلغ پرداخت بیشتر از مبلغ باقی‌مانده این سبد خرید است.
+      purchase_not_payable: عامل‌های هوش مصنوعی نمی‌توانند هزینه این سبد خرید را بپردازند. خریدار می‌تواند در صفحه پرداخت فروشگاه پرداخت کند.
     all: همه
     amount: مقدار
     api_key_mailer:
@@ -410,12 +417,18 @@ fa:
       delivery_unavailable: "%{li_name} قابل ارسال به نشانی انتخاب‌شده نیست"
       discontinued: "%{li_name} به دلیل توقف عرضه حذف شد"
       out_of_stock: "%{li_name} به دلیل اتمام موجودی حذف شد"
+    cart_total_changed: مبلغ کل سبد خرید شما تغییر کرد. پیش از پرداخت آن را بررسی کنید.
     categories: دسته بندی ها
     category: دسته بندی
     channel: کانال فروش
     channels: کانال‌های فروش
     checkout: تصفیه حساب
     checkout_requirements:
+      company_activation_required: برای ثبت سفارش در این فروشگاه به یک حساب شرکتی فعال نیاز است
+      company_selection_required: انتخاب کنید این سفارش برای کدام شرکت است
+      custom_field_invalid: "%{label} نامعتبر است"
+      custom_field_required: "%{label} الزامی است"
+      email_confirmation_required: برای ادامه، آدرس ایمیل خود را تأیید کنید
       email_required: آدرس ایمیل الزامی است
       line_items_required: حداقل یک کالا به سبد خرید خود اضافه کنید
       payment_required: یک روش پرداخت اضافه کنید
@@ -423,11 +436,20 @@ fa:
     city: شهر
     color_code: کد رنگ
     company: کمپانی
+    company_closed: این شرکت دیگر نمی‌تواند اطلاعات مالیاتی خود را در این فروشگاه تغییر دهد.
+    company_invitation_accepted: این دعوت قبلاً پذیرفته شده است. برای ادامه وارد حساب کاربری خود شوید.
     company_invitation_account_exists: از قبل حساب کاربری دارد. برای پذیرش این دعوت، وارد آن شوید یا گذرواژه‌اش را بازنشانی کنید
+    company_invitation_expired: این دعوت منقضی شده است. دعوت جدیدی درخواست کنید.
+    company_invitation_revoked: این دعوت پس گرفته شده است.
     company_member_already_member: از قبل عضو این شرکت است
     company_member_last_manager: این عضو آخرین کسی است که می‌تواند اعضای شرکت را مدیریت کند. ابتدا این نقش را به شخص دیگری بدهید.
     company_member_not_permitted: دیگر نمی‌توانید این عضو را تغییر دهید.
     company_member_tree_changed: هنگام ذخیرهٔ این تغییر، شرکت جابه‌جا شد. دوباره تلاش کنید.
+    company_not_legal_entity: یک بخش اطلاعات مالیاتی جداگانه ندارد. اطلاعات شرکتی که به آن تعلق دارد اعمال می‌شود.
+    company_registration:
+      already_registered: شما قبلاً یک شرکت در این فروشگاه ثبت کرده‌اید
+      disabled: این فروشگاه ثبت شرکت را نمی‌پذیرد
+      invalid_registration: پاسخ‌های ثبت‌نام باید حداکثر %{count} فیلد شامل متن تا %{length} نویسه، عدد یا مقدار بله/خیر باشند
     company_role_cannot_be_deleted: این نقش هنوز به اعضا یا دعوت‌ها اختصاص دارد و نمی‌توان آن را حذف کرد
     company_role_name_cannot_be_changed: برای نقش‌های مدیر و خریدار که هر شرکت دارد قابل تغییر نیست
     company_role_not_grantable: نمی‌توانید نقشی با مجوزهایی که خودتان ندارید بدهید
@@ -453,6 +475,8 @@ fa:
     default_stock_location_name: محل فروشگاه
     default_wishlist_name: فهرست علاقه‌مندی‌ها
     delivery: تحویل
+    delivery_option_changed: گزینه تحویل، قیمت آن یا مبلغ کل تغییر کرده است. پیش از پرداخت، مبلغ کل جدید را بررسی کنید
+    delivery_rate_unavailable: این گزینه تحویل دیگر ارائه نمی‌شود. سبد خرید را دوباره بخوانید و یکی از نرخ‌های تحویل آن را انتخاب کنید
     depth: عمق
     description: توضیح
     destroy: پاک کردن
@@ -483,6 +507,7 @@ fa:
         only_excluded_products: این کد تخفیف شامل محصولات سبد خرید شما نمی‌شود.
         wrong_country: این کد تخفیف در کشور شما واجد شرایط نیست
     email: ایمیل
+    email_confirmation_required: برای ادامه، آدرس ایمیل خود را تأیید کنید
     error: ایراد
     error_user_destroy_with_orders: کاربری که با سفارش‌ها مرتبط است قابل حذف نیست
     error_user_does_not_have_any_store_credits: کاربر هیچ اعتبار فروشگاهی در دسترس ندارد
@@ -494,6 +519,8 @@ fa:
         invalid_order_routing_strategy: یک راهبرد مسیریابی سفارش ثبت‌شده نیست
         store_association_can_not_be_changed: ارتباط فروشگاه قابل تغییر نیست
         store_is_already_set: فروشگاه قبلاً تنظیم شده است
+        text_filter_on_non_text: "%{filter}: %{predicate} متن را تطبیق می‌دهد و %{attribute} متن نیست. از eq، not_eq، gt، gteq، lt، lteq یا in استفاده کنید."
+        unknown_row_attribute: توسط نوع %{type} پذیرفته نمی‌شود
     expired: منقضی‌شده
     export_mailer:
       export_done:
@@ -579,6 +606,8 @@ fa:
     or: یا
     order: سفارش
     order_canceled: سفارش لغو شد
+    order_change_fee_gone: هزینه، کالا یا مرسوله‌ای که این تغییر به آن اشاره دارد دیگر در سفارش نیست. تغییر را لغو کنید و دوباره انجام دهید.
+    order_change_update_fee_empty: برای هزینه برچسب، مبلغ یا نوع جدیدی وارد کنید.
     order_routing:
       strategies:
         legacy: قدیمی
@@ -704,6 +733,15 @@ fa:
     tags: برچسب‌ها
     tax: مالیات
     tax_category: دسته بندی مالیات
+    tax_exemption_certificate_document_locked: توسط شرکت ارسال شده و قابل تغییر نیست. گواهی جدیدی اضافه کنید
+    tax_exemption_certificate_limit_reached: این شرکت هم‌اکنون %{limit} گواهی در انتظار بررسی دارد. یکی را پس بگیرید یا منتظر تصمیم فروشگاه بمانید.
+    tax_exemption_certificate_not_withdrawable: این گواهی دیگر قابل پس گرفتن نیست.
+    tax_identifier_kinds:
+      au_abn: شماره کسب‌وکار استرالیا (ABN)
+      ch_vat: مالیات بر ارزش افزوده سوئیس
+      eu_vat: مالیات بر ارزش افزوده اتحادیه اروپا
+      gb_vat: مالیات بر ارزش افزوده بریتانیا
+      us_ein: شماره EIN آمریکا
     terms_of_service: شرایط خدمات
     tiered_flat_rate: نرخ ثابت پلکانی
     tiered_percent: درصد پلکانی

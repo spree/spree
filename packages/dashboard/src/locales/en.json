@@ -578,6 +578,8 @@
       }
     },
     "companies": {
+      "approve_before_confirmation": "You can still approve it.",
+      "awaiting_email_confirmation": "This company can’t see prices or order yet, because the customer who registered it hasn’t confirmed their email address.",
       "add_cta": "Add company",
       "add_sheet_title": "New company",
       "autocomplete": {
@@ -607,7 +609,8 @@
       "messages": {
         "created": "Company created",
         "deleted": "Company deleted",
-        "updated": "Company updated"
+        "updated": "Company updated",
+        "status_updated": "Company status updated"
       },
       "search_placeholder": "Search companies",
       "sub_units": {
@@ -616,6 +619,32 @@
         "add_title": "New sub-unit of {{name}}",
         "empty": "No sub-units yet",
         "title": "Sub-units"
+      },
+      "status": {
+        "pending": "Pending",
+        "active": "Active",
+        "suspended": "Suspended",
+        "denied": "Denied",
+        "closed": "Closed"
+      },
+      "actions": {
+        "approve": "Approve",
+        "reactivate": "Reactivate",
+        "deny": "Deny",
+        "suspend": "Suspend",
+        "close": "Close"
+      },
+      "deny_confirm": {
+        "title": "Deny company?",
+        "message": "{{name}} gets no company prices and can't order. You can approve it later."
+      },
+      "suspend_confirm": {
+        "title": "Suspend company?",
+        "message": "{{name}} and its sub-units stop seeing company prices and can't order. Placed orders stay as they are, and you can reactivate it later."
+      },
+      "close_confirm": {
+        "title": "Close company?",
+        "message": "{{name}} and its sub-units can no longer order. Its record and orders stay, and you can reactivate it later."
       }
     },
     "company_addresses": {
@@ -652,7 +681,7 @@
     "company_memberships": {
       "add_cta": "Add member",
       "add_title": "Add a member",
-      "dialog_description": "Members can buy for this node and everything below it. An email without an account becomes an invitation.",
+      "dialog_description": "Members can buy for this node and everything below it. An email that belongs to no account, or that its account hasn’t confirmed, becomes an invitation. Picking a customer adds them right away.",
       "empty": "No members yet",
       "messages": {
         "added": "Member added",
@@ -700,16 +729,7 @@
         "api_key": "API key",
         "unnamed": "Unnamed"
       },
-      "adjustment_action_editor": {
-        "calculator_label": "Calculator",
-        "loading_calculators": "Loading calculators…",
-        "no_extra_settings": "This calculator has no extra settings.",
-        "select_calculator": "Select a calculator",
-        "settings_label": "Calculator settings"
-      },
       "create_line_items_action_editor": {
-        "description": "When the promotion qualifies, these items are added to the cart free of charge.",
-        "empty": "No variants yet. Search below to add one.",
         "search_placeholder": "Search variants by name or SKU…",
         "variant_label": "Add variant"
       },
@@ -940,7 +960,7 @@
       }
     },
     "data_feeds": {
-      "description": "Your catalog as files that shopping services such as Google Merchant Center read, one per market and language.",
+      "description": "Your catalog as files that shopping services such as Google Merchant Center and ChatGPT read.",
       "details_title": "Details",
       "edit_title": "Edit product feed",
       "enable": "Enable",
@@ -949,6 +969,7 @@
         "empty": "No files yet",
         "empty_generating": "Generating files. This can take a few minutes.",
         "empty_inactive": "This feed is turned off, so it has no files.",
+        "empty_no_market": "Choose a market for this feed to get its file.",
         "generated_at": "Last generated",
         "items": "Items",
         "market": "Market and language",
@@ -1170,11 +1191,8 @@
     },
     "digital_links": {
       "columns": {
-        "file": "File",
-        "item": "Item",
         "downloads": "Downloads used",
-        "expires": "Expires",
-        "status": "Status"
+        "expires": "Expires"
       },
       "never_expires": "No expiry",
       "resend_email": "Resend email",
@@ -1273,7 +1291,7 @@
         "company_onboarding": {
           "benefits": {
             "agreement": {
-              "description": "Approving a company gives it its catalog and prices. You can suspend an account later and restore it.",
+              "description": "Approving a company gives it its catalog and prices in one step.",
               "title": "Approve with terms"
             },
             "checklist": {
@@ -1285,7 +1303,7 @@
               "title": "Ask for more information"
             }
           },
-          "intro": "When a business signs up on your storefront, Spree Enterprise holds its account for review. The business can browse your catalog with prices hidden while your team checks its details, asks for anything missing and approves it.",
+          "intro": "You can approve or deny each business that signs up on your storefront. Spree Enterprise adds the checks before that decision: the business completes your checklist while your team reviews its details and asks for anything missing.",
           "nav": "Onboarding",
           "steps": {
             "approve": {
@@ -1305,7 +1323,7 @@
               "title": "Check"
             }
           },
-          "subtitle": "Review business sign-ups before they can buy.",
+          "subtitle": "Check business sign-ups against your own requirements.",
           "title": "Company onboarding"
         },
         "lots": {
@@ -1608,6 +1626,7 @@
           "inherit": "Inherit from store",
           "label": "Storefront access",
           "options": {
+            "company_required": "Company members only — prices and checkout only for members of an active company",
             "login_required": "Login required — visitors must sign in to browse",
             "prices_hidden": "Prices hidden — visitors must sign in to see prices",
             "public": "Public — anyone can browse and see prices"
@@ -1791,6 +1810,7 @@
           "label": "Visible on storefront"
         },
         "storefront_writable": {
+          "help_company": "Asked when a customer registers a company, and in the company's profile. Requires the field to be visible on the storefront.",
           "help_customer": "Asked at registration and in the customer's account. Requires the field to be visible on the storefront.",
           "help_order": "Asked at checkout, and kept with the order. Requires the field to be visible on the storefront.",
           "label": "Customers fill this in",
@@ -1865,6 +1885,10 @@
       "data_feed": {
         "active": {
           "help": "Turning a feed off deletes its files."
+        },
+        "market_id": {
+          "help": "The feed lists this market's products and prices. If you change it, register the new address with the shopping service.",
+          "label": "Market"
         },
         "slug": {
           "help": "The last part of each file's address. If you change it, register the new addresses with the shopping service."
@@ -2010,6 +2034,12 @@
         "name": {
           "placeholder": "e.g. Europe"
         },
+        "return_window_days": {
+          "help": "How many days after ordering customers can ask for a return or an exchange. Leave blank for no limit.",
+          "label": "Return window",
+          "placeholder": "No limit",
+          "suffix": "days"
+        },
         "supported_locales": {
           "help": "Additional languages shoppers can switch to. The default locale is always included.",
           "label": "Supported locales"
@@ -2021,6 +2051,12 @@
         "tax_provider": {
           "help": "Which engine calculates tax for orders in this market.",
           "label": "Tax engine"
+        },
+        "withdrawal_period_days": {
+          "help": "How many days after delivery customers can withdraw from the purchase. EU law requires at least 14. Leave blank if they have no such right in this market.",
+          "label": "Withdrawal period",
+          "placeholder": "None",
+          "suffix": "days"
         }
       },
       "match_policy": {
@@ -2364,7 +2400,7 @@
           "placeholder": "VIP"
         },
         "description": {
-          "placeholder": "Internal description (optional)"
+          "placeholder": "Optional. Your storefront can show this to customers."
         },
         "expires_at": {
           "placeholder": "No expiry"
@@ -2582,7 +2618,7 @@
           "label": "Store name"
         },
         "new_order_notifications_email": {
-          "help": "Recipient of \"new order placed\" notifications. Leave blank to disable.",
+          "help": "Recipient of \"new order placed\" notifications, and of notices that a new company waits for your approval. Leave blank to disable.",
           "label": "New order notifications",
           "placeholder": "ops@yourstore.com"
         },
@@ -2634,6 +2670,7 @@
           "help": "Store-wide default for what anonymous visitors can see. Channels can override this. When prices are hidden, guests must sign in to check out.",
           "label": "Storefront access",
           "options": {
+            "company_required": "Company members only — prices and checkout only for members of an active company",
             "login_required": "Login required — visitors must sign in to browse",
             "prices_hidden": "Prices hidden — visitors must sign in to see prices",
             "public": "Public — anyone can browse and see prices"
@@ -2805,6 +2842,22 @@
             "values": "Values to existing option types",
             "types_and_values": "Option types and values"
           }
+        },
+        "company_registration": {
+          "label": "Company registration",
+          "help": "Lets signed-in customers register a company on your storefront. You can still add companies yourself, and companies can still invite people. A company they register can order only once they confirm their email address, so your storefront needs an email confirmation page and customer emails have to be on."
+        },
+        "auto_approve_companies": {
+          "label": "Approve new companies automatically",
+          "help": "When on, a company a customer registers on your storefront is active right away. When off, it waits for you to approve it."
+        },
+        "require_customer_email_confirmation": {
+          "label": "Require customers to confirm their email",
+          "help": "When on, new customers can sign in with a password only after they confirm their email address. Spree emails them the link. Existing accounts aren’t affected. Your storefront needs an email confirmation page, and customer emails have to be on."
+        },
+        "seller_pages": {
+          "label": "Seller pages",
+          "help": "Shows shoppers who sells each product: a seller directory, a profile for each seller, and “Sold by” on product pages. Turn it on if you run a marketplace. It only changes what your storefront displays: sellers, their orders and their payouts work either way."
         }
       },
       "store_credit": {
@@ -2840,9 +2893,6 @@
           "empty": "No matching codes",
           "typed": "Use this code"
         }
-      },
-      "tax_category_id": {
-        "label": "Tax category"
       },
       "tax_exemption_certificate": {
         "country_code": {
@@ -3445,11 +3495,6 @@
           "add_fee": "Add fee",
           "add_fee_description": "Creates a fee such as a surcharge, handling or gift wrap charge.",
           "amount_field": "Amount",
-          "column_amount": "Amount",
-          "column_code": "Code",
-          "column_kind": "Kind",
-          "column_label": "Description",
-          "column_source": "Source",
           "delete_discount_message": "Remove the discount \"{{label}}\" from this order? Totals will be recalculated.",
           "delete_discount_title": "Delete discount",
           "delete_fee_message": "Remove the fee \"{{label}}\" from this order? Totals will be recalculated.",
@@ -3507,10 +3552,7 @@
         },
         "commission_lines": {
           "column_fee": "Fee",
-          "column_rate": "Rate",
-          "column_subject": "Item",
           "column_tax": "Tax",
-          "column_total": "Total",
           "delivery": "Delivery",
           "empty": "No commission was charged on this order.",
           "line_item_fallback": "Line item",
@@ -3521,7 +3563,6 @@
           "title": "Commission",
           "total": "Total"
         },
-        "completed_prefix": "Completed",
         "confirm": {
           "approve_message": "Approve this order?",
           "authorize_message": "Authorize this payment on the saved card? The amount is held on the card until it is captured.",
@@ -3555,7 +3596,6 @@
           "cancel_shipment": "Cancel Shipment",
           "complete_order": "Complete Order",
           "edit_quantity": "Edit Quantity",
-          "preview_order": "Preview Order",
           "resend_confirmation": "Resend Confirmation",
           "void_payment": "Void Payment"
         },
@@ -3686,9 +3726,8 @@
           "voided": "Payment voided"
         },
         "no_customer": "No customer information",
-        "order_group_help": "This order was placed alongside others in one checkout.",
         "order_group_part_of": "Part of a larger purchase",
-        "order_group_view_all": "View all orders in this purchase",
+        "order_group_view_all": "View all orders",
         "order_changes": {
           "unknown_item": "An item no longer in the catalog",
           "actions": {
@@ -3701,7 +3740,15 @@
             "update_discount": "Changed a discount to “{{label}}”, {{amount}}",
             "update_discount_label": "Renamed a discount to “{{label}}”",
             "update_discount_amount": "Changed a discount to {{amount}}",
-            "remove_discount": "Removed the discount “{{label}}”"
+            "remove_discount": "Removed the discount “{{label}}”",
+            "remove_discount_amount": "Removed the discount “{{label}}” ({{amount}})",
+            "add_fee": "Added the fee “{{label}}” ({{amount}})",
+            "update_fee": "Changed a fee to “{{label}}”, {{amount}}",
+            "update_fee_label": "Renamed a fee to “{{label}}”",
+            "update_fee_amount": "Changed a fee to {{amount}}",
+            "update_fee_kind": "Changed the kind of a fee to {{fee_kind}}",
+            "update_fee_kind_named": "Changed a fee to “{{label}}”, {{fee_kind}}",
+            "remove_fee": "Removed the fee “{{label}}” ({{amount}})"
           }
         },
         "timeline": {
@@ -3751,22 +3798,12 @@
         },
         "section_customer_note": "Special Instructions",
         "section_internal_note": "Internal Note",
-        "section_seller": "Seller",
         "summary": {
-          "adjustments": "Adjustments",
           "approved_by": "Approved by",
           "cancel_note": "Cancellation note",
           "cancel_reason": "Cancellation reason",
           "canceled_at": "Canceled at",
-          "canceler": "Canceler",
-          "commission_fee": "Marketplace fee",
-          "commission_tax": "Marketplace fee tax",
-          "commission_total": "Total marketplace fee",
-          "outstanding_balance": "Outstanding balance",
-          "payment_total": "Payment total",
-          "promotions": "Promotions",
-          "tax_additional": "Tax (additional)",
-          "tax_included": "Tax (included)"
+          "canceler": "Canceler"
         },
         "tracking": {
           "fulfilled_prefix": "Fulfilled",
@@ -3890,10 +3927,7 @@
           "title": "Issued gift cards",
           "never_expires": "Never",
           "columns": {
-            "code": "Code",
-            "amount": "Amount",
-            "expires": "Expires",
-            "recipient": "Recipient"
+            "expires": "Expires"
           }
         },
         "refund_form": {
@@ -3916,7 +3950,21 @@
           "verified_help": "The agent signed the call that started this cart, and the signature checked out.",
           "unverified_help": "The agent's call that started this cart was not signed, or its signature could not be verified, so its name is what it says about itself.",
           "handed_off": "The buyer took this cart over from the agent's checkout link."
-        }
+        },
+        "title": "Order {{number}}",
+        "placed_prefix": "Placed",
+        "details": {
+          "title": "Order details"
+        },
+        "extras": {
+          "title": "Add to this order",
+          "customer_note": "Special instructions",
+          "internal_note": "Internal note",
+          "tags": "Tags"
+        },
+        "guest_customer": "Guest",
+        "customer_orders_one": "{{count}} order",
+        "customer_orders_other": "{{count}} orders"
       },
       "edit": {
         "action_label": "Edit order",
@@ -3947,6 +3995,7 @@
           "unit_price": "Unit price"
         },
         "empty": "This order has no items.",
+        "fulfillments_hidden": "You need permission to view fulfillments to edit the items of a placed order.",
         "fully_fulfilled": "This order is fully fulfilled and can no longer be edited.",
         "items_title": "Items",
         "saved_not_reloaded": "Saved, but the order couldn't be reloaded. Refresh the page to see the latest totals.",
@@ -4254,61 +4303,6 @@
         "title": "Dashboard",
         "top_products": "Top Products",
         "top_products_description": "Best-selling products in your store.",
-        "legend": {
-          "current": "This period",
-          "previous": "Previous period"
-        },
-        "growth": {
-          "vs_previous": "vs previous period"
-        },
-        "operations": {
-          "title": "Operations",
-          "subtitle": "What needs your attention right now.",
-          "failed": "Could not load these counts.",
-          "empty": "Nothing here is visible to your role.",
-          "counters": {
-            "low_stock_items": {
-              "label": "Low stock",
-              "description_zero": "Turned off. Set a low stock threshold in store settings to use this.",
-              "description_one": "1 unit or fewer left to sell across all locations.",
-              "description_other": "{{count}} units or fewer left to sell across all locations.",
-              "hint_zero": "Off",
-              "hint_one": "≤ {{count}}",
-              "hint_other": "≤ {{count}}"
-            },
-            "open_claims": {
-              "label": "Open claims",
-              "description": "Claims still open or approved and not yet resolved."
-            },
-            "open_exchanges": {
-              "label": "Open exchanges",
-              "description": "Exchanges not yet fulfilled."
-            },
-            "open_returns": {
-              "label": "Open returns",
-              "description": "Returns not yet refunded."
-            },
-            "orders_to_fulfill": {
-              "label": "Orders to fulfill",
-              "description": "Placed orders with nothing shipped yet."
-            },
-            "out_of_stock_items": {
-              "label": "Out of stock",
-              "description": "Nothing left to sell at any location."
-            },
-            "payments_to_collect": {
-              "label": "Payments to collect",
-              "description": "Placed orders still owed money."
-            }
-          },
-          "all_clear": "You're all caught up.",
-          "groups": {
-            "orders": "Orders",
-            "post_sale": "Returns and claims",
-            "inventory": "Inventory",
-            "other": "Other"
-          }
-        },
         "rankings": {
           "title": "Rankings",
           "subtitle": "Top performers in the selected period.",
@@ -4334,11 +4328,7 @@
         "unavailable": {
           "title": "Reports are unavailable for your role",
           "description": "Ask an administrator for the “Reports” permission (with access to orders) to see sales figures here."
-        },
-        "currency": {
-          "search": "Search currencies"
-        },
-        "chart_sparse": "Not enough data yet to show a trend"
+        }
       },
       "orders": {
         "detail": {
@@ -4455,6 +4445,7 @@
           "section_exchanges": "Exchanges",
           "section_fulfillments": "Fulfillments",
           "section_history": "History",
+          "section_items": "Items",
           "section_internal_note": "Internal note",
           "section_payments": "Payments",
           "section_returns": "Returns",
@@ -5358,6 +5349,8 @@
           "title": "Authorize application",
           "subtitle": "Review what this application is asking for before you allow it.",
           "intro": "{{client}} wants access to this store on your behalf. It will be able to do only what you allow below, and never more than your own permissions allow.",
+          "client_host": "Application address",
+          "resource_host": "Store address",
           "permissions_heading": "Permissions",
           "revoke_hint": "You can revoke this at any time under Settings → Connected apps.",
           "approve": "Allow access",
@@ -5365,6 +5358,10 @@
           "invalid_request": "This authorization request is not valid. Start again from the application that sent you here.",
           "decision_failed": "The decision could not be recorded. Try again.",
           "withheld": "Not offered, because your own role does not include: {{permissions}}"
+        },
+        "connect": {
+          "title": "Choose a store",
+          "subtitle": "This connection gives access only to the store you choose."
         }
       }
     },
@@ -5534,6 +5531,7 @@
     "preferences": {
       "additional_item": "Additional Item Cost",
       "amount": "Amount",
+      "restricted_key": "Restricted key",
       "api_key": "API key",
       "api_key_description": "Found in your EasyPost dashboard. A test key and a live key behave differently — the key itself decides the mode.",
       "merchant_account": "Merchant account",
@@ -5626,7 +5624,8 @@
       "amount_min": "Minimum item total",
       "amount_min_description": "The order item total must reach this amount to qualify.",
       "amount_max": "Maximum item total",
-      "amount_max_description": "Optional upper limit. Leave blank for no maximum."
+      "amount_max_description": "Optional upper limit. Leave blank for no maximum.",
+      "apply_only_on_full_priced_items": "Only on full-priced items"
     },
     "product_types": {
       "add_cta": "Add product type",
@@ -5855,23 +5854,18 @@
     },
     "promotions": {
       "action_edit": {
-        "description": "Configure the action's parameters.",
-        "no_options": "This action has no configurable options."
-      },
-      "action_picker": {
-        "description": "Pick what should happen when the promotion qualifies.",
-        "title": "Add action"
-      },
-      "action_summary": {
-        "variant_count": "{{count}} variants"
+        "description": "Set what customers get.",
+        "title": "Edit discount"
       },
       "actions_card": {
-        "add_action": "Add action",
-        "description": "What happens when the promotion qualifies.",
-        "empty": "No actions yet. A promotion without actions doesn't do anything when applied."
+        "add_action": "Add discount",
+        "title": "What customers get",
+        "more_options": "More discount types",
+        "remove": "Remove discount"
       },
       "basics_card": {
-        "title": "Basics"
+        "title": "Basics",
+        "name_help": "Customers see this name next to the discount."
       },
       "code": {
         "automatic": "Automatic",
@@ -5926,28 +5920,43 @@
       },
       "remove_action_confirm": {
         "message": "Removed when you save the promotion.",
-        "title": "Remove action?"
+        "title": "Remove this discount?"
       },
       "remove_rule_confirm": {
         "message": "Removed when you save the promotion.",
         "title": "Remove rule?"
       },
       "rule_edit": {
-        "description": "Tune the rule's parameters.",
-        "no_options": "This rule has no configurable options — its presence alone applies the constraint."
+        "description": "Set who or what this rule covers.",
+        "no_options": "There is nothing to set for this rule."
       },
       "rule_picker": {
-        "description": "Pick a rule type to configure.",
-        "title": "Add rule"
+        "description": "Choose what the promotion depends on.",
+        "title": "Add rule",
+        "groups": {
+          "customers": "Customers",
+          "products": "Products",
+          "order": "Order",
+          "location": "Where they buy",
+          "other": "Other"
+        }
       },
       "rule_summary": {
-        "category_count": "{{count}} categories",
-        "collection_count": "{{count}} collections",
-        "customer_count": "{{count}} customers",
-        "product_count": "{{count}} products"
+        "category_count_one": "{{count}} category",
+        "category_count_other": "{{count}} categories",
+        "collection_count_one": "{{count}} collection",
+        "collection_count_other": "{{count}} collections",
+        "customer_count_one": "{{count}} customer",
+        "customer_count_other": "{{count}} customers",
+        "product_count_one": "{{count}} product",
+        "product_count_other": "{{count}} products",
+        "total_over": "Over {{amount}}",
+        "total_from": "{{amount}} or more",
+        "total_under": "Under {{amount}}",
+        "total_up_to": "Up to {{amount}}"
       },
       "rule_types_all_used": "Every available rule type is already on this promotion.",
-      "rule_types_empty": "No rule types registered.",
+      "rule_types_empty": "No rules available.",
       "rules": {
         "category": {
           "empty": "No categories match",
@@ -6053,12 +6062,11 @@
       },
       "rules_card": {
         "add_rule": "Add rule",
-        "description": "Conditions that decide whether the promotion applies.",
-        "empty": "No rules. Without rules, the promotion always qualifies (subject to schedule and usage limit).",
+        "empty": "Everyone, on any order. Add a rule to limit it by customer, product, order total or sales channel.",
         "title": "Rules"
       },
       "schedule_card": {
-        "title": "Schedule & limits"
+        "title": "When it runs"
       },
       "table": {
         "empty": "No promotions yet",
@@ -6066,10 +6074,10 @@
         "search_placeholder": "Search by name…"
       },
       "trigger_card": {
-        "title": "Trigger"
+        "title": "How they get it"
       },
       "trigger_summary": {
-        "locked_help": "Trigger settings can't be changed after creation. Make a new promotion to change them.",
+        "locked_help": "This can't be changed after creation. Make a new promotion to change it.",
         "multi_code": "Multi-code coupon ({{count}} codes)",
         "multi_code_with_prefix": "Multi-code coupon ({{count}} codes with prefix \"{{prefix}}\")",
         "show_codes": "Show codes",
@@ -6079,7 +6087,79 @@
         "code_required": "Code is required (or click Generate)",
         "expiry_after_start": "Expiry must be after the start date",
         "number_of_codes_required": "Pick how many codes to generate",
-        "prefix_required": "Prefix is required for multi-code batches"
+        "prefix_required": "Prefix is required for multi-code batches",
+        "offer_value_required": "Enter how much to take off.",
+        "offer_items_required": "Choose at least one item."
+      },
+      "kind_help": {
+        "coupon_code": "Customers enter a code.",
+        "automatic": "Applied when an order qualifies."
+      },
+      "offer_card": {
+        "applies_to": "Applies to",
+        "set_up": "Set up",
+        "tiers": "Tiers: {{number}}",
+        "items": "Items: {{number}}",
+        "first_item": "First item",
+        "additional_item": "Each additional item",
+        "max_items": "Maximum items"
+      },
+      "offer_kinds": {
+        "percent": {
+          "label": "Percentage off",
+          "description": "For example, 20% off."
+        },
+        "amount": {
+          "label": "Amount off",
+          "description": "A fixed amount off."
+        },
+        "free_shipping": {
+          "label": "Free shipping",
+          "description": "No delivery charge on the order."
+        },
+        "free_item": {
+          "label": "Free item",
+          "description": "Adds a product to the cart at no charge."
+        },
+        "tiered_percent": {
+          "label": "Tiered percentage",
+          "description": "The percentage depends on the order total."
+        },
+        "tiered_amount": {
+          "label": "Tiered amount",
+          "description": "The amount depends on the order total."
+        },
+        "by_quantity": {
+          "label": "Amount per item",
+          "description": "One amount for the first item, another for each one after it."
+        }
+      },
+      "offer_scopes": {
+        "order": {
+          "label": "The whole order",
+          "description": "Taken off once, from the order's items."
+        },
+        "item": {
+          "label": "Each eligible item",
+          "description": "Taken off every line the rules allow."
+        }
+      },
+      "summary_card": {
+        "title": "Summary",
+        "no_offer": "Choose what customers get.",
+        "off_order": "{{value}} off the whole order",
+        "off_item": "{{value}} off each eligible item",
+        "automatic": "Applied automatically",
+        "with_code": "With code {{code}}",
+        "with_any_code": "With a coupon code",
+        "unique_codes": "With single-use codes",
+        "everyone": "Everyone, on any order",
+        "starts_now": "Starts right away",
+        "starts": "Starts {{date}}",
+        "no_end": "No end date",
+        "ends": "Ends {{date}}",
+        "no_usage_limit": "No usage limit",
+        "usage_limit": "Usage limit: {{limit}}"
       }
     },
     "reasons": {
@@ -6905,6 +6985,13 @@
       }
     },
     "tax_exemption_certificates": {
+      "sent_by_customer": "Sent by the customer",
+      "to_review_count": "{{count}} to review",
+      "to_review": {
+        "label": "Certificates to review",
+        "true": "Waiting for review",
+        "false": "None waiting"
+      },
       "add_cta": "Add certificate",
       "add_title": "Add exemption certificate",
       "delete_confirm": {
@@ -6950,6 +7037,7 @@
       "add_cta": "Add registration",
       "add_title": "Add tax registration",
       "checked_prefix": "Checked",
+      "customer_changed_prefix": "Entered by the customer",
       "delete_confirm": {
         "message": "{{value}} will be removed. Orders already placed keep the number they were invoiced with.",
         "title": "Delete this registration?"
@@ -7604,9 +7692,13 @@
         "return_mailer_refunded_email": "Return refunded",
         "digital_asset_mailer_files_ready_email": "Downloads ready",
         "customer_mailer_password_reset_email": "Password reset",
+        "customer_mailer_email_confirmation_email": "Confirm email address",
         "customer_mailer_data_export_email": "Personal data export ready",
         "customer_mailer_data_request_confirmation_email": "Data request confirmation",
         "newsletter_mailer_email_confirmation": "Newsletter confirmation",
+        "company_mailer_approved_email": "Company approved",
+        "company_mailer_certificate_verified_email": "Certificate accepted",
+        "company_mailer_certificate_revoked_email": "Certificate declined or revoked",
         "company_mailer_invitation_email": "Company invitation",
         "spree_base_mailer": "Email layout",
         "shared_line_item": "Item",
@@ -7697,6 +7789,7 @@
         "overwrite": "Save mine over theirs"
       },
       "variables": {
+        "certificate": "The exemption certificate the decision is about",
         "title": "Variables",
         "description": "Data this email can show. Start typing a variable in the code to see all of its fields.",
         "order": "The order, with its items, addresses and totals.",
@@ -7710,9 +7803,9 @@
         "reset_url": "The link to choose a new password.",
         "download_url": "The link to download the export.",
         "expires_at": "When the link stops working.",
-        "confirmation_url": "The link that confirms the subscription or data request.",
+        "confirmation_url": "The link that confirms the subscription, data request or email address.",
         "kind": "Whether the data request asks for a copy (access) or for erasure (erasure).",
-        "company": "The company the customer is invited to.",
+        "company": "The company the email is about.",
         "accept_url": "The link that accepts the invitation.",
         "store": "Your store: name, links, logo and branding.",
         "locale": "The language the email is sent in.",

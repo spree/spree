@@ -26,20 +26,30 @@ module Spree
       include Spree::HasActivities
 
       publishes_lifecycle_events
-      publishes_events 'customer.password_reset', 'customer.anonymized', 'customer.email_changed'
+      publishes_events 'customer.password_reset', 'customer.anonymized', 'customer.email_changed', 'customer.email_confirmed'
       publishes_event 'customer.password_reset_requested',
                       serializer: 'Spree::Api::V3::PasswordResetRequestedEventSerializer', credential: 'write_customers'
+      publishes_event 'customer.email_confirmation_requested',
+                      serializer: 'Spree::Api::V3::EmailConfirmationRequestedEventSerializer', credential: 'write_customers'
       self.event_payload_expands = %w[custom_fields]
 
       # Password reset token (Rails 7.1+ signed token, no DB column needed)
-      # Token auto-invalidates when password changes (salt changes)
+      # Token auto-invalidates when password changes (salt changes), and when
+      # the email does: a reset confirms the address, so a link sent to the
+      # old one must not confirm the new one.
       # Expiration is configurable via Spree::Config.customer_password_reset_expires_in (in minutes)
       generates_token_for :password_reset, expires_in: Spree::Config.customer_password_reset_expires_in.minutes do
         # `try` rather than `&.`: a model that lacks the method/column entirely
         # must fall through rather than raise NameError. `password_salt` covers
         # has_secure_password (which derives it from password_digest);
         # `encrypted_password` covers a legacy bcrypt column on a custom model.
-        try(:password_salt)&.last(10) || try(:encrypted_password)&.last(10)
+        [try(:password_salt)&.last(10) || try(:encrypted_password)&.last(10), email_fingerprint]
+      end
+
+      # Proves that whoever holds it reads mail at the address it was sent to.
+      # Works once, and stops working when the email changes.
+      generates_token_for :email_confirmation, expires_in: Spree::Config.customer_email_confirmation_expires_in.minutes do
+        [email_fingerprint, email_confirmed?]
       end
 
       # we need to have this callback before any dependent: :destroy associations
@@ -58,8 +68,12 @@ module Spree
 
       # The password reset email goes to the account's address, so whoever
       # holds that address can claim the account. When staff change it, the
-      # customer is signed out everywhere, in the same transaction as the
-      # change, and `customer.email_changed` carries the previous address.
+      # customer is signed out everywhere, and the apps they connected lose
+      # their access, in the same transaction as the change;
+      # `customer.email_changed` carries the previous address. The change is
+      # stamped like a password change, so a JWT signed before it can no
+      # longer connect an app.
+      before_update :end_jwts_on_staff_email_change, if: -> { changed_by_staff && will_save_change_to_email? }
       after_update :revoke_sessions_after_staff_email_change, if: :staff_changed_email?
       after_update_commit :announce_staff_email_change, if: :staff_changed_email?
       # A customer saved before the upgrade step reached them takes a store
@@ -118,6 +132,10 @@ module Spree
       has_many :company_memberships, class_name: 'Spree::CompanyMembership', foreign_key: :customer_id,
                                      dependent: :destroy, inverse_of: :customer
       has_many :companies, through: :company_memberships, class_name: 'Spree::Company'
+      has_many :registered_companies, class_name: 'Spree::Company', foreign_key: :registered_by_id,
+                                      dependent: :nullify, inverse_of: :registered_by
+      has_many :submitted_tax_exemption_certificates, class_name: 'Spree::TaxExemptionCertificate', foreign_key: :submitted_by_id,
+                                                      dependent: :nullify, inverse_of: :submitted_by
       belongs_to :ship_address, class_name: 'Spree::Address', optional: true
       belongs_to :bill_address, class_name: 'Spree::Address', optional: true
 
@@ -237,7 +255,7 @@ module Spree
       scope :with_min_total_spent, ->(amount) {
         joins(:orders).where.not(spree_orders: { completed_at: nil }).
           group("#{table_name}.id").
-          having('SUM(spree_orders.total) >= ?', amount.to_d)
+          having('SUM(spree_orders.total) >= ?', Spree::RansackDecimalLimit.cap(amount.to_d))
       }
 
       # Customers with standing for a company: members of the node or of any
@@ -394,6 +412,31 @@ module Spree
       end
     end
 
+    # A new address is unconfirmed until its owner confirms it. The same
+    # address in other capitals is not a new one.
+    def email=(value)
+      super
+      return unless has_attribute?(:email_confirmed_at) && will_save_change_to_email?
+
+      self.email_confirmed_at = nil unless email.to_s.casecmp(email_in_database.to_s)&.zero?
+    end
+
+    # Whether the customer has proved that they read mail at their current
+    # address.
+    #
+    # @return [Boolean]
+    def email_confirmed?
+      email_confirmed_at.present?
+    end
+
+    # Whether the customer has to confirm their email address before they can
+    # sign in with a password (+require_customer_email_confirmation+).
+    #
+    # @return [Boolean]
+    def email_confirmation_required?
+      !email_confirmed? && store.present? && store.requires_email_confirmation_for?(self)
+    end
+
     # Returns true if the user can be deleted
     # Customers can be deleted if they have no completed orders
     # @return [Boolean]
@@ -449,6 +492,12 @@ module Spree
 
     private
 
+    # Names the address inside a signed token, whose contents anyone holding
+    # the link can read, without spelling it out.
+    def email_fingerprint
+      Digest::SHA256.hexdigest(email.to_s.downcase)
+    end
+
     def check_completed_orders
       raise Spree::Core::DestroyWithOrdersError if !spree_admin? && orders.complete.present?
     end
@@ -475,8 +524,15 @@ module Spree
       changed_by_staff && saved_change_to_email?
     end
 
+    # A callback of its own: registering `stamp_password_change` a second time
+    # would replace the one Spree::OauthResourceOwner runs on a new password.
+    def end_jwts_on_staff_email_change
+      stamp_password_change
+    end
+
     def revoke_sessions_after_staff_email_change
       Spree::RefreshToken.revoke_all_for(self)
+      revoke_oauth_access!
     end
 
     def carry_store_to_identities_and_tags

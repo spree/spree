@@ -3,6 +3,7 @@ import { compact, isObject } from '../../json'
 import type { Localization, StoreOperations } from '../store'
 import type { Capability, UcpMessage, UcpVariant } from '../ucp'
 import * as ucp from '../ucp'
+import { CONTEXT_SCHEMA, contextValue, localization, META_SCHEMA, SIGNALS_SCHEMA } from './input'
 import { MAX_PAGE } from './storefront'
 import type { JsonSchema, StoreTool, StoreToolContext, StoreToolResult } from './tool'
 import { refusalFor } from './tool'
@@ -44,37 +45,6 @@ function isSortOrder(value: unknown): value is string {
   )
 }
 
-/** A country code or name, a language tag: anything longer is not one. */
-const CONTEXT_VALUE_LIMIT = 64
-
-const META_SCHEMA = {
-  type: 'object',
-  description: 'UCP request metadata: {"ucp-agent": {"profile": "<your profile URL>"}}.',
-  properties: {
-    'ucp-agent': { type: 'object', properties: { profile: { type: 'string', format: 'uri' } } },
-  },
-}
-
-const CONTEXT_SCHEMA = {
-  type: 'object',
-  description:
-    'Where and for whom the shopper is buying. address_country (ISO 3166-1 alpha-2) picks the market, with its prices and assortment; language (e.g. "de") the language. currency is used when that market sells in it; otherwise the market\'s own currency is.',
-  properties: {
-    address_country: { type: 'string' },
-    address_region: { type: 'string' },
-    postal_code: { type: 'string' },
-    language: { type: 'string' },
-    currency: { type: 'string' },
-    intent: { type: 'string' },
-  },
-}
-
-// Accepted as the specification describes them and not used yet.
-const SIGNALS_SCHEMA = {
-  type: 'object',
-  description: 'Signals about the buyer from the agent platform, keyed by reverse-domain name.',
-}
-
 /** Every UCP tool takes `meta` and `catalog`, the operation's parameters as UCP nests them. */
 function catalogSchema(
   description: string,
@@ -114,29 +84,8 @@ function catalogTool(
   }
 }
 
-/**
- * The Store API settings a UCP `context` stands for. The country picks the
- * market, and the market decides the currency: a currency the agent asks for
- * is used only when that market sells in it, which is exactly when it is the
- * market's own. So it is not sent, and the answer is always in the market's
- * currency, as the specification lets the store decide.
- */
-export function localization(context: unknown): Localization {
-  const given = isObject(context) ? context : {}
-  return compact({
-    country: contextValue(given.address_country),
-    locale: contextValue(given.language),
-  })
-}
-
 function requestedCurrency(context: unknown): string | undefined {
   return contextValue(isObject(context) ? context.currency : undefined)?.toUpperCase()
-}
-
-function contextValue(value: unknown): string | undefined {
-  if (typeof value !== 'string' || value.length > CONTEXT_VALUE_LIMIT) return undefined
-  const trimmed = value.trim()
-  return trimmed === '' ? undefined : trimmed
 }
 
 /**

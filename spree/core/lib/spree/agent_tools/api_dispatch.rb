@@ -25,7 +25,7 @@ module Spree
 
         # @return [String, nil]
         def content_type
-          headers.to_h.find { |name, _| name.to_s.casecmp('content-type').zero? }&.last
+          header('content-type')
         end
 
         # @return [Boolean]
@@ -42,10 +42,9 @@ module Spree
           return if success?
 
           error = body.is_a?(Hash) ? body['error'] : nil
-          return error if error.is_a?(String)
-          return error['message'] if error.is_a?(Hash) && error['message'].present?
-
-          "The request failed (#{status})."
+          message = error.is_a?(Hash) ? error['message'].presence : error
+          message = "The request failed (#{status})." unless message.is_a?(String)
+          [message, retry_delay].compact.join(' ')
         end
 
         # The API's error code and the fields it named, without what it said
@@ -69,11 +68,28 @@ module Spree
         def meta
           body['meta'] if body.is_a?(Hash)
         end
+
+        private
+
+        # How long a throttled caller has to wait. The API says it only in a
+        # header, which the model never sees.
+        def retry_delay
+          seconds = header('retry-after') if status == 429
+          "Retry after #{seconds} seconds." if seconds.present?
+        end
+
+        def header(name)
+          headers.to_h.find { |key, _| key.to_s.casecmp?(name) }&.last
+        end
       end
 
       # Only what the Admin API reads. Anything else a client sent is the MCP
       # request's business, not the operation's.
       FORWARDED_HEADERS = %w[HTTP_AUTHORIZATION HTTP_X_SPREE_API_KEY HTTP_HOST].freeze
+
+      # Marks a call the API-wide rate limit must not count again. A request
+      # from outside cannot set it: its headers arrive as `HTTP_*`.
+      RATE_LIMIT_COUNTED = 'spree.rate_limit_counted'.freeze
 
       # @param context [Spree::AgentTools::Context]
       def initialize(context)
@@ -90,6 +106,8 @@ module Spree
       # @return [Response]
       def call(method:, path:, params: {}, body: nil)
         env = build_env(method, path, params, body)
+        env[RATE_LIMIT_COUNTED] = true if @context.next_dispatch_counted
+        @context.next_dispatch_counted = false
 
         # `Spree::Current` is an `ActiveSupport::CurrentAttributes`, which does
         # NOT reset for a request made inside another request — the executor

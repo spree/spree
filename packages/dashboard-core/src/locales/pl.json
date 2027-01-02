@@ -573,6 +573,17 @@
         "title": "Na serwerze wystąpił błąd",
         "request_id": "Żądanie {{id}}",
         "report": "Zgłoś"
+      },
+      "order_totals": {
+        "adjustments": "Korekty",
+        "promotions": "Promocje",
+        "tax_included": "Podatek (wliczony)",
+        "tax_additional": "Podatek (dodatkowy)",
+        "payment_total": "Suma płatności",
+        "outstanding_balance": "Pozostałe saldo",
+        "commission_fee": "Opłata marketplace",
+        "commission_tax": "Podatek od opłaty marketplace",
+        "commission_total": "Łączna opłata marketplace"
       }
     },
     "currency_amounts": {
@@ -1125,6 +1136,9 @@
           "label": "Nazwa wewnętrzna",
           "placeholder": "np. mały"
         }
+      },
+      "tax_category_id": {
+        "label": "Kategoria podatkowa"
       }
     },
     "image_upload": {
@@ -1595,6 +1609,71 @@
         "variants_many": "{{count}} wariantów",
         "variants_one": "{{count}} wariant",
         "variants_other": "{{count}} wariantów"
+      },
+      "home": {
+        "legend": {
+          "current": "Bieżący okres",
+          "previous": "Poprzedni okres"
+        },
+        "growth": {
+          "vs_previous": "względem poprzedniego okresu"
+        },
+        "operations": {
+          "title": "Operacje",
+          "subtitle": "Co teraz wymaga Twojej uwagi.",
+          "failed": "Nie udało się wczytać tych liczników.",
+          "empty": "Twoja rola nie ma tu nic do wyświetlenia.",
+          "counters": {
+            "low_stock_items": {
+              "label": "Niski stan",
+              "description_zero": "Wyłączone. Ustaw próg niskiego stanu w ustawieniach sklepu.",
+              "description_one": "Najwyżej 1 sztuka na sprzedaż we wszystkich lokalizacjach razem.",
+              "description_other": "Najwyżej {{count}} szt. na sprzedaż we wszystkich lokalizacjach razem.",
+              "hint_zero": "Wyłączone",
+              "hint_one": "≤ {{count}}",
+              "hint_other": "≤ {{count}}"
+            },
+            "open_claims": {
+              "label": "Otwarte reklamacje",
+              "description": "Reklamacje, których jeszcze nie rozpatrzono."
+            },
+            "open_exchanges": {
+              "label": "Otwarte wymiany",
+              "description": "Wymiany, których jeszcze nie zrealizowano."
+            },
+            "open_returns": {
+              "label": "Otwarte zwroty",
+              "description": "Zwroty, za które nie zwrócono jeszcze pieniędzy."
+            },
+            "orders_to_fulfill": {
+              "label": "Zamówienia do wysłania",
+              "description": "Złożone zamówienia, z których nic jeszcze nie wysłano."
+            },
+            "out_of_stock_items": {
+              "label": "Brak w magazynie",
+              "description": "W żadnej lokalizacji nie ma już nic na sprzedaż."
+            },
+            "payments_to_collect": {
+              "label": "Płatności do pobrania",
+              "description": "Złożone zamówienia, za które wciąż brakuje zapłaty."
+            },
+            "orders_missing_invoice": {
+              "label": "Zamówienia bez faktury",
+              "description": "Opłacone zamówienia, do których nie ma jeszcze faktury ani paragonu."
+            }
+          },
+          "all_clear": "Wszystko załatwione.",
+          "groups": {
+            "orders": "Zamówienia",
+            "post_sale": "Zwroty i reklamacje",
+            "inventory": "Magazyn",
+            "other": "Inne"
+          }
+        },
+        "currency": {
+          "search": "Szukaj walut"
+        },
+        "chart_sparse": "Za mało danych, by pokazać trend"
       }
     },
     "resource_picker": {
@@ -2244,16 +2323,16 @@
       },
       "promotion_action": {
         "create_adjustment": {
-          "name": "Utwórz korektę dla całego zamówienia",
-          "description": "Tworzy korektę kredytową promocji dla zamówienia"
+          "name": "Rabat na całe zamówienie",
+          "description": "Odejmuje od zamówienia procent, kwotę lub rabat progowy"
         },
         "create_item_adjustments": {
-          "name": "Utwórz korektę dla poszczególnych pozycji",
-          "description": "Tworzy korektę kredytową promocji dla pozycji zamówienia"
+          "name": "Rabat na każdy produkt",
+          "description": "Odejmuje procent lub kwotę od każdego kwalifikującego się produktu"
         },
         "create_line_items": {
-          "name": "Utwórz pozycje zamówienia",
-          "description": "Dodaje do koszyka określoną ilość wariantu za darmo"
+          "name": "Darmowy produkt",
+          "description": "Dodaje produkt do koszyka bez opłat"
         },
         "free_shipping": {
           "name": "Darmowa wysyłka",
@@ -2263,59 +2342,63 @@
       "promotion_rule": {
         "category": {
           "name": "Kategorie",
-          "description": "Zamówienie zawiera produkty z określonych kategorii"
+          "description": "Zależy od kategorii produktów w zamówieniu."
         },
         "channel": {
           "name": "Kanały sprzedaży",
-          "description": "Tylko zamówienia złożone przez wybrane kanały sprzedaży"
+          "description": "Tylko zamówienia z wybranych kanałów sprzedaży."
         },
         "country": {
-          "name": "Kraj",
-          "description": "Ogranicz do zamówień z adresem dostawy w określonym kraju"
+          "name": "Kraje dostawy",
+          "description": "Tylko zamówienia wysyłane do wybranych krajów."
         },
         "currency": {
           "name": "Waluta",
-          "description": "Ogranicz do zamówień w określonej walucie"
+          "description": "Tylko zamówienia w wybranej walucie."
         },
         "customer": {
           "name": "Klienci",
-          "description": "Dostępne tylko dla określonych klientów"
+          "description": "Tylko wybrani klienci."
         },
         "customer_group": {
-          "name": "Grupa(-y) klientów",
-          "description": "Dostępne tylko dla klientów z określonych grup klientów"
+          "name": "Grupy klientów",
+          "description": "Tylko klienci z wybranych grup."
         },
         "customer_logged_in": {
-          "name": "Tylko zalogowani klienci",
-          "description": "Dostępne tylko dla zalogowanych klientów"
+          "name": "Zalogowani klienci",
+          "description": "Tylko klienci zalogowani na swoje konto."
         },
         "first_order": {
           "name": "Pierwsze zamówienie",
-          "description": "Musi być pierwszym zamówieniem klienta"
+          "description": "Tylko przy pierwszym zamówieniu klienta."
         },
         "item_total": {
           "name": "Wartość produktów",
-          "description": "Suma zamówienia spełnia te kryteria"
+          "description": "Produkty muszą osiągnąć ustaloną kwotę."
         },
         "market": {
           "name": "Rynki",
-          "description": "Tylko zamówienia z wybranych rynków"
+          "description": "Tylko zamówienia z wybranych rynków."
         },
         "one_use_per_user": {
-          "name": "Jedno użycie na użytkownika",
-          "description": "Tylko jedno użycie na użytkownika"
+          "name": "Jedno użycie na klienta",
+          "description": "Każdy klient może skorzystać raz."
         },
         "option_value": {
-          "name": "Wartość (wartości) opcji",
-          "description": "Zamówienie zawiera produkty z pasującymi wartościami opcji"
+          "name": "Opcje produktów",
+          "description": "Zależy od kupionych opcji, na przykład rozmiaru lub koloru."
         },
         "product": {
-          "name": "Produkt(y)",
-          "description": "Zamówienie zawiera określone produkty"
+          "name": "Produkty",
+          "description": "Zależy od produktów w zamówieniu."
         },
         "collection": {
           "name": "Kolekcje",
-          "description": "Zamówienie zawiera produkty z wybranych kolekcji"
+          "description": "Zależy od kolekcji produktów w zamówieniu."
+        },
+        "tag": {
+          "name": "Tagi produktów",
+          "description": "Zależy od tagów produktów w zamówieniu."
         }
       },
       "seller_requirement": {
@@ -2415,8 +2498,6 @@
     "order_documents": {
       "download_file": "Pobierz {{name}}",
       "request_load_failed": "Nie udało się wczytać prośby kupującego o fakturę.",
-      "title": "Dokumenty",
-      "invoices": "Faktury",
       "upload_invoice": "Prześlij fakturę",
       "upload_document": "Prześlij dokument",
       "upload": "Prześlij",
@@ -2427,8 +2508,6 @@
       "more_details": "Więcej szczegółów",
       "more_details_help": "Data wystawienia to dzisiejsza data w strefie czasowej sklepu, a data dostawy to dzień złożenia zamówienia. Kwoty faktury lub paragonu pochodzą z zamówienia. Zmień je tutaj, na przykład dla faktury wystawionej wcześniej lub obejmującej część zamówienia. Jeśli zmienisz kwotę brutto, podaj też kwotę netto i podatek.",
       "more_details_help_no_order": "Data wystawienia to dzisiejsza data w strefie czasowej sklepu. Zmień ją tutaj, na przykład dla faktury wystawionej wcześniej.",
-      "no_invoices": "Brak faktur.",
-      "no_documents": "Brak innych dokumentów.",
       "request_open": "Klient poprosił o fakturę",
       "request_no_details": "Nie podano danych firmy.",
       "generated": "Wygenerowana",
@@ -2489,7 +2568,8 @@
         "message": "Klient otrzyma e-mail z fakturą PDF w załączniku.",
         "title": "Wysłać fakturę {{number}} na adres {{email}}?",
         "title_to_customer": "Wysłać fakturę {{number}} do klienta?"
-      }
+      },
+      "heading": "Faktury i dokumenty"
     }
   }
 }

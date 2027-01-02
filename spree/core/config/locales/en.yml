@@ -288,6 +288,10 @@ en:
               thresholds_should_be_positive_number: should all have a threshold larger than 0
               thresholds_should_be_unique: should not repeat a threshold
               values_should_be_percent: should all have a value between 0% and 100%
+        spree/cart:
+          attributes:
+            company:
+              not_active: has not been activated for purchasing yet
         spree/catalog:
           attributes:
             base:
@@ -738,8 +742,10 @@ en:
         instructions: We received a request to reset the password for your %{store_name} admin account. Click the button below to choose a new password.
         subject: Password Reset Instructions
     agent_payments:
+      amount_exceeds_owed: The payment is for more than this cart still owes.
       instrument_not_accepted: This payment method does not take payment from AI agents.
       provider_unavailable: The payment provider could not be reached. Try again later.
+      purchase_not_payable: AI agents cannot pay for this cart. The buyer can pay on the store's checkout.
       test_unsupported: This payment method cannot run a test payment for AI agents.
     all: All
     amount: Amount
@@ -811,6 +817,7 @@ en:
       recipient_not_allowed: A recipient can only be given for a gift card.
       tax_unavailable: Tax could not be calculated. Please try again.
     cart_token_replaced: This cart was handed to someone else with a new link. Open the cart again to continue.
+    cart_total_changed: The total of your cart changed. Check it before you pay.
     catalogs:
       no_price_list_to_import: This catalog has no price list to import products from.
       product_not_in_store: One of those products belongs to another store.
@@ -820,9 +827,13 @@ en:
     channels: Sales channels
     checkout: Checkout
     checkout_requirements:
+      company_activation_required: An active company account is required to place orders on this store
+      company_selection_required: Choose which company this order is for
       company_unavailable: You can no longer buy for this company. Remove it or choose another company.
+      custom_field_invalid: "%{label} is invalid"
       custom_field_required: "%{label} is required"
       delivery_method_required: Select a delivery method for all fulfillments
+      email_confirmation_required: Confirm your email address to continue
       email_required: Email address is required
       gift_card_paid_with_balance: A gift card can't be paid for with a gift card or store credit. Remove the gift card or store credit from your cart.
       line_item_custom_field_required: "%{label} is required for %{item}"
@@ -880,13 +891,22 @@ en:
         description: Charges this rate only when the seller is one of the selected
         name: Seller
     company: Company
+    company_closed: This company can no longer change its tax details on this store.
+    company_invitation_accepted: This invitation has already been accepted. Sign in to your account to continue.
     company_invitation_account_exists: already has an account. Sign in to it, or reset its password, to accept this invitation
+    company_invitation_expired: This invitation has expired. Ask for a new one.
+    company_invitation_revoked: This invitation has been withdrawn.
     company_invitations:
       not_pending: This invitation is no longer pending and cannot be revoked.
     company_member_already_member: is already a member of this company
     company_member_last_manager: This member is the last one who can manage the company's members. Give someone else that role first.
     company_member_not_permitted: You can no longer change this member.
     company_member_tree_changed: The company was moved while this change was saved. Try again.
+    company_not_legal_entity: A division has no tax details of its own. Those of the company it belongs to apply.
+    company_registration:
+      already_registered: You have already registered a company on this store
+      disabled: This store does not accept company registrations
+      invalid_registration: Registration answers must be at most %{count} fields of text up to %{length} characters, numbers or yes/no values
     company_role_cannot_be_deleted: This role is still held by members or invitations and cannot be deleted
     company_role_name_cannot_be_changed: cannot be changed on the Admin and Buyer roles every company has
     company_role_not_grantable: You cannot give a role with permissions you do not hold
@@ -955,6 +975,8 @@ en:
       weight_rule:
         description: Limits the delivery method to packages within a weight range
         name: Weight
+    delivery_option_changed: The delivery option, its price or the total changed. Check the new total before you pay
+    delivery_rate_unavailable: This delivery option is no longer offered. Read the cart again and choose one of its delivery rates
     delivery_rates:
       quoted_after_review: Quoted after review
     depth: Depth
@@ -1001,6 +1023,7 @@ en:
         wrong_country: This coupon code is not eligible in your country
         wrong_currency: This coupon code is not eligible for orders in this currency.
     email: Email
+    email_confirmation_required: Confirm your email address to continue
     email_templates:
       another_admin: another admin
       no_sample_record: There is no %{record} in this store to preview this email with yet.
@@ -1036,7 +1059,7 @@ en:
         custom_field_not_taken_by_product: is not a field %{item} takes
         custom_field_not_translatable: "%{label} cannot be translated: only short text, long text and rich text fields are"
         custom_field_regex_mismatch: does not match the required format
-        custom_field_resource_not_storefront_writable: is available only for order, customer and line item fields
+        custom_field_resource_not_storefront_writable: is available only for order, customer, line item and company fields
         custom_field_single_choice_only: allows only one choice
         custom_field_sortable_single_choice_only: is not supported for a choice field that allows several values
         custom_field_too_long: is too long (maximum is %{bound} characters)
@@ -1118,11 +1141,13 @@ en:
         stock_level_immutable: cannot be changed after the hold is taken — release the hold and take it again
         store_association_can_not_be_changed: The store association can not be changed
         store_is_already_set: Store is already set
+        text_filter_on_non_text: "%{filter}: %{predicate} matches text, and %{attribute} is not text. Use eq, not_eq, gt, gteq, lt, lteq or in."
         too_many_new_options: add %{count} new options; one save can add at most %{max}
         unknown_calculator_type: "%{type} is not a calculator offered here"
         unknown_custom_field_type: 'is not a known custom field type (expected one of: %{types})'
         unknown_option_type: names %{name}, which is not one of the marketplace's option types. The marketplace manages its option types
         unknown_option_value: names %{value}, which is not one of the values of %{option_type}. The marketplace manages its option values
+        unknown_row_attribute: is not accepted by the %{type} type
         unknown_row_type: "%{type} is not a %{family} offered here (expected one of: %{types})"
         unknown_scopes: 'contains unknown scopes: %{scopes}'
         unregistered_actor: is not a registered actor class
@@ -1344,6 +1369,7 @@ en:
     order_cannot_be_deleted: Completed orders and orders with settled payments cannot be deleted
     order_change_actions_malformed: Each action must be an object with a kind.
     order_change_empty: Add at least one change before submitting it.
+    order_change_fee_gone: The fee, item or delivery this change names is no longer on the order. Cancel the change and make it again.
     order_change_in_progress: Another change to this order is in progress. Confirm or cancel it first.
     order_change_line_item_gone: A line this change edits is no longer on the order. Cancel the change and make it again.
     order_change_not_open: This change has already been confirmed or canceled.
@@ -1353,6 +1379,7 @@ en:
     order_change_order_not_placed: Only a placed order can be changed this way. Edit a draft order directly.
     order_change_requires_post_sale_record: is made by returns, exchanges and claims, which check what came back and what is owed first
     order_change_update_discount_empty: Give the discount a new label or amount.
+    order_change_update_fee_empty: Give the fee a new label, amount or kind.
     order_item_quantity_must_be_positive: Quantity must be at least 1 (item %{position})
     order_line_items_required: Add at least one item to the order
     order_payment_already_covered: The order's other payments already cover what it owes, so this payment was not charged.
@@ -2206,6 +2233,9 @@ en:
         description: County, city and district rates are not applied — only the rates configured per country or state. Sales into US states that levy local tax will be under-collected.
         label: US local tax
     tax_category: Tax Category
+    tax_exemption_certificate_document_locked: was sent by the company and can't be changed. Add a new certificate instead
+    tax_exemption_certificate_limit_reached: This company already has %{limit} certificates waiting for review. Withdraw one or wait for the store's decision.
+    tax_exemption_certificate_not_withdrawable: This certificate can no longer be withdrawn.
     tax_identifier_kinds:
       au_abn: Australian Business Number
       ch_vat: Swiss VAT

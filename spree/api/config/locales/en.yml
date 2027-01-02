@@ -7,10 +7,14 @@ en:
       cannot_delete: "%{model} cannot be deleted"
       cannot_modify_seller_import: This import belongs to a seller. It can be viewed here, but only the seller can retry or delete it.
       current_password_invalid: Current password is invalid or missing
+      email_confirmation_requested: If this address still needs to be confirmed, we have sent an email with a link.
+      email_confirmation_token_invalid: This confirmation link is invalid or has expired.
       errors:
         api_version_removed: 'API %{version} was removed in Spree 6. Use API v3: the Store API (/api/v3/store) for storefronts and apps, or the Admin API (/api/v3/admin) for the back office. See https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2'
         channel_inactive: The channel this API key is bound to is not active.
         channel_mismatch: The requested channel does not match the channel this API key is bound to.
+        company_not_active: This company can't buy right now.
+        company_not_permitted: You can't buy for this company.
         data_feed_busy: Too many feed files are being downloaded right now. Try again in a minute.
         data_feed_inactive: This feed is turned off. Turn it on to generate its files.
         data_feed_not_queued: The files could not be queued for generation. Try again in a few minutes.

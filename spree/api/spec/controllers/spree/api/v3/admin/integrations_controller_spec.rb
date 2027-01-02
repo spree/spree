@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::IntegrationsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
@@ -89,9 +91,14 @@ RSpec.describe Spree::Api::V3::Admin::IntegrationsController, type: :controller 
 
     it 'counts the calls and the failed calls of an integration that keeps a call log' do
       integration = TestIntegrations::TaxService.create!(store: store)
-      create(:integration_log, integration: integration, status: 201)
-      create(:integration_log, integration: integration, status: 400)
-      create(:integration_log, integration: integration, status: nil, error: 'Faraday::TimeoutError')
+      Spree::IntegrationLog.create!(operation: 'create_transaction', integration: integration, status: 201)
+      Spree::IntegrationLog.create!(operation: 'create_transaction', integration: integration, status: 400)
+      Spree::IntegrationLog.create!(
+        operation: 'create_transaction',
+        integration: integration,
+        status: nil,
+        error: 'Faraday::TimeoutError'
+      )
 
       get :show, params: { id: integration.prefixed_id }, as: :json
 
@@ -99,7 +106,11 @@ RSpec.describe Spree::Api::V3::Admin::IntegrationsController, type: :controller 
     end
 
     it 'leaves the counts out of a list, which would count each record' do
-      create(:integration_log, integration: TestIntegrations::TaxService.create!(store: store), status: 200)
+      Spree::IntegrationLog.create!(
+        operation: 'create_transaction',
+        integration: TestIntegrations::TaxService.create!(store: store),
+        status: 200
+      )
 
       get :index, as: :json
 
@@ -121,7 +132,7 @@ RSpec.describe Spree::Api::V3::Admin::IntegrationsController, type: :controller 
         stub_const('TestIntegrations::Erp', second_logging_class)
         Spree.integrations << 'TestIntegrations::Erp'
         [TestIntegrations::TaxService, TestIntegrations::Erp].each do |klass|
-          create(:integration_log, integration: klass.create!(store: store), status: 200)
+          Spree::IntegrationLog.create!(operation: 'create_transaction', integration: klass.create!(store: store), status: 200)
         end
       end
 
@@ -212,7 +223,7 @@ RSpec.describe Spree::Api::V3::Admin::IntegrationsController, type: :controller 
     end
 
     it 'returns 404 for another store integration' do
-      other = TestIntegrations::Carrier.create!(store: create(:store), preferences: { api_key: 'valid-key' })
+      other = TestIntegrations::Carrier.create!(store: spree_stores(:other), preferences: { api_key: 'valid-key' })
 
       patch :update, params: { id: other.prefixed_id, active: true }, as: :json
 

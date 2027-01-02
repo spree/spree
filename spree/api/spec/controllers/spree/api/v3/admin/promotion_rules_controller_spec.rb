@@ -1,11 +1,13 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::PromotionRulesController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:promotion) { create(:promotion, store: store) }
+  let!(:promotion) { Spree::Promotion.create!(name: 'Promo', code: 'CODE-1', starts_at: 1.hour.ago, store: store) }
 
   before { request.headers.merge!(headers) }
 
@@ -21,7 +23,7 @@ RSpec.describe Spree::Api::V3::Admin::PromotionRulesController, type: :controlle
     end
 
     it 'creates a channel rule, storing the selected channel IDs in preferences' do
-      channel = create(:channel, store: store)
+      channel = Spree::Channel.create!(name: 'Channel 1', code: 'channel-1', store: store)
 
       post :create, params: {
         promotion_id: promotion.prefixed_id,
@@ -36,7 +38,7 @@ RSpec.describe Spree::Api::V3::Admin::PromotionRulesController, type: :controlle
     end
 
     it 'creates a market rule, storing the selected market IDs in preferences' do
-      market = create(:market, store: store)
+      market = create_market(countries: [Spree::Country.by_iso('FR')], name: 'Market 1', store: store)
 
       post :create, params: {
         promotion_id: promotion.prefixed_id,
@@ -51,7 +53,7 @@ RSpec.describe Spree::Api::V3::Admin::PromotionRulesController, type: :controlle
     end
 
     it 'creates a collection rule and renders its collection ids' do
-      collection = create(:collection, store: store)
+      collection = Spree::Collection.create!(name: 'Collection 1', store: store)
 
       post :create, params: {
         promotion_id: promotion.prefixed_id,
@@ -76,7 +78,12 @@ RSpec.describe Spree::Api::V3::Admin::PromotionRulesController, type: :controlle
     end
 
     it "404s for a promotion that belongs to another store" do
-      foreign_promotion = create(:promotion, store: create(:store))
+      foreign_promotion = Spree::Promotion.create!(
+        name: 'Promo',
+        code: 'CODE-2',
+        starts_at: 1.hour.ago,
+        store: spree_stores(:other)
+      )
 
       post :create, params: {
         promotion_id: foreign_promotion.prefixed_id,
@@ -90,8 +97,13 @@ RSpec.describe Spree::Api::V3::Admin::PromotionRulesController, type: :controlle
 
   describe 'GET #index' do
     it "404s when listing rules of another store's promotion" do
-      foreign_promotion = create(:promotion, store: create(:store))
-      create(:promotion_rule_user, promotion: foreign_promotion)
+      foreign_promotion = Spree::Promotion.create!(
+        name: 'Promo',
+        code: 'CODE-3',
+        starts_at: 1.hour.ago,
+        store: spree_stores(:other)
+      )
+      Spree::Promotion::Rules::User.create!(promotion: foreign_promotion)
 
       get :index, params: { promotion_id: foreign_promotion.prefixed_id }, as: :json
 

@@ -176,12 +176,13 @@ before delivery, a purchase order number for B2B — belong in the checkout
 requirements registry rather than a model validation. A requirement is reported
 on every cart read, so the storefront can show what is outstanding, and
 completing the cart enforces it. See
-[Customizing Checkout](/developer/customization/checkout) for how to add one.
+[Add a checkout step or requirement](/developer/how-to/custom-checkout-requirement)
+for how to add one.
 
 ## Custom field values
 
-Custom fields currently validate their type only — a `Number` field rejects
-non-numbers, a `Json` field rejects malformed JSON. There is no per-definition
-length, range or format rule yet. A product type marking a custom field as
-*required* is an advisory marker shown in the dashboard; the server does not
-enforce it.
+A custom field checks its type, and any
+[validation rules](/developer/core-concepts/custom-fields#validation-rules) set on its
+definition: length, range, pattern and choices. `required` is enforced where shoppers
+fill the field in, at checkout and registration. For staff and the Admin API it is only
+a marker shown in the dashboard.

@@ -36,6 +36,10 @@ es-EC:
         sign_in_count: Cantidad de inicios de sesión
     errors:
       models:
+        spree/cart:
+          attributes:
+            company:
+              not_active: aún no se ha activado para comprar
         spree/gift_card:
           attributes:
             base:
@@ -101,6 +105,9 @@ es-EC:
     adjustment_labels:
       tax_rates:
         including_tax: "%{name}%{amount} (incluido en el precio)"
+    agent_payments:
+      amount_exceeds_owed: El pago supera el monto pendiente de este carrito.
+      purchase_not_payable: Los agentes de IA no pueden pagar este carrito. El comprador puede pagar en la página de pago de la tienda.
     api_key_mailer:
       secret_key_created:
         action: Revisar claves API
@@ -123,18 +130,33 @@ es-EC:
     cart_line_item:
       discontinued: "%{li_name} fue eliminado porque fue descontinuado"
       out_of_stock: "%{li_name} fue eliminado porque se agotó"
+    cart_total_changed: El total de tu carrito cambió. Revísalo antes de pagar.
     channel: Canal de ventas
     channels: Canales de ventas
     checkout_requirements:
+      company_activation_required: Se necesita una cuenta de empresa activa para hacer pedidos en esta tienda
+      company_selection_required: Elija para qué empresa es este pedido
+      custom_field_invalid: El campo %{label} no es válido
+      custom_field_required: El campo %{label} es obligatorio
+      email_confirmation_required: Confirma tu correo electrónico para continuar
       email_required: El correo electrónico es obligatorio
       line_items_required: Agrega al menos un artículo a tu carrito
       payment_required: Agrega un método de pago
     company: Compañia
+    company_closed: Esta empresa ya no puede cambiar sus datos tributarios en esta tienda.
+    company_invitation_accepted: Esta invitación ya se ha aceptado. Inicie sesión en su cuenta para continuar.
     company_invitation_account_exists: ya tiene una cuenta. Inicie sesión en ella, o restablezca su contraseña, para aceptar esta invitación
+    company_invitation_expired: Esta invitación ha caducado. Solicite una nueva.
+    company_invitation_revoked: Esta invitación se ha retirado.
     company_member_already_member: ya es miembro de esta empresa
     company_member_last_manager: Este miembro es el último que puede gestionar los miembros de la empresa. Asigne antes ese rol a otra persona.
     company_member_not_permitted: Ya no puede modificar este miembro.
     company_member_tree_changed: La empresa se movió mientras se guardaba este cambio. Inténtelo de nuevo.
+    company_not_legal_entity: Una división no tiene datos tributarios propios. Se aplican los de la empresa a la que pertenece.
+    company_registration:
+      already_registered: Ya ha registrado una empresa en esta tienda
+      disabled: Esta tienda no acepta registros de empresas
+      invalid_registration: Las respuestas del registro deben tener como máximo %{count} campos con texto de hasta %{length} caracteres, números o valores sí/no
     company_role_cannot_be_deleted: Este rol todavía lo tienen miembros o invitaciones y no se puede eliminar
     company_role_name_cannot_be_changed: no se puede cambiar en los roles Administrador y Comprador que tiene cada empresa
     company_role_not_grantable: No puede asignar un rol con permisos que usted no tiene
@@ -144,14 +166,19 @@ es-EC:
     compare_at_amount: Monto de comparación
     compare_at_price: Precio de comparación
     coupon_code_used: El código de cupón que ingresaste ya fue utilizado. Por favor, inténtalo de nuevo.
+    delivery_option_changed: La opción de entrega, su precio o el total cambió. Revisa el nuevo total antes de pagar
+    delivery_rate_unavailable: Esta opción de entrega ya no está disponible. Vuelve a leer el carrito y elige una de sus tarifas de entrega
     depth: Ancho
     discontinued: Descontinuado
     discontinued_variants_present: Algunos artículos de este pedido tienen productos que ya no están disponibles.
+    email_confirmation_required: Confirma tu correo electrónico para continuar
     error_user_destroy_with_orders: No se puede eliminar un usuario asociado a pedidos
     error_user_does_not_have_any_store_credits: El usuario no tiene ningún crédito de tienda disponible
     errors:
       messages:
         cannot_delete_default_channel: No se puede eliminar el canal predeterminado. Primero promueve otro canal como predeterminado.
+        text_filter_on_non_text: "%{filter}: %{predicate} busca texto, y %{attribute} no es texto. Usa eq, not_eq, gt, gteq, lt, lteq o in."
+        unknown_row_attribute: no lo acepta el tipo %{type}
     expired: Vencido
     export_mailer:
       export_done:
@@ -177,6 +204,8 @@ es-EC:
     media: Medios
     only_active_products_can_be_added_to_cart: Los productos en borrador y archivados no se pueden agregar al carrito, por favor marca el producto como activo antes.
     or: ó
+    order_change_fee_gone: El cargo, el artículo o el envío que indica este cambio ya no está en el pedido. Cancela el cambio y vuelve a hacerlo.
+    order_change_update_fee_empty: Asigna al cargo una etiqueta, un monto o un tipo nuevo.
     order_routing:
       strategies:
         legacy: Heredada
@@ -210,6 +239,15 @@ es-EC:
       unable_to_find: No se pudo encontrar el crédito de tienda
       unable_to_find_for_action: 'No se pudo encontrar el crédito de tienda para el código de autorización: %{auth_code} para la acción: %{action}'
     tax: Tasa
+    tax_exemption_certificate_document_locked: lo envió la empresa y no se puede cambiar. Agregue un certificado nuevo
+    tax_exemption_certificate_limit_reached: Esta empresa ya tiene %{limit} certificados pendientes de revisión. Retire uno o espere la decisión de la tienda.
+    tax_exemption_certificate_not_withdrawable: Este certificado ya no se puede retirar.
+    tax_identifier_kinds:
+      au_abn: Número comercial australiano (ABN)
+      ch_vat: IVA suizo
+      eu_vat: IVA de la UE
+      gb_vat: IVA del Reino Unido
+      us_ein: EIN de EE. UU.
     webhook_mailer:
       endpoint_disabled:
         instructions: Por favor, verifica la URL y el servicio del endpoint, luego vuelve a habilitarlo en Configuración → Desarrolladores → Webhooks.

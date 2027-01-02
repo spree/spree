@@ -3,7 +3,14 @@ require 'spec_helper'
 RSpec.describe SpreePaypalCheckout::NotificationsClient do
   subject(:client) { described_class.new(gateway) }
 
-  let(:gateway) { create(:paypal_checkout_gateway, :with_webhook) }
+  let(:gateway) do
+    SpreePaypalCheckout::Gateway.create!(
+      name: 'PayPal 1',
+      preferences: { client_id: ENV.fetch('PAYPAL_CLIENT_ID', 'paypal_client_id_test'),
+                     client_secret: ENV.fetch('PAYPAL_CLIENT_SECRET', 'paypal_client_secret_test'), test_mode: true },
+      preferred_webhook_id: 'WH-TEST-1234567890'
+    )
+  end
   let(:base) { 'https://api-m.sandbox.paypal.com' }
 
   before do

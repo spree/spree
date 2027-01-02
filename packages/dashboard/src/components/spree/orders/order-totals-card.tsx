@@ -148,7 +148,7 @@ export function OrderTotalsCard({
         {(!isZeroMoney(order.discount_total) ||
           (after.discount_total != null && !isZeroMoney(after.discount_total))) && (
           <TotalRow
-            label={t('admin.orders.detail.summary.promotions')}
+            label={t('admin.components.order_totals.promotions')}
             value={
               <Amount
                 before={order.discount_total}
@@ -161,7 +161,7 @@ export function OrderTotalsCard({
 
         {shows(order.included_tax_total, after.included_tax_total) && (
           <TotalRow
-            label={t('admin.orders.detail.summary.tax_included')}
+            label={t('admin.components.order_totals.tax_included')}
             value={
               <Amount
                 before={order.included_tax_total}
@@ -175,7 +175,7 @@ export function OrderTotalsCard({
         {(shows(order.additional_tax_total, after.additional_tax_total) ||
           (Boolean(order.completed_at) && isZeroMoney(order.included_tax_total))) && (
           <TotalRow
-            label={t('admin.orders.detail.summary.tax_additional')}
+            label={t('admin.components.order_totals.tax_additional')}
             value={
               <Amount
                 before={order.additional_tax_total}

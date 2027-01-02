@@ -64,7 +64,7 @@ spree build --yes            # Skip confirmation prompts (for CI)
 
 Upgrade your project to the latest Spree release in one go. It works for both kinds of project:
 
-1. **Update the server** — on a project that runs the prebuilt image, it pulls the latest Spree image. On an [ejected](#spree-eject) project, it updates the Spree gems with `bundle update`.
+1. **Update the server** — on a project that runs the prebuilt image, it pulls the latest Spree image. On an [ejected](#spree-eject) project, it updates the Spree gems.
 2. **Update the `@spree/*` packages** — `@spree/cli` and `@spree/docs` in the project root, and the dashboard packages and SDKs in `apps/dashboard` and `apps/seller-dashboard`. The docs, dashboard packages and SDKs carry the Spree version and move to a `^` range on the version your server now runs, so they can resolve to a later compatible release. `@spree/cli` moves to the newest release its range in `package.json` allows.
 3. **Update the agent skills** — if the project has the [Spree agent skills](/developer/agentic/agent-skills) (listed in `skills-lock.json`), it asks whether to update them, then installs every skill from the `spree/agent-skills` release for the Spree version your server now runs: the newest `v6.0.x` tag that is not newer than a 6.0.x server, for example. `skills-lock.json` records the release each skill came from. When there is no such tag yet, or the releases can't be listed, the skills come from the main branch. A Spree skill you removed is installed again; skills from other sources are left alone. Projects without the Spree skills are not asked; install them with [`spree add ai`](#spree-add).
 4. **Migrate the database** — on a prebuilt-image project, it recreates the containers and the migrations run as they start. On an ejected project, it applies pending migrations.
@@ -89,7 +89,7 @@ With no terminal to ask in, for example when a coding agent runs it, the command
 
 Your storefront is your own code, so `spree upgrade` does not change it — it tells you which `@spree/sdk` version to move to.
 
-Commit what the upgrade changed and deploy it. Then run `spree upgrade` once more on production, in the app container: inside an image built on the Spree base image it runs only the data backfills, because the gems and packages are already in the image. See [Running commands in production](/developer/deployment/docker#running-commands-in-production). An image that is not built on the base and does not carry the CLI runs `bin/rails spree:upgrade` instead.
+Commit what the upgrade changed and deploy it. Then run `spree upgrade` once more on production, in the app container: inside an image built on the Spree base image it runs only the data backfills, because the gems and packages are already in the image. See [Running commands in production](/developer/deployment/docker#running-commands-in-production). An image that is not built on the base needs [the CLI installed](/developer/deployment/docker#images-not-built-on-the-base-image) first.
 
 <Note>
 `spree update` is the old name for this command. It still works, prints a deprecation warning, and will be removed in a future release.
@@ -141,6 +141,7 @@ spree add stripe              # an extension, installed end to end
 | [PayPal](/integrations/payments/paypal) | `spree add paypal` |
 | [Adyen](/integrations/payments/adyen) | `spree add adyen` |
 | [Avalara AvaTax](/integrations/tax/avalara) | `spree add avatax` |
+| [Stripe Tax](/integrations/tax/stripe-tax) | `spree add stripe_tax` |
 | [Klaviyo](/integrations/marketing/klaviyo) | `spree add klaviyo` |
 | [EasyPost](/integrations/shipping/easypost) | `spree add easypost` |
 | [Meilisearch](/integrations/search/meilisearch) | `spree add meilisearch` |
@@ -288,13 +289,13 @@ These commands run inside the project's containers against the running stack. Th
 
 ### `spree generate`
 
-Run a generator inside the container. Bare generator names are auto-prefixed with `spree:` — `model` runs `spree:model`, `api_resource` runs `spree:api_resource` — so you get the Spree conventions (`Spree::` namespace, `spree_`-prefixed table, prefixed IDs, `null: false`, no FK constraints) by default. Rails built-ins (`migration`, `scaffold`, `mailer`, `job`, …) and any name containing `:` are forwarded as-is.
+Run a generator inside the container. Bare generator names are auto-prefixed with `spree:` — `model` runs `spree:model`, `api_resource` runs `spree:api_resource` — so you get the Spree conventions (`Spree::` namespace, `spree_`-prefixed table, prefixed IDs, `null: false`, no FK constraints) by default. Built-in generators (`migration`, `scaffold`, `mailer`, `job`, …) and any name containing `:` are forwarded as-is.
 
 ```bash
 spree generate model SizeGuide name:string slug:string:uniq                         # runs spree:model
 spree generate api_resource SizeGuide name:string slug:string:uniq                  # runs spree:api_resource — model + v3 Store/Admin API
 spree generate subscriber OmsOrderSync order.placed                                 # runs spree:subscriber — event subscriber + registration
-spree generate migration AddPositionToSpreeSizeGuides position:integer              # Rails built-in, forwarded as-is
+spree generate migration AddPositionToSpreeSizeGuides position:integer              # built-in, forwarded as-is
 ```
 
 A model's prefixed IDs start with the lowercase letters of its name, without underscores or digits (`SizeGuide` → `sizeguide_…`). Pass `--id-prefix=sg` for a shorter one; a prefix is lowercase letters only. Boolean columns default to `false`; set another default in braces, as `active:boolean{true}`.
@@ -314,7 +315,7 @@ Next:
   spree test spec/subscribers/oms_order_sync_subscriber_spec.rb
 ```
 
-Pass `--verbose` before the generator name to see the full output (`spree generate --verbose model SizeGuide`). When a generator fails, the command prints everything it printed, including the Rails and Docker output, and exits with the generator's exit code. A generator's `--help` is always shown in full.
+Pass `--verbose` before the generator name to see the full output (`spree generate --verbose model SizeGuide`). When a generator fails, the command prints everything it printed, including the server and Docker output, and exits with the generator's exit code. A generator's `--help` is always shown in full.
 
 The prebuilt image never loads files from `server/`, so on a project that still runs it, the command offers to [eject](#spree-eject) the project first. Ejecting takes a few minutes and changes how the project runs, so it asks before doing it; your data is copied to the new development database, unless one is left from an earlier eject. Pass `--yes` before the generator name to agree up front (`spree generate --yes model SizeGuide`). With no terminal to ask in, for example when a coding agent runs it, the command stops and prints that `--yes` command.
 
@@ -332,10 +333,10 @@ See [using your own filters from TypeScript](/developer/core-concepts/search-fil
 
 ### `spree sdk generate`
 
-Generate the client of a package that [ships a client for an extension's endpoints](/developer/sdk/extending#shipping-a-client-for-an-extension), from the extension itself. Run it in the package, with the extension named in its `package.json` (`"spree": { "extension": "../my_extension" }`). It runs the extension's `rake spree:openapi:generate` and `rake spree:sdk:serializer_types`, then writes `src/generated/<api>/`: one SDK extension per resource (`client.ts`), the request body types (`params/`), the list filters (`filters.ts`) and the response types (`types/`, `spree.ts`). Run it again after you change an endpoint or a serializer.
+Generate the client of a package that [ships a client for an extension's endpoints](/developer/sdk/extending#shipping-a-client-for-an-extension), from the extension itself. Run it in the package, with the extension named in its `package.json` (`"spree": { "extension": "../my_extension" }`). It generates the extension's OpenAPI documents and serializer types, then writes `src/generated/<api>/`: one SDK extension per resource (`client.ts`), the request body types (`params/`), the list filters (`filters.ts`) and the response types (`types/`, `spree.ts`). Run it again after you change an endpoint or a serializer.
 
 ```bash
-spree sdk generate                 # run the extension's rake tasks, then write everything
+spree sdk generate                 # run the extension's tasks, then write everything
 spree sdk generate --no-backend    # from the committed openapi/*.yaml and response types
 spree sdk generate --check         # in CI: write nothing, fail when the files are out of date
 ```
@@ -396,7 +397,10 @@ spree task load_sample_data
 spree task search:reindex
 spree task price_history:seed
 spree task price_history:prune
+spree task install:recurring_jobs DRY_RUN=1   # options go after the name, as KEY=value
 ```
+
+The command adds the `spree:` prefix, so it reaches only the tasks under that name. Run any other task, such as one of your own or of an extension, with `spree exec bin/rails <task>`.
 
 ### `spree exec`
 
@@ -424,7 +428,7 @@ The CLI can also run inside your production image. When the environment sets `SP
 | `spree seed` | The seeds |
 | `spree exec <command>` | The command, unchanged |
 
-Every other command needs the project's source, so it stops and tells you to run it on your machine.
+Every other command needs the project's source, so it stops and tells you to run it on your machine. `spree generate` runs directly only in an [app that doesn't use Docker](/developer/cli/installation#apps-that-dont-run-in-docker), never where `RAILS_ENV` is `production`.
 
 An image built on the [Spree base image](/developer/deployment/docker#the-spree-base-image) already has `spree` on its path and `SPREE_CLI_RUNNER=direct` set, so these commands work in a running container with no setup. For example, in a shell in your production container:
 

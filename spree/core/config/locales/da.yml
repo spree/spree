@@ -199,6 +199,10 @@ da:
           attributes:
             origin:
               must_be_origin_only: skal være en oprindelse (skema og vært) uden sti, forespørgsel eller fragment
+        spree/cart:
+          attributes:
+            company:
+              not_active: er endnu ikke aktiveret til køb
         spree/classification:
           attributes:
             taxon_id:
@@ -428,6 +432,9 @@ da:
         excluding_tax: "%{name}%{amount}"
         including_tax: "%{name}%{amount} (inkluderet i prisen)"
     adjustments_deleted: Reguleringer slettet
+    agent_payments:
+      amount_exceeds_owed: Betalingen er på mere, end der mangler at blive betalt for denne indkøbskurv.
+      purchase_not_payable: AI-agenter kan ikke betale for denne indkøbskurv. Køberen kan betale i butikkens kasse.
     all: Alle
     amount: Beløb
     api_key_mailer:
@@ -463,12 +470,18 @@ da:
       delivery_unavailable: "%{li_name} kan ikke leveres til den valgte adresse"
       discontinued: "%{li_name} blev fjernet, fordi den er udgået"
       out_of_stock: "%{li_name} blev fjernet, fordi den var udsolgt"
+    cart_total_changed: Totalen for din kurv er ændret. Kontrollér den, før du betaler.
     categories: Kategorier
     category: Kategori
     channel: Salgskanal
     channels: Salgskanaler
     checkout: Til kassen
     checkout_requirements:
+      company_activation_required: Du skal have en aktiv firmakonto for at bestille i denne butik
+      company_selection_required: Vælg, hvilket firma ordren er til
+      custom_field_invalid: "%{label} er ugyldigt"
+      custom_field_required: "%{label} er påkrævet"
+      email_confirmation_required: Bekræft din e-mailadresse for at fortsætte
       email_required: E-mailadresse er påkrævet
       line_items_required: Tilføj mindst én vare til din kurv
       payment_required: Tilføj en betalingsmetode
@@ -476,11 +489,20 @@ da:
     city: By
     color_code: Farvekode
     company: Firma
+    company_closed: Denne virksomhed kan ikke længere ændre sine skatteoplysninger i denne butik.
+    company_invitation_accepted: Denne invitation er allerede accepteret. Log ind på din konto for at fortsætte.
     company_invitation_account_exists: har allerede en konto. Log ind på den, eller nulstil adgangskoden, for at acceptere denne invitation
+    company_invitation_expired: Denne invitation er udløbet. Bed om en ny.
+    company_invitation_revoked: Denne invitation er trukket tilbage.
     company_member_already_member: er allerede medlem af denne virksomhed
     company_member_last_manager: Dette medlem er det sidste, der kan administrere virksomhedens medlemmer. Giv først en anden den rolle.
     company_member_not_permitted: Du kan ikke længere ændre dette medlem.
     company_member_tree_changed: Virksomheden blev flyttet, mens denne ændring blev gemt. Prøv igen.
+    company_not_legal_entity: En afdeling har ingen egne skatteoplysninger. Oplysningerne for den virksomhed, den hører til, gælder.
+    company_registration:
+      already_registered: Du har allerede registreret et firma i denne butik
+      disabled: Denne butik tager ikke imod firmaregistreringer
+      invalid_registration: Registreringssvar må højst have %{count} felter med tekst på op til %{length} tegn, tal eller ja/nej-værdier
     company_role_cannot_be_deleted: Denne rolle bruges stadig af medlemmer eller invitationer og kan ikke slettes
     company_role_name_cannot_be_changed: kan ikke ændres for rollerne Administrator og Køber, som alle virksomheder har
     company_role_not_grantable: Du kan ikke give en rolle med tilladelser, du ikke selv har
@@ -513,6 +535,8 @@ da:
     default_stock_location_name: Butikslokation
     default_wishlist_name: Ønskeliste
     delivery: Levering
+    delivery_option_changed: Leveringsmuligheden, dens pris eller totalen er ændret. Tjek den nye total, før du betaler
+    delivery_rate_unavailable: Denne leveringsmulighed tilbydes ikke længere. Hent kurven igen, og vælg en af dens leveringspriser
     depth: Dybde
     description: Beskrivelse
     destination: Destination
@@ -531,6 +555,7 @@ da:
         no_matching_market: Denne rabatkode kan ikke bruges på dit marked.
         wrong_country: Denne rabatkode kan ikke bruges i dit land
     email: E-mail
+    email_confirmation_required: Bekræft din e-mailadresse for at fortsætte
     error: fejl
     error_user_destroy_with_orders: En bruger, der er knyttet til ordrer, kan ikke slettes
     error_user_does_not_have_any_store_credits: Brugeren har ingen tilgængelig butikskredit
@@ -542,6 +567,8 @@ da:
         invalid_order_routing_strategy: er ikke en registreret ordrerutningsstrategi
         store_association_can_not_be_changed: Butikstilknytningen kan ikke ændres
         store_is_already_set: Butikken er allerede angivet
+        text_filter_on_non_text: "%{filter}: %{predicate} matcher tekst, og %{attribute} er ikke tekst. Brug eq, not_eq, gt, gteq, lt, lteq eller in."
+        unknown_row_attribute: accepteres ikke af typen %{type}
     expired: Udløbet
     export_mailer:
       export_done:
@@ -624,6 +651,8 @@ da:
     or: eller
     order: Ordre
     order_canceled: Ordren er blevet annulleret
+    order_change_fee_gone: Gebyret, varen eller leveringen, som denne ændring angiver, findes ikke længere på ordren. Annuller ændringen, og lav den igen.
+    order_change_update_fee_empty: Giv gebyret et nyt navn, beløb eller en ny type.
     order_routing:
       strategies:
         legacy: Ældre
@@ -767,6 +796,15 @@ da:
     tags: Tags
     tax: Moms
     tax_category: Momskategori
+    tax_exemption_certificate_document_locked: er sendt af virksomheden og kan ikke ændres. Tilføj et nyt certifikat i stedet
+    tax_exemption_certificate_limit_reached: Denne virksomhed har allerede %{limit} certifikater, der venter på gennemgang. Træk et tilbage, eller vent på butikkens afgørelse.
+    tax_exemption_certificate_not_withdrawable: Dette certifikat kan ikke længere trækkes tilbage.
+    tax_identifier_kinds:
+      au_abn: Australsk virksomhedsnummer (ABN)
+      ch_vat: Schweizisk moms
+      eu_vat: EU-moms
+      gb_vat: Britisk moms
+      us_ein: EIN (USA)
     terms_of_service: Servicevilkår
     total: Total
     tracking: Sporing

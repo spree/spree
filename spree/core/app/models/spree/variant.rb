@@ -565,7 +565,7 @@ module Spree
 
     # @return [Boolean] true if any product-level media is linked to this variant
     def has_associated_media?
-      return variant_media.any? if variant_media.loaded?
+      return variant_media.load.any? if read_association_in_memory?(:variant_media)
 
       variant_media.exists?
     end
@@ -582,6 +582,7 @@ module Spree
       # Read through a fresh scope, never the cached association — this runs
       # from a media row's after_commit, and a loaded `images`/`associated_media`
       # would be missing the sibling rows created after it.
+      variant_media.reset
       candidates = gallery_media.reload.to_a
       # See Product#update_thumbnail! — a video without a still can't be a thumbnail.
       first_media = candidates.find(&:renderable_as_image?)
@@ -1271,10 +1272,12 @@ module Spree
 
     # Only the product's own store's locations — a new variant must not grow
     # stock items in every other store's warehouses — and of those, a seller's
-    # location only stocks what that seller sells.
+    # location only stocks what that seller sells. Skips locations whose level was
+    # built with the variant (a duplicated product, say) and is already saved.
     def create_stock_levels
       locations = product&.store ? product.store.stock_locations : StockLocation.all
-      locations.where(propagate_all_variants: true, seller_id: [nil, resolved_seller_id].uniq).each do |stock_location|
+      locations = locations.where(propagate_all_variants: true, seller_id: [nil, resolved_seller_id].uniq)
+      locations.where.not(id: stock_levels.select(:stock_location_id)).each do |stock_location|
         stock_location.propagate_variant(self)
       end
     end

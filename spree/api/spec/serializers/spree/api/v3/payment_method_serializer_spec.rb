@@ -7,7 +7,7 @@ RSpec.describe Spree::Api::V3::PaymentMethodSerializer do
 
   context 'with a provider that declares public preferences' do
     let(:payment_method) do
-      create(:bogus_payment_method, store: store).tap do |method|
+      Spree::Gateway::Bogus.create!(name: 'Credit Card 1', store: store).tap do |method|
         method.set_preference(:dummy_key, 'pk_test_storefront')
         method.set_preference(:dummy_secret_key, 'sk_test_secret')
         method.save!
@@ -21,7 +21,7 @@ RSpec.describe Spree::Api::V3::PaymentMethodSerializer do
   end
 
   context 'with a provider that declares none' do
-    let(:payment_method) { create(:check_payment_method, store: store) }
+    let(:payment_method) { Spree::PaymentMethod::Check.create!(name: 'Check 1', store: store) }
 
     it 'sends an empty object' do
       expect(payload['public_preferences']).to eq({})
@@ -29,11 +29,12 @@ RSpec.describe Spree::Api::V3::PaymentMethodSerializer do
   end
 
   describe 'agent_payment_handlers' do
-    let(:payment_method) { create(:credit_card_payment_method, store: store) }
+    let(:payment_method) { Spree::Gateway::Bogus.create!(name: 'Credit Card 1', store: store) }
     let(:handler) do
       Spree::AgentPayments::Handler.new(
         name: 'com.example.payments', id: Spree::AgentPayments::Handler.id_for('example', payment_method), version: '2026-08-25',
-        spec: 'https://example.com/spec', schema: 'https://example.com/schema.json', config: { 'profile' => 'prof_1' }, instruments: ['card']
+        spec: 'https://example.com/spec', schema: 'https://example.com/schema.json', config: { 'profile' => 'prof_1' },
+        instruments: [{ 'type' => 'card' }]
       )
     end
 
@@ -49,7 +50,7 @@ RSpec.describe Spree::Api::V3::PaymentMethodSerializer do
       expect(payload['agent_payment_handlers']).to eq(
         [{ 'name' => 'com.example.payments', 'id' => "example_#{payment_method.prefixed_id}", 'version' => '2026-08-25',
            'spec' => 'https://example.com/spec', 'schema' => 'https://example.com/schema.json',
-           'config' => { 'profile' => 'prof_1' }, 'instruments' => ['card'] }]
+           'config' => { 'profile' => 'prof_1' }, 'instruments' => [{ 'type' => 'card' }] }]
       )
     end
   end

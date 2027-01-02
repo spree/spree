@@ -64,6 +64,8 @@ module Spree
                 )
               end
 
+              # The address the link was sent to: the token dies with it.
+              emailed_address = user.email
               password = string_param(:password)
               # Without this a reset link could clear the password, or sign in
               # without setting one: the model only validates a password it is given.
@@ -81,6 +83,7 @@ module Spree
                 Spree::RefreshToken.revoke_all_for(user)
                 refresh_token = Spree::RefreshToken.create_for(user, audience: JWT_AUDIENCE_STORE, request_env: request_env_for_token)
                 user.publish_event('customer.password_reset')
+                Spree.customer_confirm_email_workflow.call(customer: user, email: emailed_address)
 
                 render json: {
                   token: jwt,

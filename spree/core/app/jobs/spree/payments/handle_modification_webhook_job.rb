@@ -41,6 +41,7 @@ module Spree
 
         record = payment_method.modification_record(action.to_sym, reference) ||
                  unanswered_capture(payment_method, action, reference, payment_id, metadata, received_at)
+        return if record.nil? && refused_at_once?(payment_method, action, metadata)
         return wait_for_record(payment_method, action, reference, received_at) if record.nil?
 
         result = Spree.payments_handle_modification_webhook_workflow.call(
@@ -72,6 +73,17 @@ module Spree
           amount = metadata['amount'].presence&.to_d || payment.amount
           payment.capture_events.create!(amount: amount, status: 'requested', transaction_id: reference)
         end
+      end
+
+      # A refund the provider refused at once is saved as failed without the
+      # provider's reference, so the webhook repeating the refusal is matched by
+      # the refund id the provider was given. Checked here, not when the webhook
+      # arrives, as it can arrive before the refusal is saved.
+      def refused_at_once?(payment_method, action, metadata)
+        return false unless action.to_s == 'refund_failed' && metadata['refund_id'].present?
+
+        Spree::Refund.failed.where(transaction_id: nil, payment_id: Spree::Payment.where(payment_method_id: payment_method.id).select(:id)).
+          find_by_prefix_id(metadata['refund_id']).present?
       end
 
       # Looks again quickly at first, when the record is most likely only

@@ -11,13 +11,19 @@ module Spree
                    delivery_method_id: [:string, nullable: true],
                    quantity: [:number, nullable: true],
                    discount_id: [:string, nullable: true],
-                   label: [:string, nullable: true, comment: 'The discount name, for discount kinds.'],
+                   label: [:string, nullable: true, comment: 'The discount or fee name, for discount and fee kinds.'],
                    value: [:string, nullable: true, comment: 'What `add_discount` takes off: an amount for `flat`, a percentage for `percent`.'],
                    value_type: [:string, nullable: true],
-                   amount: [:string, nullable: true, comment: 'The new amount `update_discount` gives the row.'],
+                   amount: [:string, nullable: true, comment: 'The new amount `update_discount` or `update_fee` gives the row, ' \
+                                                              'the amount `add_fee` charges, or the amount of the row ' \
+                                                              '`remove_discount` or `remove_fee` took off. ' \
+                                                              'Null on a discount removed before 6.2.'],
+                   fee_id: [:string, nullable: true, comment: 'The fee, for fee kinds. Null on `add_fee` until the change is confirmed.'],
+                   fee_kind: [:string, nullable: true, enum: Spree::Fee::KINDS, enum_type_name: 'FeeKind',
+                                       comment: 'What sort of charge the fee is, for fee kinds.'],
                    metadata: 'Record<string, unknown>'
 
-          attributes :kind, :quantity, :label, :value_type, :metadata, created_at: :iso8601, updated_at: :iso8601
+          attributes :kind, :quantity, :label, :value_type, :fee_kind, :metadata, created_at: :iso8601, updated_at: :iso8601
 
           attribute :value, &:formatted_value
 
@@ -25,7 +31,7 @@ module Spree
             Spree::Money::Rounding.format(record.amount, record.order_change.order.currency) unless record.amount.nil?
           end
 
-          # From the columns: a removed line or discount is gone and a deleted
+          # From the columns: a removed line, discount or fee is gone and a deleted
           # variant is hidden, and the action still has to say which one it named.
           attribute :line_item_id do |record|
             Spree::LineItem.prefixed_id_for(record.line_item_id)
@@ -37,6 +43,10 @@ module Spree
 
           attribute :discount_id do |record|
             Spree::Discount.prefixed_id_for(record.discount_id)
+          end
+
+          attribute :fee_id do |record|
+            Spree::Fee.prefixed_id_for(record.fee_id)
           end
 
           prefixed_id_attributes :fulfillment, :delivery_method

@@ -15,6 +15,7 @@ import {
   DeliverySchema,
   DigitalAssetSchema,
   DigitalLinkSchema,
+  EmailConfirmationRequestedEventSchema,
   ExchangeSchema,
   ExportSchema,
   FulfillmentSchema,
@@ -60,6 +61,7 @@ import {
   StoreSchema,
   StoreCreditSchema,
   SupplierEventSchema,
+  TaxExemptionCertificateSchema,
   TaxIdentifierSchema,
   VariantSchema,
   WishlistSchema,
@@ -100,8 +102,13 @@ type WebhookEventName =
   | 'collection.published'
   | 'collection.unpublished'
   | 'collection.updated'
+  | 'company.approved'
+  | 'company.closed'
   | 'company.created'
   | 'company.deleted'
+  | 'company.denied'
+  | 'company.registered'
+  | 'company.suspended'
   | 'company.updated'
   | 'company_invitation.accepted'
   | 'company_invitation.created'
@@ -113,6 +120,8 @@ type WebhookEventName =
   | 'company_membership.updated'
   | 'customer.anonymized'
   | 'customer.email_changed'
+  | 'customer.email_confirmation_requested'
+  | 'customer.email_confirmed'
   | 'customer.password_reset'
   | 'customer.password_reset_requested'
   | 'data_request.completed'
@@ -367,6 +376,8 @@ type WebhookEventName =
   | 'supplier.created'
   | 'supplier.deleted'
   | 'supplier.updated'
+  | 'tax_exemption_certificate.revoked'
+  | 'tax_exemption_certificate.submitted'
   | 'tax_exemption_certificate.verified'
   | 'tax_identifier.number_changed'
   | 'user.created'
@@ -414,8 +425,13 @@ export const webhookEventSchemas: Readonly<Record<WebhookEventName, z.ZodType>> 
   'collection.published': CollectionSchema,
   'collection.unpublished': CollectionSchema,
   'collection.updated': CollectionSchema,
+  'company.approved': CompanySchema,
+  'company.closed': CompanySchema,
   'company.created': CompanySchema,
   'company.deleted': CompanySchema,
+  'company.denied': CompanySchema,
+  'company.registered': CompanySchema,
+  'company.suspended': CompanySchema,
   'company.updated': CompanySchema,
   'company_invitation.accepted': CompanyInvitationSchema,
   'company_invitation.created': CompanyInvitationSchema,
@@ -427,6 +443,8 @@ export const webhookEventSchemas: Readonly<Record<WebhookEventName, z.ZodType>> 
   'company_membership.updated': CompanyMembershipSchema,
   'customer.anonymized': CustomerSchema,
   'customer.email_changed': CustomerSchema,
+  'customer.email_confirmation_requested': EmailConfirmationRequestedEventSchema,
+  'customer.email_confirmed': CustomerSchema,
   'customer.password_reset': CustomerSchema,
   'customer.password_reset_requested': PasswordResetRequestedEventSchema,
   'data_request.completed': DataRequestEventSchema,
@@ -681,7 +699,9 @@ export const webhookEventSchemas: Readonly<Record<WebhookEventName, z.ZodType>> 
   'supplier.created': SupplierEventSchema,
   'supplier.deleted': SupplierEventSchema,
   'supplier.updated': SupplierEventSchema,
-  'tax_exemption_certificate.verified': WebhookRecordReferenceSchema,
+  'tax_exemption_certificate.revoked': TaxExemptionCertificateSchema,
+  'tax_exemption_certificate.submitted': TaxExemptionCertificateSchema,
+  'tax_exemption_certificate.verified': TaxExemptionCertificateSchema,
   'tax_identifier.number_changed': TaxIdentifierSchema,
   'user.created': CustomerSchema,
   'user.deleted': CustomerSchema,

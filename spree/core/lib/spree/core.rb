@@ -142,6 +142,7 @@ module Spree
       tax_identifiers: :default,
       data_requests: :default,
       data_feeds: :default,
+      oauth: :default,
       payouts: :default,
       maintenance_tasks: :default
     ).tap do |queues|
@@ -609,6 +610,17 @@ module Spree
     @permissions ||= PermissionConfiguration.new
   end
 
+  # The registered company activation policy, ready to ask. The contract is
+  # an argless constructor (the policy is a stateless per-call strategy), so
+  # this is the one construction point every consumer shares — a replacement
+  # needing per-request state overrides the class, not the call sites. A
+  # policy that reads persisted state should cache per request itself.
+  #
+  # @return [Object] an instance of Spree.company_activation_policy_class
+  def self.company_activation_policy
+    company_activation_policy_class.new
+  end
+
   # Ransack configuration accessor for managing custom ransackable attributes,
   # associations, and scopes across Spree models.
   #
@@ -720,6 +732,12 @@ module Spree
     # The gateway could not be reached. A definite failure, retried like any
     # other, but not a refusal: the gateway never answered.
     class GatewayConnectionError < GatewayError; end
+
+    # A new payment refused because an earlier one for the same purchase was
+    # accepted, is still being taken, or could not be looked up and so may
+    # have been. Nothing was charged by the refused call, but the buyer must
+    # not be asked to pay another way.
+    class PaymentInProgressError < GatewayError; end
 
     class DestroyWithOrdersError < StandardError; end
   end

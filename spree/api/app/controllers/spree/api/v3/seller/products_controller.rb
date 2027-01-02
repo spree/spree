@@ -43,6 +43,8 @@ module Spree
             'archived' => -> { Spree.product_archive_workflow }
           }.freeze
 
+          PRICE_SORTS = { 'price' => :ascend_by_price, '-price' => :descend_by_price }.freeze
+
           scoped_resource :products
 
           request_params :product do |body|
@@ -113,6 +115,17 @@ module Spree
           before_action :set_status_resource, only: [:submit, :draft, :archive]
           before_action :refuse_unknown_options_for_legacy_workflow, only: [:create, :update]
           before_action :require_ids!, only: [:bulk_submit, :bulk_status_update, :bulk_destroy]
+
+          # DELETE /api/v3/seller/products/:id
+          def destroy
+            result = Spree.product_destroy_workflow.call(product: @resource)
+
+            if result.success?
+              head :no_content
+            else
+              render_result_error(result)
+            end
+          end
 
           # PATCH /api/v3/seller/products/:id/submit
           #
@@ -315,6 +328,13 @@ module Spree
 
           def collection_includes
             [:default_variant, :primary_media, :market_availability_entries]
+          end
+
+          # Sorted by the scopes the operator's list uses: PostgreSQL refuses a
+          # distinct list ordered by the price subquery Ransack would write.
+          def apply_collection_sort(collection)
+            price_sort = PRICE_SORTS[sort_param]
+            price_sort ? collection.reorder(nil).public_send(price_sort) : super
           end
 
           private

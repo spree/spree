@@ -7,10 +7,14 @@ nl:
       cannot_delete: "%{model} kan niet worden verwijderd"
       cannot_modify_seller_import: Deze import is van een verkoper. Je kunt hem hier bekijken, maar alleen de verkoper kan hem opnieuw proberen of verwijderen.
       current_password_invalid: Huidig wachtwoord is ongeldig of ontbreekt
+      email_confirmation_requested: Als dit adres nog bevestigd moet worden, hebben we een e-mail met een link gestuurd.
+      email_confirmation_token_invalid: Deze bevestigingslink is ongeldig of verlopen.
       errors:
         api_version_removed: 'API %{version} is verwijderd in Spree 6. Gebruik API v3: de Store API (/api/v3/store) voor storefronts en apps, of de Admin API (/api/v3/admin) voor de backoffice. Zie https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2'
         channel_inactive: Het kanaal waaraan deze API-sleutel is gekoppeld, is niet actief.
         channel_mismatch: Het opgevraagde kanaal komt niet overeen met het kanaal waaraan deze API-sleutel is gekoppeld.
+        company_not_active: Dit bedrijf kan op dit moment niet kopen.
+        company_not_permitted: Je kunt niet voor dit bedrijf kopen.
         data_feed_busy: Er worden op dit moment te veel feedbestanden gedownload. Probeer het over een minuut opnieuw.
         data_feed_inactive: Deze feed staat uit. Zet hem aan om de bestanden te genereren.
         data_feed_not_queued: Het genereren van de bestanden kon niet worden gestart. Probeer het over een paar minuten opnieuw.
@@ -30,7 +34,6 @@ nl:
         secret_key_sent_as_bearer: Stuur de geheime API-sleutel mee in de header X-Spree-Api-Key. De header Authorization bevat de JWT van een beheerder.
         store_mismatch: De opgevraagde winkel komt niet overeen met de winkel waartoe deze API-sleutel behoort.
         storefront_login_required: Authenticatie vereist om deze winkel te openen.
-        too_many_ids: Vraag maximaal %{count} producten tegelijk op.
         unsupported_export_type: 'Niet-ondersteund exporttype. Ondersteunde typen: %{types}'
       newsletter_unsubscribe_token_invalid: Het token om je af te melden voor de nieuwsbrief is ongeldig of verlopen.
       newsletter_verification_token_invalid: Het verificatietoken voor de nieuwsbrief is ongeldig of verlopen.

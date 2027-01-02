@@ -2,6 +2,24 @@
 nl:
   spree:
     company_mailer:
+      approved_email:
+        action: Begin met winkelen
+        heading: Je bedrijf is goedgekeurd
+        instructions: "%{company} kan nu bestellen bij %{store}. Log in om je prijzen te bekijken en een bestelling te plaatsen."
+        subject: "%{company} is goedgekeurd bij %{store}"
+      certificate_revoked_email:
+        heading: Uw vrijstellingscertificaat geldt niet
+        instructions: "%{store} accepteert het vrijstellingscertificaat %{number} van %{company} niet. Het geeft dus geen vrijstelling voor nieuwe bestellingen. Neem contact op met de winkel als u vragen heeft."
+        subject: 'Uw vrijstellingscertificaat geldt niet: %{company}'
+      certificate_submitted_email:
+        action: Certificaat beoordelen
+        heading: Nieuw vrijstellingscertificaat om te beoordelen
+        instructions: "%{company} heeft het vrijstellingscertificaat %{number} ingestuurd bij %{store}. Het geeft geen vrijstelling totdat u het accepteert."
+        subject: 'Nieuw vrijstellingscertificaat om te beoordelen: %{company}'
+      certificate_verified_email:
+        heading: Uw vrijstellingscertificaat is geaccepteerd
+        instructions: "%{store} heeft het vrijstellingscertificaat %{number} van %{company} geaccepteerd. Over bestellingen waarvoor het geldt, wordt geen belasting meer berekend."
+        subject: 'Vrijstellingscertificaat geaccepteerd: %{company}'
       invitation_email:
         action: Uitnodiging accepteren
         expiry_notice: Deze uitnodigingslink verloopt over 30 dagen.
@@ -10,6 +28,13 @@ nl:
         instructions: Je bent uitgenodigd om lid te worden van %{company} op %{store}. Accepteer de uitnodiging om namens het bedrijf te gaan inkopen.
         subject: uitnodiging om lid te worden van %{company}
         title: Word lid van %{company}
+      store_owner_notification_email:
+        action: Bedrijf beoordelen
+        answers: Antwoorden bij registratie
+        heading: Nieuw bedrijf ter beoordeling
+        instructions: "%{company} heeft zich geregistreerd bij %{store} en wacht op je goedkeuring."
+        registered_by: Geregistreerd door
+        subject: 'Nieuw bedrijf ter beoordeling: %{company}'
     customer_mailer:
       data_export_email:
         action: Je gegevens downloaden
@@ -29,6 +54,12 @@ nl:
         expiry_notice: Deze link verloopt op %{date}.
         greeting: Hallo,
         ignore_notice: Als je dit verzoek niet hebt gedaan, kun je deze e-mail negeren en gebeurt er niets.
+      email_confirmation_email:
+        action: E-mailadres bevestigen
+        expiry_notice: Deze link verloopt op %{date}.
+        ignore_notice: Als je je niet hebt geregistreerd, negeer dan deze e-mail en klik niet op de knop.
+        instructions: Bedankt voor je registratie in onze winkel. Bevestig dat dit je e-mailadres is, om je registratie af te ronden.
+        subject: Bevestig je e-mailadres
       password_reset_email:
         action: Wachtwoord resetten
         expiry_notice: Deze link om je wachtwoord te resetten verloopt binnenkort. Als je dit niet hebt aangevraagd, hoef je niets te doen.

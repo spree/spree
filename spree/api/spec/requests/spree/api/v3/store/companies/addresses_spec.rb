@@ -3,9 +3,23 @@ require 'spec_helper'
 RSpec.describe 'Store company addresses', type: :request do
   include_context 'API v3 Store authenticated'
 
-  let(:division) { create(:company_division, store: store) }
-  let!(:membership) { create(:company_membership, :admin, company: division, customer: user) }
-  let(:template) { create(:company_address, owner: division.parent) }
+  let(:division) do
+    Spree::Company.create!(name: 'East Coast', kind: 'division', store: store, parent: Spree::Company.create!(name: 'Acme Corp', store: store))
+  end
+  let!(:membership) { Spree::CompanyMembership.create!(company: division, customer: user, role: division.admin_role) }
+  let(:template) do
+    Spree::Address.create!(
+      address1: '1 Lovely Street',
+      city: 'New York',
+      country_code: 'US',
+      state_code: 'NY',
+      postal_code: '10118',
+      company: 'Company',
+      phone: '555-555-0199',
+      label: 'Site 1',
+      owner: division.parent
+    )
+  end
 
   def create_entry(label)
     post "/api/v3/store/companies/#{division.prefixed_id}/addresses",

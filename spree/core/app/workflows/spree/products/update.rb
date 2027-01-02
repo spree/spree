@@ -10,6 +10,7 @@ module Spree
     class Update < Spree::Workflow
       include Spree::Products::NestedAttributes
       include Spree::Products::SellerOptions
+      include Spree::Products::SlugConflict
 
       hooks :validate, :after_update
 
@@ -78,7 +79,7 @@ module Spree
       end
 
       def save_product
-        failure(product) unless product.save
+        failure(product) unless save_product_guarding_slug(product)
       end
 
       def apply_nested_attributes

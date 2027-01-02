@@ -15,28 +15,28 @@ Common use cases include:
 - **Mobile app** - route mobile orders separately and track conversion independently
 - **Seasonal microsite** - run a limited-time catalogue without affecting your main storefront
 
-<Note>Developers connect a storefront or integration to a specific channel by passing the `X-Spree-Channel` header with the channel's code in API requests. See the [Spree API docs](https://spreecommerce.org/docs/api-reference/storefront) for details.</Note>
+<Note>Developers connect a storefront or integration to a specific channel by passing the `X-Spree-Channel` header with the channel's code in API requests. See [Channels](/developer/core-concepts/channels) for details.</Note>
 
 To manage sales channels, navigate to **Settings → Sales channels**, under the **Store** group.
 
 ## Sales Channels Overview
 
-![The Sales Channels overview page in Spree Commerce](/docs/images/user/settings/sales-channels/1-sales-channels-overview.png)
+![The Sales channels list, with an online store, a point of sale and a wholesale channel](/docs/images/user/settings/sales-channels/7-sales-channels-list.png)
 
 The Sales Channels table displays all configured channels with the following details:
 
 - **Name** - the internal label for the channel (e.g., "Online Store", "Wholesale Portal")
 - **Code** - the unique identifier used in API requests to attribute orders to this channel
-- **Default** - indicates which channel is used when no channel is specified in a request
-- **Active** - whether the channel is currently enabled
+- **Status** - whether the channel is currently **Active**
+- **Default channel** - indicates which channel is used when no channel is specified in a request
 
 Open the row menu on any channel to **Edit** or **Delete** it. The default channel offers **Edit** only, because every store needs one.
 
 ## Create a Sales Channel
 
-To create a new channel, click **New sales channel** in the top-right corner. A panel slides in from the right.
+To create a new channel, click **New sales channel** in the top-right corner. A panel slides in from the right. The same settings appear when you open an existing channel, as here.
 
-![The sales channel creation form in Spree Commerce](/docs/images/user/settings/sales-channels/2-new-sales-channel.png)
+![The settings of a wholesale channel, where visitors must sign in to browse](/docs/images/user/settings/sales-channels/8-edit-sales-channel.png)
 
 Fill in the following fields:
 
@@ -45,19 +45,20 @@ Fill in the following fields:
 - **Active** - turn off to stop this channel accepting orders without deleting it. An inactive channel is also no longer matched by the `X-Spree-Channel` header.
 - **Default channel** - exactly one channel per store is the default. It is the fallback when no channel is selected, and the channel new products are automatically published to.
 - **Order routing strategy** - how orders on this channel are allocated to stock locations. See below.
-- **Storefront access** - what anonymous visitors can see on this channel:
+- **Storefront access** - what visitors can see on this channel:
   - **Inherit from store** - follows the store-wide setting. Leave it here unless this channel differs.
   - **Public** - anyone can browse and see prices.
   - **Prices hidden** - visitors must sign in to see prices, and guests must sign in to check out.
   - **Login required** - visitors must sign in to browse at all.
+  - **Company members only** - anyone can browse, but only members of an active [<u>company</u>](/user/customers/companies) see prices and check out. Use it for a trade channel, because with the other settings anyone who creates an account gets in.
 - **Guest checkout** - whether shoppers can check out without an account here. **Inherit from store**, **Allowed**, or **Not allowed**.
 - **Default catalog** - what shoppers outside any company or customer group catalog see on this channel. Leave it blank to show every product published to the channel, or pick a catalog to restrict the range.
-- **Locations** - which warehouses and pickup counters fulfil orders placed on this channel. Choose **All locations**, or select specific ones.
+- **Fulfillment locations** - which warehouses and pickup counters fulfil orders placed on this channel. Choose **All locations**, or select specific ones.
 - **Create a publishable API key** - tick it to also create a key bound to this channel, named after it, for a storefront or app that sells only here. You'll find it under [<u>API Keys</u>](/user/settings/api-keys). It shows only if you can create API keys.
 
 Once you've filled in the details, click **Create sales channel**.
 
-<Note>**Storefront access** and **Guest checkout** both default to inheriting the store setting, so a channel only needs them set when it should behave differently from the rest of the store. See [<u>Store Details</u>](/user/settings/store-details) for the store-wide values they inherit.</Note>
+<Note>**Storefront access** and **Guest checkout** both default to inheriting the store setting, so a channel only needs them set when it should behave differently from the rest of the store. See [<u>Storefront & Checkout</u>](/user/settings/storefront) for the store-wide values they inherit.</Note>
 
 ### Order Routing Strategy
 
@@ -65,11 +66,10 @@ Order routing determines which stock location fulfils an order when you have mul
 
 Channels that serve different regions or customer types often benefit from dedicated routing rules. You might route wholesale orders to a separate warehouse, or have one fulfilment centre handle every order from a particular storefront.
 
-Three strategies are available:
+Two strategies are available:
 
 - **Inherit from store** - uses the store-level routing strategy. This is the default and suits most channels.
 - **Rules (ordered)** - evaluates a list of rules you arrange yourself, covered below.
-- **Legacy** - uses the original Spree fulfilment flow.
 
 ### Order Routing Rules
 
@@ -80,7 +80,7 @@ The rules themselves appear once the channel exists, so create the channel first
 Rules are evaluated top to bottom. The first rule that singles out a stock location wins, and a tie carries to the next rule down. Drag them into the order you want:
 
 1. **Preferred location** - always attempts to fulfil from a specific, designated stock location first, regardless of stock levels at other locations
-2. **Minimize stock locations** - tries to fulfil the entire order from as few stock locations as possible, reducing split shipments and simplifying fulfilment
+2. **Minimize splits** - tries to fulfil the entire order from as few stock locations as possible, reducing split shipments and simplifying fulfilment
 3. **Default location** - falls back to a designated stock location when no other rule has been satisfied
 
 <Note>The rules only take effect when the channel's **Order routing strategy** is set to **Rules (ordered)**. On any other strategy the list is ignored.</Note>
@@ -95,9 +95,9 @@ To manage which channels a product is available on, open the product in the edit
 
 Click **Manage** to add or remove the channels this product is assigned to.
 
-Once a channel is assigned, you can click on it in the Publishing card to configure its scheduling settings, including the start and end dates for when the product should be active on that channel.
+Once a channel is assigned, click it in the Publishing card to choose when the product is listed there. **Publish from** sets the start and **Unpublish on** sets the end. Leave both empty to list it right away and for good. Click **Done**, then save the product.
 
-![Editing scheduling settings for a product on a specific sales channel](/docs/images/user/settings/sales-channels/5-channel-scheduling.png)
+![The Publishing card, with the start and end dates for the Online Store channel](/docs/images/user/settings/sales-channels/10-channel-schedule.png)
 
 A product's availability per channel follows its publishing status:
 
@@ -121,14 +121,16 @@ Go to **Products**, tick the products you want, and the bulk action bar will be 
 
 Every order placed through a channel is automatically attributed to it, making it easy to track volume and manage fulfilment per channel without any manual tagging.
 
-In the **Orders** list, a **Channel** column shows which channel each order came from at a glance. You can also use the **Channel** filter to narrow the list to a specific channel.
+In the **Orders** list, the **Sales channel** column shows which channel each order came from at a glance. You can also filter by sales channel to narrow the list to a specific channel.
 
-![The Orders list in Spree Commerce showing the Channel column](/docs/images/user/settings/sales-channels/6-orders-list-channel-column.png)
+![The Orders list, with the sales channel of each order](/docs/images/user/settings/sales-channels/9-orders-list-channel.png)
 
-Opening an individual order shows which channel it came from in the order summary panel at the foot of the page.
+Opening an individual order shows which channel it came from on the **Order details** card on the right of the page.
 
 ## Related
 
-- [Spree Storefront API docs](https://spreecommerce.org/docs/api-reference/storefront)
-- [<u>Markets</u>](https://spreecommerce.org/docs/user/settings/markets)
-- [<u>Price Lists</u>](https://spreecommerce.org/docs/user/pricing/price-lists)
+- [<u>Sell to Businesses</u>](/user/how-to/selling-to-businesses)
+- [<u>Storefront & Checkout</u>](/user/settings/storefront)
+- [<u>Markets</u>](/user/settings/markets)
+- [<u>Price Lists</u>](/user/pricing/price-lists)
+- [Channels for developers](/developer/core-concepts/channels)

@@ -487,6 +487,45 @@ test.describe('catalogs', () => {
     await expect(page.getByLabel(/minimum amount/i)).toHaveValue('500.00', { timeout: 15_000 })
   })
 
+  // A product's minimum and multiple save as one pair, so editing one has to
+  // carry the other along or Save clears it.
+  test("keeps a product's order multiple when only its minimum is edited", async ({ page }) => {
+    const creds = await login(page)
+    await gotoIndex(page, CATALOGS_PATH(creds.store_id), CTA)
+
+    const name = `E2E Catalog Terms ${Date.now()}`
+    await createCatalog(page, name)
+
+    await page.getByRole('button', { name: /add products/i }).click()
+    const picker = page.getByRole('dialog')
+    await picker.getByRole('searchbox').fill(FIXTURE_PROMO_PRODUCT)
+    await picker
+      .getByRole('button', { name: new RegExp(FIXTURE_PROMO_PRODUCT, 'i') })
+      .first()
+      .click()
+    await picker.getByRole('button', { name: /^add 1$/i }).click()
+    await expect(picker).toBeHidden({ timeout: 15_000 })
+
+    const productRow = page.getByRole('row', { name: new RegExp(FIXTURE_PROMO_PRODUCT, 'i') })
+    const minimum = productRow.getByLabel(/^minimum order quantity$/i)
+    const multiple = productRow.getByLabel(/^order multiple$/i)
+    await minimum.fill('3')
+    await multiple.fill('3')
+    await saveCatalog(page)
+    await expect(productRow.getByText(/^new$/i)).toHaveCount(0, { timeout: 15_000 })
+
+    await page.reload()
+    await expect(minimum).toHaveValue('3', { timeout: 15_000 })
+    await minimum.fill('6')
+    await expect(multiple).toHaveValue('3')
+    await saveCatalog(page)
+    await expect(page.getByText(/catalog updated/i)).toBeVisible({ timeout: 15_000 })
+
+    await page.reload()
+    await expect(minimum).toHaveValue('6', { timeout: 15_000 })
+    await expect(multiple).toHaveValue('3')
+  })
+
   test('renames a catalog from the header Save', async ({ page }) => {
     const creds = await login(page)
     await gotoIndex(page, CATALOGS_PATH(creds.store_id), CTA)

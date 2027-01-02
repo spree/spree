@@ -87,9 +87,12 @@ http_interactions:
               "created": 1778253406,
               "description": null,
               "enabled_events": [
+                "charge.refund.updated",
                 "payment_intent.amount_capturable_updated",
                 "payment_intent.payment_failed",
-                "payment_intent.succeeded"
+                "payment_intent.succeeded",
+                "refund.failed",
+                "refund.updated"
               ],
               "livemode": false,
               "metadata": {},
@@ -275,9 +278,12 @@ http_interactions:
           "created": 1778253407,
           "description": null,
           "enabled_events": [
+            "charge.refund.updated",
             "payment_intent.amount_capturable_updated",
             "payment_intent.payment_failed",
-            "payment_intent.succeeded"
+            "payment_intent.succeeded",
+            "refund.failed",
+            "refund.updated"
           ],
           "livemode": false,
           "metadata": {},
@@ -373,9 +379,12 @@ http_interactions:
               "created": 1778253407,
               "description": null,
               "enabled_events": [
+                "charge.refund.updated",
                 "payment_intent.amount_capturable_updated",
                 "payment_intent.payment_failed",
-                "payment_intent.succeeded"
+                "payment_intent.succeeded",
+                "refund.failed",
+                "refund.updated"
               ],
               "livemode": false,
               "metadata": {},
@@ -390,9 +399,12 @@ http_interactions:
               "created": 1778253406,
               "description": null,
               "enabled_events": [
+                "charge.refund.updated",
                 "payment_intent.amount_capturable_updated",
                 "payment_intent.payment_failed",
-                "payment_intent.succeeded"
+                "payment_intent.succeeded",
+                "refund.failed",
+                "refund.updated"
               ],
               "livemode": false,
               "metadata": {},

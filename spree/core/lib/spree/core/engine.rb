@@ -61,14 +61,6 @@ module Spree
       isolate_namespace Spree
       engine_name 'spree'
 
-      # Register bundled ActionMailer previews so they show up at /rails/mailers
-      # without the host app having to copy any files.
-      initializer 'spree.mailer_previews' do |app|
-        if app.config.action_mailer.show_previews
-          app.config.action_mailer.preview_paths << File.expand_path('previews', __dir__)
-        end
-      end
-
       initializer 'spree.environment', before: :load_config_initializers do |app|
         # Spree::Validators, not a Struct: the sets carry register/unregister so
         # a host can drop a core rule (see Spree.validators.addresses).
@@ -418,7 +410,8 @@ module Spree
         ]
 
         Rails.application.config.spree.data_feed_types = [
-          Spree::DataFeed::Google
+          Spree::DataFeed::Google,
+          Spree::DataFeed::OpenAi
         ]
 
         Rails.application.config.spree.export_types = [
@@ -659,6 +652,9 @@ module Spree
           :client_id,
           :client_secret,
           :refresh_token,
+          # What a shopping agent pays with, whatever its provider calls the
+          # fields inside.
+          :credential,
           # The OAuth token exchange posts these. The code is single-use and
           # spent the moment it is logged, but the verifier beside it is what
           # PKCE relies on — logging both hands anyone who can read the log

@@ -3,8 +3,13 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::ImportRowSerializer do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:import_row) { create(:import_row) }
+  let(:import_row) do
+    Spree::ImportRow.create!(import: Spree::Imports::Products.create!(store: store, user: spree_admin_users(:admin)),
+                             data: { 'slug' => 'test-product', 'name' => 'Test Product' }.to_json, row_number: 1)
+  end
   let(:base_params) { { store: store, currency: 'USD' } }
 
   subject { described_class.new(import_row, params: base_params).to_h }

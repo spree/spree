@@ -254,6 +254,14 @@ module Spree
       amount_used.zero? && amount_authorized.zero?
     end
 
+    # Whether a seller's earning was reduced for this credit. That row is
+    # never rewritten, so the credit it answers for stays as it was issued.
+    #
+    # @return [Boolean]
+    def taken_from_seller?
+      Spree::SellerTransfer.exists?(store_credit_id: id)
+    end
+
     # What a capture can still give back: its amount less every credit made
     # against it, wherever that credit was recorded. Bounds every way money
     # returns — a refund, an order cancellation — so a capture is never given

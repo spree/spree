@@ -1,0 +1,3 @@
+standard:
+  name: Standard
+  store_id: <%= Spree::Store.default.id %>

@@ -34,6 +34,7 @@ export type CompanyFields = Filter.RangeFilters<'created_at' | 'updated_at'>
   & Filter.TextFilters<'name'>
   & Filter.BooleanFilters<'po_number_required'>
   & Filter.EnumFilters<'kind', 'company' | 'division'>
+  & Filter.EnumFilters<'status', 'pending' | 'active' | 'suspended' | 'denied' | 'closed'>
 
 export type CompanyInvitationFields = Filter.RangeFilters<'created_at' | 'updated_at'>
   & Filter.TextFilters<'email'>
@@ -124,6 +125,12 @@ export type StoreCreditFields = Filter.RangeFilters<'amount' | 'created_at' | 'u
 export type TagFields = Filter.RangeFilters<'created_at' | 'updated_at'>
   & Filter.IdFilters<'id'>
   & Filter.TextFilters<'name'>
+
+export type TaxExemptionCertificateFields = Filter.TextFilters<'certificate_number'>
+  & Filter.RangeFilters<'created_at' | 'expires_at' | 'updated_at'>
+  & Filter.IdFilters<'id' | 'tax_exemption_reason_id'>
+  & Filter.BooleanFilters<'submitted_by_customer'>
+  & Filter.EnumFilters<'status', 'pending' | 'verified' | 'expired' | 'revoked'>
 
 export type WishlistFields = Filter.RangeFilters<'created_at' | 'updated_at'>
   & Filter.IdFilters<'id'>
@@ -259,7 +266,7 @@ export type CompanyFilters = CompanyFields
   & Filter.OrFilters
   & CompanyFilterExtensions
 
-export type CompanySort = Filter.SortKey<'created_at' | 'id' | 'kind' | 'name' | 'parent_id' | 'po_number_required' | 'updated_at' | (keyof CompanySortExtensions & string)>
+export type CompanySort = Filter.SortKey<'created_at' | 'id' | 'kind' | 'name' | 'parent_id' | 'po_number_required' | 'status' | 'updated_at' | (keyof CompanySortExtensions & string)>
 
 /**
  * Filters your app adds to CompanyInvitation lists. Generate them with `spree filters types`,
@@ -655,6 +662,26 @@ export type StoreCreditFilters = StoreCreditFields
   & StoreCreditFilterExtensions
 
 export type StoreCreditSort = Filter.SortKey<'amount' | 'created_at' | 'currency' | 'customer_id' | 'id' | 'updated_at' | (keyof StoreCreditSortExtensions & string)>
+
+/**
+ * Filters your app adds to TaxExemptionCertificate lists. Generate them with `spree filters types`,
+ * or declare them by hand in a file that has an `export`:
+ *
+ *     export {}
+ *     declare module '@spree/sdk' {
+ *       interface TaxExemptionCertificateFilterExtensions { erp_id_eq?: string }
+ *     }
+ */
+export interface TaxExemptionCertificateFilterExtensions {}
+
+/** Sort fields your app adds to TaxExemptionCertificate lists, as keys: `{ erp_id: true }`. */
+export interface TaxExemptionCertificateSortExtensions {}
+
+export type TaxExemptionCertificateFilters = TaxExemptionCertificateFields
+  & Filter.OrFilters
+  & TaxExemptionCertificateFilterExtensions
+
+export type TaxExemptionCertificateSort = Filter.SortKey<'certificate_number' | 'created_at' | 'expires_at' | 'id' | 'status' | 'submitted_by_customer' | 'tax_exemption_reason_id' | 'updated_at' | (keyof TaxExemptionCertificateSortExtensions & string)>
 
 /**
  * Filters your app adds to Wishlist lists. Generate them with `spree filters types`,

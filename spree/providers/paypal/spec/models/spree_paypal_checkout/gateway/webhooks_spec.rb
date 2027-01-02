@@ -1,11 +1,28 @@
 require 'spec_helper'
 
 RSpec.describe SpreePaypalCheckout::Gateway::Webhooks do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:gateway) { create(:paypal_checkout_gateway, :with_webhook, store: store) }
-  let(:cart) { create(:cart_with_line_items, store: store) }
+  let(:gateway) do
+    SpreePaypalCheckout::Gateway.create!(
+      name: 'PayPal 1',
+      preferences: { client_id: ENV.fetch('PAYPAL_CLIENT_ID', 'paypal_client_id_test'),
+                     client_secret: ENV.fetch('PAYPAL_CLIENT_SECRET', 'paypal_client_secret_test'), test_mode: true,
+                     webhook_id: 'WH-TEST-1234567890' },
+      store: store
+    )
+  end
+  let(:cart) { spree_carts(:filled) }
   let!(:payment_session) do
-    create(:paypal_checkout_payment_session, owner: cart, payment_method: gateway, external_id: 'ORDER1234567890AB')
+    Spree::PaymentSessions::PaypalCheckout.create!(
+      cart: cart,
+      payment_method: gateway,
+      currency: 'USD',
+      amount: cart.total,
+      external_id: 'ORDER1234567890AB',
+      external_data: { 'client_id' => 'paypal_client_id_test', 'intent' => 'CAPTURE' }
+    )
   end
   let(:client) { instance_double(SpreePaypalCheckout::NotificationsClient) }
   let(:headers) do
@@ -92,7 +109,13 @@ RSpec.describe SpreePaypalCheckout::Gateway::Webhooks do
     end
 
     it "ignores another payment method's session" do
-      other = create(:paypal_checkout_gateway, :with_webhook, store: store)
+      other = SpreePaypalCheckout::Gateway.create!(
+        name: 'PayPal 2',
+        preferences: { client_id: ENV.fetch('PAYPAL_CLIENT_ID', 'paypal_client_id_test'),
+                       client_secret: ENV.fetch('PAYPAL_CLIENT_SECRET', 'paypal_client_secret_test'), test_mode: true,
+                       webhook_id: 'WH-TEST-1234567890' },
+        store: store
+      )
       allow(other).to receive(:notifications_client).and_return(client)
 
       expect(other.parse_webhook_event(event_body('PAYMENT.CAPTURE.COMPLETED'), headers)).to be_nil
@@ -149,7 +172,14 @@ RSpec.describe SpreePaypalCheckout::Gateway::Webhooks do
     include ActiveJob::TestHelper
 
     it 'is queued when a method is created' do
-      expect { create(:paypal_checkout_gateway, store: store) }.
+      expect {
+        SpreePaypalCheckout::Gateway.create!(
+          name: 'PayPal 3',
+          preferences: { client_id: ENV.fetch('PAYPAL_CLIENT_ID', 'paypal_client_id_test'),
+                         client_secret: ENV.fetch('PAYPAL_CLIENT_SECRET', 'paypal_client_secret_test'), test_mode: true },
+          store: store
+        )
+      }.
         to have_enqueued_job(SpreePaypalCheckout::RegisterWebhookJob)
     end
 

@@ -1,8 +1,10 @@
 require 'spec_helper'
 
 describe Spree::Calculator::FlexiRate, type: :model do
+  use_record_fixtures
+
   let(:calculator) { Spree::Calculator::FlexiRate.new }
-  let(:line_item) { create(:line_item) }
+  let(:line_item) { spree_line_items(:unpacked) }
 
   before { allow(line_item).to receive_messages quantity: 10 }
 
@@ -39,6 +41,13 @@ describe Spree::Calculator::FlexiRate, type: :model do
       it 'returns 0' do
         allow(line_item).to receive_messages variant: double('Variant', compare_at_amount_in: 1.0)
         expect(calculator.compute(line_item)).to eq(0.0)
+      end
+
+      it 'does not limit a discount on the whole order' do
+        order = Spree::Order.new
+        allow(order).to receive_messages quantity: 3
+        allow(calculator).to receive_messages preferred_first_item: BigDecimal('5'), preferred_additional_item: BigDecimal('1')
+        expect(calculator.compute(order)).to eq(BigDecimal('7'))
       end
 
       it_behaves_like 'computes amount correctly'

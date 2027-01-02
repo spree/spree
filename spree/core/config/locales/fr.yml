@@ -208,6 +208,10 @@ fr:
           attributes:
             origin:
               must_be_origin_only: doit être une origine (schéma et hôte) sans chemin, requête ou fragment
+        spree/cart:
+          attributes:
+            company:
+              not_active: n'a pas encore été activée pour les achats
         spree/classification:
           attributes:
             taxon_id:
@@ -447,6 +451,9 @@ fr:
         ignore_notice: Si vous n'avez pas demandé de réinitialisation de mot de passe, vous pouvez ignorer cet e-mail en toute sécurité. Votre mot de passe ne sera pas modifié.
         instructions: Nous avons reçu une demande de réinitialisation du mot de passe de votre compte administrateur %{store_name}. Cliquez sur le bouton ci-dessous pour choisir un nouveau mot de passe.
         subject: Instructions de réinitialisation du mot de passe
+    agent_payments:
+      amount_exceeds_owed: Le paiement dépasse le montant restant dû pour ce panier.
+      purchase_not_payable: Les agents IA ne peuvent pas payer ce panier. L'acheteur peut payer sur la page de paiement de la boutique.
     all: Tous
     amount: Montant
     api_key_mailer:
@@ -484,12 +491,18 @@ fr:
       delivery_unavailable: "%{li_name} ne peut pas être livré à l'adresse sélectionnée"
       discontinued: "%{li_name} a été retiré car il a été abandonné"
       out_of_stock: "%{li_name} a été retiré car il est en rupture de stock"
+    cart_total_changed: Le total de votre panier a changé. Vérifiez-le avant de payer.
     categories: Catégories
     category: Categorie
     channel: canal
     channels: Canaux de vente
     checkout: Passer la commande
     checkout_requirements:
+      company_activation_required: Un compte d'entreprise actif est nécessaire pour commander dans cette boutique
+      company_selection_required: Choisissez pour quelle entreprise est cette commande
+      custom_field_invalid: Le champ « %{label} » n'est pas valide
+      custom_field_required: Le champ « %{label} » est requis
+      email_confirmation_required: Confirmez votre adresse e-mail pour continuer
       email_required: L'adresse e-mail est requise
       line_items_required: Ajoutez au moins un article à votre panier
       payment_required: Ajoutez un mode de paiement
@@ -497,11 +510,20 @@ fr:
     city: Ville
     color_code: Code couleur
     company: Entreprise
+    company_closed: Cette entreprise ne peut plus modifier ses informations fiscales dans cette boutique.
+    company_invitation_accepted: Cette invitation a déjà été acceptée. Connectez-vous à votre compte pour continuer.
     company_invitation_account_exists: a déjà un compte. Connectez-vous à ce compte, ou réinitialisez son mot de passe, pour accepter cette invitation
+    company_invitation_expired: Cette invitation a expiré. Demandez-en une nouvelle.
+    company_invitation_revoked: Cette invitation a été retirée.
     company_member_already_member: est déjà membre de cette entreprise
     company_member_last_manager: Ce membre est le dernier à pouvoir gérer les membres de l'entreprise. Donnez d'abord ce rôle à quelqu'un d'autre.
     company_member_not_permitted: Vous ne pouvez plus modifier ce membre.
     company_member_tree_changed: L'entreprise a été déplacée pendant l'enregistrement de cette modification. Réessayez.
+    company_not_legal_entity: Une division n'a pas d'informations fiscales propres. Celles de l'entreprise à laquelle elle appartient s'appliquent.
+    company_registration:
+      already_registered: Vous avez déjà enregistré une entreprise dans cette boutique
+      disabled: Cette boutique n'accepte pas l'enregistrement d'entreprises
+      invalid_registration: Les réponses d'inscription doivent comporter au maximum %{count} champs contenant du texte de %{length} caractères au plus, des nombres ou des valeurs oui/non
     company_role_cannot_be_deleted: Ce rôle est encore attribué à des membres ou à des invitations et ne peut pas être supprimé
     company_role_name_cannot_be_changed: ne peut pas être modifié pour les rôles Administrateur et Acheteur, présents dans chaque entreprise
     company_role_not_grantable: Vous ne pouvez pas donner un rôle comportant des autorisations que vous n'avez pas
@@ -535,6 +557,8 @@ fr:
     default_stock_location_name: Emplacement de la boutique
     default_wishlist_name: Liste de souhaits
     delivery: Livraison
+    delivery_option_changed: L'option de livraison, son prix ou le total a changé. Vérifiez le nouveau total avant de payer
+    delivery_rate_unavailable: Cette option de livraison n'est plus proposée. Relisez le panier et choisissez l'un de ses tarifs de livraison
     depth: Profondeur
     description: Description
     destination: Destination
@@ -566,6 +590,7 @@ fr:
         only_excluded_products: Ce code promo ne s'applique pas aux produits de votre panier.
         wrong_country: Ce code promo n'est pas valable dans votre pays
     email: Courriel
+    email_confirmation_required: Confirmez votre adresse e-mail pour continuer
     error: erreur
     error_user_destroy_with_orders: Utilisateur d'erreur supprimé avec les commandes
     error_user_does_not_have_any_store_credits: L'utilisateur ne dispose d'aucun avoir en boutique
@@ -577,6 +602,8 @@ fr:
         invalid_order_routing_strategy: n'est pas une stratégie de routage de commande enregistrée
         store_association_can_not_be_changed: L'association de boutique ne peut pas être modifiée
         store_is_already_set: La boutique est déjà définie
+        text_filter_on_non_text: "%{filter} : %{predicate} recherche du texte, et %{attribute} n'est pas du texte. Utilisez eq, not_eq, gt, gteq, lt, lteq ou in."
+        unknown_row_attribute: n'est pas accepté par le type %{type}
     expired: Expiré
     export_mailer:
       export_done:
@@ -664,6 +691,8 @@ fr:
     or: ou
     order: Commande
     order_canceled: Commande annulée
+    order_change_fee_gone: Les frais, l’article ou la livraison visés par cette modification ne sont plus dans la commande. Annulez la modification et recommencez.
+    order_change_update_fee_empty: Donnez aux frais un nouveau libellé, un nouveau montant ou un nouveau type.
     order_routing:
       strategies:
         legacy: Hérité
@@ -825,6 +854,15 @@ fr:
     tags: Mots clés
     tax: TVA
     tax_category: Catégorie de taxe
+    tax_exemption_certificate_document_locked: a été envoyé par l'entreprise et ne peut pas être modifié. Ajoutez plutôt un nouveau certificat
+    tax_exemption_certificate_limit_reached: Cette entreprise a déjà %{limit} certificats en attente de vérification. Retirez-en un ou attendez la décision de la boutique.
+    tax_exemption_certificate_not_withdrawable: Ce certificat ne peut plus être retiré.
+    tax_identifier_kinds:
+      au_abn: Numéro d'entreprise australien (ABN)
+      ch_vat: TVA suisse
+      eu_vat: TVA UE
+      gb_vat: TVA britannique
+      us_ein: EIN américain
     terms_of_service: Conditions d'utilisation
     there_are_no_items_for_this_order: Il n'y a aucun article dans cette commande. Veuillez en ajouter un à la commande pour continuer.
     total: Total

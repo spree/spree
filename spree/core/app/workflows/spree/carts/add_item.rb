@@ -221,16 +221,13 @@ module Spree
         # quantity-change callback sees the line as already priced.
         apply_resolved_price
         apply_manual_price
+        # The recalculation quotes the whole cart. A placed order's does not.
+        @line_item.skip_tax_estimation = true if @line_item_created && !cart.completed?
         failure(@line_item) unless @line_item.save
 
         step :save_recipient if @line_item_created && !recipient.nil?
 
         @line_item.reload
-
-        return unless @line_item_created
-
-        owner = @line_item.owner
-        owner.tax_provider.estimate(owner, [@line_item], **owner.tax_estimate_inputs)
       end
 
       # Only external inventory needs asking here — Spree's own stock records

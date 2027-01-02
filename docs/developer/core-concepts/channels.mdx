@@ -36,7 +36,7 @@ erDiagram
 | `code` | URL-safe slug, stable identifier sent via the `X-Spree-Channel` header | `pos` |
 | `active` | When `false`, the channel stops accepting orders | `true` |
 | `default` | Exactly one channel per store is the default. Used as a fallback when no channel header is present, and preselected for products created in the dashboard (see [Auto-Publish Behavior](#auto-publish-behavior)) | `true` |
-| `storefront_access` | Controls what an anonymous visitor may see: `public`, `prices_hidden`, or `login_required`. Unset inherits the store's setting. See [Storefront Access Gating](#storefront-access-gating) | `login_required` |
+| `storefront_access` | Controls what a visitor may see: `public`, `prices_hidden`, `login_required`, or `company_required`. Unset inherits the store's setting. See [Storefront Access Gating](#storefront-access-gating) | `login_required` |
 | `guest_checkout` | Whether an order may be placed without an account on this channel. Unset inherits the store's setting | `false` |
 | `order_routing_strategy` | Optional per-channel override of the store's [Order Routing](/developer/how-to/custom-order-routing) strategy | `rules` |
 
@@ -48,8 +48,9 @@ erDiagram
 
 Every incoming Store API or storefront request resolves to a channel:
 
-1. If the `X-Spree-Channel` header is present, the value is matched against the channel's prefixed ID (`ch_…`), then against `channels.code`, scoped to the current store. Codes may contain underscores (`eu_wholesale`).
-2. Otherwise, the store's default channel is used.
+1. If the request's publishable API key is bound to a channel, that channel is used. An `X-Spree-Channel` header naming another channel is refused with `422`.
+2. Otherwise, if the `X-Spree-Channel` header is present, the value is matched against the channel's prefixed ID (`ch_…`), then against `channels.code`, scoped to the current store. Codes may contain underscores (`eu_wholesale`).
+3. Otherwise, the store's default channel is used.
 
 The resolved channel is then available to controllers, models, and serializers throughout the request.
 
@@ -113,18 +114,22 @@ This attribution drives reporting (best-selling by channel, revenue per channel)
 
 ### Storefront Access Gating
 
-A channel's `storefront_access` decides what an **anonymous** visitor — a request with no authenticated customer — may see. Logged-in customers are never gated. The posture is one of three values:
+A channel's `storefront_access` decides what a visitor may see. Under `prices_hidden` and `login_required` only an **anonymous** visitor — a request with no authenticated customer — is gated, and logged-in customers are never gated. `company_required` also gates a signed-in customer who has no standing over an active [company](/developer/core-concepts/companies). The posture is one of four values:
 
 | Mode | Guest sees catalog | Guest sees prices | Use case |
 |---|---|---|---|
 | `public` | Yes | Yes | The default. An open storefront — anyone can browse; guests can also check out when `guest_checkout` is enabled. |
 | `prices_hidden` | Yes | No — prices come back `null` | A catalog you want discoverable, with pricing revealed only after sign-in (e.g. a trade catalog for lead generation). |
-| `login_required` | No — reads rejected with `401` | No | A fully gated surface — a guest can't read the catalog at all (e.g. a members-only or B2B wholesale portal). |
+| `login_required` | No — reads rejected with `401` | No | A fully gated surface — a guest can't read the catalog at all (e.g. a members-only store). |
+| `company_required` | Yes | No — for guests **and** customers without an active [company](/developer/core-concepts/companies) | A trade store with a visible range: anyone browses, but prices and checkout need a company account. |
 
 The gate is enforced by the **Store API**, not the storefront, so a storefront app can't loosen it:
 
-- **`login_required`** — every gated read returns `401` for an unauthenticated request. Endpoints that must stay reachable before sign-in (authentication, password reset, reference data like countries and currencies) are exempt.
+- **`login_required`** — every gated read returns `401` for an unauthenticated request. What a visitor needs before they sign in stays open: signing in and up, password reset, company invitations, the store's name and logo, countries and currencies, and the store's policies, so they can read the terms they agree to. Of the [custom fields shoppers fill in](/developer/core-concepts/custom-fields#fields-shoppers-fill-in), a guest gets the customer fields, and the company fields if the store's `company_registration` is on. The values of custom fields stay closed.
 - **`prices_hidden`** — reads succeed, but every money field is serialized as `null` for a guest. The storefront renders these as a sign-in prompt rather than a price. A guest's price filters and price sorts are ignored, and the filters endpoint returns no price range, since the products a filter keeps would reveal the prices.
+- **`company_required`** — reads succeed for everyone, but money fields are `null` unless the customer's [role](/developer/core-concepts/companies) lets them buy for an active company, and completing checkout is refused until the cart resolves to one. Four requirement codes distinguish the remedies: `guest_checkout_not_allowed` (a guest has to sign in), `company_selection_required` (standing already covers an active company, so the buyer only has to say which node the order is for), `email_confirmation_required` (they registered the company and still have to confirm their email address) and `company_activation_required` (no active company yet — register one, accept an invitation, or wait for activation). See [company status](/developer/core-concepts/companies#company-status-and-approval) for what "active" means. To let customers [register a company](/developer/core-concepts/companies#registering-a-company) themselves, from their account or when they sign up, turn on the store's `company_registration` setting; each one waits for your team's approval. Turn on the store's `auto_approve_companies` setting to let new companies see prices at once.
+
+Whenever prices are withheld, every payload that nulls them also carries a **`pricing_access`** reason code, so a storefront renders the right prompt from the code instead of guessing at bare nulls. The built-in codes are `login_required` (sign in to see prices), `company_required` (signed in, but no active company: accept an invitation, or register one if the store's `company_registration` is on), `email_confirmation_required` (they registered a company and still have to [confirm their email address](/developer/core-concepts/companies#confirming-the-email-address)) and `approval_pending` (their company is [waiting for approval](/developer/core-concepts/companies#company-status-and-approval)); a replacement activation policy may supply codes of its own, so treat the list as open and fall back to a generic prompt for a code you do not recognize. The field is `null` when prices are visible. It belongs to the Store API only: Admin API responses, emails and webhook payloads never carry it.
 
 A companion control, **`guest_checkout`**, decides whether an order can be placed without an account on the channel. It's independent of `storefront_access` — a `public` channel can still require accounts, and the two are resolved separately.
 
@@ -156,7 +161,7 @@ curl -X PATCH 'https://api.mystore.com/api/v3/admin/channels/ch_wholesale' \
 
 </CodeGroup>
 
-Switching a channel between modes takes effect immediately — the posture is resolved per request, so no cache warm-up or redeploy is needed. The Next.js storefront's [wholesale portal](/developer/storefront/nextjs/wholesale) is a worked example of a `login_required` / `prices_hidden` channel driving the UI.
+Switching a channel between modes takes effect immediately — the posture is resolved per request, so no cache warm-up or redeploy is needed. The Next.js storefront follows it too: see [Prices only for some visitors](/developer/storefront/nextjs/b2b#prices-only-for-some-visitors).
 
 ## Publishing Products on Channels
 
@@ -235,7 +240,7 @@ The write contract is **full-set**: the array represents the complete desired st
 
 - **Dashboard** — new products are auto-published on the store's default channel. The merchant can untick channels via the Publishing card post-create.
 - **Admin API** — new products are **not** auto-published. The caller supplies `publications: [{ channel_id }]` on create, or calls `POST /admin/channels/:id/add_products` afterwards.
-- **Sample data** (`spree sample-data`) — all loaded products are explicitly published on the default channel.
+- **Sample data** (`spree sample-data`) — all loaded products are explicitly published on every channel.
 
 ## Related Documentation
 
@@ -245,4 +250,4 @@ The write contract is **full-set**: the array represents the complete desired st
 - [Order Routing](/developer/how-to/custom-order-routing) — Channels can override the store's routing strategy
 - [Store SDK: Products](/developer/sdk/store/products) — Channel-scoped product listing and filtering
 - [Admin SDK: Resources](/developer/sdk/admin/resources) — How `adminClient.channels.addProducts` and other resource methods are structured
-- [Wholesale Portal](/developer/storefront/nextjs/wholesale) — A gated channel driving the Next.js storefront's B2B surface
+- [Selling to Businesses](/developer/storefront/nextjs/b2b) — How the Next.js storefront shows hidden prices and company accounts

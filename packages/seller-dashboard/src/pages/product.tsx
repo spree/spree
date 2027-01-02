@@ -18,13 +18,22 @@ import {
   productFormSchema,
   productToFormValues,
   Slot,
+  Subject,
   useAssignableVariants,
   useCommitRemovedProductMedia,
+  usePermissions,
+  useResourceMutation,
   VariantsCard,
   variantToWirePayload,
   withExtensionRowValues,
 } from '@spree/dashboard-core'
-import { FormActions, ResourceLayout, StatusBadge, toastManager } from '@spree/dashboard-ui'
+import {
+  FormActions,
+  ProductSkeleton,
+  ResourceLayout,
+  StatusBadge,
+  toastManager,
+} from '@spree/dashboard-ui'
 import type { ProductCreateParams } from '@spree/seller-sdk'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useParams } from '@tanstack/react-router'
@@ -70,6 +79,7 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
   const productId = mode === 'edit' ? params.productId : undefined
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const { permissions } = usePermissions()
   const commitRemovedMedia = useCommitRemovedProductMedia(productId ?? '')
 
   const productKey = ['seller', sellerId, 'product', productId]
@@ -183,6 +193,15 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
 
   const savePending = save.isPending
 
+  const remove = useResourceMutation({
+    mutationFn: () => sellerClient().products.delete(productId as string),
+    invalidate: [['seller-products']],
+    successMessage: t('products.deleted'),
+    // A product that has been sold is refused with a reason, and no form shows it.
+    showValidationErrors: true,
+    onSuccess: () => navigate({ to: '/$sellerId/products', params: { sellerId } }),
+  })
+
   // Reset once the record arrives, so the inputs show what was last saved
   // rather than the blank defaults the form mounted with.
   //
@@ -252,7 +271,7 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
     }
   }
 
-  if (mode === 'edit' && isLoading) return <CenteredMessage>{t('common.loading')}</CenteredMessage>
+  if (mode === 'edit' && isLoading) return <ProductSkeleton />
   if (mode === 'edit' && isError) return <RetryableError onRetry={() => refetch()} />
   if (mode === 'edit' && !product)
     return <CenteredMessage>{t('products.not_found')}</CenteredMessage>
@@ -281,7 +300,13 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
               title={product?.name ?? t('products.new_title')}
               backTo="products"
               resource={product}
-              endpoint={product ? `/api/v3/seller/products/${product.id}` : undefined}
+              onDelete={
+                product && permissions.can('destroy', Subject.Product)
+                  ? () => remove.mutateAsync().catch(() => undefined)
+                  : undefined
+              }
+              deleteLabel={t('admin.products.delete_label')}
+              deleteConfirmMessage={t('admin.products.delete_confirm', { name: product?.name })}
               badges={
                 product?.status ? (
                   <StatusBadge

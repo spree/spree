@@ -2,7 +2,7 @@
 
 export type SellerExportCreateParams = {
   /** Which dataset to export. */
-  type: 'orders' | 'products'
+  type: 'orders' | 'products' | 'invoices'
   /** `filtered` (default) keeps `search_params`; `all` exports everything this seller owns. */
   record_selection?: 'filtered' | 'all'
   /**
@@ -11,8 +11,9 @@ export type SellerExportCreateParams = {
    */
   search_params?: Record<string, unknown>
   /**
-   * Panel URL the export-done email links back to. Honored only when it matches one of the store's
-   * allowed origins.
+   * Panel URL the export-done email links back to, with `?export=<id>` appended. Honored only when
+   * it matches one of the store's allowed origins; otherwise the email links to the seller panel,
+   * which downloads the file.
    */
   results_url?: string
 }

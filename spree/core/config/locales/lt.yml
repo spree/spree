@@ -208,6 +208,10 @@ lt:
           attributes:
             origin:
               must_be_origin_only: turi būti kilmė (schema ir pagrindinis kompiuteris) be kelio, užklausos ar fragmento
+        spree/cart:
+          attributes:
+            company:
+              not_active: dar neaktyvuota pirkimams
         spree/classification:
           attributes:
             taxon_id:
@@ -439,6 +443,9 @@ lt:
         excluding_tax: "%{name}%{amount}"
         including_tax: "%{name}%{amount} (Įskaičiuota į kainą)"
     adjustments_deleted: Koregavimai ištrinti
+    agent_payments:
+      amount_exceeds_owed: Mokėjimas viršija už šį krepšelį dar mokėtiną sumą.
+      purchase_not_payable: DI agentai negali apmokėti šio krepšelio. Pirkėjas gali sumokėti parduotuvės atsiskaitymo puslapyje.
     all: Visi
     amount: Suma
     api_key_mailer:
@@ -476,12 +483,18 @@ lt:
       delivery_unavailable: "%{li_name} negali būti pristatyta pasirinktu adresu"
       discontinued: "%{li_name} pašalinta, nes nebeparduodama"
       out_of_stock: "%{li_name} pašalinta, nes išparduota"
+    cart_total_changed: Jūsų krepšelio suma pasikeitė. Patikrinkite ją prieš mokėdami.
     categories: Kategorijos
     category: Kategorija
     channel: Pardavimo kanalas
     channels: Pardavimo kanalai
     checkout: Pirkti
     checkout_requirements:
+      company_activation_required: Norint pateikti užsakymus šioje parduotuvėje, reikia aktyvios įmonės paskyros
+      company_selection_required: Pasirinkite, kuriai įmonei skirtas šis užsakymas
+      custom_field_invalid: Laukas „%{label}“ neteisingas
+      custom_field_required: Laukas „%{label}“ privalomas
+      email_confirmation_required: Norėdami tęsti, patvirtinkite savo el. pašto adresą
       email_required: El. pašto adresas privalomas
       line_items_required: Į krepšelį įdėkite bent vieną prekę
       payment_required: Pridėkite mokėjimo būdą
@@ -489,11 +502,20 @@ lt:
     city: Miestas
     color_code: Spalvos kodas
     company: Įmonė
+    company_closed: Ši įmonė nebegali keisti savo mokesčių duomenų šioje parduotuvėje.
+    company_invitation_accepted: Šis kvietimas jau priimtas. Norėdami tęsti, prisijunkite prie savo paskyros.
     company_invitation_account_exists: jau turi paskyrą. Norėdami priimti šį kvietimą, prisijunkite prie jos arba iš naujo nustatykite slaptažodį
+    company_invitation_expired: Šio kvietimo galiojimas baigėsi. Paprašykite naujo.
+    company_invitation_revoked: Šis kvietimas atšauktas.
     company_member_already_member: jau yra šios įmonės narys
     company_member_last_manager: Šis narys yra paskutinis, galintis valdyti įmonės narius. Pirmiausia suteikite šį vaidmenį kam nors kitam.
     company_member_not_permitted: Šio nario keisti nebegalite.
     company_member_tree_changed: Įmonė buvo perkelta, kol buvo įrašomas šis pakeitimas. Bandykite dar kartą.
+    company_not_legal_entity: Padalinys neturi savo mokesčių duomenų. Taikomi įmonės, kuriai jis priklauso, duomenys.
+    company_registration:
+      already_registered: Šioje parduotuvėje jau užregistravote įmonę
+      disabled: Ši parduotuvė nepriima įmonių registracijų
+      invalid_registration: 'Registracijos atsakymuose gali būti ne daugiau kaip %{count} laukų: tekstas iki %{length} simbolių, skaičiai arba taip/ne reikšmės'
     company_role_cannot_be_deleted: Šį vaidmenį vis dar turi nariai arba kvietimai, todėl jo ištrinti negalima
     company_role_name_cannot_be_changed: negali būti keičiamas Administratoriaus ir Pirkėjo vaidmenims, kuriuos turi kiekviena įmonė
     company_role_not_grantable: Negalite suteikti vaidmens su leidimais, kurių patys neturite
@@ -527,6 +549,8 @@ lt:
     default_stock_location_name: Parduotuvės vieta
     default_wishlist_name: Pageidavimų sąrašas
     delivery: Pristatymas
+    delivery_option_changed: Pasikeitė pristatymo būdas, jo kaina arba bendra suma. Prieš mokėdami patikrinkite naują bendrą sumą
+    delivery_rate_unavailable: Šis pristatymo būdas nebesiūlomas. Nuskaitykite krepšelį iš naujo ir pasirinkite vieną iš jo pristatymo įkainių
     depth: Gylis
     description: Aprašymas
     destination: Paskirties vieta
@@ -554,6 +578,7 @@ lt:
         only_excluded_products: Šis kupono kodas netaikomas jūsų krepšelyje esančioms prekėms.
         wrong_country: Šis kupono kodas negalioja jūsų šalyje
     email: El. paštas
+    email_confirmation_required: Norėdami tęsti, patvirtinkite savo el. pašto adresą
     error: klaida
     error_user_destroy_with_orders: Negalima ištrinti kliento, turinčio nebaigtų užsakymų
     error_user_does_not_have_any_store_credits: Naudotojas neturi jokių prieinamų parduotuvės kreditų
@@ -565,6 +590,8 @@ lt:
         invalid_order_routing_strategy: nėra registruota užsakymų nukreipimo strategija
         store_association_can_not_be_changed: Parduotuvės sąsajos keisti negalima
         store_is_already_set: Parduotuvė jau nustatyta
+        text_filter_on_non_text: "%{filter}: %{predicate} lygina tekstą, o %{attribute} nėra tekstas. Naudokite eq, not_eq, gt, gteq, lt, lteq arba in."
+        unknown_row_attribute: tipas %{type} šio lauko nepriima
     expired: Pasibaigęs
     export_mailer:
       export_done:
@@ -652,6 +679,8 @@ lt:
     or: arba
     order: Užsakymas
     order_canceled: Užsakymas atšauktas
+    order_change_fee_gone: Mokesčio, prekės arba siuntos, nurodytos šiame pakeitime, užsakyme nebėra. Atšaukite pakeitimą ir sukurkite jį iš naujo.
+    order_change_update_fee_empty: Nurodykite naują mokesčio pavadinimą, sumą arba rūšį.
     order_routing:
       strategies:
         legacy: Senoji
@@ -813,6 +842,15 @@ lt:
     tags: Raktažodžiai
     tax: Mokestis
     tax_category: Mokesčių kategorija
+    tax_exemption_certificate_document_locked: atsiuntė įmonė, jo pakeisti negalima. Pridėkite naują pažymą
+    tax_exemption_certificate_limit_reached: Šios įmonės peržiūros jau laukia pažymėjimai (%{limit}). Atšaukite vieną arba palaukite parduotuvės sprendimo.
+    tax_exemption_certificate_not_withdrawable: Šio pažymėjimo atšaukti nebegalima.
+    tax_identifier_kinds:
+      au_abn: Australijos verslo numeris (ABN)
+      ch_vat: Šveicarijos PVM
+      eu_vat: ES PVM
+      gb_vat: JK PVM
+      us_ein: JAV EIN
     terms_of_service: Paslaugų teikimo sąlygos
     there_are_no_items_for_this_order: Nepridėtos prekės šiam užsakymui. Pridėkite prekę, kad galėtumėte tęsti.
     tiered_flat_rate: Pakopiniės sumos

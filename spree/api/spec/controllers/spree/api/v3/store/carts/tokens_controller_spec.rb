@@ -1,11 +1,13 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Store::Carts::TokensController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Store'
 
-  let!(:cart) { create(:cart_with_line_items, customer: nil, store: store) }
+  let!(:cart) { spree_carts(:filled).tap { |cart| cart.update!(customer: nil) } }
   let!(:old_token) { cart.token }
 
   before { request.headers['X-Spree-Api-Key'] = api_key.token }
@@ -71,7 +73,7 @@ RSpec.describe Spree::Api::V3::Store::Carts::TokensController, type: :controller
 
     it 'refuses a cart an account adopted while the request waited for the lock' do
       request.headers['X-Spree-Token'] = old_token
-      customer = create(:user)
+      customer = spree_customers(:jane)
       allow_any_instance_of(Spree::Cart).to receive(:with_lock).and_wrap_original do |original, *args, &block|
         Spree::Cart.where(id: cart.id).update_all(customer_id: customer.id)
         original.call(*args, &block)

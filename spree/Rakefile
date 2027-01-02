@@ -7,10 +7,15 @@ rescue LoadError
   raise "Could not find spree/testing_support/common_rake. You need to run this command using Bundler."
 end
 
-SPREE_CORE_GEMS = %w(core api).freeze
-SPREE_OPTIONAL_GEMS = %w(emails dashboard mcp opentelemetry).freeze
-# Provider gems sit one directory deeper and their gem name doesn't match the
-# directory, so they carry the path explicitly.
+# The gems a release publishes, gem name => directory, in order. A gem missing
+# here is still tested: CI finds gems by their folder.
+SPREE_CORE_GEMS = { 'spree_core' => 'core', 'spree_api' => 'api' }.freeze
+SPREE_OPTIONAL_GEMS = {
+  'spree_emails' => 'emails',
+  'spree_dashboard' => 'dashboard',
+  'spree_mcp' => 'mcp',
+  'spree_opentelemetry' => 'opentelemetry'
+}.freeze
 SPREE_PROVIDER_GEMS = {
   'spree_avalara' => 'providers/avalara',
   'spree_easypost' => 'providers/easypost',
@@ -19,46 +24,29 @@ SPREE_PROVIDER_GEMS = {
   'spree_stripe' => 'providers/stripe',
   # Last, so a failed push leaves every other gem published.
   'spree_paypal_checkout' => 'providers/paypal',
-  'spree_adyen' => 'providers/adyen'
+  'spree_adyen' => 'providers/adyen',
+  'spree_stripe_tax' => 'providers/stripe_tax'
 }.freeze
+
+# Released after the main `spree` gem.
+SPREE_ADDON_GEMS = SPREE_OPTIONAL_GEMS.merge(SPREE_PROVIDER_GEMS).freeze
+
+# Every gem in the repository but the main one, released or not.
+SPREE_GEMS = Dir.glob('{*,providers/*}/*.gemspec', base: __dir__).to_h { |path| [File.basename(path, '.gemspec'), File.dirname(path)] }.freeze
 
 task default: :test
 
 desc "Runs all tests in all Spree engines"
 task test: :test_app do
-  SPREE_CORE_GEMS.each do |gem_name|
-      Dir.chdir("#{File.dirname(__FILE__)}/#{gem_name}") do
-        sh 'rspec'
-      end
-  end
-  SPREE_OPTIONAL_GEMS.each do |gem_name|
-    Dir.chdir("#{File.dirname(__FILE__)}/#{gem_name}") do
-      sh 'rspec'
-    end
-  end
-  SPREE_PROVIDER_GEMS.each_value do |path|
-    Dir.chdir("#{File.dirname(__FILE__)}/#{path}") do
-      sh 'rspec'
-    end
+  SPREE_GEMS.each_value do |path|
+    Dir.chdir(File.join(__dir__, path)) { sh 'rspec' }
   end
 end
 
 desc "Generates a dummy app for testing for every Spree engine"
 task :test_app do
-  SPREE_CORE_GEMS.each do |gem_name|
-    Dir.chdir("#{File.dirname(__FILE__)}/#{gem_name}") do
-      sh 'rake test_app'
-    end
-  end
-  SPREE_OPTIONAL_GEMS.each do |gem_name|
-    Dir.chdir("#{File.dirname(__FILE__)}/#{gem_name}") do
-      sh 'rake test_app'
-    end
-  end
-  SPREE_PROVIDER_GEMS.each_value do |path|
-    Dir.chdir("#{File.dirname(__FILE__)}/#{path}") do
-      sh 'rake test_app'
-    end
+  SPREE_GEMS.each_value do |path|
+    Dir.chdir(File.join(__dir__, path)) { sh 'rake test_app' }
   end
 end
 
@@ -68,17 +56,7 @@ task :clean do
   rm_rf "sandbox"
   rm_rf "pkg"
 
-  SPREE_CORE_GEMS.each do |gem_name|
-    rm_f  "#{gem_name}/Gemfile.lock"
-    rm_rf "#{gem_name}/pkg"
-    rm_rf "#{gem_name}/spec/dummy"
-  end
-  SPREE_OPTIONAL_GEMS.each do |gem_name|
-    rm_f  "#{gem_name}/Gemfile.lock"
-    rm_rf "#{gem_name}/pkg"
-    rm_rf "#{gem_name}/spec/dummy"
-  end
-  SPREE_PROVIDER_GEMS.each_value do |path|
+  SPREE_GEMS.each_value do |path|
     rm_f  "#{path}/Gemfile.lock"
     rm_rf "#{path}/pkg"
     rm_rf "#{path}/spec/dummy"
@@ -99,25 +77,17 @@ namespace :gem do
     # The changelog covers every gem and sits outside all of them, so the main gem carries it.
     cp File.expand_path('../CHANGELOG.md', __dir__), 'CHANGELOG.md'
 
-    SPREE_CORE_GEMS.each do |gem_name|
-      Dir.chdir(gem_name) do
-        sh "gem build spree_#{gem_name}.gemspec"
-        mv "spree_#{gem_name}-#{version}.gem", pkgdir
-      end
-    end
+    build_gems(SPREE_CORE_GEMS, pkgdir)
 
     # build main spree gem
     sh "gem build spree.gemspec"
-
     mv "spree-#{version}.gem", pkgdir
-    SPREE_OPTIONAL_GEMS.each do |gem_name|
-      Dir.chdir(gem_name) do
-        sh "gem build spree_#{gem_name}.gemspec"
-        mv "spree_#{gem_name}-#{version}.gem", pkgdir
-      end
-    end
 
-    SPREE_PROVIDER_GEMS.each do |gem_name, path|
+    build_gems(SPREE_ADDON_GEMS, pkgdir)
+  end
+
+  def build_gems(gems, pkgdir)
+    gems.each do |gem_name, path|
       Dir.chdir(path) do
         sh "gem build #{gem_name}.gemspec"
         mv "#{gem_name}-#{version}.gem", pkgdir
@@ -128,22 +98,14 @@ namespace :gem do
   desc "Install all spree gems"
   task install: :build do
     Dir.chdir("pkg") do
-      SPREE_CORE_GEMS.each do |gem_name|
-        sh "gem install spree_#{gem_name}-#{version}.gem"
-      end
+      SPREE_CORE_GEMS.each_key { |gem_name| sh "gem install #{gem_name}-#{version}.gem" }
 
       # install main spree gem
       Bundler.with_unbundled_env do
         sh "gem install spree-#{version}.gem"
       end
 
-      SPREE_OPTIONAL_GEMS.each do |gem_name|
-        sh "gem install spree_#{gem_name}-#{version}.gem"
-      end
-
-      SPREE_PROVIDER_GEMS.each_key do |gem_name|
-        sh "gem install #{gem_name}-#{version}.gem"
-      end
+      SPREE_ADDON_GEMS.each_key { |gem_name| sh "gem install #{gem_name}-#{version}.gem" }
     end
   end
 
@@ -171,21 +133,13 @@ namespace :gem do
   desc "Release all gems to rubygems"
   task release: :build do
     Dir.chdir("pkg") do
-      SPREE_CORE_GEMS.each do |gem_name|
-        push_gem("spree_#{gem_name}-#{version}.gem", "spree_#{gem_name}")
-      end
-
-      # release main spree gem
-      push_gem("spree-#{version}.gem", 'spree')
-
-      SPREE_OPTIONAL_GEMS.each do |gem_name|
-        push_gem("spree_#{gem_name}-#{version}.gem", "spree_#{gem_name}")
-      end
-
-      SPREE_PROVIDER_GEMS.each_key do |gem_name|
+      [*SPREE_CORE_GEMS.keys, 'spree', *SPREE_ADDON_GEMS.keys].each do |gem_name|
         push_gem("#{gem_name}-#{version}.gem", gem_name)
       end
     end
+
+    unreleased = SPREE_GEMS.keys - SPREE_CORE_GEMS.keys - SPREE_ADDON_GEMS.keys
+    puts "Not released, because the Rakefile doesn't list them: #{unreleased.join(', ')}" if unreleased.any?
   end
 end
 

@@ -22,11 +22,36 @@ module Spree
           invalid_oauth_state: 'invalid_oauth_state',
           current_password_invalid: 'current_password_invalid',
           password_reset_token_invalid: 'password_reset_token_invalid',
+          email_confirmation_token_invalid: 'email_confirmation_token_invalid',
+          email_confirmation_required: 'email_confirmation_required',
           redirect_url_not_allowed: 'redirect_url_not_allowed',
 
           # Resource errors
           record_not_found: 'record_not_found',
           resource_invalid: 'resource_invalid',
+
+          # The company named in X-Spree-Company: not one this customer may buy
+          # for, or one that may not trade now
+          company_not_permitted: 'company_not_permitted',
+          company_not_active: 'company_not_active',
+
+          # Tax details sent for a division, or for a denied or closed company
+          company_not_legal_entity: 'company_not_legal_entity',
+          company_closed: 'company_closed',
+
+          # The company has as many certificates waiting as it may, or this one
+          # can no longer be taken back
+          tax_exemption_certificate_limit_reached: 'tax_exemption_certificate_limit_reached',
+          tax_exemption_certificate_not_withdrawable: 'tax_exemption_certificate_not_withdrawable',
+
+          # The store does not let customers register companies
+          company_registration_disabled: 'company_registration_disabled',
+
+          # Company invitation errors: a real token that can no longer be
+          # accepted, by the invitation's status
+          company_invitation_accepted: 'company_invitation_accepted',
+          company_invitation_revoked: 'company_invitation_revoked',
+          company_invitation_expired: 'company_invitation_expired',
 
           # Channel errors
           channel_mismatch: 'channel_mismatch',
@@ -38,6 +63,8 @@ module Spree
           cart_empty: 'cart_empty',
           cart_invalid_state: 'cart_invalid_state',
           cart_already_updated: 'cart_already_updated',
+          # The total moved before payment was asked for; ask again once the buyer saw it
+          cart_changed: 'cart_changed',
           cart_cannot_complete: 'cart_cannot_complete',
 
           # Order errors
@@ -110,6 +137,9 @@ module Spree
           tax_provider_unavailable: 'tax_provider_unavailable',
           tax_calculation_refused: 'tax_calculation_refused',
 
+          # The store's pricing provider could not confirm a price
+          provider_unavailable: 'provider_unavailable',
+
           # General errors
           processing_error: 'processing_error',
           invalid_request: 'invalid_request'
@@ -132,6 +162,7 @@ module Spree
           rescue_from ActionController::ParameterMissing, with: :handle_parameter_missing
           rescue_from ActiveRecord::RecordInvalid, with: :handle_record_invalid
           rescue_from Spree::Preferences::InvalidPreferences, with: :handle_invalid_preferences
+          rescue_from Spree::RansackableAttributes::InvalidFilter, with: :handle_invalid_filter
           rescue_from ActiveRecord::RecordNotSaved, with: :handle_record_not_saved
           rescue_from ArgumentError, with: :handle_argument_error
           rescue_from ActionDispatch::Http::Parameters::ParseError, with: :handle_parse_error
@@ -236,8 +267,8 @@ module Spree
           render_error(code: code, message: message, status: status, details: failure.except(:message))
         end
 
-        # Renders a failed workflow or service result. A tax engine failure the
-        # workflow caught itself (so it could roll the cart back) answers as
+        # Renders a failed workflow or service result. A pricing or tax failure
+        # the workflow caught itself (so it could roll the cart back) answers as
         # handle_tax_provider_error would have: 503 for an outage, the one
         # status the SDK retries, and 422 for a refusal. Anything else is
         # rendered with +code+.
@@ -246,8 +277,8 @@ module Spree
         # @param code [String] the error code for any other failure
         def render_result_failure(result, code:)
           case result.error.code
-          when ERROR_CODES[:tax_provider_unavailable]
-            render_error(code: ERROR_CODES[:tax_provider_unavailable], message: result.error.to_s, status: :service_unavailable)
+          when ERROR_CODES[:tax_provider_unavailable], ERROR_CODES[:provider_unavailable]
+            render_error(code: result.error.code, message: result.error.to_s, status: :service_unavailable)
           when ERROR_CODES[:tax_calculation_refused]
             render_error(code: ERROR_CODES[:tax_calculation_refused], message: result.error.to_s, status: :unprocessable_content)
           else
@@ -319,7 +350,8 @@ module Spree
           render_error(
             code: ERROR_CODES[:gateway_error],
             message: exception.message,
-            status: :unprocessable_content
+            status: :unprocessable_content,
+            details: ({ code: 'payment_in_progress' } if exception.is_a?(Spree::Core::PaymentInProgressError))
           )
         end
 
@@ -373,6 +405,16 @@ module Spree
             message: exception.message,
             status: :unprocessable_content,
             details: exception.failures.group_by { |failure| failure[:pointer] }.transform_values { |failures| failures.pluck(:message) }
+          )
+        end
+
+        # Not reported: a filter that cannot run is the client's mistake.
+        def handle_invalid_filter(exception)
+          render_error(
+            code: ERROR_CODES[:parameter_invalid],
+            message: exception.message,
+            status: :unprocessable_content,
+            details: { "q[#{exception.filter}]" => [exception.message] }
           )
         end
 

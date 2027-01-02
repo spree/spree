@@ -22,7 +22,7 @@ import {
 import { CircleAlertIcon, InfoIcon } from '@spree/dashboard-ui/icons'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useOauthApplications, useSaveOauthApplication } from '../../hooks/use-oauth'
+import { useOauthRegistrations, useSaveOauthApplication } from '../../hooks/use-oauth'
 import { ChoiceCardPicker } from './choice-card-picker'
 
 type McpConnectSheetProps = {
@@ -96,7 +96,7 @@ export function McpConnectSheet({ open, onOpenChange }: McpConnectSheetProps) {
   const [customName, setCustomName] = useState('')
   const [customUri, setCustomUri] = useState('')
   const [failure, setFailure] = useState<string | null>(null)
-  const { data: existing } = useOauthApplications()
+  const registrations = useOauthRegistrations()
 
   // Where this dashboard's own API calls go — either a configured origin or
   // the page's own, which is what a proxied or multi-hostname deployment
@@ -117,9 +117,13 @@ export function McpConnectSheet({ open, onOpenChange }: McpConnectSheetProps) {
     // Picking the same client twice is reconnecting it, not registering a
     // second one — two rows with two ids would leave a merchant guessing
     // which to paste.
-    const already = existing?.data?.find((candidate) => candidate.name === name)
-
     try {
+      // Read again when the list failed to load, since connecting without it
+      // could register a second one.
+      const existing =
+        registrations.data ?? (await registrations.refetch({ throwOnError: true })).data
+      const already = existing?.data.find((candidate) => candidate.name === name)
+
       if (!already) {
         setCreated(await register.mutateAsync({ name, redirect_uri: redirectUri }))
         return
@@ -159,9 +163,8 @@ export function McpConnectSheet({ open, onOpenChange }: McpConnectSheetProps) {
     setFailure(null)
   }
 
-  const canConnect = selected
-    ? !register.isPending
-    : !register.isPending && Boolean(customName.trim() && customUri.trim())
+  const busy = register.isPending || registrations.isLoading
+  const canConnect = !busy && (selected ? true : Boolean(customName.trim() && customUri.trim()))
 
   return (
     <Sheet open={open} onOpenChange={reset}>

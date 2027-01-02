@@ -43,6 +43,18 @@ module Spree
 
     self.whitelisted_ransackable_attributes = %w[email]
 
+    # Derived, not a column: expiry is a date fact, acceptance and revocation
+    # are stamps.
+    #
+    # @return [String]
+    def status
+      if accepted? then 'accepted'
+      elsif revoked? then 'revoked'
+      elsif expired? then 'expired'
+      else 'pending'
+      end
+    end
+
     # @return [Boolean]
     def pending?
       accepted_at.nil? && revoked_at.nil? && !expired?
@@ -63,7 +75,7 @@ module Spree
       expires_at < Time.current
     end
 
-    # Withdraws a pending invitation; its token then 404s on lookup.
+    # Withdraws a pending invitation; its token can then no longer be accepted.
     #
     # @return [Boolean]
     def revoke!

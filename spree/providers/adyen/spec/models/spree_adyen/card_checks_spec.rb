@@ -67,7 +67,7 @@ RSpec.describe SpreeAdyen::CardChecks do
     end
 
     it 'does not flag a payment whose postal code matched and street was not checked' do
-      payment = build(:payment, **described_class.risk_codes('15 Postal code matches, address not checked', '1 Matches'))
+      payment = Spree::Payment.new(**described_class.risk_codes('15 Postal code matches, address not checked', '1 Matches'))
 
       expect(payment.is_avs_risky?).to be(false)
       expect(payment.is_cvv_risky?).to be(false)

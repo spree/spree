@@ -548,9 +548,9 @@ Promotions, price lists, and payment methods each pick their editor by type. The
 
 ### `promotion.action_form.<type>`
 
-| Where | The sheet that edits one promotion action (e.g. `promotion.action_form.free_shipping`) |
+| Where | The sheet that edits one discount of a promotion, a promotion action in the API (e.g. `promotion.action_form.my_action`) |
 |---|---|
-| Use | A custom editor for an action — calculators, line-item pickers |
+| Use | A custom editor for an action your extension adds, or in place of the built-in settings of an existing one. With it registered, the promotion form shows a **Set up** button that opens your editor instead of its own fields |
 | Context | `{ draft, onSave, onClose }` — same as rules |
 
 ### `price_list.rule_form.<type>`

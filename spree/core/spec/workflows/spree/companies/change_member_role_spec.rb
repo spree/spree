@@ -1,19 +1,27 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Companies::ChangeMemberRole do
-  let(:company) { create(:company) }
-  let!(:manager) { create(:company_membership, company: company, role: company.admin_role) }
+  use_record_fixtures
+
+  let(:company) { Spree::Company.create!(name: 'Acme Corp 1') }
+  let!(:manager) do
+    Spree::CompanyMembership.create!(
+      customer: spree_customers(:jane),
+      company: company,
+      role: company.admin_role
+    )
+  end
   let(:actor) { manager.customer }
 
   it 'gives a member another of the company roles' do
-    buyer = create(:company_membership, company: company)
+    buyer = Spree::CompanyMembership.create!(customer: spree_customers(:sam), company: company)
 
     expect(described_class.call(membership: buyer, role: company.admin_role, actor: actor)).to be_success
     expect(buyer.reload.role).to eq(company.admin_role)
   end
 
   it "refuses another company's role" do
-    result = described_class.call(membership: manager, role: create(:company).admin_role)
+    result = described_class.call(membership: manager, role: Spree::Company.create!(name: 'Acme Corp 2').admin_role)
 
     expect(result).to be_failure
     expect(result.value.errors[:role]).to be_present
@@ -27,8 +35,12 @@ RSpec.describe Spree::Companies::ChangeMemberRole do
   end
 
   it 'refuses an actor who no longer manages members' do
-    buyer = create(:company_membership, company: company)
-    demoted = create(:company_membership, company: company, role: company.buyer_role).customer
+    buyer = Spree::CompanyMembership.create!(customer: spree_customers(:sam), company: company)
+    demoted = Spree::CompanyMembership.create!(
+      customer: spree_customers(:ana),
+      company: company,
+      role: company.buyer_role
+    ).customer
 
     result = described_class.call(membership: buyer, role: company.admin_role, actor: demoted)
 
@@ -39,7 +51,11 @@ RSpec.describe Spree::Companies::ChangeMemberRole do
 
   it 'reads the new role as it is now, not as it was when it was loaded' do
     company.admin_role.update!(permissions: %w[write_company_members read_company_profile])
-    buyer = create(:company_membership, company: company, role: company.roles.create!(name: 'viewer', permissions: %w[read_company_profile]))
+    buyer = Spree::CompanyMembership.create!(
+      customer: spree_customers(:sam),
+      company: company,
+      role: company.roles.create!(name: 'viewer', permissions: %w[read_company_profile])
+    )
     role = company.roles.create!(name: 'clerk', permissions: %w[read_company_profile])
     Spree::CompanyRole.find(role.id).update!(permissions: %w[read_company_orders])
 
@@ -50,10 +66,10 @@ RSpec.describe Spree::Companies::ChangeMemberRole do
   end
 
   it 'reads the tree as it is now, not as it was when the member was loaded' do
-    division = create(:company, store: company.store, kind: 'division', parent: company)
-    buyer = create(:company_membership, company: division)
+    division = Spree::Company.create!(name: 'Acme Corp 3', store: company.store, kind: 'division', parent: company)
+    buyer = Spree::CompanyMembership.create!(customer: spree_customers(:sam), company: division)
     buyer.company.root
-    Spree::Company.find(division.id).update!(parent: create(:company, store: company.store))
+    Spree::Company.find(division.id).update!(parent: Spree::Company.create!(name: 'Acme Corp 4', store: company.store))
 
     result = described_class.call(membership: buyer, role: division.admin_role, actor: actor)
 

@@ -87,18 +87,9 @@ A shop offers monogramming. Shoppers type their initials when they add a product
     ```
   </Step>
   <Step title="Generate the subscriber">
-    <Tabs>
-      <Tab title="Spree CLI">
-        ```bash
-        spree generate subscriber MonogramWorkshop order.placed
-        ```
-      </Tab>
-      <Tab title="Without CLI">
-        ```bash
-        bin/rails g spree:subscriber MonogramWorkshop order.placed
-        ```
-      </Tab>
-    </Tabs>
+    ```bash
+    spree generate subscriber MonogramWorkshop order.placed
+    ```
 
     The generator writes the class and a spec, and registers the subscriber in `server/config/initializers/spree.rb`.
   </Step>
@@ -296,7 +287,7 @@ Most records announce `created`, `updated` and `deleted`, and business moments g
 | `collection` | `published`, `unpublished` |
 | `company` | `created`, `deleted`, `updated` |
 | `company_invitation` | `accepted`, `created`, `deleted`, `revoked`, `updated` |
-| `customer` | `anonymized`, `email_changed`, `password_reset`, `password_reset_requested` ² |
+| `customer` | `anonymized`, `email_changed`, `email_confirmation_requested` ², `email_confirmed`, `password_reset`, `password_reset_requested` ² |
 | `data_request` | `completed`, `confirmation_requested` ², `created`, `deleted`, `updated` |
 | `delivery` | `created`, `deleted`, `updated` |
 | `digital_asset` | `created`, `deleted`, `updated` |
@@ -347,7 +338,7 @@ Most records announce `created`, `updated` and `deleted`, and business moments g
 | `store` | `updated` |
 | `store_credit` | `created`, `deleted`, `updated` |
 | `supplier` | `created`, `deleted`, `updated` |
-| `tax_exemption_certificate` | `verified` |
+| `tax_exemption_certificate` | `revoked`, `submitted`, `verified` |
 | `tax_identifier` | `number_changed` |
 | `user` | `created`, `deleted`, `updated` |
 | `variant` | `created`, `deleted`, `updated` |

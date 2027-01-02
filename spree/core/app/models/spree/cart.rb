@@ -372,15 +372,39 @@ module Spree
     def payment_session_settled?
       return false unless persisted?
 
-      accepted = payment_sessions.where(status: %w[processing completed])
-      voided = payments.where(status: Spree::Payment::INVALID_STATUSES).where(session_payment_match)
-      live = payments.valid.where(session_payment_match)
+      # Queried rather than read from loaded associations: callers decide on
+      # it under the cart's lock, where another request may just have paid.
+      # Only the columns, so a session left by an uninstalled provider, whose
+      # class no longer loads, cannot break the cart.
+      accepted_money?(payment_sessions.scope.pluck(:status, :external_id, :payment_method_id),
+                      payments.scope.pluck(:status, :response_code, :payment_method_id))
+    end
 
-      # An accepted session holds the cart while it has no void or failed
-      # payment, or while a payment settled from it is still valid.
-      accepted.where.not(voided.arel.exists).exists? ||
-        accepted.where(live.arel.exists).exists? ||
-        payments.valid.where.not(status: 'checkout').where(payment_sessions.where(session_payment_match).arel.exists).exists?
+    # The tax number recorded on the payment session whose money this cart
+    # holds, the latest when there are several.
+    #
+    # @return [Hash, nil] without a +value+ when it was paid without a number, nil when
+    #   nothing was paid or nobody recorded it
+    def tax_identifier_snapshot_at_payment
+      return unless persisted?
+
+      recorded = payment_sessions.scope.where.not(tax_identifier_snapshot: nil).order(id: :desc).
+                 pluck(:status, :external_id, :payment_method_id, :tax_identifier_snapshot)
+      return if recorded.empty?
+
+      paid = payments.scope.pluck(:status, :response_code, :payment_method_id)
+      recorded.find { |*session, _snapshot| accepted_money?([session], paid) }&.last
+    end
+
+    # The same answer from the loaded payments and sessions, for showing it:
+    # a list of carts then reads them once for the whole list.
+    #
+    # @return [Boolean]
+    def payment_in_progress?
+      accepted_money?(payment_sessions.map { |session| [session.status, session.external_id, session.payment_method_id] },
+                      payments.map { |payment| [payment.status, payment.response_code, payment.payment_method_id] })
+    rescue ActiveRecord::SubclassNotFound
+      payment_session_settled?
     end
 
     # Sessions whose payment still holds money on this cart: recorded, past
@@ -453,6 +477,7 @@ module Spree
       return if completed?
 
       previous_selections = keep_selection ? fulfillments.selected_rates_by_stock_location : {}
+      pickup_points = keep_selection ? chosen_pickup_points : {}
 
       discounts.for_fulfillments.delete_all
       tax_lines.for_fulfillments.delete_all
@@ -477,6 +502,7 @@ module Spree
         fulfillments << fulfillment
       end
       prune_undeliverable_fulfillments!
+      restore_pickup_points(pickup_points)
       fulfillments.reload
     end
 
@@ -510,21 +536,34 @@ module Spree
 
     # Quotes the delivery options again when {#delivery_rates_stale?}. The
     # customer's choice is kept while its method is still offered; otherwise
-    # the default rate takes its place and the totals follow. Callers hold the
-    # cart's lock.
+    # the default rate takes its place and the totals follow. A choice, a
+    # price or a total that moved is recorded in +warnings+, so nobody pays a
+    # total the customer has not seen. Callers hold the cart's lock.
     #
     # @return [Boolean] whether the options were quoted again
     def refresh_stale_delivery_rates!
       return false unless delivery_rates_stale?
 
-      pickup_points = fulfillments.where.not(pickup_point_data: nil).map do |fulfillment|
-        [fulfillment.stock_location_id, fulfillment.delivery_method&.id, fulfillment.pickup_point_data]
-      end
+      quoted = [total, chosen_deliveries]
 
       rebuild_fulfillments!
-      restore_pickup_points(pickup_points)
       recalculate_totals!
+      return true if [total, chosen_deliveries] == quoted
+
+      self.warnings |= [{ code: 'delivery_option_changed', message: I18n.t('spree.delivery_option_changed') }]
       true
+    end
+
+    # What the customer chose for delivery and what it costs them: per origin,
+    # since each ships its own parcel, and with the service, since a carrier
+    # method quotes one rate per service.
+    #
+    # @return [Array<Array>] the origin, delivery method, carrier, service and cost of each selected rate
+    def chosen_deliveries
+      Spree::DeliveryRate.joins(:fulfillment).
+        where(Spree::Fulfillment.table_name => { cart_id: id }, selected: true).
+        pluck(Spree::Fulfillment.arel_table[:stock_location_id], :delivery_method_id, :carrier, :service_level, :cost).
+        sort_by { |row| row.map(&:to_s) }
     end
 
     # Drops proposals that found no delivery rates and surfaces a
@@ -620,6 +659,37 @@ module Spree
       ).orderable_variants
     end
 
+    # Which of the cart's variants its buyer may order. Carts loaded as a list
+    # are answered together, one read for all that share a buyer, company,
+    # channel and market. Kept until the cart is reloaded.
+    #
+    # @return [Set<Integer>]
+    def orderable_variant_ids
+      buyer = buyer_key
+      variant_ids = line_items.map(&:variant_id)
+      return @orderability[:orderable] if @orderability && @orderability[:buyer] == buyer && @orderability[:checked].superset?(variant_ids.to_set)
+
+      alike = listed_carts_of_same_buyer
+      checked = alike.flat_map { |cart| cart.line_items.map(&:variant_id) }.to_set
+      orderable = orderable_variants.where(id: checked.to_a).pluck(:id).to_set
+      alike.each { |cart| cart.orderability = { buyer: buyer, checked: checked, orderable: orderable } }
+      orderable
+    end
+
+    def reload(*)
+      @orderability = nil
+      super
+    end
+
+    # The carts this one was listed with that share its buyer, company, channel
+    # and market, itself included: the ones a single catalog check can answer.
+    #
+    # @return [Array<Spree::Cart>]
+    def listed_carts_of_same_buyer
+      listed = lazy_preload_context&.records&.grep(Spree::Cart) || []
+      [self] | listed.select { |cart| cart.buyer_key == buyer_key }
+    end
+
     # Removes out-of-stock/discontinued items and populates warnings
     # (mirrors Order#remove_out_of_stock_items!).
     def remove_out_of_stock_items!
@@ -676,6 +746,17 @@ module Spree
       self
     end
 
+    protected
+
+    attr_writer :orderability
+
+    # Everything {#orderable_variants} depends on. The named company, not the
+    # resolved one: the same buyer naming the same company resolves alike, and
+    # comparing a list of carts must not look up memberships.
+    def buyer_key
+      [store_id, channel_id, market_id, customer_id, company_id]
+    end
+
     private
 
     def cancel_payment_sessions_in_other_currencies
@@ -685,15 +766,30 @@ module Spree
       Spree::Payments::CancelUnusedSessionsJob.perform_later(cart_id: id)
     end
 
+    # @return [Hash{Array => Array<Hash, nil>}] each parcel's pickup point, nil
+    #   for a parcel without one, by origin and delivery method
+    def chosen_pickup_points
+      parcels_by_delivery(fulfillments.includes(selected_delivery_rate: :delivery_method).order(:id)).
+        transform_values { |parcels| parcels.map(&:pickup_point_data) }.
+        select { |_delivery, points| points.any? }
+    end
+
     # A pickup point the customer chose stays chosen while the re-quoted
-    # fulfillment from the same origin still selects the same method.
+    # fulfillment from the same origin still selects the same method. One
+    # origin can ship several parcels: each keeps its own point, and when their
+    # number changed the chosen points go to the first ones.
     def restore_pickup_points(pickup_points)
-      pickup_points.each do |stock_location_id, delivery_method_id, pickup_point_data|
-        fulfillment = fulfillments.detect do |candidate|
-          candidate.stock_location_id == stock_location_id && candidate.delivery_method&.id == delivery_method_id
-        end
-        fulfillment&.update_columns(pickup_point_data: pickup_point_data)
+      return if pickup_points.empty?
+
+      parcels_by_delivery(fulfillments.sort_by(&:id)).each do |delivery, parcels|
+        points = pickup_points.fetch(delivery, [])
+        points = points.compact if points.size != parcels.size
+        parcels.zip(points) { |parcel, point| parcel.update_columns(pickup_point_data: point) if point }
       end
+    end
+
+    def parcels_by_delivery(parcels)
+      parcels.group_by { |parcel| [parcel.stock_location_id, parcel.delivery_method&.id] }
     end
 
     # A missing required order field is a checkout requirement, so the
@@ -702,16 +798,23 @@ module Spree
       false
     end
 
-    # Correlates a payment with the payment session it was settled from, for
-    # the EXISTS subqueries in +payment_session_settled?+.
-    def session_payment_match
-      payments_table = Spree::Payment.arel_table
-      sessions_table = Spree::PaymentSession.arel_table
+    # See +payment_session_settled?+.
+    #
+    # @param sessions [Array<Array>] each session's status, external id and payment method id
+    # @param all_payments [Array<Array>] each payment's status, response code and payment method id
+    def accepted_money?(sessions, all_payments)
+      statuses = all_payments.select { |_, response_code, _| response_code.present? }.
+                 group_by { |_, response_code, payment_method_id| [response_code, payment_method_id] }.
+                 transform_values { |rows| rows.map(&:first) }
 
-      same_identifier = payments_table[:response_code].eq(sessions_table[:external_id])
-      same_method = payments_table[:payment_method_id].eq(sessions_table[:payment_method_id])
+      sessions.any? do |status, external_id, payment_method_id|
+        own = statuses.fetch([external_id, payment_method_id], [])
+        live = own - Spree::Payment::INVALID_STATUSES
 
-      same_identifier.and(same_method)
+        # An accepted session holds the cart while it has no void or failed
+        # payment, or while a payment settled from it is still valid.
+        (status.in?(%w[processing completed]) && (live.any? || own.empty?)) || (live - ['checkout']).any?
+      end
     end
   end
 end

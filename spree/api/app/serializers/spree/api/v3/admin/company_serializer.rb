@@ -6,9 +6,18 @@ module Spree
           include Concerns::ExternalReferencesAttribute
 
           typelize children_count: :number, members_count: :number,
+                   registered_by_id: [:string, nullable: true, comment: 'The customer who registered the company from the ' \
+                                                                        'storefront. Null when staff created it'],
+                   awaiting_email_confirmation: [:boolean, optional: false,
+                                                           comment: 'Whether the company cannot trade, whatever its status, because ' \
+                                                                    'the customer who registered it has not confirmed their email'],
                    metadata: 'Record<string, unknown> | null'
 
           attributes :metadata, created_at: :iso8601, updated_at: :iso8601
+
+          prefixed_id_attributes :registered_by
+
+          attribute :awaiting_email_confirmation, &:awaiting_email_confirmation?
 
           # Saves the dashboard a request per row just to render the tree
           # expander and "3 members".

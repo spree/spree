@@ -711,10 +711,8 @@ test.describe('customers', () => {
     const email = `e2e-storeless-${Date.now()}@example.com`
     runRailsBootstrap(
       `
-      require 'factory_bot'
-      require 'spree/testing_support/factories'
       Spree::Events.disable!
-      customer = FactoryBot.create(:customer, email: '${email}', store: Spree::Store.default)
+      customer = Spree.customer_class.create!(email: '${email}', store: Spree::Store.default, password: 'secret123')
       customer.update_column(:store_id, nil)
       puts({ id: customer.id }.to_json)
       `,

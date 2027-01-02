@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::RolesController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
@@ -10,7 +12,7 @@ RSpec.describe Spree::Api::V3::Admin::RolesController, type: :controller do
   before { request.headers.merge!(headers) }
 
   describe 'GET #index' do
-    let!(:role) { create(:role, name: 'support', permissions: %w[read_orders]) }
+    let!(:role) { Spree::Role.create!(resource: @default_store, name: 'support', permissions: %w[read_orders]) }
 
     it 'lists roles with permissions and mutability' do
       get :index, as: :json
@@ -28,7 +30,7 @@ RSpec.describe Spree::Api::V3::Admin::RolesController, type: :controller do
     # The staff Roles page feeds the staff role picker, so a role owned by
     # another resource would be assignable to store staff.
     it 'omits roles owned by another resource' do
-      create(:role, name: 'seller_manager', resource: create(:customer_group))
+      Spree::Role.create!(name: 'seller_manager', resource: Spree::CustomerGroup.create!(name: 'Customer Group 1'))
 
       get :index, as: :json
 
@@ -63,9 +65,11 @@ RSpec.describe Spree::Api::V3::Admin::RolesController, type: :controller do
 
     context 'as a staffer with limited permissions' do
       let(:staffer) do
-        create(:admin_user, :without_admin_role).tap do |user|
-          create(:role_user, user: user,
-                 role: create(:role, name: 'team_manager', permissions: %w[write_staff read_orders]))
+        Spree.admin_user_class.create!(email: 'staffer@example.com', password: 'secret123').tap do |user|
+          Spree::RoleUser.create!(
+            user: user,
+            role: Spree::Role.create!(resource: @default_store, name: 'team_manager', permissions: %w[write_staff read_orders])
+          )
         end
       end
       let(:headers) do
@@ -92,9 +96,10 @@ RSpec.describe Spree::Api::V3::Admin::RolesController, type: :controller do
         Spree.permissions.register_scope(
           :products, group: :catalog, audiences: %i[dummy_model], resources: -> { [Spree::Product] }
         )
-        create(:role_user, user: staffer,
-               role: create(:role, name: 'seller_catalog', permissions: %w[write_products],
-                                   resource: Spree::DummyModel.create!(name: 'Seller A')))
+        Spree::RoleUser.create!(
+          user: staffer,
+          role: Spree::Role.create!(name: 'seller_catalog', permissions: %w[write_products], resource: Spree::DummyModel.create!(name: 'Seller A'))
+        )
 
         post :create, params: { name: 'sneaky', permissions: %w[write_products] }, as: :json
 
@@ -107,9 +112,11 @@ RSpec.describe Spree::Api::V3::Admin::RolesController, type: :controller do
       # Privileges held on OTHER stores don't count: the caller's grant is
       # their roles on the store the request runs against.
       it 'ignores keys the caller holds only on a different store' do
-        store_b = create(:store)
-        create(:role_user, user: staffer,
-               role: create(:role, name: 'b_products', permissions: %w[write_products], resource: store_b))
+        store_b = spree_stores(:other)
+        Spree::RoleUser.create!(
+          user: staffer,
+          role: Spree::Role.create!(name: 'b_products', permissions: %w[write_products], resource: store_b)
+        )
 
         post :create, params: { name: 'sneaky', permissions: %w[write_products] }, as: :json
 
@@ -118,7 +125,7 @@ RSpec.describe Spree::Api::V3::Admin::RolesController, type: :controller do
     end
 
     context 'via a secret API key with limited scopes' do
-      let(:caller_key) { create(:api_key, :secret, store: store, scopes: %w[write_staff read_orders]) }
+      let(:caller_key) { create_api_key(name: 'API key 1', store: store, scopes: %w[write_staff read_orders]) }
       let(:headers) { { 'x-spree-api-key' => caller_key.plaintext_token } }
 
       it 'is bounded by the key scopes' do
@@ -136,7 +143,7 @@ RSpec.describe Spree::Api::V3::Admin::RolesController, type: :controller do
   end
 
   describe 'PATCH #update' do
-    let!(:role) { create(:role, name: 'support', permissions: %w[read_orders]) }
+    let!(:role) { Spree::Role.create!(resource: @default_store, name: 'support', permissions: %w[read_orders]) }
 
     it 'updates name, description and permissions' do
       patch :update, params: { id: role.prefixed_id, name: 'helpdesk', permissions: %w[read_orders read_customers] }, as: :json
@@ -164,14 +171,23 @@ RSpec.describe Spree::Api::V3::Admin::RolesController, type: :controller do
     # refused for a role beyond the caller's own privileges.
     context 'as a staffer with limited permissions' do
       let(:staffer) do
-        create(:admin_user, :without_admin_role).tap do |user|
-          create(:role_user, user: user, role: create(:role, name: 'team_manager', permissions: %w[write_staff read_orders]))
+        Spree.admin_user_class.create!(email: 'staffer@example.com', password: 'secret123').tap do |user|
+          Spree::RoleUser.create!(
+            user: user,
+            role: Spree::Role.create!(resource: @default_store, name: 'team_manager', permissions: %w[write_staff read_orders])
+          )
         end
       end
       let(:headers) do
         { 'Authorization' => "Bearer #{Spree::Api::V3::TestingSupport.generate_jwt(staffer, audience: Spree::Api::V3::JwtAuthentication::JWT_AUDIENCE_ADMIN)}" }
       end
-      let!(:finance) { create(:role, name: 'finance', permissions: %w[write_payments write_refunds read_orders]) }
+      let!(:finance) do
+        Spree::Role.create!(
+          resource: @default_store,
+          name: 'finance',
+          permissions: %w[write_payments write_refunds read_orders]
+        )
+      end
 
       it 'forbids emptying a role that holds keys beyond its own grant' do
         patch :update, params: { id: finance.prefixed_id, permissions: [] }, as: :json
@@ -217,9 +233,15 @@ RSpec.describe Spree::Api::V3::Admin::RolesController, type: :controller do
     end
 
     context 'via a secret API key with limited scopes' do
-      let(:caller_key) { create(:api_key, :secret, store: store, scopes: %w[write_staff read_orders]) }
+      let(:caller_key) { create_api_key(name: 'API key 2', store: store, scopes: %w[write_staff read_orders]) }
       let(:headers) { { 'x-spree-api-key' => caller_key.plaintext_token } }
-      let!(:finance) { create(:role, name: 'finance', permissions: %w[write_payments read_orders]) }
+      let!(:finance) do
+        Spree::Role.create!(
+          resource: @default_store,
+          name: 'finance',
+          permissions: %w[write_payments read_orders]
+        )
+      end
 
       it 'is bounded by the key scopes when removing keys' do
         patch :update, params: { id: finance.prefixed_id, permissions: %w[read_orders] }, as: :json
@@ -232,7 +254,7 @@ RSpec.describe Spree::Api::V3::Admin::RolesController, type: :controller do
 
   describe 'DELETE #destroy' do
     it 'deletes an unreferenced role' do
-      role = create(:role, name: 'obsolete')
+      role = Spree::Role.create!(resource: @default_store, name: 'obsolete')
 
       delete :destroy, params: { id: role.prefixed_id }, as: :json
 
@@ -248,8 +270,8 @@ RSpec.describe Spree::Api::V3::Admin::RolesController, type: :controller do
     end
 
     it 'refuses to delete a role still assigned to staff' do
-      role = create(:role, name: 'in_use')
-      create(:role_user, user: create(:admin_user, :without_admin_role), role: role)
+      role = Spree::Role.create!(resource: @default_store, name: 'in_use')
+      Spree::RoleUser.create!(user: Spree.admin_user_class.create!(email: 'staffer@example.com', password: 'secret123'), role: role)
 
       delete :destroy, params: { id: role.prefixed_id }, as: :json
 

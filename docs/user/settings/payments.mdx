@@ -13,6 +13,8 @@ To manage them, navigate to **Settings → Payments**, under the **Selling** gro
 
 ## Reviewing Your Payments
 
+![The Payments page, with the payment providers and the manual methods](/docs/images/user/settings/payments/1-payments-page.png)
+
 The page has three sections:
 
 - **Payment providers** - Outside providers that process cards and wallets, such as Stripe. Each connected provider has its own card, with a row for each of its accounts showing its logo and status: **Active**, **Disabled** or **Not connected**. The switch on a row turns that account on or off.
@@ -43,9 +45,8 @@ The provider decides what actually processes the payment, and which settings app
 
 **Manual payment methods** need no credentials because nothing is being processed elsewhere:
 
-- **Check** - Records that a customer will pay by cheque or bank transfer. The order is created and your team marks it paid when the money arrives.
+- **Check** - Records that a customer will pay by check, bank transfer or on invoice. Set **When to charge customers** to **Manually**, so your team marks the order paid when the money arrives. See [How to offer payment by invoice](#how-to-offer-payment-by-invoice).
 - **Store Credit** - Lets customers pay with credit already on their account.
-- **Custom Payment Source Method** - A generic method for payment arrangements handled outside Spree, such as an account customer paying on invoice.
 
 **Bogus** is a test provider that simulates payments without moving money. It appears under **Payment providers**. Use it to try a checkout end to end, and keep it **Admin only** so customers never see it.
 
@@ -87,7 +88,9 @@ Which one suits depends on how quickly you fulfil:
 
 **On dispatch** suits made-to-order goods, pre-orders and anything with a wait, where charging weeks before a customer receives anything invites complaints and refunds. The amount is reserved at checkout so you know the card is good, and taken when the parcel leaves.
 
-**Manually** suits orders that need a person to decide, such as a business order awaiting approval, a quote being finalised, or an order shipping in parts. Staff take the payment when they are ready.
+**Manually** suits orders that need a person to decide, such as an order you check before accepting it, or one shipping in parts. It is also the right choice when the customer pays later by bank transfer. Staff take the payment when they are ready.
+
+<Warning>A manual method such as **Check** follows the store setting too. With **At checkout**, its orders are marked **Paid** as soon as they are placed, although no money has arrived. Set the method itself to **Manually**.</Warning>
 
 <Warning>Reserved amounts do not hold indefinitely. Card authorisations expire after a period set by the card network, so **On dispatch** and **Manually** need the order fulfilled or the payment taken within that window, or the reservation lapses and has to be retaken.</Warning>
 
@@ -101,11 +104,27 @@ The **Availability** section of a method's panel decides when customers are offe
 | **Market** | In the markets you pick. |
 | **Order total** | When the order total is within a minimum and maximum, set separately for each currency. A currency left blank is not limited. |
 | **Customer group** | To signed-in customers in the groups you pick. Guests never see it. |
-| **Company** | To orders placed for a company. Pick companies to narrow it to those companies and their divisions. |
+| **Company** | To orders placed for a company, with **Only for company orders** on. Pick companies to narrow it to those companies and their divisions. |
 
 A **Channel**, **Market** or **Customer group** condition with nothing picked does not limit the method, and a **Customer group** condition left empty also lets guests through. Every condition must be met for the method to appear. To stop using a condition, remove it. **Availability** only appears while **Visible in storefront** is on, because a method only your team sees has no checkout to limit.
 
 <Note>Conditions apply to customers checking out on your storefront. Your team can still record any active method against an order in the dashboard.</Note>
+
+### How to offer payment by invoice
+
+Let business customers order now and pay after they get your invoice:
+
+1. Click **Add manual method** and choose **Check** as the provider.
+2. Name it, such as `Pay by invoice`, and use the description to say how to pay.
+3. Set **When to charge customers** to **Manually**.
+4. Under **Availability**, click **Add condition**, choose **Company** and keep **Only for company orders** on. Shoppers buying for themselves don't see the method.
+5. Click **Create payment method**.
+
+![The Pay by invoice method, charged manually and offered only for company orders](/docs/images/user/settings/payments/4-pay-by-invoice.png)
+
+Orders paid this way are placed as **Authorized** with the full amount outstanding. Send the customer an [<u>invoice</u>](/user/orders/invoices), and click **Capture** on the order when the money arrives.
+
+<Note>Payment terms such as net 30, with due dates, are part of [Spree Enterprise](https://spreecommerce.org/enterprise/).</Note>
 
 ### Running two accounts with one provider
 
@@ -131,6 +150,7 @@ Open the method's panel and click **Delete**. Spree confirms that the method wil
 
 ## Further Reading
 
+- [<u>Let Shoppers' AI Agents Pay</u>](/integrations/payments/stripe#let-shoppers-ai-agents-pay) - Taking payments from a shopper's AI assistant through Stripe
 - [<u>Taxes</u>](/user/settings/taxes) - Whether tax follows the shipping or the billing address
 - [<u>Processing Orders</u>](/user/orders/processing-orders) - Taking a payment that was reserved rather than captured
 - [<u>Issue Store Credits</u>](/user/loyalty/store-credits) - Adding credit that the Store Credit method can spend

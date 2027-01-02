@@ -1,0 +1,29 @@
+DEFAULTS: &DEFAULTS
+  first_name: John
+  last_name: Doe
+  company: Company
+  address2: Northwest
+  city: New York
+  postal_code: "10118"
+  phone: 555-555-0199
+  alternative_phone: 555-555-0199
+  country_code: US
+  state_code: NY
+
+# Addresses nothing refers to.
+<% %w[home office cabin].each do |address| %>
+<%= address %>:
+  <<: *DEFAULTS
+  address1: <%= Spree::TestingSupport::RecordFixtures.street_for(address) %>
+<% end %>
+
+<% (Spree::TestingSupport::RecordFixtures::PACKED_ORDERS + Spree::TestingSupport::RecordFixtures::UNPACKED_ORDERS + Spree::TestingSupport::RecordFixtures::EMPTY_ORDERS + Spree::TestingSupport::RecordFixtures::PAIR_ORDERS +
+    Spree::TestingSupport::RecordFixtures::CHECKOUT_CARTS.map { |cart| "#{cart}_cart" }).each do |owner| %>
+<%= owner %>_billing:
+  <<: *DEFAULTS
+  address1: <%= Spree::TestingSupport::RecordFixtures.street_for("#{owner}_billing") %>
+
+<%= owner %>_shipping:
+  <<: *DEFAULTS
+  address1: <%= Spree::TestingSupport::RecordFixtures.street_for("#{owner}_shipping") %>
+<% end %>

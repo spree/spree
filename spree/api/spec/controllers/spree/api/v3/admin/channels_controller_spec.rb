@@ -1,17 +1,19 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Api::V3::Admin::ChannelsController, type: :controller do
+  use_record_fixtures
+
   render_views
 
   include_context 'API v3 Admin authenticated'
 
-  let!(:channel) { create(:channel, store: store, name: 'Wholesale', code: 'wholesale') }
-  let!(:product) { create(:product) }
+  let!(:channel) { Spree::Channel.create!(store: store, name: 'Wholesale', code: 'wholesale') }
+  let!(:product) { spree_products(:shirt) }
 
   before { request.headers.merge!(headers) }
 
   describe 'POST #add_products' do
-    let!(:other_product) { create(:product) }
+    let!(:other_product) { spree_products(:cap) }
 
     before { Spree::ProductPublication.where(channel: channel).delete_all }
 
@@ -39,7 +41,7 @@ RSpec.describe Spree::Api::V3::Admin::ChannelsController, type: :controller do
     end
 
     it 'publishes a product that has no publications yet (first-time onboarding)' do
-      fresh = create(:product)
+      fresh = spree_products(:belt)
       Spree::ProductPublication.where(product: fresh).delete_all
 
       post :add_products, params: {
@@ -52,8 +54,8 @@ RSpec.describe Spree::Api::V3::Admin::ChannelsController, type: :controller do
     end
 
     it 'does not publish a product owned by another store' do
-      other_store = create(:store)
-      cross_store = create(:product, store: other_store)
+      other_store = spree_stores(:other)
+      cross_store = create_product(name: 'Product 1', sku: 'PRODUCT-1', store: other_store)
 
       post :add_products, params: {
         id: channel.prefixed_id, product_ids: [cross_store.prefixed_id]
@@ -90,7 +92,7 @@ RSpec.describe Spree::Api::V3::Admin::ChannelsController, type: :controller do
     end
 
     it '404s when the channel belongs to a different store' do
-      foreign_channel = create(:channel, store: create(:store), code: 'foreign')
+      foreign_channel = Spree::Channel.create!(name: 'Channel 2', store: spree_stores(:other), code: 'foreign')
 
       post :add_products, params: {
         id: foreign_channel.prefixed_id, product_ids: [product.prefixed_id]
@@ -101,7 +103,7 @@ RSpec.describe Spree::Api::V3::Admin::ChannelsController, type: :controller do
   end
 
   describe 'POST #remove_products' do
-    let!(:other_product) { create(:product) }
+    let!(:other_product) { spree_products(:cap) }
 
     before do
       channel.add_products([product.id, other_product.id])
@@ -128,7 +130,7 @@ RSpec.describe Spree::Api::V3::Admin::ChannelsController, type: :controller do
     end
 
     it 'is a no-op for products not currently on the channel' do
-      stray = create(:product)
+      stray = spree_products(:belt)
 
       expect do
         post :remove_products, params: {
@@ -141,8 +143,8 @@ RSpec.describe Spree::Api::V3::Admin::ChannelsController, type: :controller do
     end
 
     it 'is a no-op for products that have no publication on this channel' do
-      other_store = create(:store)
-      foreign = create(:product, store: other_store)
+      other_store = spree_stores(:other)
+      foreign = create_product(name: 'Product 2', sku: 'PRODUCT-2', store: other_store)
 
       expect do
         post :remove_products, params: {
@@ -156,7 +158,7 @@ RSpec.describe Spree::Api::V3::Admin::ChannelsController, type: :controller do
     end
 
     it '404s when the channel belongs to a different store' do
-      foreign_channel = create(:channel, store: create(:store), code: 'foreign')
+      foreign_channel = Spree::Channel.create!(name: 'Channel 3', store: spree_stores(:other), code: 'foreign')
 
       post :remove_products, params: {
         id: foreign_channel.prefixed_id, product_ids: [product.prefixed_id]
@@ -166,10 +168,10 @@ RSpec.describe Spree::Api::V3::Admin::ChannelsController, type: :controller do
     end
   end
 
-  { categories: :category, collections: :collection }.each do |records, factory|
+  { categories: Spree::Category, collections: Spree::Collection }.each do |records, record_class|
     describe "POST #add_#{records} and #remove_#{records}" do
-      let!(:record) { create(factory, :unpublished, store: store) }
-      let(:ids_param) { :"#{factory}_ids" }
+      let!(:record) { record_class.create!(name: 'Summer', store: store) }
+      let(:ids_param) { :"#{records.to_s.singularize}_ids" }
 
       it 'publishes the listed records on the channel, with a window when given, and takes them off again' do
         opens = 1.day.from_now.change(usec: 0)
@@ -187,7 +189,7 @@ RSpec.describe Spree::Api::V3::Admin::ChannelsController, type: :controller do
       end
 
       it 'drops records of another store' do
-        foreign = create(factory, :unpublished, store: create(:store))
+        foreign = record_class.create!(name: 'Winter', store: spree_stores(:other))
 
         post :"add_#{records}", params: { id: channel.prefixed_id, ids_param => [foreign.prefixed_id] }, as: :json
 
@@ -196,7 +198,7 @@ RSpec.describe Spree::Api::V3::Admin::ChannelsController, type: :controller do
       end
 
       it '404s when the channel belongs to a different store' do
-        other_channel = create(:channel, store: create(:store), code: 'elsewhere')
+        other_channel = Spree::Channel.create!(name: 'Channel 4', store: spree_stores(:other), code: 'elsewhere')
 
         post :"add_#{records}", params: { id: other_channel.prefixed_id, ids_param => [record.prefixed_id] }, as: :json
 
@@ -218,7 +220,9 @@ RSpec.describe Spree::Api::V3::Admin::ChannelsController, type: :controller do
       end
 
       context 'with a secret key that manages settings and API keys' do
-        let(:secret_api_key) { create(:api_key, :secret, store: store, scopes: %w[write_settings write_api_keys]) }
+        let(:secret_api_key) do
+          create_api_key(name: 'API key 1', store: store, scopes: %w[write_settings write_api_keys])
+        end
         let(:headers) { api_key_headers }
 
         it 'creates a key that is not server-side, as the API keys endpoint does' do
@@ -230,7 +234,7 @@ RSpec.describe Spree::Api::V3::Admin::ChannelsController, type: :controller do
       end
 
       context 'with a secret key that manages settings but not API keys' do
-        let(:secret_api_key) { create(:api_key, :secret, store: store, scopes: %w[write_settings]) }
+        let(:secret_api_key) { create_api_key(name: 'API key 2', store: store, scopes: %w[write_settings]) }
         let(:headers) { api_key_headers }
 
         it 'creates the channel without a key' do
@@ -242,8 +246,11 @@ RSpec.describe Spree::Api::V3::Admin::ChannelsController, type: :controller do
 
       context 'as a staff member who manages settings but not API keys' do
         let(:admin_user) do
-          create(:admin_user, :without_admin_role).tap do |user|
-            create(:role_user, user: user, role: create(:role, name: 'Settings', resource: store, permissions: %w[write_settings]))
+          Spree.admin_user_class.create!(email: 'staffer@example.com', password: 'secret123').tap do |user|
+            Spree::RoleUser.create!(
+              user: user,
+              role: Spree::Role.create!(name: 'Settings', resource: store, permissions: %w[write_settings])
+            )
           end
         end
 
@@ -403,8 +410,8 @@ RSpec.describe Spree::Api::V3::Admin::ChannelsController, type: :controller do
     end
   end
   describe 'fulfillment-origin allowlist' do
-    let!(:channel) { create(:channel, store: store) }
-    let!(:warehouse) { create(:stock_location, store: store, name: 'Channel Warehouse') }
+    let!(:channel) { Spree::Channel.create!(name: 'Channel 5', code: 'channel-5', store: store) }
+    let!(:warehouse) { create_stock_location(store: store, name: 'Channel Warehouse') }
 
     it 'replaces the allowlist and serializes prefixed ids' do
       patch :update, params: { id: channel.prefixed_id, stock_location_ids: [warehouse.prefixed_id] }, as: :json
@@ -417,7 +424,7 @@ RSpec.describe Spree::Api::V3::Admin::ChannelsController, type: :controller do
     end
 
     it 'rejects a cross-store location with 404' do
-      foreign = create(:stock_location, store: create(:store))
+      foreign = create_stock_location(name: 'Location 2', store: spree_stores(:other))
 
       patch :update, params: { id: channel.prefixed_id, stock_location_ids: [foreign.prefixed_id] }, as: :json
 
@@ -426,7 +433,7 @@ RSpec.describe Spree::Api::V3::Admin::ChannelsController, type: :controller do
   end
 
   describe 'default catalog' do
-    let!(:catalog) { create(:catalog, store: store) }
+    let!(:catalog) { Spree::Catalog.create!(name: 'Wholesale Catalog 1', active: true, store: store) }
 
     it 'sets the default catalog and serializes its prefixed id' do
       patch :update, params: { id: channel.prefixed_id, default_catalog_id: catalog.prefixed_id }, as: :json
@@ -447,7 +454,7 @@ RSpec.describe Spree::Api::V3::Admin::ChannelsController, type: :controller do
     end
 
     it 'rejects a cross-store catalog with 404' do
-      foreign = create(:catalog, store: create(:store))
+      foreign = Spree::Catalog.create!(name: 'Wholesale Catalog 2', active: true, store: spree_stores(:other))
 
       patch :update, params: { id: channel.prefixed_id, default_catalog_id: foreign.prefixed_id }, as: :json
 

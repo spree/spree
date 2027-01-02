@@ -1,11 +1,21 @@
 require 'spec_helper'
 
 RSpec.describe Spree::Commissions::ResolveTaxRate do
+  use_record_fixtures
+
   let(:store) { @default_store }
-  let(:billing_address) { create(:address, country_iso: 'DE') }
-  let(:seller) { create(:seller, :approved, store: store, billing_address: billing_address) }
-  let(:order) { create(:order, store: store) }
-  let(:rate) { create(:commission_rate, store: store) }
+  let(:billing_address) { create_address(address1: '1 Lovely Street', country_iso: 'DE') }
+  let(:seller) do
+    Spree::Seller.create!(
+      name: 'Seller 1',
+      status: 'approved',
+      terms_accepted_at: Time.current,
+      store: store,
+      billing_address: billing_address
+    )
+  end
+  let(:order) { spree_orders(:empty) }
+  let(:rate) { Spree::CommissionRate.create!(name: 'Commission rate 1', kind: 'percentage', value: 10, store: store) }
 
   def resolve
     described_class.call(rate: rate, seller: seller, order: order).value

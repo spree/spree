@@ -88,6 +88,18 @@ await client.carts.update(cartId, {
 
 A code that cannot be applied comes back as a cart warning with the code in `discount_code`. See [replacing the whole cart](/developer/core-concepts/carts#replacing-the-whole-cart-in-one-request).
 
+### Choose Every Delivery at Once
+
+```typescript
+// One entry per fulfillment, with ids from the latest cart
+await client.carts.update(cartId, {
+  fulfillments: cart.fulfillments.map((fulfillment) => ({
+    id: fulfillment.id,
+    selected_delivery_rate_id: fulfillment.delivery_rates[0].id,
+  })),
+}, options);
+```
+
 ### Replace the Cart Token
 
 ```typescript

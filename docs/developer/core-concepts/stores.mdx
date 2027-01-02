@@ -42,7 +42,11 @@ erDiagram
 | `mail_from_address` | Sender address for transactional emails |
 | `logo_url` | URL to the store's logo |
 | `facebook`, `twitter`, `instagram` | Social media links |
-| `storefront_access` | Store-wide default for anonymous [storefront access gating](/developer/core-concepts/channels#storefront-access-gating) (`public`, `prices_hidden`, `login_required`). Each channel can override it |
+| `storefront_access` | Store-wide default for [storefront access gating](/developer/core-concepts/channels#storefront-access-gating) (`public`, `prices_hidden`, `login_required`, `company_required`). Each channel can override it |
+| `company_registration` | Whether customers can [register a company](/developer/core-concepts/companies#registering-a-company) on the storefront. Off by default. Also returned by the Store API |
+| `auto_approve_companies` | Whether a [company a customer registers](/developer/core-concepts/companies#company-status-and-approval) is active right away. Off by default, so it waits for your team's approval |
+| `require_customer_email_confirmation` | Whether new customers have to [confirm their email address](/developer/core-concepts/customers#confirming-the-email-address) before they can sign in with a password. Off by default. A company a customer registers [always needs a confirmed address](/developer/core-concepts/companies#confirming-the-email-address) |
+| `seller_pages` | Whether the storefront shows [who sells each product](/developer/storefront/nextjs/marketplace): a seller directory, profiles and "Sold by" links. Off by default. Display only: sellers and their orders work either way. Also returned by the Store API |
 | `guest_checkout` | Store-wide default for whether orders can be placed without an account. Each channel can override it |
 
 ## Fetching Store Information
@@ -125,7 +129,7 @@ A single Online Store channel can serve multiple markets (one storefront → man
 
 ### Storefront access defaults
 
-The store sets the fallback for **storefront access gating** — whether anonymous visitors may browse, see prices, or must sign in first — via `storefront_access` (`public`, `prices_hidden`, `login_required`) and the companion `guest_checkout` control. Each channel inherits these unless it sets its own value, so you can gate a whole store or just one channel (e.g. a `login_required` wholesale channel on an otherwise `public` store). The full behavior of each mode and how the Store API enforces it lives in [Channels → Storefront Access Gating](/developer/core-concepts/channels#storefront-access-gating).
+The store sets the fallback for **storefront access gating** — whether visitors may browse, see prices, must sign in first, or need a company account — via `storefront_access` (`public`, `prices_hidden`, `login_required`, `company_required`) and the companion `guest_checkout` control. Each channel inherits these unless it sets its own value, so you can gate a whole store or just one channel (e.g. a `login_required` wholesale channel on an otherwise `public` store). The full behavior of each mode and how the Store API enforces it lives in [Channels → Storefront Access Gating](/developer/core-concepts/channels#storefront-access-gating).
 
 ## Store Resources
 
@@ -156,5 +160,5 @@ If you need one Spree backend to serve **multiple distinct merchant brands** —
 - [Markets](/developer/core-concepts/markets) — Multi-region commerce within a store
 - [Products](/developer/core-concepts/products) — Product catalog
 - [Orders](/developer/core-concepts/orders) — Order management and checkout
-- [Wholesale Portal](/developer/storefront/nextjs/wholesale) — A gated B2B storefront surface built on channel access gating
+- [Selling to Businesses](/developer/storefront/nextjs/b2b) — How business customers buy in the Next.js storefront
 - [Admin SDK](/developer/sdk/admin/quickstart) — TypeScript client for the Admin API used to read and update store configuration

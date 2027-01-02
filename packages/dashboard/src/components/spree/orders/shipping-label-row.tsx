@@ -38,8 +38,9 @@ export function ShippingLabelRow({
   isRefunding = false,
 }: {
   label: ShippingLabel
-  onRefund: () => void
-  onDelete: () => void
+  /** Left out, with `onDelete`, when the caller may not change labels. */
+  onRefund?: () => void
+  onDelete?: () => void
   isRefunding?: boolean
 }) {
   const { t } = useTranslation()
@@ -50,7 +51,7 @@ export function ShippingLabelRow({
   // Mirrors Spree::ShippingLabel#refundable? — a label the carrier is still
   // deciding on stays askable, because re-filing is the only way to re-drive a
   // refund whose confirmation never arrived.
-  const refundable = label.source === 'purchased' && label.status !== 'refunded'
+  const refundable = !!onRefund && label.source === 'purchased' && label.status !== 'refunded'
   // A refund already filed and not yet settled: the same action re-files it.
   const refundPending = label.status === 'refund_requested'
   // An uploaded label may have no tracking number; the carrier and service still name it.
@@ -59,7 +60,7 @@ export function ShippingLabelRow({
   const refundLabelKey = refundPending
     ? 'admin.orders.detail.fulfillments.retry_refund_label'
     : 'admin.orders.detail.fulfillments.refund_label'
-  const deletable = label.source === 'uploaded'
+  const deletable = !!onDelete && label.source === 'uploaded'
 
   async function print() {
     if (!label.download_url) return
@@ -134,7 +135,7 @@ export function ShippingLabelRow({
                   confirmLabel: t(refundLabelKey),
                 })
               ) {
-                onRefund()
+                onRefund?.()
               }
             }}
           >
@@ -170,7 +171,7 @@ export function ShippingLabelRow({
                         confirmLabel: t('admin.actions.delete'),
                       })
                     ) {
-                      onDelete()
+                      onDelete?.()
                     }
                   }}
                 >

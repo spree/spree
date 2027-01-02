@@ -26,7 +26,7 @@ The official image contains the *stock* dashboard. Once you've customized yours 
 spree build --production            # optionally --tag registry/repo:tag
 ```
 
-The Dockerfile normalizes its own build context: built from the project root it detects the layout (`server/` = the Rails app, `apps/dashboard/` = your dashboard) and builds *your* dashboard into the image — no flags, no named contexts. Without the CLI, the equivalent is:
+The Dockerfile normalizes its own build context: built from the project root it detects the layout (`server/` = the Spree app, `apps/dashboard/` = your dashboard) and builds *your* dashboard into the image — no flags, no named contexts. Without the CLI, the equivalent is:
 
 ```bash
 docker build . -f server/Dockerfile -t my-shop-spree:latest
@@ -49,7 +49,7 @@ This is the **cross-origin** topology, with three requirements:
 2. **Allowed Origins.** Add the dashboard's URL (e.g. `https://dashboard.mystore.com`) to **Settings → Allowed Origins** in the Spree admin — the API rejects cross-origin requests until then.
 3. **SPA fallback.** Every path must rewrite to `index.html` so the router owns the URL (`/* → /index.html` on your host: `_redirects` on Netlify, `vercel.json` rewrites, `try_files $uri /index.html;` on nginx).
 
-A middle ground also works: serve `dist/` and proxy `/api/*` + `/rails/*` to Rails from one domain behind your own nginx/Caddy/ingress — same-origin simplicity without baking the bundle into the image.
+A middle ground also works: serve `dist/` and proxy `/api/*` + `/rails/*` to Spree from one domain behind your own nginx/Caddy/ingress — same-origin simplicity without baking the bundle into the image.
 
 ## Render
 
