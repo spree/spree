@@ -21,8 +21,8 @@ interface PaginationProps {
   onPageSizeChange?: (size: number) => void
   pageSizeOptions?: number[]
   /**
-   * For the foot of a card whose table runs edge to edge: a divider above and
-   * padding on every side, so the range and buttons don't touch the card edge.
+   * For the foot of a card whose table runs edge to edge: even padding on both
+   * sides, so the range and buttons don't touch the card edge.
    */
   inset?: boolean
 }
@@ -58,8 +58,8 @@ export function Pagination({
   return (
     <div
       className={cn(
-        '@container flex items-center justify-between gap-4 text-base text-muted-foreground tabular-nums',
-        inset ? 'border-border-subtle border-t px-5 py-3' : 'ps-5 pe-1 py-3',
+        '@container flex items-center justify-between gap-4 border-border-subtle border-t py-3 text-base text-muted-foreground tabular-nums',
+        inset ? 'px-5' : 'ps-5 pe-1',
       )}
     >
       <div className="whitespace-nowrap">
