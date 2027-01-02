@@ -74,7 +74,9 @@ type, and list each item for the user before bumping:
   the server, so commits there since that tag reach no project until the
   release is tagged. List them with `git ls-remote --tags
   https://github.com/spree/agent-skills.git` and the compare view; phase 4
-  syncs and tags it.
+  syncs and tags it. List its open pull requests too (`gh pr list --repo
+  spree/agent-skills`): one whose Spree pull request ships in this release must
+  merge before phase 4 tags.
 - **Open pull requests by the user** that are green and could ride along.
 
 A patch release carries only patch changesets for the packages in the
